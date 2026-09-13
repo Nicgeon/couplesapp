@@ -1,0 +1,40 @@
+services:
+  backend:
+    build: .
+    container_name: couples-backend
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: "jdbc:postgresql://postgres:5432/couples_app"
+      DB_USER: "couples"
+      DB_PASSWORD: "change_me"
+      # WICHTIG: das hier vor dem "echten" Betrieb durch einen langen,
+      # zufälligen String ersetzen (z. B. `openssl rand -hex 32`).
+      JWT_SECRET: "bitte_noch_aendern_zu_einem_langen_zufallsstring"
+      # SMTP für Passwort-Reset-E-Mails. Leer lassen für lokales Testen
+      # ohne echten Mailversand - der Code landet dann im Server-Log.
+      SMTP_HOST: ""
+      SMTP_PORT: "587"
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM: ""
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16
+    container_name: couples-postgres
+    environment:
+      POSTGRES_USER: couples
+      POSTGRES_PASSWORD: change_me
+      POSTGRES_DB: couples_app
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U couples -d couples_app"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped

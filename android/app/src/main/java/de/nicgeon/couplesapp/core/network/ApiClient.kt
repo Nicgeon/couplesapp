@@ -1,0 +1,200 @@
+package de.nicgeon.couplesapp.core.network
+
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.websocket.WebSockets
+import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.patch
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.websocket.Frame
+import io.ktor.websocket.readText
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
+
+sealed class PartnerStatus {
+    object Loading : PartnerStatus()
+    object None : PartnerStatus()
+    data class Found(val partner: PartnerResponse) : PartnerStatus()
+    data class Error(val message: String) : PartnerStatus()
+}
+
+sealed class MoodStatus {
+    object Loading : MoodStatus()
+    object NotSet : MoodStatus()
+    data class Found(val mood: MoodResponse) : MoodStatus()
+    data class Error(val message: String) : MoodStatus()
+}
+
+/**
+ * Kapselt alle Aufrufe zum Backend an einem Ort.
+ * baseUrl z.B. "http://203.0.113.10:8080" (später ggf. eine https://-Domain).
+ */
+class ApiClient(private val baseUrl: String) {
+
+    private val client = HttpClient(OkHttp) {
+        // Wirft bei 4xx/5xx-Antworten eine Exception statt stillschweigend
+        // eine leere/falsche Antwort zu liefern - macht Fehler beim Testen
+        // sofort sichtbar.
+        expectSuccess = true
+
+        install(ContentNegotiation) {
+            json(Json { ignoreUnknownKeys = true })
+        }
+
+        install(WebSockets)
+    }
+
+    private val moodJson = Json { ignoreUnknownKeys = true }
+
+    // http(s):// → ws(s):// für die WebSocket-Verbindung.
+    private val wsBaseUrl = baseUrl.replaceFirst(Regex("^http"), "ws")
+
+    // --- Auth ---
+
+    suspend fun register(email: String, password: String): Result<AuthResponse> = runCatching {
+        client.post("$baseUrl/auth/register") {
+            contentType(ContentType.Application.Json)
+            setBody(RegisterRequest(email, password))
+        }.body()
+    }
+
+    suspend fun login(email: String, password: String): Result<AuthResponse> = runCatching {
+        client.post("$baseUrl/auth/login") {
+            contentType(ContentType.Application.Json)
+            setBody(LoginRequest(email, password))
+        }.body()
+    }
+
+    suspend fun me(token: String): Result<MeResponse> = runCatching {
+        client.get("$baseUrl/me") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+        }.body()
+    }
+
+    // --- Pairing ---
+
+    suspend fun invite(token: String): Result<InviteCodeResponse> = runCatching {
+        client.post("$baseUrl/pairing/invite") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+        }.body()
+    }
+
+    suspend fun join(token: String, code: String): Result<PartnerResponse> = runCatching {
+        client.post("$baseUrl/pairing/join") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(JoinRequest(code))
+        }.body()
+    }
+
+    /** 404 (kein Partner) wird hier bewusst NICHT als Fehler behandelt, sondern als PartnerStatus.None. */
+    suspend fun partnerStatus(token: String): PartnerStatus {
+        return try {
+            val partner: PartnerResponse = client.get("$baseUrl/pairing/me") {
+                header(HttpHeaders.Authorization, "Bearer $token")
+            }.body()
+            PartnerStatus.Found(partner)
+        } catch (e: ClientRequestException) {
+            if (e.response.status == HttpStatusCode.NotFound) {
+                PartnerStatus.None
+            } else {
+                PartnerStatus.Error(e.message ?: "Unbekannter Fehler")
+            }
+        } catch (e: Exception) {
+            PartnerStatus.Error(e.message ?: "Unbekannter Fehler")
+        }
+    }
+
+    // --- Mood ---
+
+    suspend fun setMood(token: String, mood: String): Result<MoodResponse> = runCatching {
+        client.post("$baseUrl/mood") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(SetMoodRequest(mood))
+        }.body()
+    }
+
+    /** 404 (Partner hat noch keine Stimmung gesetzt) wird als MoodStatus.NotSet behandelt, nicht als Fehler. */
+    suspend fun partnerMood(token: String): MoodStatus {
+        return try {
+            val mood: MoodResponse = client.get("$baseUrl/mood/partner") {
+                header(HttpHeaders.Authorization, "Bearer $token")
+            }.body()
+            MoodStatus.Found(mood)
+        } catch (e: ClientRequestException) {
+            if (e.response.status == HttpStatusCode.NotFound) {
+                MoodStatus.NotSet
+            } else {
+                MoodStatus.Error(e.message ?: "Unbekannter Fehler")
+            }
+        } catch (e: Exception) {
+            MoodStatus.Error(e.message ?: "Unbekannter Fehler")
+        }
+    }
+
+    /**
+     * Hält eine WebSocket-Verbindung offen und ruft [onMoodUpdate] für jede
+     * Push-Nachricht vom Server auf (immer dann, wenn der Partner seine
+     * Stimmung ändert). Diese Funktion kehrt erst zurück, wenn die
+     * Verbindung endet (Fehler, Server-Neustart, ...) - der Aufrufer sollte
+     * das in einer Schleife mit kurzer Pause erneut aufrufen, um sich
+     * automatisch wieder zu verbinden.
+     */
+    suspend fun connectMoodSocket(token: String, onMoodUpdate: (MoodResponse) -> Unit) {
+        client.webSocket(
+            urlString = "$wsBaseUrl/ws/mood",
+            request = { header(HttpHeaders.Authorization, "Bearer $token") }
+        ) {
+            for (frame in incoming) {
+                if (frame is Frame.Text) {
+                    runCatching { moodJson.decodeFromString<MoodResponse>(frame.readText()) }
+                        .onSuccess { onMoodUpdate(it) }
+                }
+            }
+        }
+    }
+
+    // --- Account ---
+
+    suspend fun account(token: String): Result<AccountResponse> = runCatching {
+        client.get("$baseUrl/account") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+        }.body()
+    }
+
+    suspend fun updateProfile(
+        token: String,
+        displayName: String? = null,
+        notificationsEnabled: Boolean? = null
+    ): Result<AccountResponse> = runCatching {
+        client.patch("$baseUrl/account/profile") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(UpdateProfileRequest(displayName, notificationsEnabled))
+        }.body()
+    }
+
+    suspend fun changePassword(
+        token: String,
+        currentPassword: String,
+        newPassword: String
+    ): Result<StatusResponse> = runCatching {
+        client.patch("$baseUrl/account/password") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(ChangePasswordRequest(currentPassword, newPassword))
+        }.body()
+    }
+}

@@ -1,0 +1,184 @@
+# Couples-App Backend
+
+Ktor-Backend mit Postgres-Anbindung, JWT-Auth, Partner-Pairing,
+Echtzeit-Mood-Sharing (WebSocket) und Passwort-Reset per E-Mail.
+
+## Setup
+
+1. Ordner auf die Debian-13-VM kopieren (z. B. per `scp`/`rsync`) in dein
+   Dockge-Stacks-Verzeichnis.
+2. In Dockge: Compose-Stack starten/**deployen**.
+
+   Wichtig bei jeder Code-Änderung: **Rebuild**, nicht nur Neustart —
+   sonst läuft weiterhin das alte Docker-Image.
+
+3. Vor dem "echten" Betrieb unbedingt in `docker-compose.yml` ändern:
+   - `POSTGRES_PASSWORD` / `DB_PASSWORD` (müssen übereinstimmen)
+   - `JWT_SECRET` auf einen langen Zufallsstring, z. B. erzeugt mit
+     `openssl rand -hex 32`
+   - `SMTP_*`-Variablen für echten Mailversand (siehe unten)
+
+## Endpunkte testen
+
+### Health-Check
+```bash
+curl http://localhost:8080/ping
+```
+
+### Registrieren
+```bash
+curl -X POST http://localhost:8080/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@example.com","password":"supergeheim123"}'
+```
+
+### Einloggen
+```bash
+curl -X POST http://localhost:8080/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@example.com","password":"supergeheim123"}'
+```
+
+### Geschützten Endpunkt aufrufen
+```bash
+curl http://localhost:8080/me -H "Authorization: Bearer <DEIN_TOKEN>"
+```
+
+### Partner-Pairing testen (zwei Accounts nötig)
+
+Zuerst zwei Nutzer registrieren, beide Tokens notieren (`TOKEN_A`, `TOKEN_B`).
+
+**Nutzer A erzeugt einen Einladungscode:**
+```bash
+curl -X POST http://localhost:8080/pairing/invite -H "Authorization: Bearer <TOKEN_A>"
+```
+
+**Nutzer B löst den Code ein:**
+```bash
+curl -X POST http://localhost:8080/pairing/join \
+  -H "Authorization: Bearer <TOKEN_B>" \
+  -H "Content-Type: application/json" \
+  -d '{"code":"<CODE_VON_A>"}'
+```
+
+**Partner abfragen (funktioniert für beide Seiten):**
+```bash
+curl http://localhost:8080/pairing/me -H "Authorization: Bearer <TOKEN_A>"
+```
+Antwort enthält jetzt auch `pairedAt` (seit wann verknüpft).
+
+### Mood-Sharing testen
+
+```bash
+curl -X POST http://localhost:8080/mood \
+  -H "Authorization: Bearer <TOKEN_A>" \
+  -H "Content-Type: application/json" \
+  -d '{"mood":"HAPPY"}'
+
+curl http://localhost:8080/mood/partner -H "Authorization: Bearer <TOKEN_B>"
+```
+Erlaubte Werte: `HAPPY`, `SAD`, `TIRED`, `EXCITED`, `IN_LOVE`, `STRESSED`,
+`ANGRY`, `SICK`, `NEUTRAL`.
+
+**Echtzeit-Push**: verbinde dich mit `ws://localhost:8080/ws/mood` (Header
+`Authorization: Bearer <TOKEN_B>`, z. B. mit `websocat`), setze dann für A
+eine neue Stimmung - B bekommt die Änderung sofort über die offene
+Verbindung.
+
+### Account-Verwaltung testen
+
+```bash
+curl http://localhost:8080/account -H "Authorization: Bearer <TOKEN_A>"
+
+curl -X PATCH http://localhost:8080/account/profile \
+  -H "Authorization: Bearer <TOKEN_A>" \
+  -H "Content-Type: application/json" \
+  -d '{"displayName":"Nic","notificationsEnabled":false}'
+
+curl -X PATCH http://localhost:8080/account/password \
+  -H "Authorization: Bearer <TOKEN_A>" \
+  -H "Content-Type: application/json" \
+  -d '{"currentPassword":"supergeheim123","newPassword":"neuesPasswort456"}'
+```
+
+### Passwort-Reset per E-Mail testen
+
+Ohne SMTP-Konfiguration landet der Code im Server-Log
+(`docker compose attach backend`) statt in einer echten E-Mail.
+
+```bash
+curl -X POST http://localhost:8080/auth/forgot-password \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@example.com"}'
+
+curl -X POST http://localhost:8080/auth/reset-password \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@example.com","code":"<CODE_AUS_LOG>","newPassword":"nochNeueresPw789"}'
+```
+
+**Für echten E-Mail-Versand**, in `docker-compose.yml`:
+```yaml
+SMTP_HOST: "smtp.deinanbieter.de"
+SMTP_PORT: "587"
+SMTP_USERNAME: "dein-benutzername"
+SMTP_PASSWORD: "dein-passwort-oder-app-passwort"
+SMTP_FROM: "couples-app@deine-domain.de"
+```
+Bei Gmail z. B. braucht es ein "App-Passwort" statt des normalen
+Kontopassworts.
+
+## Projektstruktur
+
+```
+couples-backend/
+├── build.gradle.kts
+├── docker-compose.yml          Backend + Postgres (mit Healthcheck)
+├── Dockerfile
+└── src/main/kotlin/com/couplesapp/
+    ├── Application.kt          Server-Setup: Routing, Auth, WebSockets, Error-Handling
+    ├── db/DatabaseFactory.kt   Postgres-Verbindung (HikariCP + Exposed)
+    ├── email/EmailSender.kt    SMTP-Versand für Passwort-Reset-Codes
+    ├── models/
+    │   ├── Dto.kt              Request-/Response-Datenklassen
+    │   ├── Users.kt            Tabellendefinition Nutzer
+    │   ├── Pairing.kt          Tabellendefinition Einladungscodes & Paare
+    │   ├── Mood.kt             Tabellendefinition Stimmungen
+    │   └── PasswordReset.kt    Tabellendefinition Reset-Codes
+    ├── security/
+    │   ├── PasswordHasher.kt   bcrypt-Hashing
+    │   ├── JwtConfig.kt        JWT erzeugen & konfigurieren
+    │   └── CurrentUser.kt      gemeinsame currentUserId()-Funktion
+    ├── ws/MoodSocketRegistry.kt   offene WebSocket-Verbindungen pro Nutzer
+    └── routes/
+        ├── AuthRoutes.kt        /auth/register, /auth/login,
+        │                        /auth/forgot-password, /auth/reset-password
+        ├── PairingRoutes.kt     /pairing/invite, /pairing/join, /pairing/me
+        ├── PartnerLookup.kt     gemeinsame findPartner()/findPartnerId()-Funktionen
+        ├── MoodRoutes.kt        /mood (setzen), /mood/me, /mood/partner
+        ├── MoodSocketRoutes.kt  /ws/mood (Echtzeit-Push)
+        └── AccountRoutes.kt     /account, /account/profile, /account/password
+```
+
+## Wichtige Lektionen aus der Entwicklung
+
+- **Ktor 2.x hat einen Tippfehler im Package-Namen** von `CallLogging`:
+  `io.ktor.server.plugins.callloging` (ohne zweites "g"), nicht
+  `calllogging`. Erst Ktor 3.x hat das korrigiert.
+- **Kotlin-Serialization-Compiler-Plugin nicht vergessen**
+  (`kotlin("plugin.serialization")`) - ohne das wird `@Serializable`
+  ignoriert und es kracht erst zur Laufzeit.
+- **Bei neuen NOT-NULL-Spalten `.default()` statt `.clientDefault()`**
+  verwenden - `clientDefault` erzeugt keinen echten SQL-Default, `ALTER
+  TABLE ... NOT NULL` schlägt sonst bei bereits existierenden Zeilen fehl.
+- **E-Mails immer normalisieren** (trim + lowercase) vor Vergleich/Speicherung,
+  sonst zählen `Test@x.de` und `test@x.de` als unterschiedliche Accounts.
+- **Bei jeder Code-Änderung: Rebuild, nicht nur Neustart** in Dockge/Docker
+  Compose - sonst läuft weiterhin das alte Image.
+
+## Nächste mögliche Schritte
+
+- Widget-Unterstützung (Jetpack Glance) für die Partner-Stimmung auf dem
+  Homescreen
+- Push-Benachrichtigungen (Firebase Cloud Messaging), z. B. fürs Anstupsen
+  oder Mood-Updates auch bei geschlossener App
+- Das virtuelle Haustier als nächstes "echtes" Feature

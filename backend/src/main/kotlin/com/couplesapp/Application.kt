@@ -1,0 +1,101 @@
+package com.couplesapp
+
+import com.auth0.jwt.JWT
+import com.couplesapp.db.DatabaseFactory
+import com.couplesapp.models.ErrorResponse
+import com.couplesapp.models.MeResponse
+import com.couplesapp.models.PingResponse
+import com.couplesapp.routes.accountRoutes
+import com.couplesapp.routes.authRoutes
+import com.couplesapp.routes.moodRoutes
+import com.couplesapp.routes.moodSocketRoutes
+import com.couplesapp.routes.pairingRoutes
+import com.couplesapp.security.JwtConfig
+import io.ktor.http.*
+import io.ktor.serialization.kotlinx.json.*
+import io.ktor.server.application.*
+import io.ktor.server.auth.*
+import io.ktor.server.auth.jwt.*
+import io.ktor.server.engine.*
+import io.ktor.server.netty.*
+import io.ktor.server.plugins.callloging.*
+import io.ktor.server.plugins.contentnegotiation.*
+import io.ktor.server.plugins.statuspages.*
+import io.ktor.server.response.*
+import io.ktor.server.routing.*
+import io.ktor.server.websocket.*
+import kotlin.time.Duration.Companion.seconds
+
+fun main() {
+    // 0.0.0.0 ist wichtig, damit der Server im Docker-Container von
+    // außerhalb des Containers erreichbar ist (nicht nur "localhost" intern)
+    embeddedServer(Netty, port = 8080, host = "0.0.0.0", module = Application::module)
+        .start(wait = true)
+}
+
+fun Application.module() {
+    install(CallLogging)
+
+    install(ContentNegotiation) {
+        json()
+    }
+
+    install(WebSockets) {
+        pingPeriod = 15.seconds
+        timeout = 30.seconds
+    }
+
+    // Fängt unerwartete Exceptions ab, damit der Client immer eine saubere
+    // JSON-Antwort bekommt statt einer leeren/kaputten Response oder eines
+    // rohen Stacktraces.
+    install(StatusPages) {
+        exception<Throwable> { call, cause ->
+            call.application.environment.log.error("Unbehandelter Fehler", cause)
+            call.respond(HttpStatusCode.InternalServerError, ErrorResponse("Interner Serverfehler"))
+        }
+    }
+
+    DatabaseFactory.init()
+
+    install(Authentication) {
+        jwt("auth-jwt") {
+            realm = JwtConfig.realm
+            verifier(
+                JWT.require(JwtConfig.algorithm)
+                    .withIssuer(JwtConfig.issuer)
+                    .withAudience(JwtConfig.audience)
+                    .build()
+            )
+            validate { credential ->
+                val hasRequiredClaims = credential.payload.getClaim("userId").asString() != null &&
+                    credential.payload.getClaim("email").asString() != null
+                if (hasRequiredClaims) JWTPrincipal(credential.payload) else null
+            }
+        }
+    }
+
+    routing {
+        // Health-Check: wenn das hier antwortet, läuft der Server und ist erreichbar.
+        get("/ping") {
+            call.respond(PingResponse(status = "ok", message = "Couples-App-Backend läuft!"))
+        }
+
+        authRoutes()
+
+        // Geschützter Test-Endpunkt: nur mit gültigem JWT im
+        // "Authorization: Bearer <token>"-Header erreichbar.
+        authenticate("auth-jwt") {
+            get("/me") {
+                val principal = call.principal<JWTPrincipal>()!!
+                val userId = principal.payload.getClaim("userId").asString()
+                val email = principal.payload.getClaim("email").asString()
+                call.respond(MeResponse(userId = userId, email = email))
+            }
+
+            pairingRoutes()
+            moodRoutes()
+            accountRoutes()
+            moodSocketRoutes()
+        }
+    }
+}

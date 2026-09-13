@@ -1,0 +1,36 @@
+package com.couplesapp.db
+
+import com.couplesapp.models.Couples
+import com.couplesapp.models.InviteCodes
+import com.couplesapp.models.Moods
+import com.couplesapp.models.PasswordResetTokens
+import com.couplesapp.models.Users
+import com.zaxxer.hikari.HikariConfig
+import com.zaxxer.hikari.HikariDataSource
+import org.jetbrains.exposed.sql.Database
+import org.jetbrains.exposed.sql.SchemaUtils
+import org.jetbrains.exposed.sql.transactions.transaction
+import javax.sql.DataSource
+
+object DatabaseFactory {
+
+    fun init() {
+        val dataSource = createHikariDataSource()
+        Database.connect(dataSource)
+
+        transaction {
+            SchemaUtils.createMissingTablesAndColumns(Users, InviteCodes, Couples, Moods, PasswordResetTokens)
+        }
+    }
+
+    private fun createHikariDataSource(): DataSource {
+        val config = HikariConfig().apply {
+            jdbcUrl = System.getenv("DB_URL") ?: "jdbc:postgresql://postgres:5432/couples_app"
+            username = System.getenv("DB_USER") ?: "couples"
+            password = System.getenv("DB_PASSWORD") ?: "change_me"
+            driverClassName = "org.postgresql.Driver"
+            maximumPoolSize = 10
+        }
+        return HikariDataSource(config)
+    }
+}

@@ -6,17 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import de.nicgeon.couplesapp.core.network.ApiClient
 
-/**
- * Zentraler Zustand der App: wer ist eingeloggt, mit welchem Server reden wir,
- * wie heißt/mag der Nutzer es. Lebt so lange wie die MainActivity (übersteht
- * Bildschirmrotationen), nicht aber einen App-Neustart - Token/Server werden
- * aktuell NICHT dauerhaft gespeichert. Das wäre ein guter nächster Schritt
- * (z.B. mit Jetpack DataStore), aber bewusst nicht Teil dieses Umbaus.
- *
- * Jeder neue Screen (Pet, Anstupsen, ...) kann sich einfach diesen einen
- * ViewModel per androidx.lifecycle.viewmodel.compose.viewModel() holen,
- * statt Token & Co. durch mehrere Screen-Ebenen als Parameter durchzureichen.
- */
 class AppViewModel : ViewModel() {
 
     var serverUrl by mutableStateOf("http://203.0.113.10:8080")
@@ -37,9 +26,6 @@ class AppViewModel : ViewModel() {
     val isLoggedIn: Boolean
         get() = token != null
 
-    // Wird nur neu erzeugt, wenn sich die Server-Adresse tatsächlich ändert -
-    // ApiClient hält intern einen HttpClient, den man nicht bei jedem Zugriff
-    // neu aufbauen möchte.
     private var cachedApiClient: ApiClient? = null
     private var cachedServerUrl: String? = null
 

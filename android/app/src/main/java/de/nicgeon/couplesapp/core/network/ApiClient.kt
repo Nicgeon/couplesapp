@@ -43,9 +43,6 @@ sealed class MoodStatus {
 class ApiClient(private val baseUrl: String) {
 
     private val client = HttpClient(OkHttp) {
-        // Wirft bei 4xx/5xx-Antworten eine Exception statt stillschweigend
-        // eine leere/falsche Antwort zu liefern - macht Fehler beim Testen
-        // sofort sichtbar.
         expectSuccess = true
 
         install(ContentNegotiation) {
@@ -76,6 +73,20 @@ class ApiClient(private val baseUrl: String) {
         }.body()
     }
 
+    suspend fun forgotPassword(email: String): Result<StatusResponse> = runCatching {
+        client.post("$baseUrl/auth/forgot-password") {
+            contentType(ContentType.Application.Json)
+            setBody(ForgotPasswordRequest(email))
+        }.body()
+    }
+
+    suspend fun resetPassword(email: String, code: String, newPassword: String): Result<StatusResponse> = runCatching {
+        client.post("$baseUrl/auth/reset-password") {
+            contentType(ContentType.Application.Json)
+            setBody(ResetPasswordRequest(email, code, newPassword))
+        }.body()
+    }
+
     suspend fun me(token: String): Result<MeResponse> = runCatching {
         client.get("$baseUrl/me") {
             header(HttpHeaders.Authorization, "Bearer $token")
@@ -98,7 +109,6 @@ class ApiClient(private val baseUrl: String) {
         }.body()
     }
 
-    /** 404 (kein Partner) wird hier bewusst NICHT als Fehler behandelt, sondern als PartnerStatus.None. */
     suspend fun partnerStatus(token: String): PartnerStatus {
         return try {
             val partner: PartnerResponse = client.get("$baseUrl/pairing/me") {
@@ -126,7 +136,23 @@ class ApiClient(private val baseUrl: String) {
         }.body()
     }
 
-    /** 404 (Partner hat noch keine Stimmung gesetzt) wird als MoodStatus.NotSet behandelt, nicht als Fehler. */
+    suspend fun myMood(token: String): MoodStatus {
+        return try {
+            val mood: MoodResponse = client.get("$baseUrl/mood/me") {
+                header(HttpHeaders.Authorization, "Bearer $token")
+            }.body()
+            MoodStatus.Found(mood)
+        } catch (e: ClientRequestException) {
+            if (e.response.status == HttpStatusCode.NotFound) {
+                MoodStatus.NotSet
+            } else {
+                MoodStatus.Error(e.message ?: "Unbekannter Fehler")
+            }
+        } catch (e: Exception) {
+            MoodStatus.Error(e.message ?: "Unbekannter Fehler")
+        }
+    }
+
     suspend fun partnerMood(token: String): MoodStatus {
         return try {
             val mood: MoodResponse = client.get("$baseUrl/mood/partner") {
@@ -144,14 +170,6 @@ class ApiClient(private val baseUrl: String) {
         }
     }
 
-    /**
-     * Hält eine WebSocket-Verbindung offen und ruft [onMoodUpdate] für jede
-     * Push-Nachricht vom Server auf (immer dann, wenn der Partner seine
-     * Stimmung ändert). Diese Funktion kehrt erst zurück, wenn die
-     * Verbindung endet (Fehler, Server-Neustart, ...) - der Aufrufer sollte
-     * das in einer Schleife mit kurzer Pause erneut aufrufen, um sich
-     * automatisch wieder zu verbinden.
-     */
     suspend fun connectMoodSocket(token: String, onMoodUpdate: (MoodResponse) -> Unit) {
         client.webSocket(
             urlString = "$wsBaseUrl/ws/mood",

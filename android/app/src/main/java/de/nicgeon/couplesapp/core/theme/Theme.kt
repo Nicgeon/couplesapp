@@ -1,10 +1,11 @@
 package de.nicgeon.couplesapp.core.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
-// Angelehnt an die "Cozy Couples"-Screenshots: tiefes Navy/Lila als
-// Hintergrund, helles Lila als Akzent, Karten in einem etwas helleren Lila.
 val CouplesBackground = Color(0xFF161235)
 val CouplesSurface = Color(0xFF211B4E)
 val CouplesSurfaceVariant = Color(0xFF2C2564)
@@ -27,8 +28,14 @@ val CouplesDarkColorScheme = darkColorScheme(
     error = Color(0xFFFF8A8A)
 )
 
-// Eine Farbe pro Stimmung - wiederverwendet auf dem Mood-Screen für die
-// Karten, damit jede Stimmung optisch ihren "eigenen" Ton hat wie im Vorbild.
+val CouplesShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp)
+)
+
 val MoodColors = mapOf(
     "HAPPY" to Color(0xFFFBD46D),
     "IN_LOVE" to Color(0xFFEC7FC0),

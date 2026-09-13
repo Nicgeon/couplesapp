@@ -1,5 +1,8 @@
 package de.nicgeon.couplesapp.mood
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,12 +15,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.TipsAndUpdates
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,7 +32,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.nicgeon.couplesapp.core.network.ApiClient
@@ -56,12 +63,23 @@ private val MOOD_OPTIONS = listOf(
 private fun moodOptionFor(id: String): MoodOption =
     MOOD_OPTIONS.firstOrNull { it.id == id } ?: MoodOption(id, id)
 
+private fun colorFor(id: String): Color = MoodColors[id] ?: Color.Gray
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MoodSection(apiClient: ApiClient, token: String) {
+fun MoodSection(apiClient: ApiClient, token: String, partnerLabel: String) {
     val scope = rememberCoroutineScope()
-    var myMood by remember { mutableStateOf<String?>(null) }
+    var myMoodStatus by remember { mutableStateOf<MoodStatus>(MoodStatus.Loading) }
     var partnerMoodStatus by remember { mutableStateOf<MoodStatus>(MoodStatus.Loading) }
-    var actionText by remember { mutableStateOf("") }
+    var showPicker by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState()
+
+    fun refreshMyMood() {
+        scope.launch {
+            myMoodStatus = MoodStatus.Loading
+            myMoodStatus = apiClient.myMood(token)
+        }
+    }
 
     fun refreshPartnerMood() {
         scope.launch {
@@ -70,12 +88,13 @@ fun MoodSection(apiClient: ApiClient, token: String) {
         }
     }
 
-    LaunchedEffect(Unit) { refreshPartnerMood() }
+    LaunchedEffect(Unit) {
+        refreshMyMood()
+        refreshPartnerMood()
+    }
 
     // Hält eine Live-Verbindung offen: sobald der Partner seine Stimmung
-    // ändert, kommt das SOFORT hier an - kein manuelles "Aktualisieren"
-    // mehr nötig. Bricht die Verbindung ab (Server-Neustart, Netzwerkwechsel,
-    // ...), wird nach 5 Sekunden automatisch erneut verbunden.
+    // ändert, kommt das SOFORT hier an - kein manuelles Aktualisieren nötig.
     LaunchedEffect(Unit) {
         while (isActive) {
             try {
@@ -83,85 +102,127 @@ fun MoodSection(apiClient: ApiClient, token: String) {
                     partnerMoodStatus = MoodStatus.Found(updatedMood)
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e // Screen wurde verlassen o.ä. - sauber abbrechen, nicht erneut versuchen.
+                throw e
             } catch (e: Exception) {
-                // Verbindung verloren (Server-Neustart, Netzwerkwechsel, ...) -
-                // unten wird nach kurzer Pause automatisch erneut verbunden.
+                // Verbindung verloren - unten wird nach kurzer Pause erneut versucht.
             }
             delay(5000)
         }
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            "Wie fühlst du dich?",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
+        Text("Eure Stimmung", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
-        MoodGrid(selected = myMood) { moodId ->
-            scope.launch {
-                actionText = "Speichere ..."
-                apiClient.setMood(token, moodId)
-                    .onSuccess {
-                        myMood = it.mood
-                        actionText = ""
+
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MoodStatusTile(
+                title = "Du",
+                status = myMoodStatus,
+                clickable = true,
+                onClick = { showPicker = true }
+            )
+            MoodStatusTile(
+                title = partnerLabel,
+                status = partnerMoodStatus,
+                clickable = false,
+                onClick = {}
+            )
+        }
+    }
+
+    if (showPicker) {
+        ModalBottomSheet(
+            onDismissRequest = { showPicker = false },
+            sheetState = sheetState
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    "Wie fühlst du dich?",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(20.dp))
+
+                val currentMood = (myMoodStatus as? MoodStatus.Found)?.mood?.mood
+
+                MoodGrid(selected = currentMood) { moodId ->
+                    scope.launch {
+                        apiClient.setMood(token, moodId)
+                            .onSuccess {
+                                myMoodStatus = MoodStatus.Found(it)
+                                showPicker = false
+                            }
                     }
-                    .onFailure { actionText = "Fehler: ${it.message}" }
+                }
+                Spacer(Modifier.height(24.dp))
             }
-        }
-
-        Spacer(Modifier.height(28.dp))
-        Text(
-            "Stimmung deines Partners",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(Modifier.height(12.dp))
-        PartnerMoodCard(status = partnerMoodStatus)
-        Spacer(Modifier.height(8.dp))
-        Button(onClick = { refreshPartnerMood() }) {
-            Text("Aktualisieren")
-        }
-
-        if (actionText.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
-            Text(actionText)
         }
     }
 }
 
 @Composable
-private fun PartnerMoodCard(status: MoodStatus) {
+private fun MoodStatusTile(
+    title: String,
+    status: MoodStatus,
+    clickable: Boolean,
+    onClick: () -> Unit
+) {
+    val found = status as? MoodStatus.Found
+    val option = found?.let { moodOptionFor(it.mood.mood) }
+    val targetColor = option?.let { colorFor(it.id) } ?: MaterialTheme.colorScheme.surfaceVariant
+    // Sanfter Übergang statt hartem Umspringen, wenn sich die Stimmung ändert
+    // (z.B. durch den Live-Push vom Partner).
+    val tileColor by animateColorAsState(targetValue = targetColor, label = "moodTileColor")
+
     Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        modifier = Modifier.fillMaxWidth()
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = tileColor.copy(alpha = 0.22f)),
+        modifier = Modifier
+            .width(150.dp)
+            .then(if (clickable) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            when (status) {
-                is MoodStatus.Loading -> Text("Lade ...")
-                is MoodStatus.NotSet -> Text("Partner hat noch keine Stimmung gesetzt")
-                is MoodStatus.Found -> PartnerMoodRow(status.mood)
-                is MoodStatus.Error -> Text("Fehler: ${status.message}")
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            Icon(
+                imageVector = Icons.Filled.TipsAndUpdates,
+                contentDescription = option?.label ?: "Keine Stimmung gesetzt",
+                tint = if (option != null) tileColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(32.dp)
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = when (status) {
+                    is MoodStatus.Loading -> "..."
+                    is MoodStatus.NotSet -> "–"
+                    is MoodStatus.Found -> option?.label ?: status.mood.mood
+                    is MoodStatus.Error -> "?"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold
+            )
+            if (clickable) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Ändern",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun PartnerMoodRow(mood: MoodResponse) {
-    val option = moodOptionFor(mood.mood)
-    val moodColor = MoodColors[option.id] ?: MaterialTheme.colorScheme.primary
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = Icons.Filled.TipsAndUpdates,
-            contentDescription = option.label,
-            tint = moodColor,
-            modifier = Modifier.size(32.dp)
-        )
-        Spacer(Modifier.width(12.dp))
-        Text(option.label, style = MaterialTheme.typography.headlineSmall)
     }
 }
 
@@ -193,24 +254,26 @@ private fun MoodOptionCard(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val moodColor = MoodColors[option.id] ?: MaterialTheme.colorScheme.primary
+    val moodColor = colorFor(option.id)
+    val containerColor by animateColorAsState(
+        targetValue = moodColor.copy(alpha = if (isSelected) 0.55f else 0.18f),
+        label = "moodOptionContainer"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = moodColor.copy(alpha = if (isSelected) 1f else 0.35f),
+        label = "moodOptionBorder"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = moodColor.copy(alpha = if (isSelected) 1f else 0.8f),
+        label = "moodOptionContent"
+    )
 
     Card(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) {
-                moodColor.copy(alpha = 0.28f)
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            }
-        ),
-        border = if (isSelected) {
-            androidx.compose.foundation.BorderStroke(2.dp, moodColor)
-        } else {
-            null
-        },
-        modifier = Modifier.size(76.dp)
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = BorderStroke(width = if (isSelected) 2.dp else 1.dp, color = borderColor),
+        modifier = Modifier.size(78.dp)
     ) {
         Column(
             modifier = Modifier
@@ -222,15 +285,15 @@ private fun MoodOptionCard(
             Icon(
                 imageVector = Icons.Filled.TipsAndUpdates,
                 contentDescription = option.label,
-                tint = if (isSelected) moodColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = contentColor,
                 modifier = Modifier.size(28.dp)
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 option.label,
                 fontSize = 11.sp,
-                color = if (isSelected) moodColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                color = contentColor,
+                textAlign = TextAlign.Center
             )
         }
     }

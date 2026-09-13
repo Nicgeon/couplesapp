@@ -26,8 +26,6 @@ fun HomeScreen(viewModel: AppViewModel, onLoggedOut: () -> Unit) {
                 NavigationBarItem(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    // Emoji statt Icons.Default.*, um eine zusätzliche
-                    // Gradle-Dependency (material-icons-core) zu sparen.
                     icon = { Text("❤️") },
                     label = { Text("Start") }
                 )

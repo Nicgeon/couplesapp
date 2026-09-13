@@ -9,6 +9,16 @@ data class RegisterRequest(val email: String, val password: String)
 data class LoginRequest(val email: String, val password: String)
 
 @Serializable
+data class ForgotPasswordRequest(val email: String)
+
+@Serializable
+data class ResetPasswordRequest(
+    val email: String,
+    val code: String,
+    val newPassword: String
+)
+
+@Serializable
 data class AuthResponse(val token: String, val userId: String, val email: String)
 
 @Serializable
@@ -24,7 +34,8 @@ data class JoinRequest(val code: String)
 data class PartnerResponse(
     val partnerId: String,
     val email: String,
-    val displayName: String? = null
+    val displayName: String? = null,
+    val pairedAt: String
 )
 
 @Serializable

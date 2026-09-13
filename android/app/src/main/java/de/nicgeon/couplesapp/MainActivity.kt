@@ -15,13 +15,14 @@ import androidx.navigation.compose.rememberNavController
 import de.nicgeon.couplesapp.auth.AuthScreen
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.core.theme.CouplesDarkColorScheme
+import de.nicgeon.couplesapp.core.theme.CouplesShapes
 import de.nicgeon.couplesapp.home.HomeScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = CouplesDarkColorScheme) {
+            MaterialTheme(colorScheme = CouplesDarkColorScheme, shapes = CouplesShapes) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     AppNavHost()
                 }
@@ -33,11 +34,6 @@ class MainActivity : ComponentActivity() {
 private const val ROUTE_AUTH = "auth"
 private const val ROUTE_HOME = "home"
 
-/**
- * Ein AppViewModel wird hier einmal erzeugt und an alle Screens weitergereicht -
- * neue Features/Screens bekommen einfach denselben viewModel als Parameter,
- * statt Token & Co. manuell durchzureichen.
- */
 @Composable
 fun AppNavHost() {
     val navController = rememberNavController()

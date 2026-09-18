@@ -5,11 +5,17 @@ import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 
-data class PartnerInfo(val partnerId: UUID, val pairedAt: Instant)
+data class PartnerInfo(
+    val coupleId: UUID,
+    val partnerId: UUID,
+    val pairedAt: Instant,
+    val anniversaryDate: LocalDate?
+)
 
-/** Liefert Partner-ID und Zeitpunkt der Verknüpfung, oder null falls kein Partner existiert. */
+/** Liefert Partner-Infos, oder null falls kein Partner existiert. */
 fun findPartner(userId: UUID): PartnerInfo? {
     val coupleRow = transaction {
         Couples.select { (Couples.userAId eq userId) or (Couples.userBId eq userId) }.singleOrNull()
@@ -21,7 +27,12 @@ fun findPartner(userId: UUID): PartnerInfo? {
         coupleRow[Couples.userAId].value
     }
 
-    return PartnerInfo(partnerId, coupleRow[Couples.createdAt])
+    return PartnerInfo(
+        coupleId = coupleRow[Couples.id].value,
+        partnerId = partnerId,
+        pairedAt = coupleRow[Couples.createdAt],
+        anniversaryDate = coupleRow[Couples.anniversaryDate]
+    )
 }
 
 /** Bequemlichkeits-Variante, wenn nur die Partner-ID gebraucht wird. */

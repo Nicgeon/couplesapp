@@ -7,6 +7,7 @@ import com.couplesapp.models.InviteCodeResponse
 import com.couplesapp.models.InviteCodes
 import com.couplesapp.models.JoinRequest
 import com.couplesapp.models.PartnerResponse
+import com.couplesapp.models.UpdateAnniversaryRequest
 import com.couplesapp.models.Users
 import com.couplesapp.security.currentUserId
 import io.ktor.http.*
@@ -20,6 +21,8 @@ import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 import java.time.Instant
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlin.random.Random
@@ -41,13 +44,14 @@ private const val CODE_VALIDITY_MINUTES = 15L
 private fun generateCode(): String =
     (1..CODE_LENGTH).map { CODE_CHARS.random(Random) }.joinToString("")
 
-private fun partnerResponseFor(partnerId: UUID, pairedAt: Instant): PartnerResponse {
-    val row = transaction { Users.select { Users.id eq partnerId }.single() }
+private fun partnerResponseFor(partnerInfo: PartnerInfo): PartnerResponse {
+    val row = transaction { Users.select { Users.id eq partnerInfo.partnerId }.single() }
     return PartnerResponse(
-        partnerId = partnerId.toString(),
+        partnerId = partnerInfo.partnerId.toString(),
         email = row[Users.email],
         displayName = row[Users.displayName],
-        pairedAt = pairedAt.toString()
+        pairedAt = partnerInfo.pairedAt.toString(),
+        anniversaryDate = partnerInfo.anniversaryDate?.toString()
     )
 }
 
@@ -150,7 +154,7 @@ fun Route.pairingRoutes() {
             }
 
             val partnerInfo = findPartner(userId)!!
-            call.respond(partnerResponseFor(partnerInfo.partnerId, partnerInfo.pairedAt))
+            call.respond(partnerResponseFor(partnerInfo))
         }
 
         get("/me") {
@@ -161,7 +165,33 @@ fun Route.pairingRoutes() {
                     return@get
                 }
 
-            call.respond(partnerResponseFor(partnerInfo.partnerId, partnerInfo.pairedAt))
+            call.respond(partnerResponseFor(partnerInfo))
+        }
+
+        patch("/anniversary") {
+            val userId = call.currentUserId()
+            val request = call.receive<UpdateAnniversaryRequest>()
+
+            val parsedDate = try {
+                LocalDate.parse(request.date.trim())
+            } catch (e: DateTimeParseException) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("Datum muss im Format JJJJ-MM-TT sein"))
+                return@patch
+            }
+
+            val partnerInfo = findPartner(userId)
+                ?: run {
+                    call.respond(HttpStatusCode.NotFound, ErrorResponse("Kein Partner verknüpft"))
+                    return@patch
+                }
+
+            transaction {
+                Couples.update({ Couples.id eq partnerInfo.coupleId }) {
+                    it[anniversaryDate] = parsedDate
+                }
+            }
+
+            call.respond(partnerResponseFor(findPartner(userId)!!))
         }
     }
 }

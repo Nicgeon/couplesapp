@@ -123,6 +123,14 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
         }.body()
     }
 
+    suspend fun updateAnniversary(token: String, date: String): Result<PartnerResponse> = runCatching {
+        client.patch("$baseUrl/pairing/anniversary") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(UpdateAnniversaryRequest(date))
+        }.body()
+    }
+
     suspend fun partnerStatus(token: String): PartnerStatus {
         return try {
             val partner: PartnerResponse = client.get("$baseUrl/pairing/me") {

@@ -37,6 +37,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val isLoggedIn: Boolean
         get() = token != null
 
+    // Code aus einem geöffneten Einladungslink (couplesapp://join/<code>),
+    // bis er auf dem Pairing-Screen ins Eingabefeld übernommen wurde.
+    var pendingJoinCode by mutableStateOf<String?>(null)
+        private set
+
+    fun onJoinLinkOpened(code: String) {
+        pendingJoinCode = code
+    }
+
+    fun consumePendingJoinCode(): String? {
+        val code = pendingJoinCode
+        pendingJoinCode = null
+        return code
+    }
+
     private var cachedApiClient: ApiClient? = null
     private var cachedServerUrl: String? = null
 

@@ -1,6 +1,7 @@
 package com.couplesapp.models
 
 import org.jetbrains.exposed.dao.id.UUIDTable
+import org.jetbrains.exposed.sql.javatime.date
 import org.jetbrains.exposed.sql.javatime.timestamp
 import java.time.Instant
 
@@ -16,6 +17,10 @@ object Couples : UUIDTable("couples") {
     val userAId = reference("user_a_id", Users)
     val userBId = reference("user_b_id", Users)
     val createdAt = timestamp("created_at").clientDefault { Instant.now() }
+    // Frei wählbares Jubiläumsdatum ("zusammen seit"), unabhängig davon,
+    // wann das Pairing in der App stattgefunden hat. Null = noch nicht gesetzt,
+    // Client fällt dann auf createdAt zurück.
+    val anniversaryDate = date("anniversary_date").nullable()
 }
 
 /**

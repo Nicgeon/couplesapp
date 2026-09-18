@@ -7,11 +7,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.TipsAndUpdates
@@ -114,18 +115,26 @@ fun MoodSection(apiClient: ApiClient, token: String, partnerLabel: String) {
         Text("Eure Stimmung", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // height(IntrinsicSize.Min) + fillMaxHeight auf beiden Kacheln sorgt
+        // dafür, dass beide immer gleich hoch sind, auch wenn nur die
+        // klickbare "Du"-Kachel den zusätzlichen "Ändern"-Hinweis zeigt.
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.height(IntrinsicSize.Min)
+        ) {
             MoodStatusTile(
                 title = "Du",
                 status = myMoodStatus,
                 clickable = true,
-                onClick = { showPicker = true }
+                onClick = { showPicker = true },
+                modifier = Modifier.weight(1f).fillMaxHeight()
             )
             MoodStatusTile(
                 title = partnerLabel,
                 status = partnerMoodStatus,
                 clickable = false,
-                onClick = {}
+                onClick = {},
+                modifier = Modifier.weight(1f).fillMaxHeight()
             )
         }
     }
@@ -169,7 +178,8 @@ private fun MoodStatusTile(
     title: String,
     status: MoodStatus,
     clickable: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val found = status as? MoodStatus.Found
     val option = found?.let { moodOptionFor(it.mood.mood) }
@@ -181,15 +191,15 @@ private fun MoodStatusTile(
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = tileColor.copy(alpha = 0.22f)),
-        modifier = Modifier
-            .width(150.dp)
-            .then(if (clickable) Modifier.clickable(onClick = onClick) else Modifier)
+        modifier = modifier.then(if (clickable) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .fillMaxHeight()
                 .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Text(
                 title,

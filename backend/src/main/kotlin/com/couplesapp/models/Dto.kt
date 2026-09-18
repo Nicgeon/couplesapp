@@ -52,8 +52,12 @@ data class PartnerResponse(
     val partnerId: String,
     val email: String,
     val displayName: String? = null,
-    val pairedAt: String
+    val pairedAt: String,
+    val anniversaryDate: String? = null
 )
+
+@Serializable
+data class UpdateAnniversaryRequest(val date: String)
 
 @Serializable
 data class SetMoodRequest(val mood: String)

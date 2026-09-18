@@ -106,54 +106,141 @@ private val SEED_PACKS = listOf(
                 listOf("Zu wenig Zeit", "Haushalt", "Handy-Ablenkung", "Verkehr/Pendeln")
             )
         )
+    ),
+    SeedPack(
+        title = "Spaß & Humor",
+        description = "Nicht so ernst nehmen - einfach lachen.",
+        questions = listOf(
+            SeedQuestion(
+                "Wenn du ein Tier wärst, welches?",
+                listOf("Hund", "Katze", "Eule", "Faultier")
+            ),
+            SeedQuestion(
+                "Dein Guilty Pleasure?",
+                listOf("Trash-TV", "Fast Food", "Stundenlang scrollen", "Mittagsschlaf")
+            ),
+            SeedQuestion(
+                "Welche Superkraft hättest du am liebsten?",
+                listOf("Fliegen", "Gedanken lesen", "Zeit anhalten", "Unsichtbarkeit")
+            ),
+            SeedQuestion(
+                "Deine schrägste Angewohnheit?",
+                listOf("Selbstgespräche", "Zu laut lachen", "Alles durchplanen", "Chaotisch sein")
+            ),
+            SeedQuestion(
+                "Ananas auf Pizza?",
+                listOf("Auf jeden Fall", "Niemals", "Kommt drauf an", "Ich schau erstmal zu")
+            ),
+            SeedQuestion(
+                "Dein Talent, auf das du am meisten stolz bist?",
+                listOf("Kochen", "Singen unter der Dusche", "Perfekt einparken", "Nichts Besonderes")
+            )
+        )
+    ),
+    SeedPack(
+        title = "Tiefgründiges",
+        description = "Für die ruhigeren, ehrlicheren Momente.",
+        questions = listOf(
+            SeedQuestion(
+                "Was macht dich wirklich glücklich?",
+                listOf("Kleine Momente", "Große Erfolge", "Menschen um mich", "Ruhe & Frieden")
+            ),
+            SeedQuestion(
+                "Wovor hast du im Leben am meisten Angst?",
+                listOf("Verlust", "Stillstand", "Ablehnung", "Scheitern")
+            ),
+            SeedQuestion(
+                "Was hat dich am meisten geprägt?",
+                listOf("Familie", "Eine Freundschaft", "Ein Rückschlag", "Eine Reise")
+            ),
+            SeedQuestion(
+                "Wie definierst du Erfolg?",
+                listOf("Zufriedenheit", "Karriere", "Beziehungen", "Freiheit")
+            ),
+            SeedQuestion(
+                "Was würdest du gerne öfter tun?",
+                listOf("Nein sagen", "Loslassen", "Genießen", "Mutiger sein")
+            ),
+            SeedQuestion(
+                "Was bedeutet Zuhause für dich?",
+                listOf("Ein Ort", "Eine Person", "Ein Gefühl", "Wo meine Sachen sind")
+            )
+        )
+    ),
+    SeedPack(
+        title = "Zukunft & Träume",
+        description = "Wohin die Reise als Paar gehen soll.",
+        questions = listOf(
+            SeedQuestion(
+                "Wo seht ihr euch in 5 Jahren?",
+                listOf("Gleicher Ort", "Neue Stadt", "Ausland", "Keine Ahnung, Hauptsache zusammen")
+            ),
+            SeedQuestion(
+                "Dein größter Traum?",
+                listOf("Reisen", "Eigenes Business", "Familie", "Innere Ruhe")
+            ),
+            SeedQuestion(
+                "Was steht als Nächstes auf eurer Bucket List?",
+                listOf("Gemeinsamer Urlaub", "Neues Hobby", "Umzug", "Etwas Verrücktes")
+            ),
+            SeedQuestion(
+                "Wie stellst du dir einen perfekten Ruhestand vor?",
+                listOf("Am Meer", "Auf dem Land", "Reisend", "Bei der Familie")
+            ),
+            SeedQuestion(
+                "Was möchtest du dieses Jahr noch erreichen?",
+                listOf("Beruflich weiterkommen", "Gesünder leben", "Mehr Zeit für uns", "Etwas Neues lernen")
+            ),
+            SeedQuestion(
+                "Worauf freust du dich am meisten?",
+                listOf("Nächster Urlaub", "Das Wochenende", "Ein besonderes Datum", "Ganz normale Tage mit dir")
+            )
+        )
     )
 )
 
 private const val LEGACY_PACK_TITLE = "Wie gut kennt ihr euch?"
 
 /**
- * Legt die Startpakete an, falls noch keine Quiz-Packs existieren - es gibt
- * kein Admin-Panel, das das sonst tun würde. Falls stattdessen noch genau
- * das alte einzelne Startpaket (vor der Aufteilung in Kategorien) existiert,
- * wird einmalig darauf migriert - spätere, echte Nutzer-Pakete blieben
- * dagegen unberührt, da diese Bedingung dann nicht mehr zutrifft.
+ * Räumt einmalig das alte einzelne Startpaket (vor der Aufteilung in
+ * Kategorien) weg, falls es noch existiert, und legt dann jedes Paket aus
+ * SEED_PACKS an, das (per Titel) noch fehlt - so kommen neue Einträge in
+ * SEED_PACKS bei jedem weiteren Deploy automatisch dazu, ohne bestehende
+ * (oder später echte, von Nutzern erstellte) Pakete anzufassen.
  */
 fun seedQuizContentIfEmpty() {
     transaction {
-        val existingTitles = QuizPacks.selectAll().map { it[QuizPacks.title] }
-
-        if (existingTitles.isEmpty()) {
-            insertSeedPacks()
-            return@transaction
-        }
-
-        if (existingTitles == listOf(LEGACY_PACK_TITLE)) {
-            val legacyPackId = QuizPacks.select { QuizPacks.title eq LEGACY_PACK_TITLE }.single()[QuizPacks.id].value
+        val legacyPack = QuizPacks.select { QuizPacks.title eq LEGACY_PACK_TITLE }.singleOrNull()
+        if (legacyPack != null) {
+            val legacyPackId = legacyPack[QuizPacks.id].value
             val legacyQuestionIds = QuizQuestions.select { QuizQuestions.packId eq legacyPackId }.map { it[QuizQuestions.id].value }
             QuizAnswers.deleteWhere { it.run { QuizAnswers.questionId inList legacyQuestionIds } }
             QuizQuestions.deleteWhere { it.run { QuizQuestions.packId eq legacyPackId } }
             QuizPacks.deleteWhere { it.run { QuizPacks.id eq legacyPackId } }
-            insertSeedPacks()
+        }
+
+        val existingTitles = QuizPacks.selectAll().map { it[QuizPacks.title] }.toSet()
+        SEED_PACKS.forEachIndexed { index, pack ->
+            if (pack.title in existingTitles) return@forEachIndexed
+            insertSeedPack(pack, position = index)
         }
     }
 }
 
-private fun insertSeedPacks() {
-    SEED_PACKS.forEachIndexed { packIndex, pack ->
-        val packId = QuizPacks.insert {
-            it[title] = pack.title
-            it[description] = pack.description
-            it[position] = packIndex
-        } get QuizPacks.id
+private fun insertSeedPack(pack: SeedPack, position: Int) {
+    val packId = QuizPacks.insert {
+        it[title] = pack.title
+        it[description] = pack.description
+        it[QuizPacks.position] = position
+    } get QuizPacks.id
 
-        pack.questions.forEachIndexed { index, question ->
-            QuizQuestions.insert {
-                it[QuizQuestions.packId] = packId
-                it[type] = "MULTIPLE_CHOICE"
-                it[prompt] = question.prompt
-                it[optionsJson] = Json.encodeToString(question.options)
-                it[position] = index
-            }
+    pack.questions.forEachIndexed { index, question ->
+        QuizQuestions.insert {
+            it[QuizQuestions.packId] = packId
+            it[type] = "MULTIPLE_CHOICE"
+            it[prompt] = question.prompt
+            it[optionsJson] = Json.encodeToString(question.options)
+            it[QuizQuestions.position] = index
         }
     }
 }

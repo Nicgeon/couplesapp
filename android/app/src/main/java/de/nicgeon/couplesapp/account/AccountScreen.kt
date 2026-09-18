@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.AlertDialog
@@ -27,6 +28,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -47,7 +49,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.core.network.PartnerStatus
+import de.nicgeon.couplesapp.core.network.QuizPackResponse
 import de.nicgeon.couplesapp.core.session.AppViewModel
+import de.nicgeon.couplesapp.quiz.QuizBuilderScreen
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -56,9 +60,25 @@ import java.time.ZoneOffset
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountScreen(viewModel: AppViewModel) {
+    var showQuizBuilder by remember { mutableStateOf(false) }
+    var quizListRefreshTrigger by remember { mutableStateOf(0) }
+
+    if (showQuizBuilder) {
+        QuizBuilderScreen(
+            viewModel = viewModel,
+            onDone = {
+                showQuizBuilder = false
+                quizListRefreshTrigger++
+            }
+        )
+        return
+    }
+
     val token = viewModel.token ?: return
     val apiClient = viewModel.apiClient
     val scope = rememberCoroutineScope()
+    var customQuizPacks by remember { mutableStateOf<List<QuizPackResponse>>(emptyList()) }
+    var customQuizStatusText by remember { mutableStateOf("") }
 
     var displayName by remember { mutableStateOf("") }
     var notificationsEnabled by remember { mutableStateOf(viewModel.notificationsEnabled) }
@@ -85,6 +105,12 @@ fun AccountScreen(viewModel: AppViewModel) {
             viewModel.updateProfile(it.displayName, it.notificationsEnabled)
         }
         partnerStatus = apiClient.partnerStatus(token)
+    }
+
+    LaunchedEffect(quizListRefreshTrigger) {
+        apiClient.quizPacks(token).onSuccess { packs ->
+            customQuizPacks = packs.filter { it.isCustom }
+        }
     }
 
     Column(
@@ -214,6 +240,46 @@ fun AccountScreen(viewModel: AppViewModel) {
             if (serverStatusText.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
                 Text(serverStatusText)
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        ExpandableSectionCard(title = "Eigene Quizzes") {
+            if (customQuizPacks.isEmpty()) {
+                Text(
+                    "Noch keine eigenen Quizzes.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(12.dp))
+            } else {
+                customQuizPacks.forEach { pack ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(pack.title, style = MaterialTheme.typography.bodyMedium)
+                        IconButton(onClick = {
+                            scope.launch {
+                                apiClient.deleteQuizPack(token, pack.id)
+                                    .onSuccess { quizListRefreshTrigger++ }
+                                    .onFailure { customQuizStatusText = "Fehler: ${it.message}" }
+                            }
+                        }) {
+                            Icon(Icons.Filled.Delete, contentDescription = "\"${pack.title}\" löschen")
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+            Button(onClick = { showQuizBuilder = true }) {
+                Text("+ Neues Quiz erstellen")
+            }
+            if (customQuizStatusText.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                Text(customQuizStatusText, style = MaterialTheme.typography.labelSmall)
             }
         }
 

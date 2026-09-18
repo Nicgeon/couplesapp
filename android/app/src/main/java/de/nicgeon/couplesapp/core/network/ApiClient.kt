@@ -10,6 +10,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
@@ -290,6 +291,25 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
             header(HttpHeaders.Authorization, "Bearer $token")
             contentType(ContentType.Application.Json)
             setBody(SubmitQuizAnswerRequest(selectedOptionIndex))
+        }.body()
+    }
+
+    suspend fun createQuizPack(
+        token: String,
+        title: String,
+        description: String?,
+        questions: List<CreateQuizQuestionRequest>
+    ): Result<QuizPackResponse> = runCatching {
+        client.post("$baseUrl/quiz/packs") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(CreateQuizPackRequest(title, description, questions))
+        }.body()
+    }
+
+    suspend fun deleteQuizPack(token: String, packId: String): Result<StatusResponse> = runCatching {
+        client.delete("$baseUrl/quiz/packs/$packId") {
+            header(HttpHeaders.Authorization, "Bearer $token")
         }.body()
     }
 }

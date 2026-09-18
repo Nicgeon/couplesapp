@@ -100,7 +100,8 @@ data class QuizPackResponse(
     val title: String,
     val description: String?,
     val questionCount: Int,
-    val answeredByMeCount: Int
+    val answeredByMeCount: Int,
+    val isCustom: Boolean
 )
 
 @Serializable
@@ -122,3 +123,13 @@ data class QuizQuestionResponse(
 
 @Serializable
 data class SubmitQuizAnswerRequest(val selectedOptionIndex: Int)
+
+@Serializable
+data class CreateQuizQuestionRequest(val prompt: String, val options: List<String>)
+
+@Serializable
+data class CreateQuizPackRequest(
+    val title: String,
+    val description: String? = null,
+    val questions: List<CreateQuizQuestionRequest>
+)

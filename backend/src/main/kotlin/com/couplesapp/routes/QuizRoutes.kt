@@ -1,5 +1,6 @@
 package com.couplesapp.routes
 
+import com.couplesapp.models.CreateQuizPackRequest
 import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.QuizAnswerResponse
 import com.couplesapp.models.QuizAnswers
@@ -7,6 +8,7 @@ import com.couplesapp.models.QuizPackResponse
 import com.couplesapp.models.QuizPacks
 import com.couplesapp.models.QuizQuestionResponse
 import com.couplesapp.models.QuizQuestions
+import com.couplesapp.models.StatusResponse
 import com.couplesapp.models.SubmitQuizAnswerRequest
 import com.couplesapp.security.currentUserId
 import io.ktor.http.*
@@ -15,11 +17,13 @@ import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
+import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.select
-import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 import java.util.UUID
@@ -31,9 +35,16 @@ fun Route.quizRoutes() {
 
         get("/packs") {
             val userId = call.currentUserId()
+            val myCoupleId = findPartner(userId)?.coupleId
 
             val response = transaction {
-                QuizPacks.selectAll().orderBy(QuizPacks.position).map { packRow ->
+                val visiblePacks = if (myCoupleId != null) {
+                    QuizPacks.select { QuizPacks.coupleId.isNull() or (QuizPacks.coupleId eq myCoupleId) }
+                } else {
+                    QuizPacks.select { QuizPacks.coupleId.isNull() }
+                }
+
+                visiblePacks.orderBy(QuizPacks.position).map { packRow ->
                     val packId = packRow[QuizPacks.id].value
                     val questionCount = QuizQuestions.select { QuizQuestions.packId eq packId }.count()
                     val answeredByMeCount = (QuizQuestions innerJoin QuizAnswers)
@@ -45,7 +56,8 @@ fun Route.quizRoutes() {
                         title = packRow[QuizPacks.title],
                         description = packRow[QuizPacks.description],
                         questionCount = questionCount.toInt(),
-                        answeredByMeCount = answeredByMeCount.toInt()
+                        answeredByMeCount = answeredByMeCount.toInt(),
+                        isCustom = packRow[QuizPacks.coupleId] != null
                     )
                 }
             }
@@ -61,6 +73,21 @@ fun Route.quizRoutes() {
                     return@get
                 }
             val partnerId = findPartnerId(userId)
+            val myCoupleId = findPartner(userId)?.coupleId
+
+            val packRow = transaction { QuizPacks.select { QuizPacks.id eq packId }.singleOrNull() }
+            if (packRow == null) {
+                call.respond(HttpStatusCode.NotFound, ErrorResponse("Paket nicht gefunden"))
+                return@get
+            }
+            // Eigene Pakete sind nur für das erstellende Paar sichtbar - auch
+            // gegen das Erraten fremder Paket-Ids abgesichert, nicht nur per
+            // UI-Konvention (gleiches Prinzip wie die Partner-Antwort-Freigabe unten).
+            val packCoupleId = packRow[QuizPacks.coupleId]?.value
+            if (packCoupleId != null && packCoupleId != myCoupleId) {
+                call.respond(HttpStatusCode.NotFound, ErrorResponse("Paket nicht gefunden"))
+                return@get
+            }
 
             val response = transaction {
                 QuizQuestions.select { QuizQuestions.packId eq packId }
@@ -135,6 +162,112 @@ fun Route.quizRoutes() {
             }
 
             call.respond(HttpStatusCode.OK, QuizAnswerResponse(userId.toString(), request.selectedOptionIndex))
+        }
+
+        post("/packs") {
+            val userId = call.currentUserId()
+            val request = call.receive<CreateQuizPackRequest>()
+
+            val coupleId = findPartner(userId)?.coupleId
+                ?: run {
+                    call.respond(
+                        HttpStatusCode.BadRequest,
+                        ErrorResponse("Du brauchst einen verknüpften Partner, um ein eigenes Quiz zu erstellen")
+                    )
+                    return@post
+                }
+
+            val title = request.title.trim()
+            if (title.isEmpty() || title.length > 200) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("Titel muss zwischen 1 und 200 Zeichen lang sein"))
+                return@post
+            }
+            val description = request.description?.trim()?.takeIf { it.isNotEmpty() }
+            if (description != null && description.length > 500) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("Beschreibung darf höchstens 500 Zeichen lang sein"))
+                return@post
+            }
+            if (request.questions.isEmpty() || request.questions.size > 50) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("Ein Quiz braucht 1 bis 50 Fragen"))
+                return@post
+            }
+            val cleanedQuestions = request.questions.map { question ->
+                val prompt = question.prompt.trim()
+                val options = question.options.map { it.trim() }.filter { it.isNotEmpty() }
+                if (prompt.isEmpty() || prompt.length > 500) {
+                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("Jede Frage braucht einen Text (max. 500 Zeichen)"))
+                    return@post
+                }
+                if (options.size < 2 || options.size > 6) {
+                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("Jede Frage braucht 2 bis 6 Antwortmöglichkeiten"))
+                    return@post
+                }
+                prompt to options
+            }
+
+            val newPackId = transaction {
+                val existingCustomCount = QuizPacks.select { QuizPacks.coupleId eq coupleId }.count()
+                val packId = QuizPacks.insert {
+                    it[QuizPacks.title] = title
+                    it[QuizPacks.description] = description
+                    it[QuizPacks.position] = 1000 + existingCustomCount.toInt()
+                    it[QuizPacks.coupleId] = coupleId
+                } get QuizPacks.id
+
+                cleanedQuestions.forEachIndexed { index, (prompt, options) ->
+                    QuizQuestions.insert {
+                        it[QuizQuestions.packId] = packId
+                        it[type] = "MULTIPLE_CHOICE"
+                        it[QuizQuestions.prompt] = prompt
+                        it[optionsJson] = Json.encodeToString(options)
+                        it[QuizQuestions.position] = index
+                    }
+                }
+                packId
+            }
+
+            call.respond(
+                HttpStatusCode.Created,
+                QuizPackResponse(
+                    id = newPackId.value.toString(),
+                    title = title,
+                    description = description,
+                    questionCount = cleanedQuestions.size,
+                    answeredByMeCount = 0,
+                    isCustom = true
+                )
+            )
+        }
+
+        delete("/packs/{packId}") {
+            val userId = call.currentUserId()
+            val packId = parseUuidOrNull(call.parameters["packId"])
+                ?: run {
+                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("Ungültige Pack-Id"))
+                    return@delete
+                }
+            val myCoupleId = findPartner(userId)?.coupleId
+
+            val deleted = transaction {
+                val packRow = QuizPacks.select { QuizPacks.id eq packId }.singleOrNull() ?: return@transaction false
+                val packCoupleId = packRow[QuizPacks.coupleId]?.value
+                if (packCoupleId == null || packCoupleId != myCoupleId) {
+                    return@transaction false
+                }
+
+                val questionIds = QuizQuestions.select { QuizQuestions.packId eq packId }.map { it[QuizQuestions.id].value }
+                QuizAnswers.deleteWhere { it.run { QuizAnswers.questionId inList questionIds } }
+                QuizQuestions.deleteWhere { it.run { QuizQuestions.packId eq packId } }
+                QuizPacks.deleteWhere { it.run { QuizPacks.id eq packId } }
+                true
+            }
+
+            if (!deleted) {
+                call.respond(HttpStatusCode.NotFound, ErrorResponse("Paket nicht gefunden"))
+                return@delete
+            }
+
+            call.respond(HttpStatusCode.OK, StatusResponse("ok"))
         }
     }
 }

@@ -15,6 +15,10 @@ object QuizPacks : UUIDTable("quiz_packs") {
     val title = varchar("title", 200)
     val description = varchar("description", 500).nullable()
     val position = integer("position").default(0)
+    // null = globales Seed-Paket (für alle sichtbar), gesetzt = von einem
+    // Paar selbst erstelltes Paket (nur für dieses Paar sichtbar).
+    val coupleId = reference("couple_id", Couples).nullable()
+    val createdAt = timestamp("created_at").clientDefault { Instant.now() }
 }
 
 object QuizQuestions : UUIDTable("quiz_questions") {

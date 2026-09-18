@@ -46,10 +46,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-private data class MoodOption(val id: String, val label: String)
+internal data class MoodOption(val id: String, val label: String)
 
-// Muss zu den ALLOWED_MOODS im Backend (MoodRoutes.kt) passen.
-private val MOOD_OPTIONS = listOf(
+// Muss zu den ALLOWED_MOODS im Backend (MoodRoutes.kt) passen. internal statt
+// private, damit das Mood-Widget (widget/MoodWidget.kt) dieselbe Liste nutzt
+// statt sie ein zweites Mal zu pflegen.
+internal val MOOD_OPTIONS = listOf(
     MoodOption("HAPPY", "Happy"),
     MoodOption("IN_LOVE", "Verliebt"),
     MoodOption("EXCITED", "Aufgeregt"),

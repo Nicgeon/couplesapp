@@ -13,7 +13,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private val sessionStore = SessionStore(application.applicationContext)
 
-    var serverUrl by mutableStateOf("http://203.0.113.10:8080")
+    var serverUrl by mutableStateOf(DEFAULT_SERVER_URL)
         private set
 
     var token by mutableStateOf<String?>(null)

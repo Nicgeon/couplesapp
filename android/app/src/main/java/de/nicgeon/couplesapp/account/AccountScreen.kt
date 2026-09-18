@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.account
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,17 +9,31 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,13 +41,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountScreen(viewModel: AppViewModel) {
     val token = viewModel.token ?: return
@@ -51,12 +72,19 @@ fun AccountScreen(viewModel: AppViewModel) {
     var serverUrlInput by remember { mutableStateOf(viewModel.serverUrl) }
     var serverStatusText by remember { mutableStateOf("") }
 
+    var partnerStatus by remember { mutableStateOf<PartnerStatus>(PartnerStatus.Loading) }
+    var showDatePicker by remember { mutableStateOf(false) }
+    var anniversaryStatusText by remember { mutableStateOf("") }
+    var showUnpairConfirm by remember { mutableStateOf(false) }
+    var unpairStatusText by remember { mutableStateOf("") }
+
     LaunchedEffect(Unit) {
         apiClient.account(token).onSuccess {
             displayName = it.displayName ?: ""
             notificationsEnabled = it.notificationsEnabled
             viewModel.updateProfile(it.displayName, it.notificationsEnabled)
         }
+        partnerStatus = apiClient.partnerStatus(token)
     }
 
     Column(
@@ -71,7 +99,7 @@ fun AccountScreen(viewModel: AppViewModel) {
         Text(viewModel.email ?: "", style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(20.dp))
 
-        SectionCard(title = "Profil") {
+        ExpandableSectionCard(title = "Profil") {
             OutlinedTextField(
                 value = displayName,
                 onValueChange = { displayName = it },
@@ -117,7 +145,7 @@ fun AccountScreen(viewModel: AppViewModel) {
 
         Spacer(Modifier.height(16.dp))
 
-        SectionCard(title = "Passwort ändern") {
+        ExpandableSectionCard(title = "Passwort ändern") {
             OutlinedTextField(
                 value = currentPassword,
                 onValueChange = { currentPassword = it },
@@ -169,7 +197,7 @@ fun AccountScreen(viewModel: AppViewModel) {
 
         Spacer(Modifier.height(16.dp))
 
-        SectionCard(title = "Server-Adresse") {
+        ExpandableSectionCard(title = "Server-Adresse") {
             OutlinedTextField(
                 value = serverUrlInput,
                 onValueChange = { serverUrlInput = it },
@@ -189,6 +217,106 @@ fun AccountScreen(viewModel: AppViewModel) {
             }
         }
 
+        val partner = (partnerStatus as? PartnerStatus.Found)?.partner
+        if (partner != null) {
+            Spacer(Modifier.height(16.dp))
+
+            ExpandableSectionCard(title = "Partner-Verbindung") {
+                Text(
+                    "Verbunden mit ${partner.displayName ?: partner.email}",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(Modifier.height(12.dp))
+
+                OutlinedButton(onClick = { showDatePicker = true }) {
+                    Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (partner.anniversaryDate != null) "Jubiläumsdatum ändern" else "Jubiläumsdatum festlegen")
+                }
+                if (anniversaryStatusText.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(anniversaryStatusText, style = MaterialTheme.typography.labelSmall)
+                }
+
+                Spacer(Modifier.height(20.dp))
+                Button(
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    onClick = { showUnpairConfirm = true }
+                ) {
+                    Text("Paar auflösen")
+                }
+                if (unpairStatusText.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(unpairStatusText, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+
+            if (showDatePicker) {
+                val anniversaryInstant = partner.anniversaryDate
+                    ?.let { runCatching { LocalDate.parse(it).atStartOfDay(ZoneOffset.UTC).toInstant() }.getOrNull() }
+                val datePickerState = rememberDatePickerState(
+                    initialSelectedDateMillis = anniversaryInstant?.toEpochMilli()
+                )
+                DatePickerDialog(
+                    onDismissRequest = { showDatePicker = false },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            val millis = datePickerState.selectedDateMillis
+                            showDatePicker = false
+                            if (millis != null) {
+                                val date = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                                anniversaryStatusText = "Speichere ..."
+                                scope.launch {
+                                    apiClient.updateAnniversary(token, date.toString())
+                                        .onSuccess {
+                                            partnerStatus = PartnerStatus.Found(it)
+                                            anniversaryStatusText = ""
+                                        }
+                                        .onFailure { anniversaryStatusText = "Fehler: ${it.message}" }
+                                }
+                            }
+                        }) { Text("Übernehmen") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDatePicker = false }) { Text("Abbrechen") }
+                    }
+                ) {
+                    DatePicker(state = datePickerState)
+                }
+            }
+
+            if (showUnpairConfirm) {
+                AlertDialog(
+                    onDismissRequest = { showUnpairConfirm = false },
+                    title = { Text("Paar auflösen?") },
+                    text = {
+                        Text(
+                            "Ihr werdet getrennt und könnt euch danach jeweils neu mit jemandem " +
+                                "verbinden. Eure gemeinsamen Paar-Daten (Verbindungsdatum, " +
+                                "Jubiläumsdatum) werden nach 30 Tagen endgültig gelöscht."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showUnpairConfirm = false
+                            scope.launch {
+                                unpairStatusText = "Trenne ..."
+                                apiClient.unpair(token)
+                                    .onSuccess {
+                                        partnerStatus = PartnerStatus.None
+                                        unpairStatusText = ""
+                                    }
+                                    .onFailure { unpairStatusText = "Fehler: ${it.message}" }
+                            }
+                        }) { Text("Trennen") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showUnpairConfirm = false }) { Text("Abbrechen") }
+                    }
+                )
+            }
+        }
+
         Spacer(Modifier.height(28.dp))
         OutlinedButton(onClick = { viewModel.logout() }) {
             Text("Abmelden")
@@ -196,17 +324,37 @@ fun AccountScreen(viewModel: AppViewModel) {
     }
 }
 
+/** Ausklappbare Karte für eine Einstellungs-Gruppe - startet eingeklappt. */
 @Composable
-private fun SectionCard(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+private fun ExpandableSectionCard(
+    title: String,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(12.dp))
-            content()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = if (expanded) "Einklappen" else "Ausklappen"
+                )
+            }
+            if (expanded) {
+                Spacer(Modifier.height(12.dp))
+                content()
+            }
         }
     }
 }

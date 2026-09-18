@@ -21,6 +21,11 @@ object Couples : UUIDTable("couples") {
     // wann das Pairing in der App stattgefunden hat. Null = noch nicht gesetzt,
     // Client fällt dann auf createdAt zurück.
     val anniversaryDate = date("anniversary_date").nullable()
+    // Gesetzt, wenn sich das Paar getrennt hat. Ab dann gilt das Paar sofort
+    // als nicht mehr verknüpft (siehe findPartner) - die Zeile selbst bleibt
+    // aber noch für eine Aufbewahrungsfrist stehen, bevor der CleanupScheduler
+    // sie endgültig löscht (siehe COUPLE_RETENTION_DAYS dort).
+    val dissolvedAt = timestamp("dissolved_at").nullable()
 }
 
 /**

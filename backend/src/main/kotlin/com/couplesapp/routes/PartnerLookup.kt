@@ -1,6 +1,7 @@
 package com.couplesapp.routes
 
 import com.couplesapp.models.Couples
+import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -15,10 +16,12 @@ data class PartnerInfo(
     val anniversaryDate: LocalDate?
 )
 
-/** Liefert Partner-Infos, oder null falls kein Partner existiert. */
+/** Liefert Partner-Infos, oder null falls kein (noch aktiver) Partner existiert. */
 fun findPartner(userId: UUID): PartnerInfo? {
     val coupleRow = transaction {
-        Couples.select { (Couples.userAId eq userId) or (Couples.userBId eq userId) }.singleOrNull()
+        Couples.select {
+            ((Couples.userAId eq userId) or (Couples.userBId eq userId)) and Couples.dissolvedAt.isNull()
+        }.singleOrNull()
     } ?: return null
 
     val partnerId = if (coupleRow[Couples.userAId].value == userId) {

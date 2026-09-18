@@ -7,6 +7,7 @@ import com.couplesapp.models.InviteCodeResponse
 import com.couplesapp.models.InviteCodes
 import com.couplesapp.models.JoinRequest
 import com.couplesapp.models.PartnerResponse
+import com.couplesapp.models.StatusResponse
 import com.couplesapp.models.UpdateAnniversaryRequest
 import com.couplesapp.models.Users
 import com.couplesapp.security.currentUserId
@@ -16,6 +17,7 @@ import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import org.jetbrains.exposed.exceptions.ExposedSQLException
+import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -192,6 +194,29 @@ fun Route.pairingRoutes() {
             }
 
             call.respond(partnerResponseFor(findPartner(userId)!!))
+        }
+
+        post("/unpair") {
+            val userId = call.currentUserId()
+            val partnerInfo = findPartner(userId)
+                ?: run {
+                    call.respond(HttpStatusCode.NotFound, ErrorResponse("Kein Partner verknüpft"))
+                    return@post
+                }
+
+            transaction {
+                // Sofort als getrennt markieren (findPartner ignoriert das ab
+                // jetzt) und die CoupleMembers-Einträge löschen, damit beide
+                // sich direkt wieder neu verbinden können. Die Couples-Zeile
+                // selbst bleibt für die Aufbewahrungsfrist stehen (siehe
+                // CleanupScheduler) und wird danach endgültig gelöscht.
+                Couples.update({ Couples.id eq partnerInfo.coupleId }) {
+                    it[dissolvedAt] = Instant.now()
+                }
+                CoupleMembers.deleteWhere { it.run { CoupleMembers.coupleId eq partnerInfo.coupleId } }
+            }
+
+            call.respond(StatusResponse("ok"))
         }
     }
 }

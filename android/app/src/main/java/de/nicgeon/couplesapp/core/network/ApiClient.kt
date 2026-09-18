@@ -131,6 +131,12 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
         }.body()
     }
 
+    suspend fun unpair(token: String): Result<StatusResponse> = runCatching {
+        client.post("$baseUrl/pairing/unpair") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+        }.body()
+    }
+
     suspend fun partnerStatus(token: String): PartnerStatus {
         return try {
             val partner: PartnerResponse = client.get("$baseUrl/pairing/me") {

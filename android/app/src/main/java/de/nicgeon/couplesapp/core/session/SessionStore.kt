@@ -7,6 +7,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
 
+// Auch vom Mood-Widget genutzt (das ohne AppViewModel läuft), falls die
+// Server-Adresse noch nie explizit geändert und damit nie persistiert wurde.
+const val DEFAULT_SERVER_URL = "http://203.0.113.10:8080"
+
 private val Context.sessionDataStore by preferencesDataStore(name = "session")
 
 private object Keys {

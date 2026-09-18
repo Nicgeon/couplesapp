@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Refresh
@@ -24,16 +23,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,7 +48,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PairingScreen(viewModel: AppViewModel) {
     val token = viewModel.token ?: return // sollte auf diesem Screen nie null sein
@@ -106,11 +98,9 @@ fun PairingScreen(viewModel: AppViewModel) {
             is PartnerStatus.Found -> {
                 val partner = currentStatus.partner
                 val partnerLabel = partner.displayName ?: partner.email
-                var showDatePicker by remember { mutableStateOf(false) }
-                var anniversaryStatusText by remember { mutableStateOf("") }
 
-                // Frei wählbares Jubiläumsdatum hat Vorrang vor dem
-                // technischen Pairing-Zeitpunkt, falls gesetzt.
+                // Frei wählbares Jubiläumsdatum (einstellbar im Account-Tab)
+                // hat Vorrang vor dem technischen Pairing-Zeitpunkt.
                 val anniversaryInstant = remember(partner.anniversaryDate, partner.pairedAt) {
                     partner.anniversaryDate
                         ?.let { runCatching { LocalDate.parse(it).atStartOfDay(ZoneOffset.UTC).toInstant() }.getOrNull() }
@@ -138,54 +128,8 @@ fun PairingScreen(viewModel: AppViewModel) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = { showDatePicker = true }) {
-                        Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(if (partner.anniversaryDate != null) "Jubiläumsdatum ändern" else "Jubiläumsdatum festlegen")
-                    }
-                    if (anniversaryStatusText.isNotEmpty()) {
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            anniversaryStatusText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                     Spacer(Modifier.height(20.dp))
                     MoodSection(apiClient = apiClient, token = token, partnerLabel = partnerLabel)
-                }
-
-                if (showDatePicker) {
-                    val datePickerState = rememberDatePickerState(
-                        initialSelectedDateMillis = anniversaryInstant?.toEpochMilli()
-                    )
-                    DatePickerDialog(
-                        onDismissRequest = { showDatePicker = false },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                val millis = datePickerState.selectedDateMillis
-                                showDatePicker = false
-                                if (millis != null) {
-                                    val date = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-                                    anniversaryStatusText = "Speichere ..."
-                                    scope.launch {
-                                        apiClient.updateAnniversary(token, date.toString())
-                                            .onSuccess {
-                                                status = PartnerStatus.Found(it)
-                                                anniversaryStatusText = ""
-                                            }
-                                            .onFailure { anniversaryStatusText = "Fehler: ${it.message}" }
-                                    }
-                                }
-                            }) { Text("Übernehmen") }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showDatePicker = false }) { Text("Abbrechen") }
-                        }
-                    ) {
-                        DatePicker(state = datePickerState)
-                    }
                 }
             }
 

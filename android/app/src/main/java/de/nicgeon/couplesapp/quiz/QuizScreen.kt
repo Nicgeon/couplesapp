@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -25,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -141,12 +145,7 @@ private fun QuizPackDetailScreen(viewModel: AppViewModel, token: String, packId:
     val questions = questionsResource.data ?: emptyList()
     var actionText by remember { mutableStateOf("") }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp)
-    ) {
+    Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück")
@@ -162,20 +161,63 @@ private fun QuizPackDetailScreen(viewModel: AppViewModel, token: String, packId:
                 Spacer(Modifier.width(12.dp))
                 Text("Lade Fragen …")
             }
+        } else if (questions.isEmpty()) {
+            Text("Keine Fragen in diesem Paket.")
         } else {
-            questions.forEachIndexed { index, question ->
-                QuizQuestionCard(
-                    index = index,
-                    question = question,
-                    onAnswer = { optionIndex ->
-                        scope.launch {
-                            quizRepository.submitAnswer(token, question.id, optionIndex)
-                                .onFailure { actionText = it.message ?: "" }
-                                .onSuccess { actionText = "" }
+            val pagerState = rememberPagerState(pageCount = { questions.size })
+
+            Text(
+                "Frage ${pagerState.currentPage + 1}/${questions.size}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            LinearProgressIndicator(
+                progress = { (pagerState.currentPage + 1) / questions.size.toFloat() },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(16.dp))
+
+            // Eine Frage pro "Folie" statt einer langen Liste - wischbar per
+            // HorizontalPager, zusätzlich Zurück/Weiter-Buttons unten für
+            // klare Bedienbarkeit ohne Wischgeste.
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.weight(1f).fillMaxWidth()
+            ) { page ->
+                val question = questions[page]
+                Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    QuizQuestionCard(
+                        question = question,
+                        onAnswer = { optionIndex ->
+                            scope.launch {
+                                quizRepository.submitAnswer(token, question.id, optionIndex)
+                                    .onFailure { actionText = it.message ?: "" }
+                                    .onSuccess { actionText = "" }
+                            }
                         }
-                    }
-                )
-                Spacer(Modifier.height(12.dp))
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(
+                    onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
+                    enabled = pagerState.currentPage > 0
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.width(18.dp).height(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Zurück")
+                }
+                TextButton(
+                    onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
+                    enabled = pagerState.currentPage < questions.size - 1
+                ) {
+                    Text("Weiter")
+                    Spacer(Modifier.width(4.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.width(18.dp).height(18.dp))
+                }
             }
         }
 
@@ -187,7 +229,7 @@ private fun QuizPackDetailScreen(viewModel: AppViewModel, token: String, packId:
 }
 
 @Composable
-private fun QuizQuestionCard(index: Int, question: QuizQuestionResponse, onAnswer: (Int) -> Unit) {
+private fun QuizQuestionCard(question: QuizQuestionResponse, onAnswer: (Int) -> Unit) {
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -195,8 +237,8 @@ private fun QuizQuestionCard(index: Int, question: QuizQuestionResponse, onAnswe
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
-                "${index + 1}. ${question.prompt}",
-                style = MaterialTheme.typography.titleSmall,
+                question.prompt,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(12.dp))

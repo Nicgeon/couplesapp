@@ -6,12 +6,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.WorkManager
+import de.nicgeon.couplesapp.core.data.AppDatabase
+import de.nicgeon.couplesapp.core.data.NetworkMonitor
 import de.nicgeon.couplesapp.core.network.ApiClient
+import de.nicgeon.couplesapp.mood.MoodRepository
+import de.nicgeon.couplesapp.pairing.PairingRepository
 import kotlinx.coroutines.launch
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private val sessionStore = SessionStore(application.applicationContext)
+    private val database = AppDatabase.getInstance(application.applicationContext)
+    private val workManager = WorkManager.getInstance(application.applicationContext)
+
+    val networkMonitor = NetworkMonitor(application.applicationContext, viewModelScope)
 
     var serverUrl by mutableStateOf(DEFAULT_SERVER_URL)
         private set
@@ -90,6 +99,38 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 cachedServerUrl = serverUrl
             }
             return cachedApiClient!!
+        }
+
+    private var cachedMoodRepository: MoodRepository? = null
+    private var moodRepositoryApiClient: ApiClient? = null
+
+    val moodRepository: MoodRepository
+        get() {
+            val currentApiClient = apiClient
+            if (cachedMoodRepository == null || moodRepositoryApiClient !== currentApiClient) {
+                cachedMoodRepository = MoodRepository(
+                    apiClient = currentApiClient,
+                    moodDao = database.moodDao(),
+                    pendingActionDao = database.pendingActionDao(),
+                    workManager = workManager,
+                    isOnline = { networkMonitor.isOnline.value }
+                )
+                moodRepositoryApiClient = currentApiClient
+            }
+            return cachedMoodRepository!!
+        }
+
+    private var cachedPairingRepository: PairingRepository? = null
+    private var pairingRepositoryApiClient: ApiClient? = null
+
+    val pairingRepository: PairingRepository
+        get() {
+            val currentApiClient = apiClient
+            if (cachedPairingRepository == null || pairingRepositoryApiClient !== currentApiClient) {
+                cachedPairingRepository = PairingRepository(currentApiClient, database.partnerDao())
+                pairingRepositoryApiClient = currentApiClient
+            }
+            return cachedPairingRepository!!
         }
 
     fun changeServerUrl(url: String) {

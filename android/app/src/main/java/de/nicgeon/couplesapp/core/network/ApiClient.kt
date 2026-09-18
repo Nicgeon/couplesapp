@@ -4,7 +4,9 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpResponseValidator
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocket
@@ -12,6 +14,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -56,6 +59,24 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
         }
 
         install(WebSockets)
+
+        // Ladeoptimierung für schlechte Verbindungen: vorher gab es gar
+        // kein Timeout, eine tote Verbindung konnte einen Call unbegrenzt
+        // hängen lassen. socketTimeout bewusst großzügig (30s), damit die
+        // dauerhaft offene Mood-WebSocket-Verbindung nicht an den Server-
+        // seitigen Pings (alle 15s, siehe Application.kt) vorbeigekickt wird.
+        install(HttpTimeout) {
+            connectTimeoutMillis = 10_000
+            requestTimeoutMillis = 20_000
+            socketTimeoutMillis = 30_000
+        }
+
+        install(HttpRequestRetry) {
+            maxRetries = 2
+            retryOnServerErrors()
+            retryOnException(retryOnTimeout = true)
+            exponentialDelay()
+        }
 
         HttpResponseValidator {
             validateResponse { response ->
@@ -201,7 +222,13 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
     suspend fun connectMoodSocket(token: String, onMoodUpdate: (MoodResponse) -> Unit) {
         client.webSocket(
             urlString = "$wsBaseUrl/ws/mood",
-            request = { header(HttpHeaders.Authorization, "Bearer $token") }
+            request = {
+                header(HttpHeaders.Authorization, "Bearer $token")
+                // Die dauerhaft offene Session darf nicht vom globalen
+                // Request-Timeout oben erfasst werden - das ist nur für
+                // normale REST-Calls gedacht.
+                timeout { requestTimeoutMillis = null }
+            }
         ) {
             for (frame in incoming) {
                 if (frame is Frame.Text) {

@@ -29,7 +29,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -39,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import de.nicgeon.couplesapp.core.data.Resource
 import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.mood.MoodSection
@@ -52,23 +55,23 @@ import java.time.ZoneOffset
 fun PairingScreen(viewModel: AppViewModel) {
     val token = viewModel.token ?: return // sollte auf diesem Screen nie null sein
     val apiClient = viewModel.apiClient
+    val pairingRepository = viewModel.pairingRepository
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val isOnline by viewModel.networkMonitor.isOnline.collectAsState()
 
-    var status by remember { mutableStateOf<PartnerStatus>(PartnerStatus.Loading) }
     var inviteCode by remember { mutableStateOf<String?>(null) }
     var inviteExpiresAt by remember { mutableStateOf<String?>(null) }
     var joinCodeInput by remember { mutableStateOf("") }
     var actionText by remember { mutableStateOf("") }
 
-    fun refreshPartnerStatus() {
-        scope.launch {
-            status = PartnerStatus.Loading
-            status = apiClient.partnerStatus(token)
-        }
-    }
-
-    LaunchedEffect(Unit) { refreshPartnerStatus() }
+    // Erhöhen erzwingt eine neue Server-Abfrage (z.B. "Erneut versuchen"
+    // nach einem Fehler) - lokale Cache-Änderungen (Join/Unpair) spiegeln
+    // sich dagegen automatisch, weil der Flow unten dauerhaft an Room hängt.
+    var refreshTrigger by remember { mutableIntStateOf(0) }
+    val statusFlow = remember(pairingRepository, token, refreshTrigger) { pairingRepository.observePartnerStatus(token) }
+    val statusResource by statusFlow.collectAsState(initial = Resource.Loading(null))
+    val status = statusResource.data ?: PartnerStatus.Loading
 
     // Falls die App über einen Einladungslink (couplesapp://join/<code>)
     // geöffnet wurde: Code ins Eingabefeld übernehmen, sobald dieser Screen
@@ -143,6 +146,10 @@ fun PairingScreen(viewModel: AppViewModel) {
                         )
                         Spacer(Modifier.height(16.dp))
                         Button(onClick = {
+                            if (!isOnline) {
+                                actionText = "Keine Verbindung"
+                                return@Button
+                            }
                             scope.launch {
                                 actionText = "Erzeuge Code …"
                                 apiClient.invite(token)
@@ -171,12 +178,16 @@ fun PairingScreen(viewModel: AppViewModel) {
                         )
                         Spacer(Modifier.height(8.dp))
                         Button(onClick = {
+                            if (!isOnline) {
+                                actionText = "Keine Verbindung"
+                                return@Button
+                            }
                             scope.launch {
                                 actionText = "Verbinde …"
                                 apiClient.join(token, joinCodeInput)
                                     .onSuccess {
                                         actionText = ""
-                                        refreshPartnerStatus()
+                                        pairingRepository.onPartnerFound(PartnerStatus.Found(it))
                                     }
                                     .onFailure { actionText = "Fehler: ${it.message}" }
                             }
@@ -210,7 +221,7 @@ fun PairingScreen(viewModel: AppViewModel) {
                             Text("Einladung teilen")
                         }
                         Spacer(Modifier.height(8.dp))
-                        Button(onClick = { refreshPartnerStatus() }) {
+                        Button(onClick = { refreshTrigger++ }) {
                             Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("Status aktualisieren")
@@ -223,7 +234,7 @@ fun PairingScreen(viewModel: AppViewModel) {
                 ContentCard {
                     Text("Fehler: ${currentStatus.message}")
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = { refreshPartnerStatus() }) {
+                    Button(onClick = { refreshTrigger++ }) {
                         Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("Erneut versuchen")

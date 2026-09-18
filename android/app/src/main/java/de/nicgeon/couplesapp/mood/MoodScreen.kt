@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,8 +41,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.nicgeon.couplesapp.R
+import de.nicgeon.couplesapp.core.data.Resource
 import de.nicgeon.couplesapp.core.network.ApiClient
-import de.nicgeon.couplesapp.core.network.MoodResponse
 import de.nicgeon.couplesapp.core.network.MoodStatus
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.core.theme.MoodColors
@@ -87,29 +88,25 @@ private fun colorFor(id: String): Color = MoodColors[id] ?: Color.Gray
 @Composable
 fun MoodSection(apiClient: ApiClient, token: String, partnerLabel: String, viewModel: AppViewModel) {
     val scope = rememberCoroutineScope()
-    var myMoodStatus by remember { mutableStateOf<MoodStatus>(MoodStatus.Loading) }
-    var partnerMoodStatus by remember { mutableStateOf<MoodStatus>(MoodStatus.Loading) }
+    val moodRepository = viewModel.moodRepository
     var showPicker by remember { mutableStateOf(false) }
+    var actionText by remember { mutableStateOf("") }
     val sheetState = rememberModalBottomSheetState()
 
-    fun refreshMyMood() {
-        scope.launch {
-            myMoodStatus = MoodStatus.Loading
-            myMoodStatus = apiClient.myMood(token)
-        }
-    }
+    // remember, damit nicht bei jeder Recomposition ein neuer Flow (und
+    // damit ein neuer Server-Fetch) entsteht - nur bei Repository/Token-Wechsel.
+    val myMoodFlow = remember(moodRepository, token) { moodRepository.observeMyMood(token) }
+    val partnerMoodFlow = remember(moodRepository, token) { moodRepository.observePartnerMood(token) }
+    val myMoodResource by myMoodFlow.collectAsState(initial = Resource.Loading(null))
+    val partnerMoodResource by partnerMoodFlow.collectAsState(initial = Resource.Loading(null))
 
-    fun refreshPartnerMood() {
-        scope.launch {
-            partnerMoodStatus = MoodStatus.Loading
-            partnerMoodStatus = apiClient.partnerMood(token)
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        refreshMyMood()
-        refreshPartnerMood()
-    }
+    // Solange kein einziger Cache-Treffer je da war (allererstes Laden ohne
+    // Verbindung), bleibt der Zustand "Loading" - in jedem anderen Fall zeigt
+    // die Kachel den zuletzt bekannten Stand, auch während eines Refreshs
+    // oder wenn der Refresh gerade fehlschlägt (Resource.Error trägt data
+    // trotzdem weiter mit sich).
+    val myMoodStatus = myMoodResource.data ?: MoodStatus.Loading
+    val partnerMoodStatus = partnerMoodResource.data ?: MoodStatus.Loading
 
     // Tap auf die "Du"-Kachel im Homescreen-Widget hat die App geöffnet und
     // genau dafür diese Anfrage hinterlegt - Auswahl direkt aufklappen.
@@ -118,19 +115,25 @@ fun MoodSection(apiClient: ApiClient, token: String, partnerLabel: String, viewM
     }
 
     // Hält eine Live-Verbindung offen: sobald der Partner seine Stimmung
-    // ändert, kommt das SOFORT hier an - kein manuelles Aktualisieren nötig.
+    // ändert, kommt das SOFORT hier an und landet im Cache (nicht nur in
+    // lokalem State) - kein manuelles Aktualisieren nötig. Steigende Pause
+    // statt fester 5s, damit eine dauerhaft schlechte Verbindung nicht
+    // ständig neu anklopft.
     LaunchedEffect(Unit) {
+        var backoffMillis = 1000L
         while (isActive) {
             try {
                 apiClient.connectMoodSocket(token) { updatedMood ->
-                    partnerMoodStatus = MoodStatus.Found(updatedMood)
+                    scope.launch { moodRepository.cachePartnerMood(updatedMood) }
                 }
+                backoffMillis = 1000L // Verbindung stand zwischendurch - beim nächsten Abbruch wieder von vorne
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // Verbindung verloren - unten wird nach kurzer Pause erneut versucht.
+                // Verbindung verloren - unten wird mit steigender Pause erneut versucht.
             }
-            delay(5000)
+            delay(backoffMillis)
+            backoffMillis = (backoffMillis * 2).coerceAtMost(8000L)
         }
     }
 
@@ -160,6 +163,10 @@ fun MoodSection(apiClient: ApiClient, token: String, partnerLabel: String, viewM
                 modifier = Modifier.weight(1f).fillMaxHeight()
             )
         }
+        if (actionText.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text(actionText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 
     if (showPicker) {
@@ -183,12 +190,13 @@ fun MoodSection(apiClient: ApiClient, token: String, partnerLabel: String, viewM
                 val currentMood = (myMoodStatus as? MoodStatus.Found)?.mood?.mood
 
                 MoodGrid(selected = currentMood) { moodId ->
+                    // Optimistisch: Repository schreibt sofort lokal, egal ob
+                    // on- oder offline - der Picker kann sich sofort schließen.
+                    showPicker = false
                     scope.launch {
-                        apiClient.setMood(token, moodId)
-                            .onSuccess {
-                                myMoodStatus = MoodStatus.Found(it)
-                                showPicker = false
-                            }
+                        moodRepository.setMood(token, moodId)
+                            .onFailure { actionText = it.message ?: "" }
+                            .onSuccess { actionText = "" }
                     }
                 }
                 Spacer(Modifier.height(24.dp))

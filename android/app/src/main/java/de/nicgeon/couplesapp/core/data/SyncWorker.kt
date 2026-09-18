@@ -1,0 +1,67 @@
+package de.nicgeon.couplesapp.core.data
+
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import de.nicgeon.couplesapp.core.network.ApiClient
+import de.nicgeon.couplesapp.core.session.DEFAULT_SERVER_URL
+import de.nicgeon.couplesapp.core.session.SessionStore
+import de.nicgeon.couplesapp.mood.ACTION_SET_MOOD
+import de.nicgeon.couplesapp.mood.MOOD_OWNER_SELF
+import de.nicgeon.couplesapp.mood.SetMoodPayload
+import de.nicgeon.couplesapp.mood.toEntity
+import kotlinx.serialization.json.Json
+
+private const val SYNC_WORK_NAME = "pending-action-sync"
+
+/**
+ * Arbeitet die Offline-Warteschlange ([PendingActionDao]) ab, sobald wieder
+ * eine Verbindung besteht - auch nach einem App-Neustart, da die
+ * Warteschlange in Room persistiert ist und WorkManager selbst über
+ * App-Prozesse hinweg läuft. Neue Aktionstypen (Haustier, Quiz, ...)
+ * ergänzen hier einfach einen weiteren "when"-Zweig.
+ */
+class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+
+    override suspend fun doWork(): Result {
+        val db = AppDatabase.getInstance(applicationContext)
+        val session = SessionStore(applicationContext).load()
+        val token = session.token ?: return Result.success()
+        val apiClient = ApiClient(session.serverUrl ?: DEFAULT_SERVER_URL)
+        val pendingActionDao = db.pendingActionDao()
+        val moodDao = db.moodDao()
+
+        for (action in pendingActionDao.getAll()) {
+            val success = when (action.type) {
+                ACTION_SET_MOOD -> {
+                    val payload = Json.decodeFromString<SetMoodPayload>(action.payloadJson)
+                    apiClient.setMood(token, payload.moodId)
+                        .onSuccess { moodDao.upsert(it.toEntity(MOOD_OWNER_SELF)) }
+                        .isSuccess
+                }
+                // Unbekannter Typ (z.B. von einer neueren App-Version angelegt): verwerfen statt endlos zu blockieren.
+                else -> true
+            }
+            if (success) {
+                pendingActionDao.delete(action.id)
+            } else {
+                return Result.retry()
+            }
+        }
+        return Result.success()
+    }
+
+    companion object {
+        fun enqueue(workManager: WorkManager) {
+            val request = OneTimeWorkRequestBuilder<SyncWorker>()
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            workManager.enqueueUniqueWork(SYNC_WORK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+        }
+    }
+}

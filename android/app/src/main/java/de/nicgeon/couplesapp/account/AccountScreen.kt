@@ -305,6 +305,9 @@ fun AccountScreen(viewModel: AppViewModel) {
                                     .onSuccess {
                                         partnerStatus = PartnerStatus.None
                                         unpairStatusText = ""
+                                        // Sonst zeigt der Start-Tab bis zum nächsten
+                                        // eigenen Fetch weiter den alten Partner.
+                                        viewModel.pairingRepository.onUnpaired()
                                     }
                                     .onFailure { unpairStatusText = "Fehler: ${it.message}" }
                             }

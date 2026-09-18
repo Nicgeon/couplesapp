@@ -1,0 +1,140 @@
+package com.couplesapp.routes
+
+import com.couplesapp.models.ErrorResponse
+import com.couplesapp.models.QuizAnswerResponse
+import com.couplesapp.models.QuizAnswers
+import com.couplesapp.models.QuizPackResponse
+import com.couplesapp.models.QuizPacks
+import com.couplesapp.models.QuizQuestionResponse
+import com.couplesapp.models.QuizQuestions
+import com.couplesapp.models.SubmitQuizAnswerRequest
+import com.couplesapp.security.currentUserId
+import io.ktor.http.*
+import io.ktor.server.application.*
+import io.ktor.server.request.*
+import io.ktor.server.response.*
+import io.ktor.server.routing.*
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
+import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.insert
+import org.jetbrains.exposed.sql.select
+import org.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.sql.update
+import java.util.UUID
+
+private fun parseUuidOrNull(value: String?): UUID? = value?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+
+fun Route.quizRoutes() {
+    route("/quiz") {
+
+        get("/packs") {
+            val userId = call.currentUserId()
+
+            val response = transaction {
+                QuizPacks.selectAll().orderBy(QuizPacks.position).map { packRow ->
+                    val packId = packRow[QuizPacks.id].value
+                    val questionCount = QuizQuestions.select { QuizQuestions.packId eq packId }.count()
+                    val answeredByMeCount = (QuizQuestions innerJoin QuizAnswers)
+                        .select { (QuizQuestions.packId eq packId) and (QuizAnswers.userId eq userId) }
+                        .count()
+
+                    QuizPackResponse(
+                        id = packId.toString(),
+                        title = packRow[QuizPacks.title],
+                        description = packRow[QuizPacks.description],
+                        questionCount = questionCount.toInt(),
+                        answeredByMeCount = answeredByMeCount.toInt()
+                    )
+                }
+            }
+
+            call.respond(response)
+        }
+
+        get("/packs/{packId}/questions") {
+            val userId = call.currentUserId()
+            val packId = parseUuidOrNull(call.parameters["packId"])
+                ?: run {
+                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("Ungültige Pack-Id"))
+                    return@get
+                }
+            val partnerId = findPartnerId(userId)
+
+            val response = transaction {
+                QuizQuestions.select { QuizQuestions.packId eq packId }
+                    .orderBy(QuizQuestions.position)
+                    .map { questionRow ->
+                        val questionId = questionRow[QuizQuestions.id].value
+
+                        val myAnswerRow = QuizAnswers
+                            .select { (QuizAnswers.questionId eq questionId) and (QuizAnswers.userId eq userId) }
+                            .singleOrNull()
+
+                        // Partner-Antwort nur mitliefern, wenn man selbst schon
+                        // geantwortet hat - erzwingt "erst selbst antworten,
+                        // dann sehen" auch serverseitig, nicht nur per UI-Konvention.
+                        val partnerAnswerRow = if (myAnswerRow != null && partnerId != null) {
+                            QuizAnswers
+                                .select { (QuizAnswers.questionId eq questionId) and (QuizAnswers.userId eq partnerId) }
+                                .singleOrNull()
+                        } else {
+                            null
+                        }
+
+                        QuizQuestionResponse(
+                            id = questionId.toString(),
+                            type = questionRow[QuizQuestions.type],
+                            prompt = questionRow[QuizQuestions.prompt],
+                            options = questionRow[QuizQuestions.optionsJson]?.let { Json.decodeFromString<List<String>>(it) },
+                            myAnswer = myAnswerRow?.let {
+                                QuizAnswerResponse(userId.toString(), it[QuizAnswers.selectedOptionIndex])
+                            },
+                            partnerAnswer = partnerAnswerRow?.let {
+                                QuizAnswerResponse(partnerId.toString(), it[QuizAnswers.selectedOptionIndex])
+                            }
+                        )
+                    }
+            }
+
+            call.respond(response)
+        }
+
+        post("/questions/{questionId}/answer") {
+            val userId = call.currentUserId()
+            val questionId = parseUuidOrNull(call.parameters["questionId"])
+                ?: run {
+                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("Ungültige Frage-Id"))
+                    return@post
+                }
+            val request = call.receive<SubmitQuizAnswerRequest>()
+
+            val questionExists = transaction { !QuizQuestions.select { QuizQuestions.id eq questionId }.empty() }
+            if (!questionExists) {
+                call.respond(HttpStatusCode.NotFound, ErrorResponse("Frage nicht gefunden"))
+                return@post
+            }
+
+            transaction {
+                val existing = QuizAnswers
+                    .select { (QuizAnswers.questionId eq questionId) and (QuizAnswers.userId eq userId) }
+                    .singleOrNull()
+
+                if (existing == null) {
+                    QuizAnswers.insert {
+                        it[QuizAnswers.questionId] = questionId
+                        it[QuizAnswers.userId] = userId
+                        it[selectedOptionIndex] = request.selectedOptionIndex
+                    }
+                } else {
+                    QuizAnswers.update({ QuizAnswers.id eq existing[QuizAnswers.id].value }) {
+                        it[selectedOptionIndex] = request.selectedOptionIndex
+                    }
+                }
+            }
+
+            call.respond(HttpStatusCode.OK, QuizAnswerResponse(userId.toString(), request.selectedOptionIndex))
+        }
+    }
+}

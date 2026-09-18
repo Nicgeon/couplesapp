@@ -93,3 +93,32 @@ data class StatusResponse(val status: String)
 
 @Serializable
 data class ErrorResponse(val error: String)
+
+@Serializable
+data class QuizPackResponse(
+    val id: String,
+    val title: String,
+    val description: String?,
+    val questionCount: Int,
+    val answeredByMeCount: Int
+)
+
+@Serializable
+data class QuizAnswerResponse(
+    val userId: String,
+    val selectedOptionIndex: Int?
+)
+
+@Serializable
+data class QuizQuestionResponse(
+    val id: String,
+    val type: String,
+    val prompt: String,
+    val options: List<String>?,
+    val myAnswer: QuizAnswerResponse?,
+    // Nur befüllt, wenn myAnswer bereits gesetzt ist - siehe QuizRoutes.kt.
+    val partnerAnswer: QuizAnswerResponse?
+)
+
+@Serializable
+data class SubmitQuizAnswerRequest(val selectedOptionIndex: Int)

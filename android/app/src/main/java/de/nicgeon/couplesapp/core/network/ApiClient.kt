@@ -270,4 +270,26 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
             setBody(ChangePasswordRequest(currentPassword, newPassword))
         }.body()
     }
+
+    // --- Quiz ---
+
+    suspend fun quizPacks(token: String): Result<List<QuizPackResponse>> = runCatching {
+        client.get("$baseUrl/quiz/packs") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+        }.body()
+    }
+
+    suspend fun quizQuestions(token: String, packId: String): Result<List<QuizQuestionResponse>> = runCatching {
+        client.get("$baseUrl/quiz/packs/$packId/questions") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+        }.body()
+    }
+
+    suspend fun submitQuizAnswer(token: String, questionId: String, selectedOptionIndex: Int): Result<QuizAnswerResponse> = runCatching {
+        client.post("$baseUrl/quiz/questions/$questionId/answer") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(SubmitQuizAnswerRequest(selectedOptionIndex))
+        }.body()
+    }
 }

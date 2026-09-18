@@ -11,6 +11,7 @@ import com.couplesapp.routes.authRoutes
 import com.couplesapp.routes.moodRoutes
 import com.couplesapp.routes.moodSocketRoutes
 import com.couplesapp.routes.pairingRoutes
+import com.couplesapp.routes.quizRoutes
 import com.couplesapp.security.JwtConfig
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
@@ -100,6 +101,7 @@ fun Application.module() {
             moodRoutes()
             accountRoutes()
             moodSocketRoutes()
+            quizRoutes()
         }
     }
 }

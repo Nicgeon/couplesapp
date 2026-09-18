@@ -1,0 +1,83 @@
+package de.nicgeon.couplesapp.quiz
+
+import androidx.work.WorkManager
+import de.nicgeon.couplesapp.core.data.PendingActionDao
+import de.nicgeon.couplesapp.core.data.PendingActionEntity
+import de.nicgeon.couplesapp.core.data.Resource
+import de.nicgeon.couplesapp.core.data.SyncWorker
+import de.nicgeon.couplesapp.core.data.networkBoundResource
+import de.nicgeon.couplesapp.core.network.ApiClient
+import de.nicgeon.couplesapp.core.network.QuizAnswerResponse
+import de.nicgeon.couplesapp.core.network.QuizPackResponse
+import de.nicgeon.couplesapp.core.network.QuizQuestionResponse
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.time.Instant
+
+internal const val ACTION_ANSWER_QUIZ_QUESTION = "ANSWER_QUIZ_QUESTION"
+
+@Serializable
+internal data class AnswerQuizQuestionPayload(val questionId: String, val selectedOptionIndex: Int)
+
+/**
+ * Nutzt (anders als Mood/Pairing) den generischen networkBoundResource-
+ * Helfer: eine leere Paket-/Fragenliste ist hier ein normaler, eindeutiger
+ * Zustand (kein "bestätigt leer vs. noch nicht geladen"-Sonderfall).
+ *
+ * Bekannte Einschränkung: da eine (auch leere) Liste nie "null" ist, zeigt
+ * ein Fetch-Fehler beim allerersten Laden ohne jeden Cache aktuell trotzdem
+ * "keine Quizzes" statt eines Fehlerzustands - für Mood/Partner war das
+ * genau der Grund, dort eine eigene Implementierung zu schreiben.
+ */
+class QuizRepository(
+    private val apiClient: ApiClient,
+    private val quizDao: QuizDao,
+    private val pendingActionDao: PendingActionDao,
+    private val workManager: WorkManager,
+    private val isOnline: () -> Boolean
+) {
+    fun observePacks(token: String): Flow<Resource<List<QuizPackResponse>>> = networkBoundResource(
+        query = { quizDao.observePacks().map { list -> list.map { it.toResponse() } } },
+        fetch = { apiClient.quizPacks(token) },
+        saveFetchResult = { packs ->
+            quizDao.upsertPacks(packs.mapIndexed { index, pack -> pack.toEntity(index) })
+        }
+    )
+
+    fun observeQuestions(token: String, packId: String): Flow<Resource<List<QuizQuestionResponse>>> = networkBoundResource(
+        query = { quizDao.observeQuestions(packId).map { list -> list.map { it.toResponse() } } },
+        fetch = { apiClient.quizQuestions(token, packId) },
+        saveFetchResult = { questions ->
+            quizDao.upsertQuestions(questions.mapIndexed { index, question -> question.toEntity(packId, index) })
+        }
+    )
+
+    suspend fun submitAnswer(token: String, questionId: String, selectedOptionIndex: Int): Result<QuizAnswerResponse> {
+        // Optimistisch sofort lokal setzen, damit die Auswahl ohne Wartezeit reagiert.
+        quizDao.getQuestion(questionId)?.let { cached ->
+            quizDao.upsertQuestion(cached.copy(myAnswerIndex = selectedOptionIndex))
+        }
+
+        if (!isOnline()) {
+            enqueueSync(questionId, selectedOptionIndex)
+            return Result.failure(Exception("Offline - wird automatisch nachgesendet"))
+        }
+
+        return apiClient.submitQuizAnswer(token, questionId, selectedOptionIndex)
+            .onFailure { enqueueSync(questionId, selectedOptionIndex) }
+    }
+
+    private suspend fun enqueueSync(questionId: String, selectedOptionIndex: Int) {
+        pendingActionDao.enqueue(
+            PendingActionEntity(
+                type = ACTION_ANSWER_QUIZ_QUESTION,
+                payloadJson = Json.encodeToString(AnswerQuizQuestionPayload(questionId, selectedOptionIndex)),
+                createdAt = Instant.now()
+            )
+        )
+        SyncWorker.enqueue(workManager)
+    }
+}

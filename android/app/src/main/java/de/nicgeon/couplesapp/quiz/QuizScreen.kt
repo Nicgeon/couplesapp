@@ -1,0 +1,270 @@
+package de.nicgeon.couplesapp.quiz
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import de.nicgeon.couplesapp.core.data.Resource
+import de.nicgeon.couplesapp.core.network.QuizPackResponse
+import de.nicgeon.couplesapp.core.network.QuizQuestionResponse
+import de.nicgeon.couplesapp.core.session.AppViewModel
+import kotlinx.coroutines.launch
+
+@Composable
+fun QuizScreen(viewModel: AppViewModel) {
+    val token = viewModel.token ?: return
+    var selectedPackId by remember { mutableStateOf<String?>(null) }
+
+    if (selectedPackId == null) {
+        QuizPackListScreen(viewModel = viewModel, token = token, onPackSelected = { selectedPackId = it })
+    } else {
+        QuizPackDetailScreen(
+            viewModel = viewModel,
+            token = token,
+            packId = selectedPackId!!,
+            onBack = { selectedPackId = null }
+        )
+    }
+}
+
+@Composable
+private fun QuizPackListScreen(viewModel: AppViewModel, token: String, onPackSelected: (String) -> Unit) {
+    val quizRepository = viewModel.quizRepository
+    val packsFlow = remember(quizRepository, token) { quizRepository.observePacks(token) }
+    val packsResource by packsFlow.collectAsState(initial = Resource.Loading(null))
+    val packs = packsResource.data ?: emptyList()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Top
+    ) {
+        Text("Quiz", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Beantwortet unabhängig und vergleicht - es gibt keine falschen Antworten.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(20.dp))
+
+        if (packs.isEmpty() && packsResource is Resource.Loading) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(modifier = Modifier.width(20.dp).height(20.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(12.dp))
+                Text("Lade Quizzes …")
+            }
+        } else if (packs.isEmpty()) {
+            Text("Noch keine Quizzes verfügbar.")
+        } else {
+            packs.forEach { pack ->
+                QuizPackCard(pack = pack, onClick = { onPackSelected(pack.id) })
+                Spacer(Modifier.height(12.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuizPackCard(pack: QuizPackResponse, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Text(pack.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (pack.description != null) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    pack.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            LinearProgressIndicator(
+                progress = { if (pack.questionCount == 0) 0f else pack.answeredByMeCount.toFloat() / pack.questionCount },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "${pack.answeredByMeCount}/${pack.questionCount} beantwortet",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuizPackDetailScreen(viewModel: AppViewModel, token: String, packId: String, onBack: () -> Unit) {
+    val quizRepository = viewModel.quizRepository
+    val scope = rememberCoroutineScope()
+    val questionsFlow = remember(quizRepository, token, packId) { quizRepository.observeQuestions(token, packId) }
+    val questionsResource by questionsFlow.collectAsState(initial = Resource.Loading(null))
+    val questions = questionsResource.data ?: emptyList()
+    var actionText by remember { mutableStateOf("") }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück")
+            }
+            Spacer(Modifier.width(4.dp))
+            Text("Fragen", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(16.dp))
+
+        if (questions.isEmpty() && questionsResource is Resource.Loading) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(modifier = Modifier.width(20.dp).height(20.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(12.dp))
+                Text("Lade Fragen …")
+            }
+        } else {
+            questions.forEachIndexed { index, question ->
+                QuizQuestionCard(
+                    index = index,
+                    question = question,
+                    onAnswer = { optionIndex ->
+                        scope.launch {
+                            quizRepository.submitAnswer(token, question.id, optionIndex)
+                                .onFailure { actionText = it.message ?: "" }
+                                .onSuccess { actionText = "" }
+                        }
+                    }
+                )
+                Spacer(Modifier.height(12.dp))
+            }
+        }
+
+        if (actionText.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text(actionText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun QuizQuestionCard(index: Int, question: QuizQuestionResponse, onAnswer: (Int) -> Unit) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Text(
+                "${index + 1}. ${question.prompt}",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(12.dp))
+
+            val options = question.options.orEmpty()
+            val myIndex = question.myAnswer?.selectedOptionIndex
+            val partnerIndex = question.partnerAnswer?.selectedOptionIndex
+
+            options.forEachIndexed { optionIndex, optionText ->
+                QuizOptionRow(
+                    text = optionText,
+                    isMine = myIndex == optionIndex,
+                    isPartners = partnerIndex == optionIndex,
+                    onClick = { onAnswer(optionIndex) }
+                )
+                if (optionIndex != options.lastIndex) Spacer(Modifier.height(8.dp))
+            }
+
+            if (myIndex != null && partnerIndex == null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Warte auf die Antwort deines Partners …",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else if (myIndex != null && partnerIndex != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    if (myIndex == partnerIndex) "Ihr stimmt überein! 💜" else "Unterschiedliche Antworten - spannend!",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuizOptionRow(text: String, isMine: Boolean, isPartners: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .background(
+                if (isMine) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                RoundedCornerShape(14.dp)
+            )
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        if (isMine) {
+            Icon(
+                Icons.Filled.Check,
+                contentDescription = "Deine Antwort",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.width(18.dp).height(18.dp)
+            )
+        }
+        if (isPartners) {
+            Spacer(Modifier.width(6.dp))
+            Text(
+                "Partner",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}

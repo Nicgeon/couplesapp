@@ -5,6 +5,9 @@ import com.couplesapp.models.CoupleMembers
 import com.couplesapp.models.InviteCodes
 import com.couplesapp.models.Moods
 import com.couplesapp.models.PasswordResetTokens
+import com.couplesapp.models.QuizAnswers
+import com.couplesapp.models.QuizPacks
+import com.couplesapp.models.QuizQuestions
 import com.couplesapp.models.Users
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
@@ -21,9 +24,11 @@ object DatabaseFactory {
 
         transaction {
             SchemaUtils.createMissingTablesAndColumns(
-                Users, InviteCodes, Couples, CoupleMembers, Moods, PasswordResetTokens
+                Users, InviteCodes, Couples, CoupleMembers, Moods, PasswordResetTokens,
+                QuizPacks, QuizQuestions, QuizAnswers
             )
         }
+        seedQuizContentIfEmpty()
     }
 
     private fun createHikariDataSource(): DataSource {

@@ -15,6 +15,8 @@ import de.nicgeon.couplesapp.mood.ACTION_SET_MOOD
 import de.nicgeon.couplesapp.mood.MOOD_OWNER_SELF
 import de.nicgeon.couplesapp.mood.SetMoodPayload
 import de.nicgeon.couplesapp.mood.toEntity
+import de.nicgeon.couplesapp.quiz.ACTION_ANSWER_QUIZ_QUESTION
+import de.nicgeon.couplesapp.quiz.AnswerQuizQuestionPayload
 import kotlinx.serialization.json.Json
 
 private const val SYNC_WORK_NAME = "pending-action-sync"
@@ -35,6 +37,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val apiClient = ApiClient(session.serverUrl ?: DEFAULT_SERVER_URL)
         val pendingActionDao = db.pendingActionDao()
         val moodDao = db.moodDao()
+        val quizDao = db.quizDao()
 
         for (action in pendingActionDao.getAll()) {
             val success = when (action.type) {
@@ -42,6 +45,16 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                     val payload = Json.decodeFromString<SetMoodPayload>(action.payloadJson)
                     apiClient.setMood(token, payload.moodId)
                         .onSuccess { moodDao.upsert(it.toEntity(MOOD_OWNER_SELF)) }
+                        .isSuccess
+                }
+                ACTION_ANSWER_QUIZ_QUESTION -> {
+                    val payload = Json.decodeFromString<AnswerQuizQuestionPayload>(action.payloadJson)
+                    apiClient.submitQuizAnswer(token, payload.questionId, payload.selectedOptionIndex)
+                        .onSuccess {
+                            quizDao.getQuestion(payload.questionId)?.let { cached ->
+                                quizDao.upsertQuestion(cached.copy(myAnswerIndex = payload.selectedOptionIndex))
+                            }
+                        }
                         .isSuccess
                 }
                 // Unbekannter Typ (z.B. von einer neueren App-Version angelegt): verwerfen statt endlos zu blockieren.

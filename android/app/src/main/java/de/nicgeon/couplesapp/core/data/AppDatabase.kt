@@ -9,9 +9,15 @@ import de.nicgeon.couplesapp.mood.MoodCacheEntity
 import de.nicgeon.couplesapp.mood.MoodDao
 import de.nicgeon.couplesapp.pairing.PartnerCacheEntity
 import de.nicgeon.couplesapp.pairing.PartnerDao
+import de.nicgeon.couplesapp.quiz.QuizDao
+import de.nicgeon.couplesapp.quiz.QuizPackCacheEntity
+import de.nicgeon.couplesapp.quiz.QuizQuestionCacheEntity
 
 @Database(
-    entities = [MoodCacheEntity::class, PartnerCacheEntity::class, PendingActionEntity::class],
+    entities = [
+        MoodCacheEntity::class, PartnerCacheEntity::class, PendingActionEntity::class,
+        QuizPackCacheEntity::class, QuizQuestionCacheEntity::class
+    ],
     version = 1,
     exportSchema = false
 )
@@ -20,6 +26,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun moodDao(): MoodDao
     abstract fun partnerDao(): PartnerDao
     abstract fun pendingActionDao(): PendingActionDao
+    abstract fun quizDao(): QuizDao
 
     companion object {
         @Volatile

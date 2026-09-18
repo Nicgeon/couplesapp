@@ -7,6 +7,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -19,6 +20,13 @@ import de.nicgeon.couplesapp.pairing.PairingScreen
 @Composable
 fun HomeScreen(viewModel: AppViewModel) {
     var selectedTab by remember { mutableIntStateOf(0) }
+
+    // Widget-Tap auf die eigene Mood-Kachel soll auf den Start-Tab
+    // wechseln, falls man gerade auf Account ist - PairingScreen/MoodSection
+    // übernimmt (konsumiert) die eigentliche Anfrage, um die Auswahl zu öffnen.
+    LaunchedEffect(viewModel.pendingMoodPickerOpen) {
+        if (viewModel.pendingMoodPickerOpen) selectedTab = 0
+    }
 
     Scaffold(
         bottomBar = {

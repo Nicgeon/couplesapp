@@ -129,7 +129,7 @@ fun PairingScreen(viewModel: AppViewModel) {
                         )
                     }
                     Spacer(Modifier.height(20.dp))
-                    MoodSection(apiClient = apiClient, token = token, partnerLabel = partnerLabel)
+                    MoodSection(apiClient = apiClient, token = token, partnerLabel = partnerLabel, viewModel = viewModel)
                 }
             }
 

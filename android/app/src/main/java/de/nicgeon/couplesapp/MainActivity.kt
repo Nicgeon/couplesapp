@@ -26,9 +26,14 @@ import de.nicgeon.couplesapp.home.HomeScreen
 class MainActivity : ComponentActivity() {
     private val viewModel: AppViewModel by viewModels()
 
+    companion object {
+        /** Von der "Du"-Kachel im Homescreen-Widget: App öffnen und direkt die Mood-Auswahl zeigen. */
+        const val ACTION_OPEN_MOOD_PICKER = "de.nicgeon.couplesapp.action.OPEN_MOOD_PICKER"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        handleJoinLinkIntent(intent)
+        handleIntent(intent)
         setContent {
             MaterialTheme(colorScheme = CouplesDarkColorScheme, shapes = CouplesShapes) {
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -39,17 +44,24 @@ class MainActivity : ComponentActivity() {
     }
 
     // launchMode="singleTask" (siehe Manifest) sorgt dafür, dass ein erneut
-    // geöffneter Einladungslink hier landet statt eine zweite Activity-Instanz
-    // (und damit ein zweites, leeres ViewModel) zu erzeugen.
+    // geöffneter Einladungslink oder Widget-Tap hier landet statt eine
+    // zweite Activity-Instanz (und damit ein zweites, leeres ViewModel) zu
+    // erzeugen.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleJoinLinkIntent(intent)
+        handleIntent(intent)
     }
 
-    private fun handleJoinLinkIntent(intent: Intent?) {
-        val data = intent?.data ?: return
-        if (data.scheme == "couplesapp" && data.host == "join") {
+    private fun handleIntent(intent: Intent?) {
+        if (intent == null) return
+
+        val data = intent.data
+        if (data?.scheme == "couplesapp" && data.host == "join") {
             data.lastPathSegment?.takeIf { it.isNotBlank() }?.let { viewModel.onJoinLinkOpened(it) }
+        }
+
+        if (intent.action == ACTION_OPEN_MOOD_PICKER) {
+            viewModel.requestMoodPickerOpen()
         }
     }
 }

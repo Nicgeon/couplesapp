@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import de.nicgeon.couplesapp.core.network.ApiClient
 import de.nicgeon.couplesapp.core.network.MoodResponse
 import de.nicgeon.couplesapp.core.network.MoodStatus
+import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.core.theme.MoodColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -70,7 +71,7 @@ private fun colorFor(id: String): Color = MoodColors[id] ?: Color.Gray
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MoodSection(apiClient: ApiClient, token: String, partnerLabel: String) {
+fun MoodSection(apiClient: ApiClient, token: String, partnerLabel: String, viewModel: AppViewModel) {
     val scope = rememberCoroutineScope()
     var myMoodStatus by remember { mutableStateOf<MoodStatus>(MoodStatus.Loading) }
     var partnerMoodStatus by remember { mutableStateOf<MoodStatus>(MoodStatus.Loading) }
@@ -94,6 +95,12 @@ fun MoodSection(apiClient: ApiClient, token: String, partnerLabel: String) {
     LaunchedEffect(Unit) {
         refreshMyMood()
         refreshPartnerMood()
+    }
+
+    // Tap auf die "Du"-Kachel im Homescreen-Widget hat die App geöffnet und
+    // genau dafür diese Anfrage hinterlegt - Auswahl direkt aufklappen.
+    LaunchedEffect(viewModel.pendingMoodPickerOpen) {
+        if (viewModel.consumeMoodPickerOpenRequest()) showPicker = true
     }
 
     // Hält eine Live-Verbindung offen: sobald der Partner seine Stimmung

@@ -13,9 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.TipsAndUpdates
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,10 +34,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.network.ApiClient
 import de.nicgeon.couplesapp.core.network.MoodResponse
 import de.nicgeon.couplesapp.core.network.MoodStatus
@@ -54,11 +56,23 @@ internal data class MoodOption(val id: String, val label: String)
 // statt sie ein zweites Mal zu pflegen.
 internal val MOOD_OPTIONS = listOf(
     MoodOption("HAPPY", "Happy"),
-    MoodOption("IN_LOVE", "Verliebt"),
+    MoodOption("AMAZING", "Großartig"),
     MoodOption("EXCITED", "Aufgeregt"),
+    MoodOption("PLAYFUL", "Verspielt"),
+    MoodOption("IN_LOVE", "Verliebt"),
+    MoodOption("FLIRTY", "Flirty"),
+    MoodOption("CUDDLY", "Kuschelig"),
+    MoodOption("CUTE", "Niedlich"),
+    MoodOption("GRATEFUL", "Dankbar"),
+    MoodOption("PROUD", "Stolz"),
+    MoodOption("RELAXED", "Relaxed"),
+    MoodOption("OKAY", "Okay"),
     MoodOption("NEUTRAL", "Neutral"),
     MoodOption("TIRED", "Müde"),
+    MoodOption("BORED", "Gelangweilt"),
     MoodOption("STRESSED", "Gestresst"),
+    MoodOption("ANXIOUS", "Ängstlich"),
+    MoodOption("LONELY", "Einsam"),
     MoodOption("SAD", "Traurig"),
     MoodOption("ANGRY", "Wütend"),
     MoodOption("SICK", "Krank")
@@ -156,6 +170,7 @@ fun MoodSection(apiClient: ApiClient, token: String, partnerLabel: String, viewM
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp, vertical = 8.dp)
             ) {
                 Text(
@@ -217,7 +232,7 @@ private fun MoodStatusTile(
             )
             Spacer(Modifier.height(8.dp))
             Icon(
-                imageVector = Icons.Filled.TipsAndUpdates,
+                painter = painterResource(id = R.drawable.ic_lightbulb),
                 contentDescription = option?.label ?: "Keine Stimmung gesetzt",
                 tint = if (option != null) tileColor else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(32.dp)
@@ -304,7 +319,7 @@ private fun MoodOptionCard(
             verticalArrangement = Arrangement.Center
         ) {
             Icon(
-                imageVector = Icons.Filled.TipsAndUpdates,
+                painter = painterResource(id = R.drawable.ic_lightbulb),
                 contentDescription = option.label,
                 tint = contentColor,
                 modifier = Modifier.size(28.dp)

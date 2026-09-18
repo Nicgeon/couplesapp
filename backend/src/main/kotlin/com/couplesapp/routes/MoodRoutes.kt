@@ -19,8 +19,11 @@ import org.jetbrains.exposed.sql.update
 import java.time.Instant
 import java.util.UUID
 
+// Muss zur MOOD_OPTIONS-Liste im Android-Client (mood/MoodScreen.kt) passen.
 private val ALLOWED_MOODS = setOf(
-    "HAPPY", "SAD", "TIRED", "EXCITED", "IN_LOVE", "STRESSED", "ANGRY", "SICK", "NEUTRAL"
+    "HAPPY", "SAD", "TIRED", "EXCITED", "IN_LOVE", "STRESSED", "ANGRY", "SICK", "NEUTRAL",
+    "RELAXED", "AMAZING", "GRATEFUL", "FLIRTY", "CUDDLY", "CUTE", "ANXIOUS", "LONELY",
+    "BORED", "OKAY", "PLAYFUL", "PROUD"
 )
 
 private fun moodResponseFor(userId: UUID): MoodResponse? {

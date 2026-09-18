@@ -1,12 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Glühbirne mit strahlenden Linien drumherum - wird per Tint eingefärbt,
+     deshalb reine weiße Füll-/Strichfarbe. Von App (Icon-Painter) UND
+     Homescreen-Widget (Glance-Image) gemeinsam genutzt. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
+    <!-- Strahlen -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:pathData="M12,4 L12,0.5" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:pathData="M16.24,5.76 L18.72,3.28" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:pathData="M18,10 L21.5,10" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:pathData="M7.76,5.76 L5.28,3.28" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:pathData="M6,10 L2.5,10" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:pathData="M16.24,14.24 L18.2,16.2" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:pathData="M7.76,14.24 L5.8,16.2" />
+    <!-- Glaskörper -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M9,21c0,0.55 0.45,1 1,1h4c0.55,0 1,-0.45 1,-1v-1H9v1z
-            M12,2C8.14,2 5,5.14 5,9c0,2.38 1.19,4.47 3,5.74V17c0,0.55 0.45,1 1,1h6
-            c0.55,0 1,-0.45 1,-1v-2.26c1.81,-1.27 3,-3.36 3,-5.74 0,-3.86 -3.14,-7 -7,-7z" />
+        android:pathData="M12,5a5,5 0 1,0 0,10a5,5 0 1,0 0,-10z" />
+    <!-- Sockel -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M10,15 L14,15 L14,17.5 C14,18.05 13.55,18.5 13,18.5 L11,18.5 C10.45,18.5 10,18.05 10,17.5 Z" />
 </vector>

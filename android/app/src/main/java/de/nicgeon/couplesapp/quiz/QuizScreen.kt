@@ -3,6 +3,7 @@ package de.nicgeon.couplesapp.quiz
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,11 +40,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.core.data.Resource
 import de.nicgeon.couplesapp.core.network.QuizPackResponse
 import de.nicgeon.couplesapp.core.network.QuizQuestionResponse
 import de.nicgeon.couplesapp.core.session.AppViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -186,7 +189,15 @@ private fun QuizPackDetailScreen(viewModel: AppViewModel, token: String, packId:
                 modifier = Modifier.weight(1f).fillMaxWidth()
             ) { page ->
                 val question = questions[page]
-                Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                // Box + contentAlignment=Center statt einer oben verankerten
+                // Column: die Frage-Karte nutzt so die Bildschirmmitte statt
+                // oben zu kleben und darunter viel Leerraum zu lassen.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
+                    contentAlignment = Alignment.Center
+                ) {
                     QuizQuestionCard(
                         question = question,
                         onAnswer = { optionIndex ->
@@ -194,6 +205,15 @@ private fun QuizPackDetailScreen(viewModel: AppViewModel, token: String, packId:
                                 quizRepository.submitAnswer(token, question.id, optionIndex)
                                     .onFailure { actionText = it.message ?: "" }
                                     .onSuccess { actionText = "" }
+                            }
+                            // Direkt zur nächsten Frage - Antwort ist durch
+                            // den optimistischen Cache-Write oben schon
+                            // "angekommen", ohne auf die Server-Antwort zu warten.
+                            if (page < questions.lastIndex) {
+                                scope.launch {
+                                    delay(300)
+                                    pagerState.animateScrollToPage(page + 1)
+                                }
                             }
                         }
                     )
@@ -231,17 +251,19 @@ private fun QuizPackDetailScreen(viewModel: AppViewModel, token: String, packId:
 @Composable
 private fun QuizQuestionCard(question: QuizQuestionResponse, onAnswer: (Int) -> Unit) {
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
+        Column(modifier = Modifier.padding(24.dp)) {
             Text(
                 question.prompt,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(20.dp))
 
             val options = question.options.orEmpty()
             val myIndex = question.myAnswer?.selectedOptionIndex
@@ -254,7 +276,7 @@ private fun QuizQuestionCard(question: QuizQuestionResponse, onAnswer: (Int) -> 
                     isPartners = partnerIndex == optionIndex,
                     onClick = { onAnswer(optionIndex) }
                 )
-                if (optionIndex != options.lastIndex) Spacer(Modifier.height(8.dp))
+                if (optionIndex != options.lastIndex) Spacer(Modifier.height(12.dp))
             }
 
             if (myIndex != null && partnerIndex == null) {
@@ -279,7 +301,7 @@ private fun QuizQuestionCard(question: QuizQuestionResponse, onAnswer: (Int) -> 
 
 @Composable
 private fun QuizOptionRow(text: String, isMine: Boolean, isPartners: Boolean, onClick: () -> Unit) {
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
@@ -287,25 +309,31 @@ private fun QuizOptionRow(text: String, isMine: Boolean, isPartners: Boolean, on
                 if (isMine) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
                 RoundedCornerShape(14.dp)
             )
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(vertical = 16.dp, horizontal = 16.dp)
     ) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        // Text bleibt zentriert, egal ob Checkmark/"Partner"-Label daneben
+        // stehen - die sind an den Rändern verankert statt inline im Text.
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.Center).fillMaxWidth()
+        )
+        if (isPartners) {
+            Text(
+                "Partner",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterStart)
+            )
+        }
         if (isMine) {
             Icon(
                 Icons.Filled.Check,
                 contentDescription = "Deine Antwort",
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.width(18.dp).height(18.dp)
-            )
-        }
-        if (isPartners) {
-            Spacer(Modifier.width(6.dp))
-            Text(
-                "Partner",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                modifier = Modifier.align(Alignment.CenterEnd).width(18.dp).height(18.dp)
             )
         }
     }

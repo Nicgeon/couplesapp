@@ -17,3 +17,16 @@ object Couples : UUIDTable("couples") {
     val userBId = reference("user_b_id", Users)
     val createdAt = timestamp("created_at").clientDefault { Instant.now() }
 }
+
+/**
+ * Ein Datensatz pro Nutzer, sobald er Teil eines Couples-Eintrags ist.
+ * Der Unique-Index auf userId ist die eigentliche Absicherung gegen doppeltes
+ * Pairing: Zwei gleichzeitige "/pairing/join"-Requests für denselben Nutzer
+ * können beide die Applikations-Prüfung (findPartnerId == null) passieren,
+ * bevor der jeweils andere committet hat. Der Insert hier schlägt für einen
+ * der beiden auf DB-Ebene fehl, egal wie die Transaktionen verschachtelt laufen.
+ */
+object CoupleMembers : UUIDTable("couple_members") {
+    val userId = reference("user_id", Users).uniqueIndex()
+    val coupleId = reference("couple_id", Couples)
+}

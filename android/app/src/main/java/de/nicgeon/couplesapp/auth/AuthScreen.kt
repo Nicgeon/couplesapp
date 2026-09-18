@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
 private enum class AuthMode { LOGIN, REGISTER, FORGOT_PASSWORD }
 
 @Composable
-fun AuthScreen(viewModel: AppViewModel, onLoggedIn: () -> Unit) {
+fun AuthScreen(viewModel: AppViewModel) {
     var mode by remember { mutableStateOf(AuthMode.LOGIN) }
 
     Column(
@@ -78,11 +78,10 @@ fun AuthScreen(viewModel: AppViewModel, onLoggedIn: () -> Unit) {
                         if (mode == AuthMode.LOGIN) {
                             LoginForm(
                                 viewModel = viewModel,
-                                onLoggedIn = onLoggedIn,
                                 onForgotPassword = { mode = AuthMode.FORGOT_PASSWORD }
                             )
                         } else {
-                            RegisterForm(viewModel = viewModel, onLoggedIn = onLoggedIn)
+                            RegisterForm(viewModel = viewModel)
                         }
                     }
                 }
@@ -119,7 +118,6 @@ private fun ServerAddressField(viewModel: AppViewModel) {
 @Composable
 private fun LoginForm(
     viewModel: AppViewModel,
-    onLoggedIn: () -> Unit,
     onForgotPassword: () -> Unit
 ) {
     var email by remember { mutableStateOf("") }
@@ -153,10 +151,7 @@ private fun LoginForm(
         scope.launch {
             statusText = "Logge ein ..."
             viewModel.apiClient.login(email, password)
-                .onSuccess {
-                    viewModel.onLoggedIn(it.token, it.email)
-                    onLoggedIn()
-                }
+                .onSuccess { viewModel.onLoggedIn(it.token, it.email) }
                 .onFailure { statusText = "Fehler: ${it.message}" }
         }
     }) {
@@ -170,7 +165,7 @@ private fun LoginForm(
 }
 
 @Composable
-private fun RegisterForm(viewModel: AppViewModel, onLoggedIn: () -> Unit) {
+private fun RegisterForm(viewModel: AppViewModel) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordConfirm by remember { mutableStateOf("") }
@@ -208,10 +203,7 @@ private fun RegisterForm(viewModel: AppViewModel, onLoggedIn: () -> Unit) {
         scope.launch {
             statusText = "Registriere ..."
             viewModel.apiClient.register(email, password)
-                .onSuccess {
-                    viewModel.onLoggedIn(it.token, it.email)
-                    onLoggedIn()
-                }
+                .onSuccess { viewModel.onLoggedIn(it.token, it.email) }
                 .onFailure { statusText = "Fehler: ${it.message}" }
         }
     }) {

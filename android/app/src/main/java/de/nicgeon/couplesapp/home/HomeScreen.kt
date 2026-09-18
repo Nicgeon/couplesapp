@@ -17,7 +17,7 @@ import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.pairing.PairingScreen
 
 @Composable
-fun HomeScreen(viewModel: AppViewModel, onLoggedOut: () -> Unit) {
+fun HomeScreen(viewModel: AppViewModel) {
     var selectedTab by remember { mutableIntStateOf(0) }
 
     Scaffold(
@@ -43,7 +43,7 @@ fun HomeScreen(viewModel: AppViewModel, onLoggedOut: () -> Unit) {
                 PairingScreen(viewModel = viewModel)
             }
             1 -> Box(modifier = Modifier.padding(innerPadding)) {
-                AccountScreen(viewModel = viewModel, onLoggedOut = onLoggedOut)
+                AccountScreen(viewModel = viewModel)
             }
         }
     }

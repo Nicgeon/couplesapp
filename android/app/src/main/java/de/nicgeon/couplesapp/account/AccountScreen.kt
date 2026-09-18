@@ -34,7 +34,7 @@ import de.nicgeon.couplesapp.core.session.AppViewModel
 import kotlinx.coroutines.launch
 
 @Composable
-fun AccountScreen(viewModel: AppViewModel, onLoggedOut: () -> Unit) {
+fun AccountScreen(viewModel: AppViewModel) {
     val token = viewModel.token ?: return
     val apiClient = viewModel.apiClient
     val scope = rememberCoroutineScope()
@@ -190,10 +190,7 @@ fun AccountScreen(viewModel: AppViewModel, onLoggedOut: () -> Unit) {
         }
 
         Spacer(Modifier.height(28.dp))
-        OutlinedButton(onClick = {
-            viewModel.logout()
-            onLoggedOut()
-        }) {
+        OutlinedButton(onClick = { viewModel.logout() }) {
             Text("Abmelden")
         }
     }

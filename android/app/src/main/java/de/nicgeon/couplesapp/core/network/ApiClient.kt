@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocket
@@ -39,8 +40,13 @@ sealed class MoodStatus {
 /**
  * Kapselt alle Aufrufe zum Backend an einem Ort.
  * baseUrl z.B. "http://203.0.113.10:8080" (später ggf. eine https://-Domain).
+ *
+ * @param onUnauthorized wird aufgerufen, wenn der Server einen Request mit
+ * 401 beantwortet (Token abgelaufen/ungültig) - unabhängig davon, welcher der
+ * Aufrufe unten das ausgelöst hat. So landet man nie in einem Zustand, in dem
+ * die App weiter "eingeloggt" aussieht, aber jeder Request fehlschlägt.
  */
-class ApiClient(private val baseUrl: String) {
+class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> Unit = {}) {
 
     private val client = HttpClient(OkHttp) {
         expectSuccess = true
@@ -50,6 +56,14 @@ class ApiClient(private val baseUrl: String) {
         }
 
         install(WebSockets)
+
+        HttpResponseValidator {
+            validateResponse { response ->
+                if (response.status == HttpStatusCode.Unauthorized) {
+                    onUnauthorized()
+                }
+            }
+        }
     }
 
     private val moodJson = Json { ignoreUnknownKeys = true }

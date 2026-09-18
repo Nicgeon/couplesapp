@@ -1,6 +1,7 @@
 package com.couplesapp
 
 import com.auth0.jwt.JWT
+import com.couplesapp.db.CleanupScheduler
 import com.couplesapp.db.DatabaseFactory
 import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.MeResponse
@@ -24,7 +25,7 @@ import io.ktor.server.plugins.statuspages.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.websocket.*
-import kotlin.time.Duration.Companion.seconds
+import java.time.Duration
 
 fun main() {
     // 0.0.0.0 ist wichtig, damit der Server im Docker-Container von
@@ -41,8 +42,8 @@ fun Application.module() {
     }
 
     install(WebSockets) {
-        pingPeriod = 15.seconds
-        timeout = 30.seconds
+        pingPeriod = Duration.ofSeconds(15)
+        timeout = Duration.ofSeconds(30)
     }
 
     // Fängt unerwartete Exceptions ab, damit der Client immer eine saubere
@@ -56,6 +57,9 @@ fun Application.module() {
     }
 
     DatabaseFactory.init()
+
+    CleanupScheduler.start()
+    environment.monitor.subscribe(ApplicationStopped) { CleanupScheduler.stop() }
 
     install(Authentication) {
         jwt("auth-jwt") {

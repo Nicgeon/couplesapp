@@ -1,6 +1,7 @@
 package com.couplesapp.routes
 
 import com.couplesapp.models.Couples
+import com.couplesapp.models.CoupleMembers
 import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.InviteCodeResponse
 import com.couplesapp.models.InviteCodes
@@ -13,6 +14,7 @@ import io.ktor.server.application.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import org.jetbrains.exposed.exceptions.ExposedSQLException
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -21,6 +23,16 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlin.random.Random
+
+/** Geht die cause-Kette hoch und prüft auf Postgres' "unique_violation" (SQLState 23505). */
+private fun isUniqueViolation(e: Throwable): Boolean {
+    var cause: Throwable? = e
+    while (cause != null) {
+        if (cause is java.sql.SQLException && cause.sqlState == "23505") return true
+        cause = cause.cause
+    }
+    return false
+}
 
 private const val CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 private const val CODE_LENGTH = 6
@@ -102,14 +114,39 @@ fun Route.pairingRoutes() {
                 return@post
             }
 
-            transaction {
-                Couples.insert {
-                    it[userAId] = ownerId
-                    it[userBId] = userId
+            val conflict = try {
+                transaction {
+                    val coupleId = Couples.insert {
+                        it[userAId] = ownerId
+                        it[userBId] = userId
+                    } get Couples.id
+
+                    // Unique-Index auf CoupleMembers.userId ist die eigentliche
+                    // Absicherung gegen doppeltes Pairing bei gleichzeitigen Requests.
+                    CoupleMembers.insert {
+                        it[CoupleMembers.userId] = ownerId
+                        it[CoupleMembers.coupleId] = coupleId
+                    }
+                    CoupleMembers.insert {
+                        it[CoupleMembers.userId] = userId
+                        it[CoupleMembers.coupleId] = coupleId
+                    }
+
+                    InviteCodes.update({ InviteCodes.id eq inviteRow[InviteCodes.id].value }) {
+                        it[usedAt] = Instant.now()
+                    }
                 }
-                InviteCodes.update({ InviteCodes.id eq inviteRow[InviteCodes.id].value }) {
-                    it[usedAt] = Instant.now()
-                }
+                false
+            } catch (e: ExposedSQLException) {
+                if (isUniqueViolation(e)) true else throw e
+            }
+
+            if (conflict) {
+                call.respond(
+                    HttpStatusCode.Conflict,
+                    ErrorResponse("Du oder dein Partner seid in der Zwischenzeit bereits verknüpft worden")
+                )
+                return@post
             }
 
             val partnerInfo = findPartner(userId)!!

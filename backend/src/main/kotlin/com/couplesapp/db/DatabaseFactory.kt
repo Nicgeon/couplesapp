@@ -1,6 +1,7 @@
 package com.couplesapp.db
 
 import com.couplesapp.models.Couples
+import com.couplesapp.models.CoupleMembers
 import com.couplesapp.models.InviteCodes
 import com.couplesapp.models.Moods
 import com.couplesapp.models.PasswordResetTokens
@@ -19,7 +20,9 @@ object DatabaseFactory {
         Database.connect(dataSource)
 
         transaction {
-            SchemaUtils.createMissingTablesAndColumns(Users, InviteCodes, Couples, Moods, PasswordResetTokens)
+            SchemaUtils.createMissingTablesAndColumns(
+                Users, InviteCodes, Couples, CoupleMembers, Moods, PasswordResetTokens
+            )
         }
     }
 

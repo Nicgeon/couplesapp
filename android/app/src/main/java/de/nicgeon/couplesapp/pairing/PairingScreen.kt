@@ -1,7 +1,6 @@
 package de.nicgeon.couplesapp.pairing
 
 import android.content.Intent
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +29,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -107,6 +107,7 @@ fun PairingScreen(viewModel: AppViewModel) {
                 val partner = currentStatus.partner
                 val partnerLabel = partner.displayName ?: partner.email
                 var showDatePicker by remember { mutableStateOf(false) }
+                var anniversaryStatusText by remember { mutableStateOf("") }
 
                 // Frei wählbares Jubiläumsdatum hat Vorrang vor dem
                 // technischen Pairing-Zeitpunkt, falls gesetzt.
@@ -137,22 +138,18 @@ fun PairingScreen(viewModel: AppViewModel) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.clickable { showDatePicker = true }
-                    ) {
-                        Icon(
-                            Icons.Filled.CalendarMonth,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = { showDatePicker = true }) {
+                        Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (partner.anniversaryDate != null) "Jubiläumsdatum ändern" else "Jubiläumsdatum festlegen")
+                    }
+                    if (anniversaryStatusText.isNotEmpty()) {
+                        Spacer(Modifier.height(4.dp))
                         Text(
-                            text = if (partner.anniversaryDate != null) "Jubiläumsdatum ändern" else "Jubiläumsdatum festlegen",
+                            anniversaryStatusText,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Spacer(Modifier.height(20.dp))
@@ -171,10 +168,14 @@ fun PairingScreen(viewModel: AppViewModel) {
                                 showDatePicker = false
                                 if (millis != null) {
                                     val date = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                                    anniversaryStatusText = "Speichere ..."
                                     scope.launch {
                                         apiClient.updateAnniversary(token, date.toString())
-                                            .onSuccess { status = PartnerStatus.Found(it) }
-                                            .onFailure { actionText = "Fehler: ${it.message}" }
+                                            .onSuccess {
+                                                status = PartnerStatus.Found(it)
+                                                anniversaryStatusText = ""
+                                            }
+                                            .onFailure { anniversaryStatusText = "Fehler: ${it.message}" }
                                     }
                                 }
                             }) { Text("Übernehmen") }

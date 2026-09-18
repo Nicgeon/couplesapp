@@ -239,7 +239,9 @@ private fun MoodStatusTile(
 @Composable
 private fun MoodGrid(selected: String?, onSelect: (String) -> Unit) {
     Column {
-        MOOD_OPTIONS.chunked(4).forEach { rowItems ->
+        // 3 pro Reihe statt 4: bei 9 Optionen ergibt das 3 volle Reihen statt
+        // einer einsamen letzten Kachel (9 = 4+4+1 vorher).
+        MOOD_OPTIONS.chunked(3).forEach { rowItems ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

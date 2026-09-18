@@ -18,7 +18,11 @@ import de.nicgeon.couplesapp.quiz.QuizQuestionCacheEntity
         MoodCacheEntity::class, PartnerCacheEntity::class, PendingActionEntity::class,
         QuizPackCacheEntity::class, QuizQuestionCacheEntity::class
     ],
-    version = 1,
+    // Bei jeder Entity-Änderung erhöhen (siehe fallbackToDestructiveMigration
+    // unten): Room prüft bei gleicher Versionsnummer den Schema-Hash und
+    // stürzt sonst hart ab ("forgot to update the version number"), statt
+    // die Migration/den Fallback überhaupt erst zu greifen.
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(Converters::class)

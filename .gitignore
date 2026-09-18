@@ -19,6 +19,7 @@ android/.cxx
 backend/build
 backend/.gradle
 backend/.kotlin
+backend/pgdata
 
 # OS / editor
 .DS_Store

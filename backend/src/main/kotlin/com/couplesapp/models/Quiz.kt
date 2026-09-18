@@ -1,8 +1,8 @@
 package com.couplesapp.models
 
 import org.jetbrains.exposed.dao.id.UUIDTable
+import org.jetbrains.exposed.sql.javatime.CurrentTimestamp
 import org.jetbrains.exposed.sql.javatime.timestamp
-import java.time.Instant
 
 /**
  * Vorerst nur MULTIPLE_CHOICE nutzbar (Routen/UI dafür existieren). TEXT_JUDGED
@@ -18,7 +18,11 @@ object QuizPacks : UUIDTable("quiz_packs") {
     // null = globales Seed-Paket (für alle sichtbar), gesetzt = von einem
     // Paar selbst erstelltes Paket (nur für dieses Paar sichtbar).
     val coupleId = reference("couple_id", Couples).nullable()
-    val createdAt = timestamp("created_at").clientDefault { Instant.now() }
+    // defaultExpression (echter SQL-DEFAULT) statt clientDefault: Letzteres
+    // wird nur von Exposeds eigenem insert{}-DSL angewendet, nicht von der
+    // Datenbank selbst - "ALTER TABLE ... NOT NULL" schlägt dann bei schon
+    // vorhandenen Zeilen fehl, weil Postgres keinen Wert zum Auffüllen hat.
+    val createdAt = timestamp("created_at").defaultExpression(CurrentTimestamp())
 }
 
 object QuizQuestions : UUIDTable("quiz_questions") {
@@ -37,7 +41,7 @@ object QuizAnswers : UUIDTable("quiz_answers") {
     // Für künftige TEXT_JUDGED-Fragen: eigene Freitext-Antwort + Bewertung durch den Partner.
     val freeText = text("free_text").nullable()
     val verdict = bool("verdict").nullable()
-    val answeredAt = timestamp("answered_at").clientDefault { Instant.now() }
+    val answeredAt = timestamp("answered_at").defaultExpression(CurrentTimestamp())
 
     init {
         uniqueIndex(questionId, userId)

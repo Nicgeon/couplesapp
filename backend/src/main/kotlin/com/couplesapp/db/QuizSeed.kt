@@ -196,6 +196,36 @@ private val SEED_PACKS = listOf(
                 listOf("Nächster Urlaub", "Das Wochenende", "Ein besonderes Datum", "Ganz normale Tage mit dir")
             )
         )
+    ),
+    SeedPack(
+        title = "Nur für uns 😏",
+        description = "Etwas prickelnder - nichts für die Familien-Gruppe.",
+        questions = listOf(
+            SeedQuestion(
+                "Was ist dein Lieblingsort für einen Kuss?",
+                listOf("Lippen", "Hals", "Nacken", "Überrasch mich")
+            ),
+            SeedQuestion(
+                "Was macht dich an mir am meisten verrückt?",
+                listOf("Wie ich dich anschaue", "Wie ich dich necke", "Wie ich dich berühre", "Einfach alles")
+            ),
+            SeedQuestion(
+                "Dein Traum für eine verführerische Date Night?",
+                listOf("Candle-Light-Dinner", "Ein Wochenende nur für uns", "Tanzen bis spät", "Lass dich überraschen")
+            ),
+            SeedQuestion(
+                "Wie beginnt für dich der perfekte, prickelnde Abend?",
+                listOf("Ein Glas Wein zu zweit", "Eine Massage", "Gemeinsam duschen", "Kuscheln, das mehr wird")
+            ),
+            SeedQuestion(
+                "Dein liebster Flirt-Move von mir?",
+                listOf("Ein Augenzwinkern", "Eine zufällige Berührung", "Ein geflüstertes Kompliment", "Ein Kuss aus dem Nichts")
+            ),
+            SeedQuestion(
+                "Was trägst du am liebsten, wenn nur ich zusehe?",
+                listOf("Nichts Besonderes - einfach ich", "Etwas Schickes", "Was du mir aussuchst", "Frag lieber nicht")
+            )
+        )
     )
 )
 

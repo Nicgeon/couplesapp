@@ -280,7 +280,7 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
         }.body()
     }
 
-    suspend fun quizQuestions(token: String, packId: String): Result<List<QuizQuestionResponse>> = runCatching {
+    suspend fun quizQuestions(token: String, packId: String): Result<QuizQuestionsResponse> = runCatching {
         client.get("$baseUrl/quiz/packs/$packId/questions") {
             header(HttpHeaders.Authorization, "Bearer $token")
         }.body()

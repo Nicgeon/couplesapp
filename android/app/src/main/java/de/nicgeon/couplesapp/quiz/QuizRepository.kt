@@ -49,7 +49,7 @@ class QuizRepository(
 
     fun observeQuestions(token: String, packId: String): Flow<Resource<List<QuizQuestionResponse>>> = networkBoundResource(
         query = { quizDao.observeQuestions(packId).map { list -> list.map { it.toResponse() } } },
-        fetch = { apiClient.quizQuestions(token, packId) },
+        fetch = { apiClient.quizQuestions(token, packId).map { it.questions } },
         saveFetchResult = { questions ->
             quizDao.upsertQuestions(questions.mapIndexed { index, question -> question.toEntity(packId, index) })
         }
@@ -63,12 +63,15 @@ class QuizRepository(
      * freigeschaltet wird) - ohne diesen erneuten Abruf bliebe "Warte auf die
      * Antwort deines Partners" stehen, bis man das Paket verlässt und neu
      * öffnet. Von QuizPackDetailScreen per Polling aufgerufen, solange die
-     * Fragenliste sichtbar ist.
+     * Fragenliste sichtbar ist. Gibt den Partner-Fortschritt zurück, damit
+     * die UI ihn direkt in die Fortschrittsanzeige übernehmen kann.
      */
-    suspend fun refreshQuestions(token: String, packId: String) {
-        apiClient.quizQuestions(token, packId).onSuccess { questions ->
-            quizDao.upsertQuestions(questions.mapIndexed { index, question -> question.toEntity(packId, index) })
+    suspend fun refreshQuestions(token: String, packId: String): Int? {
+        val result = apiClient.quizQuestions(token, packId)
+        result.onSuccess { response ->
+            quizDao.upsertQuestions(response.questions.mapIndexed { index, question -> question.toEntity(packId, index) })
         }
+        return result.getOrNull()?.partnerAnsweredCount
     }
 
     suspend fun submitAnswer(token: String, questionId: String, selectedOptionIndex: Int): Result<QuizAnswerResponse> {

@@ -55,6 +55,22 @@ class QuizRepository(
         }
     )
 
+    /**
+     * Holt die Fragen eines Pakets erneut vom Server und schreibt sie in den
+     * Cache - unabhängig vom einmaligen Fetch in [observeQuestions]. Nötig,
+     * damit eine Partner-Antwort sichtbar wird, die erst NACH dem Öffnen des
+     * Pakets eintrifft (oder erst durch die eigene Antwort serverseitig
+     * freigeschaltet wird) - ohne diesen erneuten Abruf bliebe "Warte auf die
+     * Antwort deines Partners" stehen, bis man das Paket verlässt und neu
+     * öffnet. Von QuizPackDetailScreen per Polling aufgerufen, solange die
+     * Fragenliste sichtbar ist.
+     */
+    suspend fun refreshQuestions(token: String, packId: String) {
+        apiClient.quizQuestions(token, packId).onSuccess { questions ->
+            quizDao.upsertQuestions(questions.mapIndexed { index, question -> question.toEntity(packId, index) })
+        }
+    }
+
     suspend fun submitAnswer(token: String, questionId: String, selectedOptionIndex: Int): Result<QuizAnswerResponse> {
         // Optimistisch sofort lokal setzen, damit die Auswahl ohne Wartezeit reagiert.
         quizDao.getQuestion(questionId)?.let { cached ->

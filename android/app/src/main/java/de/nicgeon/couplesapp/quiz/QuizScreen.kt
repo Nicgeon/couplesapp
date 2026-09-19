@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -147,6 +148,17 @@ private fun QuizPackDetailScreen(viewModel: AppViewModel, token: String, packId:
     val questionsResource by questionsFlow.collectAsState(initial = Resource.Loading(null))
     val questions = questionsResource.data ?: emptyList()
     var actionText by remember { mutableStateOf("") }
+
+    // Pollt, solange das Paket offen ist - sonst bliebe "Warte auf die
+    // Antwort deines Partners" stehen, bis man das Paket verlässt und neu
+    // öffnet (der einmalige Fetch in observeQuestions sieht spätere
+    // Partner-Antworten sonst nicht).
+    LaunchedEffect(quizRepository, token, packId) {
+        while (true) {
+            delay(4000)
+            quizRepository.refreshQuestions(token, packId)
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {

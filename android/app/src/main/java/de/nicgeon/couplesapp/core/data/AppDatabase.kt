@@ -24,7 +24,7 @@ import de.nicgeon.couplesapp.quiz.QuizQuestionCacheEntity
     // unten): Room prüft bei gleicher Versionsnummer den Schema-Hash und
     // stürzt sonst hart ab ("forgot to update the version number"), statt
     // die Migration/den Fallback überhaupt erst zu greifen.
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(Converters::class)

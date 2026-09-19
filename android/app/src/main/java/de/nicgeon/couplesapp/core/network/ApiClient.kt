@@ -340,4 +340,12 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
             setBody(UpdatePetNameRequest(name))
         }.body()
     }
+
+    suspend fun updatePetSpecies(token: String, species: String): Result<PetResponse> = runCatching {
+        client.patch("$baseUrl/pet/species") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(UpdatePetSpeciesRequest(species))
+        }.body()
+    }
 }

@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.account.AccountScreen
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.pairing.PairingScreen
-import de.nicgeon.couplesapp.pet.PetScreen
 import de.nicgeon.couplesapp.quiz.QuizScreen
 
 @Composable
@@ -55,12 +54,6 @@ fun HomeScreen(viewModel: AppViewModel) {
                 NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
-                    icon = { Text("🐾") },
-                    label = { Text("Haustier") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 3,
-                    onClick = { selectedTab = 3 },
                     icon = { Text("⚙️") },
                     label = { Text("Account") }
                 )
@@ -84,8 +77,7 @@ fun HomeScreen(viewModel: AppViewModel) {
             when (selectedTab) {
                 0 -> PairingScreen(viewModel = viewModel)
                 1 -> QuizScreen(viewModel = viewModel)
-                2 -> PetScreen(viewModel = viewModel)
-                3 -> AccountScreen(viewModel = viewModel)
+                2 -> AccountScreen(viewModel = viewModel)
             }
         }
     }

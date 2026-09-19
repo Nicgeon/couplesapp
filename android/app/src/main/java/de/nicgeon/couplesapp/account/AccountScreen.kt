@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import de.nicgeon.couplesapp.about.AboutScreen
 import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.network.QuizPackResponse
 import de.nicgeon.couplesapp.core.session.AppViewModel
@@ -62,6 +63,7 @@ import java.time.ZoneOffset
 fun AccountScreen(viewModel: AppViewModel) {
     var showQuizBuilder by remember { mutableStateOf(false) }
     var quizListRefreshTrigger by remember { mutableStateOf(0) }
+    var showAbout by remember { mutableStateOf(false) }
 
     if (showQuizBuilder) {
         QuizBuilderScreen(
@@ -71,6 +73,11 @@ fun AccountScreen(viewModel: AppViewModel) {
                 quizListRefreshTrigger++
             }
         )
+        return
+    }
+
+    if (showAbout) {
+        AboutScreen(onBack = { showAbout = false })
         return
     }
 
@@ -389,6 +396,11 @@ fun AccountScreen(viewModel: AppViewModel) {
         Spacer(Modifier.height(28.dp))
         OutlinedButton(onClick = { viewModel.logout() }) {
             Text("Abmelden")
+        }
+
+        Spacer(Modifier.height(12.dp))
+        TextButton(onClick = { showAbout = true }) {
+            Text("ℹ️ Über")
         }
     }
 }

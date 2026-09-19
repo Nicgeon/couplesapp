@@ -19,6 +19,7 @@ import java.time.Instant
 internal const val ACTION_FEED_PET = "FEED_PET"
 internal const val ACTION_PLAY_WITH_PET = "PLAY_WITH_PET"
 internal const val ACTION_UPDATE_PET_NAME = "UPDATE_PET_NAME"
+internal const val ACTION_UPDATE_PET_SPECIES = "UPDATE_PET_SPECIES"
 
 // Spiegelt die Konstanten aus PetRoutes.kt (Backend) fürs optimistische
 // lokale Update - bei Abweichung korrigiert der nächste Server-Fetch ohnehin.
@@ -29,6 +30,9 @@ private val COOLDOWN: Duration = Duration.ofMinutes(30)
 
 @Serializable
 internal data class UpdatePetNamePayload(val name: String)
+
+@Serializable
+internal data class UpdatePetSpeciesPayload(val species: String)
 
 /**
  * Nutzt wie Quiz den generischen networkBoundResource-Helfer: das Backend
@@ -92,21 +96,36 @@ class PetRepository(
     suspend fun updateName(token: String, name: String): Result<PetResponse> {
         petDao.get()?.let { current -> petDao.upsert(current.copy(name = name)) }
 
+        val payload = Json.encodeToString(UpdatePetNamePayload(name))
         if (!isOnline()) {
-            enqueueSync(ACTION_UPDATE_PET_NAME, name)
+            enqueueSync(ACTION_UPDATE_PET_NAME, payload)
             return Result.failure(Exception("Offline - wird automatisch nachgesendet"))
         }
 
         return apiClient.updatePetName(token, name)
             .onSuccess { petDao.upsert(it.toEntity()) }
-            .onFailure { enqueueSync(ACTION_UPDATE_PET_NAME, name) }
+            .onFailure { enqueueSync(ACTION_UPDATE_PET_NAME, payload) }
     }
 
-    private suspend fun enqueueSync(type: String, name: String? = null) {
+    suspend fun updateSpecies(token: String, species: String): Result<PetResponse> {
+        petDao.get()?.let { current -> petDao.upsert(current.copy(species = species)) }
+
+        val payload = Json.encodeToString(UpdatePetSpeciesPayload(species))
+        if (!isOnline()) {
+            enqueueSync(ACTION_UPDATE_PET_SPECIES, payload)
+            return Result.failure(Exception("Offline - wird automatisch nachgesendet"))
+        }
+
+        return apiClient.updatePetSpecies(token, species)
+            .onSuccess { petDao.upsert(it.toEntity()) }
+            .onFailure { enqueueSync(ACTION_UPDATE_PET_SPECIES, payload) }
+    }
+
+    private suspend fun enqueueSync(type: String, payloadJson: String = "{}") {
         pendingActionDao.enqueue(
             PendingActionEntity(
                 type = type,
-                payloadJson = name?.let { Json.encodeToString(UpdatePetNamePayload(it)) } ?: "{}",
+                payloadJson = payloadJson,
                 createdAt = Instant.now()
             )
         )

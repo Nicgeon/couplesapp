@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 data class PetCacheEntity(
     @PrimaryKey val id: Int = 0,
     val name: String,
+    val species: String,
     val hunger: Int,
     val happiness: Int,
     val canFeedAgainAt: String?,
@@ -33,6 +34,7 @@ interface PetDao {
 
 internal fun PetResponse.toEntity() = PetCacheEntity(
     name = name,
+    species = species,
     hunger = hunger,
     happiness = happiness,
     canFeedAgainAt = canFeedAgainAt,
@@ -41,6 +43,7 @@ internal fun PetResponse.toEntity() = PetCacheEntity(
 
 internal fun PetCacheEntity.toResponse() = PetResponse(
     name = name,
+    species = species,
     hunger = hunger,
     happiness = happiness,
     canFeedAgainAt = canFeedAgainAt,

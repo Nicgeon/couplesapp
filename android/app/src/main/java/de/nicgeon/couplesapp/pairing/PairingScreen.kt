@@ -45,6 +45,7 @@ import de.nicgeon.couplesapp.core.data.Resource
 import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.mood.MoodSection
+import de.nicgeon.couplesapp.pet.PetSection
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
@@ -134,6 +135,9 @@ fun PairingScreen(viewModel: AppViewModel) {
                     Spacer(Modifier.height(20.dp))
                     MoodSection(apiClient = apiClient, token = token, partnerLabel = partnerLabel, viewModel = viewModel)
                 }
+
+                Spacer(Modifier.height(16.dp))
+                PetSection(viewModel = viewModel, token = token)
             }
 
             is PartnerStatus.None -> {

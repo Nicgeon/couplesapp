@@ -18,7 +18,9 @@ import de.nicgeon.couplesapp.mood.toEntity
 import de.nicgeon.couplesapp.pet.ACTION_FEED_PET
 import de.nicgeon.couplesapp.pet.ACTION_PLAY_WITH_PET
 import de.nicgeon.couplesapp.pet.ACTION_UPDATE_PET_NAME
+import de.nicgeon.couplesapp.pet.ACTION_UPDATE_PET_SPECIES
 import de.nicgeon.couplesapp.pet.UpdatePetNamePayload
+import de.nicgeon.couplesapp.pet.UpdatePetSpeciesPayload
 import de.nicgeon.couplesapp.pet.toEntity
 import de.nicgeon.couplesapp.quiz.ACTION_ANSWER_QUIZ_QUESTION
 import de.nicgeon.couplesapp.quiz.AnswerQuizQuestionPayload
@@ -68,6 +70,12 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 ACTION_UPDATE_PET_NAME -> {
                     val payload = Json.decodeFromString<UpdatePetNamePayload>(action.payloadJson)
                     apiClient.updatePetName(token, payload.name)
+                        .onSuccess { petDao.upsert(it.toEntity()) }
+                        .isSuccess
+                }
+                ACTION_UPDATE_PET_SPECIES -> {
+                    val payload = Json.decodeFromString<UpdatePetSpeciesPayload>(action.payloadJson)
+                    apiClient.updatePetSpecies(token, payload.species)
                         .onSuccess { petDao.upsert(it.toEntity()) }
                         .isSuccess
                 }

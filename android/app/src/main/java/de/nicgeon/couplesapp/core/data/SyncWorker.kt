@@ -15,6 +15,11 @@ import de.nicgeon.couplesapp.mood.ACTION_SET_MOOD
 import de.nicgeon.couplesapp.mood.MOOD_OWNER_SELF
 import de.nicgeon.couplesapp.mood.SetMoodPayload
 import de.nicgeon.couplesapp.mood.toEntity
+import de.nicgeon.couplesapp.pet.ACTION_FEED_PET
+import de.nicgeon.couplesapp.pet.ACTION_PLAY_WITH_PET
+import de.nicgeon.couplesapp.pet.ACTION_UPDATE_PET_NAME
+import de.nicgeon.couplesapp.pet.UpdatePetNamePayload
+import de.nicgeon.couplesapp.pet.toEntity
 import de.nicgeon.couplesapp.quiz.ACTION_ANSWER_QUIZ_QUESTION
 import de.nicgeon.couplesapp.quiz.AnswerQuizQuestionPayload
 import kotlinx.serialization.json.Json
@@ -38,6 +43,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val pendingActionDao = db.pendingActionDao()
         val moodDao = db.moodDao()
         val quizDao = db.quizDao()
+        val petDao = db.petDao()
 
         for (action in pendingActionDao.getAll()) {
             val success = when (action.type) {
@@ -55,6 +61,14 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                                 quizDao.upsertQuestion(cached.copy(myAnswerIndex = payload.selectedOptionIndex))
                             }
                         }
+                        .isSuccess
+                }
+                ACTION_FEED_PET -> apiClient.feedPet(token).onSuccess { petDao.upsert(it.toEntity()) }.isSuccess
+                ACTION_PLAY_WITH_PET -> apiClient.playWithPet(token).onSuccess { petDao.upsert(it.toEntity()) }.isSuccess
+                ACTION_UPDATE_PET_NAME -> {
+                    val payload = Json.decodeFromString<UpdatePetNamePayload>(action.payloadJson)
+                    apiClient.updatePetName(token, payload.name)
+                        .onSuccess { petDao.upsert(it.toEntity()) }
                         .isSuccess
                 }
                 // Unbekannter Typ (z.B. von einer neueren App-Version angelegt): verwerfen statt endlos zu blockieren.

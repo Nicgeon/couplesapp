@@ -312,4 +312,32 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
             header(HttpHeaders.Authorization, "Bearer $token")
         }.body()
     }
+
+    // --- Pet ---
+
+    suspend fun getPet(token: String): Result<PetResponse> = runCatching {
+        client.get("$baseUrl/pet") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+        }.body()
+    }
+
+    suspend fun feedPet(token: String): Result<PetResponse> = runCatching {
+        client.post("$baseUrl/pet/feed") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+        }.body()
+    }
+
+    suspend fun playWithPet(token: String): Result<PetResponse> = runCatching {
+        client.post("$baseUrl/pet/play") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+        }.body()
+    }
+
+    suspend fun updatePetName(token: String, name: String): Result<PetResponse> = runCatching {
+        client.patch("$baseUrl/pet/name") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(UpdatePetNameRequest(name))
+        }.body()
+    }
 }

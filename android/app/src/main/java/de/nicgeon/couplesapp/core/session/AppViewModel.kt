@@ -12,6 +12,7 @@ import de.nicgeon.couplesapp.core.data.NetworkMonitor
 import de.nicgeon.couplesapp.core.network.ApiClient
 import de.nicgeon.couplesapp.mood.MoodRepository
 import de.nicgeon.couplesapp.pairing.PairingRepository
+import de.nicgeon.couplesapp.pet.PetRepository
 import de.nicgeon.couplesapp.quiz.QuizRepository
 import kotlinx.coroutines.launch
 
@@ -151,6 +152,25 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 quizRepositoryApiClient = currentApiClient
             }
             return cachedQuizRepository!!
+        }
+
+    private var cachedPetRepository: PetRepository? = null
+    private var petRepositoryApiClient: ApiClient? = null
+
+    val petRepository: PetRepository
+        get() {
+            val currentApiClient = apiClient
+            if (cachedPetRepository == null || petRepositoryApiClient !== currentApiClient) {
+                cachedPetRepository = PetRepository(
+                    apiClient = currentApiClient,
+                    petDao = database.petDao(),
+                    pendingActionDao = database.pendingActionDao(),
+                    workManager = workManager,
+                    isOnline = { networkMonitor.isOnline.value }
+                )
+                petRepositoryApiClient = currentApiClient
+            }
+            return cachedPetRepository!!
         }
 
     fun changeServerUrl(url: String) {

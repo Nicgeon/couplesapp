@@ -115,3 +115,15 @@ data class CreateQuizPackRequest(
     val description: String? = null,
     val questions: List<CreateQuizQuestionRequest>
 )
+
+@Serializable
+data class PetResponse(
+    val name: String,
+    val hunger: Int,
+    val happiness: Int,
+    val canFeedAgainAt: String?,
+    val canPlayAgainAt: String?
+)
+
+@Serializable
+data class UpdatePetNameRequest(val name: String)

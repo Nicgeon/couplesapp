@@ -15,4 +15,5 @@ object Pets : UUIDTable("pets") {
     // die Abklingzeit ab dem Anlegen abwarten zu müssen (siehe PetRoutes.kt).
     val lastFedAt = timestamp("last_fed_at").nullable()
     val lastPlayedAt = timestamp("last_played_at").nullable()
+    val lastPetAt = timestamp("last_pet_at").nullable()
 }

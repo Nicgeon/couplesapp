@@ -142,7 +142,8 @@ data class PetResponse(
     val happiness: Int,
     // null = kann sofort (wieder) gefüttert/bespielt werden
     val canFeedAgainAt: String?,
-    val canPlayAgainAt: String?
+    val canPlayAgainAt: String?,
+    val canPetAgainAt: String?
 )
 
 @Serializable

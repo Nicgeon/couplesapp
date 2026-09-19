@@ -23,8 +23,12 @@ import java.util.UUID
 
 private const val FEED_AMOUNT = 30
 private const val PLAY_AMOUNT = 30
+private const val PAT_AMOUNT = 10
 private const val MAX_STAT = 100
 private val COOLDOWN: Duration = Duration.ofMinutes(30)
+// Kürzer als Füttern/Spielen - Streicheln soll sich nach einer schnellen,
+// häufigen Zuneigungsgeste anfühlen statt einer echten Spiel-Session.
+private val PAT_COOLDOWN: Duration = Duration.ofMinutes(10)
 
 private val VALID_SPECIES = setOf("cat", "dog")
 
@@ -34,7 +38,8 @@ private data class PetState(
     val hunger: Int,
     val happiness: Int,
     val lastFedAt: Instant?,
-    val lastPlayedAt: Instant?
+    val lastPlayedAt: Instant?,
+    val lastPetAt: Instant?
 )
 
 private fun ResultRow.toPetState() = PetState(
@@ -43,13 +48,14 @@ private fun ResultRow.toPetState() = PetState(
     hunger = this[Pets.hunger],
     happiness = this[Pets.happiness],
     lastFedAt = this[Pets.lastFedAt],
-    lastPlayedAt = this[Pets.lastPlayedAt]
+    lastPlayedAt = this[Pets.lastPlayedAt],
+    lastPetAt = this[Pets.lastPetAt]
 )
 
 private fun PetState.toResponse(): PetResponse {
     val now = Instant.now()
-    fun cooldownEndOrNull(lastAt: Instant?): String? {
-        val availableAt = lastAt?.plus(COOLDOWN) ?: return null
+    fun cooldownEndOrNull(lastAt: Instant?, cooldown: Duration): String? {
+        val availableAt = lastAt?.plus(cooldown) ?: return null
         return if (availableAt.isAfter(now)) availableAt.toString() else null
     }
     return PetResponse(
@@ -57,8 +63,9 @@ private fun PetState.toResponse(): PetResponse {
         species = species,
         hunger = hunger,
         happiness = happiness,
-        canFeedAgainAt = cooldownEndOrNull(lastFedAt),
-        canPlayAgainAt = cooldownEndOrNull(lastPlayedAt)
+        canFeedAgainAt = cooldownEndOrNull(lastFedAt, COOLDOWN),
+        canPlayAgainAt = cooldownEndOrNull(lastPlayedAt, COOLDOWN),
+        canPetAgainAt = cooldownEndOrNull(lastPetAt, PAT_COOLDOWN)
     )
 }
 
@@ -142,6 +149,31 @@ fun Route.petRoutes() {
                 Pets.update({ Pets.coupleId eq coupleId }) {
                     it[happiness] = (current.happiness + PLAY_AMOUNT).coerceAtMost(MAX_STAT)
                     it[lastPlayedAt] = now
+                }
+                Pets.select { Pets.coupleId eq coupleId }.single().toPetState()
+            }
+            call.respond(updated.toResponse())
+        }
+
+        post("/pat") {
+            val userId = call.currentUserId()
+            val coupleId = findPartner(userId)?.coupleId
+                ?: run {
+                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("Du brauchst einen verknüpften Partner für ein gemeinsames Haustier"))
+                    return@post
+                }
+
+            val current = getOrCreatePet(coupleId)
+            val now = Instant.now()
+            if (current.lastPetAt != null && current.lastPetAt.plus(PAT_COOLDOWN).isAfter(now)) {
+                call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("Noch nicht wieder kuschelbedürftig - später nochmal versuchen"))
+                return@post
+            }
+
+            val updated = transaction {
+                Pets.update({ Pets.coupleId eq coupleId }) {
+                    it[happiness] = (current.happiness + PAT_AMOUNT).coerceAtMost(MAX_STAT)
+                    it[lastPetAt] = now
                 }
                 Pets.select { Pets.coupleId eq coupleId }.single().toPetState()
             }

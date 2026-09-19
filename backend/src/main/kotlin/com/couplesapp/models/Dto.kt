@@ -122,6 +122,12 @@ data class QuizQuestionResponse(
 )
 
 @Serializable
+data class QuizQuestionsResponse(
+    val questions: List<QuizQuestionResponse>,
+    val partnerAnsweredCount: Int
+)
+
+@Serializable
 data class SubmitQuizAnswerRequest(val selectedOptionIndex: Int)
 
 @Serializable

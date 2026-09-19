@@ -8,6 +8,7 @@ import com.couplesapp.models.QuizPackResponse
 import com.couplesapp.models.QuizPacks
 import com.couplesapp.models.QuizQuestionResponse
 import com.couplesapp.models.QuizQuestions
+import com.couplesapp.models.QuizQuestionsResponse
 import com.couplesapp.models.StatusResponse
 import com.couplesapp.models.SubmitQuizAnswerRequest
 import com.couplesapp.security.currentUserId
@@ -90,7 +91,7 @@ fun Route.quizRoutes() {
             }
 
             val response = transaction {
-                QuizQuestions.select { QuizQuestions.packId eq packId }
+                val questions = QuizQuestions.select { QuizQuestions.packId eq packId }
                     .orderBy(QuizQuestions.position)
                     .map { questionRow ->
                         val questionId = questionRow[QuizQuestions.id].value
@@ -123,6 +124,16 @@ fun Route.quizRoutes() {
                             }
                         )
                     }
+
+                // Reiner Fortschritts-Zähler statt Antwort-Inhalt - braucht
+                // deshalb (anders als partnerAnswer oben) kein Gating.
+                val partnerAnsweredCount = partnerId?.let { pid ->
+                    (QuizQuestions innerJoin QuizAnswers)
+                        .select { (QuizQuestions.packId eq packId) and (QuizAnswers.userId eq pid) }
+                        .count().toInt()
+                } ?: 0
+
+                QuizQuestionsResponse(questions = questions, partnerAnsweredCount = partnerAnsweredCount)
             }
 
             call.respond(response)

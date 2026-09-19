@@ -5,6 +5,7 @@ import com.couplesapp.models.CoupleMembers
 import com.couplesapp.models.InviteCodes
 import com.couplesapp.models.Moods
 import com.couplesapp.models.PasswordResetTokens
+import com.couplesapp.models.Pets
 import com.couplesapp.models.QuizAnswers
 import com.couplesapp.models.QuizPacks
 import com.couplesapp.models.QuizQuestions
@@ -25,7 +26,7 @@ object DatabaseFactory {
         transaction {
             SchemaUtils.createMissingTablesAndColumns(
                 Users, InviteCodes, Couples, CoupleMembers, Moods, PasswordResetTokens,
-                QuizPacks, QuizQuestions, QuizAnswers
+                QuizPacks, QuizQuestions, QuizAnswers, Pets
             )
         }
         seedQuizContentIfEmpty()

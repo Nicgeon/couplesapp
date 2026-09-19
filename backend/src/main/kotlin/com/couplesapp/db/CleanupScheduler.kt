@@ -3,21 +3,26 @@ package com.couplesapp.db
 import com.couplesapp.models.Couples
 import com.couplesapp.models.InviteCodes
 import com.couplesapp.models.PasswordResetTokens
+import com.couplesapp.models.Pets
 import org.jetbrains.exposed.sql.deleteWhere
+import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.sql.update
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * Löscht abgelaufene Invite- und Passwort-Reset-Codes periodisch, damit die
- * Tabellen nicht unbegrenzt wachsen. Abgelaufene Codes sind ohnehin nutzlos,
- * egal ob sie eingelöst wurden oder nicht. Räumt außerdem Paar-Datensätze
- * auf, die schon länger getrennt sind.
+ * Läuft stündlich: löscht abgelaufene Invite- und Passwort-Reset-Codes,
+ * damit die Tabellen nicht unbegrenzt wachsen (abgelaufene Codes sind
+ * ohnehin nutzlos, egal ob eingelöst oder nicht), räumt Paar-Datensätze
+ * auf, die schon länger getrennt sind, und lässt die Haustier-Werte mit
+ * der Zeit sinken, wenn niemand sich kümmert.
  */
 object CleanupScheduler {
     private const val COUPLE_RETENTION_DAYS = 30L
+    private const val PET_DECAY_PER_HOUR = 4
 
     private val executor = Executors.newSingleThreadScheduledExecutor { runnable ->
         Thread(runnable, "cleanup-expired-codes").apply { isDaemon = true }
@@ -25,7 +30,10 @@ object CleanupScheduler {
 
     fun start() {
         executor.scheduleWithFixedDelay(
-            { runCatching { cleanupExpiredCodes() } },
+            {
+                runCatching { cleanupExpiredCodes() }
+                runCatching { decayPetStats() }
+            },
             1, 1, TimeUnit.HOURS
         )
     }
@@ -43,6 +51,21 @@ object CleanupScheduler {
             // dissolvedAt < threshold schließt nicht getrennte Paare (dissolvedAt
             // ist dort null) automatisch aus - SQL-Vergleiche mit NULL sind nie wahr.
             Couples.deleteWhere { it.run { Couples.dissolvedAt less coupleRetentionThreshold } }
+        }
+    }
+
+    /** Einfacher fester Abzug pro Lauf statt Zeitraum-Berechnung - der Job läuft ohnehin zuverlässig stündlich. */
+    private fun decayPetStats() {
+        transaction {
+            Pets.selectAll().forEach { row ->
+                val petId = row[Pets.id]
+                val newHunger = (row[Pets.hunger] - PET_DECAY_PER_HOUR).coerceAtLeast(0)
+                val newHappiness = (row[Pets.happiness] - PET_DECAY_PER_HOUR).coerceAtLeast(0)
+                Pets.update({ Pets.id eq petId }) {
+                    it[hunger] = newHunger
+                    it[happiness] = newHappiness
+                }
+            }
         }
     }
 }

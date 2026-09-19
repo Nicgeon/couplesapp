@@ -7,6 +7,7 @@ import org.jetbrains.exposed.sql.javatime.timestamp
 object Pets : UUIDTable("pets") {
     val coupleId = reference("couple_id", Couples).uniqueIndex()
     val name = varchar("name", 50).default("Euer Haustier")
+    val species = varchar("species", 10).default("cat")
     val hunger = integer("hunger").default(100)
     val happiness = integer("happiness").default(100)
     // Nullable statt eines Erstellungs-Zeitstempels als Default, damit ein

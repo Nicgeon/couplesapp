@@ -137,6 +137,7 @@ data class CreateQuizPackRequest(
 @Serializable
 data class PetResponse(
     val name: String,
+    val species: String,
     val hunger: Int,
     val happiness: Int,
     // null = kann sofort (wieder) gefüttert/bespielt werden
@@ -146,3 +147,6 @@ data class PetResponse(
 
 @Serializable
 data class UpdatePetNameRequest(val name: String)
+
+@Serializable
+data class UpdatePetSpeciesRequest(val species: String)

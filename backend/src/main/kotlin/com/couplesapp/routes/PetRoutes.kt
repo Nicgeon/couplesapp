@@ -4,6 +4,7 @@ import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.PetResponse
 import com.couplesapp.models.Pets
 import com.couplesapp.models.UpdatePetNameRequest
+import com.couplesapp.models.UpdatePetSpeciesRequest
 import com.couplesapp.security.currentUserId
 import io.ktor.http.*
 import io.ktor.server.application.*
@@ -25,8 +26,11 @@ private const val PLAY_AMOUNT = 30
 private const val MAX_STAT = 100
 private val COOLDOWN: Duration = Duration.ofMinutes(30)
 
+private val VALID_SPECIES = setOf("cat", "dog")
+
 private data class PetState(
     val name: String,
+    val species: String,
     val hunger: Int,
     val happiness: Int,
     val lastFedAt: Instant?,
@@ -35,6 +39,7 @@ private data class PetState(
 
 private fun ResultRow.toPetState() = PetState(
     name = this[Pets.name],
+    species = this[Pets.species],
     hunger = this[Pets.hunger],
     happiness = this[Pets.happiness],
     lastFedAt = this[Pets.lastFedAt],
@@ -49,6 +54,7 @@ private fun PetState.toResponse(): PetResponse {
     }
     return PetResponse(
         name = name,
+        species = species,
         hunger = hunger,
         happiness = happiness,
         canFeedAgainAt = cooldownEndOrNull(lastFedAt),
@@ -159,6 +165,27 @@ fun Route.petRoutes() {
             getOrCreatePet(coupleId)
             val updated = transaction {
                 Pets.update({ Pets.coupleId eq coupleId }) { it[name] = trimmedName }
+                Pets.select { Pets.coupleId eq coupleId }.single().toPetState()
+            }
+            call.respond(updated.toResponse())
+        }
+
+        patch("/species") {
+            val userId = call.currentUserId()
+            val coupleId = findPartner(userId)?.coupleId
+                ?: run {
+                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("Du brauchst einen verknüpften Partner für ein gemeinsames Haustier"))
+                    return@patch
+                }
+            val request = call.receive<UpdatePetSpeciesRequest>()
+            if (request.species !in VALID_SPECIES) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("Ungültige Tierart"))
+                return@patch
+            }
+
+            getOrCreatePet(coupleId)
+            val updated = transaction {
+                Pets.update({ Pets.coupleId eq coupleId }) { it[species] = request.species }
                 Pets.select { Pets.coupleId eq coupleId }.single().toPetState()
             }
             call.respond(updated.toResponse())

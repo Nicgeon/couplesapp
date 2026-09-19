@@ -17,7 +17,8 @@ data class PetCacheEntity(
     val hunger: Int,
     val happiness: Int,
     val canFeedAgainAt: String?,
-    val canPlayAgainAt: String?
+    val canPlayAgainAt: String?,
+    val canPetAgainAt: String?
 )
 
 @Dao
@@ -38,7 +39,8 @@ internal fun PetResponse.toEntity() = PetCacheEntity(
     hunger = hunger,
     happiness = happiness,
     canFeedAgainAt = canFeedAgainAt,
-    canPlayAgainAt = canPlayAgainAt
+    canPlayAgainAt = canPlayAgainAt,
+    canPetAgainAt = canPetAgainAt
 )
 
 internal fun PetCacheEntity.toResponse() = PetResponse(
@@ -47,5 +49,6 @@ internal fun PetCacheEntity.toResponse() = PetResponse(
     hunger = hunger,
     happiness = happiness,
     canFeedAgainAt = canFeedAgainAt,
-    canPlayAgainAt = canPlayAgainAt
+    canPlayAgainAt = canPlayAgainAt,
+    canPetAgainAt = canPetAgainAt
 )

@@ -18,6 +18,7 @@ import java.time.Instant
 
 internal const val ACTION_FEED_PET = "FEED_PET"
 internal const val ACTION_PLAY_WITH_PET = "PLAY_WITH_PET"
+internal const val ACTION_PAT_PET = "PAT_PET"
 internal const val ACTION_UPDATE_PET_NAME = "UPDATE_PET_NAME"
 internal const val ACTION_UPDATE_PET_SPECIES = "UPDATE_PET_SPECIES"
 
@@ -25,8 +26,10 @@ internal const val ACTION_UPDATE_PET_SPECIES = "UPDATE_PET_SPECIES"
 // lokale Update - bei Abweichung korrigiert der nächste Server-Fetch ohnehin.
 private const val FEED_AMOUNT = 30
 private const val PLAY_AMOUNT = 30
+private const val PAT_AMOUNT = 10
 private const val MAX_STAT = 100
 private val COOLDOWN: Duration = Duration.ofMinutes(30)
+private val PAT_COOLDOWN: Duration = Duration.ofMinutes(10)
 
 @Serializable
 internal data class UpdatePetNamePayload(val name: String)
@@ -91,6 +94,26 @@ class PetRepository(
         return apiClient.playWithPet(token)
             .onSuccess { petDao.upsert(it.toEntity()) }
             .onFailure { enqueueSync(ACTION_PLAY_WITH_PET) }
+    }
+
+    suspend fun pat(token: String): Result<PetResponse> {
+        petDao.get()?.let { current ->
+            petDao.upsert(
+                current.copy(
+                    happiness = (current.happiness + PAT_AMOUNT).coerceAtMost(MAX_STAT),
+                    canPetAgainAt = Instant.now().plus(PAT_COOLDOWN).toString()
+                )
+            )
+        }
+
+        if (!isOnline()) {
+            enqueueSync(ACTION_PAT_PET)
+            return Result.failure(Exception("Offline - wird automatisch nachgesendet"))
+        }
+
+        return apiClient.patPet(token)
+            .onSuccess { petDao.upsert(it.toEntity()) }
+            .onFailure { enqueueSync(ACTION_PAT_PET) }
     }
 
     suspend fun updateName(token: String, name: String): Result<PetResponse> {

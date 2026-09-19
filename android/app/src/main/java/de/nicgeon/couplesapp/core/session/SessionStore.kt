@@ -19,6 +19,7 @@ private object Keys {
     val EMAIL = stringPreferencesKey("email")
     val DISPLAY_NAME = stringPreferencesKey("display_name")
     val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
+    val PET_ONBOARDING_SHOWN = booleanPreferencesKey("pet_onboarding_shown")
 }
 
 data class PersistedSession(
@@ -26,7 +27,8 @@ data class PersistedSession(
     val token: String?,
     val email: String?,
     val displayName: String?,
-    val notificationsEnabled: Boolean?
+    val notificationsEnabled: Boolean?,
+    val petOnboardingShown: Boolean?
 )
 
 /**
@@ -43,7 +45,8 @@ class SessionStore(private val context: Context) {
             token = prefs[Keys.TOKEN],
             email = prefs[Keys.EMAIL],
             displayName = prefs[Keys.DISPLAY_NAME],
-            notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED]
+            notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED],
+            petOnboardingShown = prefs[Keys.PET_ONBOARDING_SHOWN]
         )
     }
 
@@ -63,6 +66,10 @@ class SessionStore(private val context: Context) {
             if (displayName != null) prefs[Keys.DISPLAY_NAME] = displayName
             prefs[Keys.NOTIFICATIONS_ENABLED] = notificationsEnabled
         }
+    }
+
+    suspend fun savePetOnboardingShown() {
+        context.sessionDataStore.edit { it[Keys.PET_ONBOARDING_SHOWN] = true }
     }
 
     /** Löscht nur die Login-/Profildaten - die Server-Adresse bleibt erhalten. */

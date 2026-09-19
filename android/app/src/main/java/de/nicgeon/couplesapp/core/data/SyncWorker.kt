@@ -16,6 +16,7 @@ import de.nicgeon.couplesapp.mood.MOOD_OWNER_SELF
 import de.nicgeon.couplesapp.mood.SetMoodPayload
 import de.nicgeon.couplesapp.mood.toEntity
 import de.nicgeon.couplesapp.pet.ACTION_FEED_PET
+import de.nicgeon.couplesapp.pet.ACTION_PAT_PET
 import de.nicgeon.couplesapp.pet.ACTION_PLAY_WITH_PET
 import de.nicgeon.couplesapp.pet.ACTION_UPDATE_PET_NAME
 import de.nicgeon.couplesapp.pet.ACTION_UPDATE_PET_SPECIES
@@ -67,6 +68,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 }
                 ACTION_FEED_PET -> apiClient.feedPet(token).onSuccess { petDao.upsert(it.toEntity()) }.isSuccess
                 ACTION_PLAY_WITH_PET -> apiClient.playWithPet(token).onSuccess { petDao.upsert(it.toEntity()) }.isSuccess
+                ACTION_PAT_PET -> apiClient.patPet(token).onSuccess { petDao.upsert(it.toEntity()) }.isSuccess
                 ACTION_UPDATE_PET_NAME -> {
                     val payload = Json.decodeFromString<UpdatePetNamePayload>(action.payloadJson)
                     apiClient.updatePetName(token, payload.name)

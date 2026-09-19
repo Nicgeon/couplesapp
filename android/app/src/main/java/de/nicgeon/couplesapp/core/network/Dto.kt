@@ -123,7 +123,8 @@ data class PetResponse(
     val hunger: Int,
     val happiness: Int,
     val canFeedAgainAt: String?,
-    val canPlayAgainAt: String?
+    val canPlayAgainAt: String?,
+    val canPetAgainAt: String?
 )
 
 @Serializable

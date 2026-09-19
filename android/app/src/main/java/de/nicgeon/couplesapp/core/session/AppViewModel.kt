@@ -39,6 +39,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var notificationsEnabled by mutableStateOf(true)
         private set
 
+    // Ob der Haustier-Onboarding-Dialog (Name/Tierart direkt nach dem
+    // Pairing) schon gezeigt wurde - persistiert, damit er nie wieder
+    // ungefragt aufpoppt (übers Zahnrad auf der Haustier-Szene bleibt er
+    // jederzeit erreichbar).
+    var petOnboardingShown by mutableStateOf(false)
+        private set
+
+    fun markPetOnboardingShown() {
+        petOnboardingShown = true
+        viewModelScope.launch { sessionStore.savePetOnboardingShown() }
+    }
+
     // Solange true, wurde die persistierte Session noch nicht geladen - die
     // Navigation soll in dieser Zeit nicht schon Richtung Login umschalten
     // (siehe AppNavHost).
@@ -90,6 +102,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             email = persisted.email
             displayName = persisted.displayName
             persisted.notificationsEnabled?.let { notificationsEnabled = it }
+            persisted.petOnboardingShown?.let { petOnboardingShown = it }
             isRestoringSession = false
         }
     }

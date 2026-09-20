@@ -44,8 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -192,31 +191,43 @@ fun PetSection(viewModel: AppViewModel, token: String) {
 /** Gemütliche Zimmer-Szene: Hintergrund-Illustration + Haustier-Pose obendrauf, antippbar für Details. */
 @Composable
 private fun PetScene(pet: PetResponse, pose: PetPose, onClick: () -> Unit, onSettingsClick: () -> Unit) {
+    // Einfarbige Umriss-Illustrationen statt Stickern - eingefärbt mit dem
+    // App-Akzent statt fester Bildfarben, damit sie zum dunklen Lila-Theme
+    // passen (siehe core/theme/Theme.kt) und ohne neue Assets themefähig bleiben.
+    val tint = MaterialTheme.colorScheme.primary
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(200.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFFFCEFDD), Color(0xFFF3DCC2))))
+            .background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)))
             .clickable(onClick = onClick)
     ) {
         Image(
-            painter = painterResource(R.drawable.pet_room_background),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(150.dp)
-        )
-        Image(
             painter = painterResource(poseDrawable(pet.species, pose)),
             contentDescription = pet.name,
+            colorFilter = ColorFilter.tint(tint),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 12.dp)
-                .size(110.dp)
+                .padding(bottom = 16.dp)
+                .size(130.dp)
         )
+        // Fressen hat keine eigene "Katze/Hund am Napf"-Illustration je Tierart -
+        // der Napf wird stattdessen auf die vorhandene Pose gelegt (Katze: die
+        // "Reach"-Pose, die genau dafür gedacht ist; Hund: die Sitzpose), an der
+        // Seite, zu der das Tier greift bzw. blickt.
+        if (pose == PetPose.EATING) {
+            val bowlAlignment = if (pet.species == "dog") Alignment.BottomEnd else Alignment.BottomStart
+            Image(
+                painter = painterResource(R.drawable.pet_bowl),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(tint),
+                modifier = Modifier
+                    .align(bowlAlignment)
+                    .padding(bottom = 16.dp, start = 20.dp, end = 20.dp)
+                    .size(50.dp)
+            )
+        }
         Text(
             pet.name,
             style = MaterialTheme.typography.titleMedium,
@@ -224,7 +235,7 @@ private fun PetScene(pet: PetResponse, pose: PetPose, onClick: () -> Unit, onSet
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp)
         )
         IconButton(onClick = onSettingsClick, modifier = Modifier.align(Alignment.TopEnd)) {
-            Icon(Icons.Filled.Settings, contentDescription = "Haustier-Einstellungen", tint = Color(0xFF6B5B4B))
+            Icon(Icons.Filled.Settings, contentDescription = "Haustier-Einstellungen", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

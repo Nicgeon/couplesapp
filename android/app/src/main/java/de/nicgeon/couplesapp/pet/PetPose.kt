@@ -20,7 +20,9 @@ fun poseDrawable(species: String, pose: PetPose): Int = when (species) {
     "dog" -> when (pose) {
         PetPose.IDLE -> R.drawable.pet_dog_idle
         PetPose.HAPPY -> R.drawable.pet_dog_happy
-        PetPose.EATING -> R.drawable.pet_dog_eating
+        // Keine eigene Hund-am-Napf-Illustration - Sitzpose + pet_bowl
+        // obendrauf (siehe PetScene), analog zur Katze.
+        PetPose.EATING -> R.drawable.pet_dog_idle
         PetPose.PLAYING -> R.drawable.pet_dog_playing
         PetPose.SLEEPY -> R.drawable.pet_dog_sleeping
     }

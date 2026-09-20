@@ -10,6 +10,7 @@ import de.nicgeon.couplesapp.core.network.ApiClient
 import de.nicgeon.couplesapp.core.network.QuizAnswerResponse
 import de.nicgeon.couplesapp.core.network.QuizPackResponse
 import de.nicgeon.couplesapp.core.network.QuizQuestionResponse
+import de.nicgeon.couplesapp.core.network.StatusResponse
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
@@ -72,6 +73,13 @@ class QuizRepository(
             quizDao.upsertQuestions(response.questions.mapIndexed { index, question -> question.toEntity(packId, index) })
         }
         return result.getOrNull()?.partnerAnsweredCount
+    }
+
+    /** Löscht die Antworten beider Partner für dieses Paket und lädt es danach sofort neu, damit der Cache nicht auf den nächsten Poll warten muss. */
+    suspend fun resetPack(token: String, packId: String): Result<StatusResponse> {
+        val result = apiClient.resetQuizPack(token, packId)
+        result.onSuccess { refreshQuestions(token, packId) }
+        return result
     }
 
     suspend fun submitAnswer(token: String, questionId: String, selectedOptionIndex: Int): Result<QuizAnswerResponse> {

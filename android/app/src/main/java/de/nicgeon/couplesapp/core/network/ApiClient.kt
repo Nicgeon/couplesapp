@@ -313,6 +313,12 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
         }.body()
     }
 
+    suspend fun resetQuizPack(token: String, packId: String): Result<StatusResponse> = runCatching {
+        client.post("$baseUrl/quiz/packs/$packId/reset") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+        }.body()
+    }
+
     // --- Pet ---
 
     suspend fun getPet(token: String): Result<PetResponse> = runCatching {

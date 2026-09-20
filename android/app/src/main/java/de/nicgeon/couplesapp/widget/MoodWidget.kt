@@ -84,7 +84,7 @@ private fun WidgetContent(loggedIn: Boolean, myMoodId: String?, partnerLabel: St
         modifier = GlanceModifier
             .fillMaxSize()
             .background(CouplesBackground)
-            .padding(8.dp)
+            .padding(4.dp)
     ) {
         if (!loggedIn) {
             Text(

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -221,7 +220,7 @@ private fun MoodStatusTile(
     val tileColor by animateColorAsState(targetValue = targetColor, label = "moodTileColor")
 
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = tileColor.copy(alpha = 0.22f)),
         modifier = modifier.then(if (clickable) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
@@ -314,7 +313,7 @@ private fun MoodOptionCard(
 
     Card(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = containerColor),
         border = BorderStroke(width = if (isSelected) 2.dp else 1.dp, color = borderColor),
         modifier = Modifier.size(78.dp)

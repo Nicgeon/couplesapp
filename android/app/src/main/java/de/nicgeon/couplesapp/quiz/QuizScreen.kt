@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -170,7 +169,7 @@ private fun QuizPackListScreen(viewModel: AppViewModel, token: String, onPackSel
 @Composable
 private fun QuizPackCard(pack: QuizPackResponse, onClick: () -> Unit, onLongClick: () -> Unit) {
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier
             .fillMaxWidth()
@@ -481,7 +480,7 @@ private fun QuizResultsView(questions: List<QuizQuestionResponse>, partnerLabel:
 @Composable
 private fun QuizQuestionCard(question: QuizQuestionResponse, partnerLabel: String, readOnly: Boolean = false, onAnswer: (Int) -> Unit) {
     Card(
-        shape = RoundedCornerShape(24.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -538,7 +537,7 @@ private fun QuizOptionRow(text: String, isMine: Boolean, isPartners: Boolean, pa
         isPartners -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.25f)
         else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
     }
-    val shape = RoundedCornerShape(14.dp)
+    val shape = MaterialTheme.shapes.small
     var rowModifier = Modifier
         .fillMaxWidth()
         .let { if (readOnly) it else it.clickable(onClick = onClick) }

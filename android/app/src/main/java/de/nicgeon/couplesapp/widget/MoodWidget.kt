@@ -17,6 +17,7 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
@@ -72,6 +73,11 @@ class MoodWidget : GlanceAppWidget() {
             )
         }
     }
+}
+
+/** Von Repositories nach jeder Mood-Änderung aufgerufen - Glance rendert das Widget sonst nur alle 30 Min. neu. */
+suspend fun updateMoodWidget(context: Context) {
+    MoodWidget().updateAll(context)
 }
 
 private fun labelFor(id: String?): String = MOOD_OPTIONS.firstOrNull { it.id == id }?.label ?: "–"

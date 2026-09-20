@@ -25,6 +25,7 @@ import de.nicgeon.couplesapp.pet.UpdatePetSpeciesPayload
 import de.nicgeon.couplesapp.pet.toEntity
 import de.nicgeon.couplesapp.quiz.ACTION_ANSWER_QUIZ_QUESTION
 import de.nicgeon.couplesapp.quiz.AnswerQuizQuestionPayload
+import de.nicgeon.couplesapp.widget.updateMoodWidget
 import kotlinx.serialization.json.Json
 
 private const val SYNC_WORK_NAME = "pending-action-sync"
@@ -53,7 +54,10 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 ACTION_SET_MOOD -> {
                     val payload = Json.decodeFromString<SetMoodPayload>(action.payloadJson)
                     apiClient.setMood(token, payload.moodId)
-                        .onSuccess { moodDao.upsert(it.toEntity(MOOD_OWNER_SELF)) }
+                        .onSuccess {
+                            moodDao.upsert(it.toEntity(MOOD_OWNER_SELF))
+                            updateMoodWidget(applicationContext)
+                        }
                         .isSuccess
                 }
                 ACTION_ANSWER_QUIZ_QUESTION -> {

@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.mood
 
+import android.content.Context
 import androidx.work.WorkManager
 import de.nicgeon.couplesapp.core.data.PendingActionDao
 import de.nicgeon.couplesapp.core.data.PendingActionEntity
@@ -8,6 +9,7 @@ import de.nicgeon.couplesapp.core.data.SyncWorker
 import de.nicgeon.couplesapp.core.network.ApiClient
 import de.nicgeon.couplesapp.core.network.MoodResponse
 import de.nicgeon.couplesapp.core.network.MoodStatus
+import de.nicgeon.couplesapp.widget.updateMoodWidget
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
@@ -35,7 +37,8 @@ class MoodRepository(
     private val moodDao: MoodDao,
     private val pendingActionDao: PendingActionDao,
     private val workManager: WorkManager,
-    private val isOnline: () -> Boolean
+    private val isOnline: () -> Boolean,
+    private val context: Context
 ) {
     fun observeMyMood(token: String): Flow<Resource<MoodStatus>> =
         observe(MOOD_OWNER_SELF) { apiClient.myMood(token) }
@@ -46,6 +49,7 @@ class MoodRepository(
     /** Vom WebSocket-Push in MoodSection genutzt, damit der Live-Wert im Cache landet statt nur in lokalem Compose-State. */
     suspend fun cachePartnerMood(mood: MoodResponse) {
         moodDao.upsert(mood.toEntity(MOOD_OWNER_PARTNER))
+        updateMoodWidget(context)
     }
 
     suspend fun setMood(token: String, moodId: String): Result<MoodResponse> {
@@ -60,6 +64,7 @@ class MoodRepository(
         return apiClient.setMood(token, moodId)
             .onSuccess { moodDao.upsert(it.toEntity(MOOD_OWNER_SELF)) }
             .onFailure { enqueueSync(moodId) }
+            .also { updateMoodWidget(context) }
     }
 
     private suspend fun enqueueSync(moodId: String) {

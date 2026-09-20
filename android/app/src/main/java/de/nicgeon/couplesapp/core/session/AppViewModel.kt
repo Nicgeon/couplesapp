@@ -18,9 +18,10 @@ import kotlinx.coroutines.launch
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val sessionStore = SessionStore(application.applicationContext)
-    private val database = AppDatabase.getInstance(application.applicationContext)
-    private val workManager = WorkManager.getInstance(application.applicationContext)
+    private val appContext = application.applicationContext
+    private val sessionStore = SessionStore(appContext)
+    private val database = AppDatabase.getInstance(appContext)
+    private val workManager = WorkManager.getInstance(appContext)
 
     val networkMonitor = NetworkMonitor(application.applicationContext, viewModelScope)
 
@@ -128,7 +129,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     moodDao = database.moodDao(),
                     pendingActionDao = database.pendingActionDao(),
                     workManager = workManager,
-                    isOnline = { networkMonitor.isOnline.value }
+                    isOnline = { networkMonitor.isOnline.value },
+                    context = appContext
                 )
                 moodRepositoryApiClient = currentApiClient
             }

@@ -86,12 +86,6 @@ private fun WidgetContent(loggedIn: Boolean, myMoodId: String?, partnerLabel: St
             .background(CouplesBackground)
             .padding(12.dp)
     ) {
-        Text(
-            "Eure Stimmung",
-            style = TextStyle(color = ColorProvider(CouplesOnBackground), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        )
-        Spacer(GlanceModifier.height(8.dp))
-
         if (!loggedIn) {
             Text(
                 "Bitte in der App einloggen",

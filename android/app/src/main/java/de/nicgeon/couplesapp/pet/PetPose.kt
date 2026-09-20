@@ -15,6 +15,21 @@ fun basePose(hunger: Int, happiness: Int): PetPose {
     }
 }
 
+fun poseLabel(pose: PetPose): String = when (pose) {
+    PetPose.HAPPY -> "Glücklich"
+    PetPose.IDLE -> "Entspannt"
+    PetPose.SLEEPY -> "Müde"
+    PetPose.EATING -> "Frisst gerade"
+    PetPose.PLAYING -> "Spielt gerade"
+}
+
+// Wie lange die Reaktions-Pose nach einer Aktion stehen bleibt, bevor sie
+// wieder der aus den Statuswerten berechneten Basis-Laune weicht - je
+// nachdem, wie lange die Aktion selbst "gefühlt" dauert.
+const val EATING_POSE_DURATION_MS = 90_000L
+const val PLAYING_POSE_DURATION_MS = 10_000L
+const val PATTING_POSE_DURATION_MS = 8_000L
+
 @DrawableRes
 fun poseDrawable(species: String, pose: PetPose): Int = when (species) {
     "dog" -> when (pose) {

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -24,18 +26,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -59,43 +60,18 @@ import java.time.Instant
 
 /**
  * Eingebettet auf dem Start-Tab unter den Mood-Settings (nur sichtbar, wenn
- * ein Partner verknüpft ist). Zeigt nur die kompakte Zimmer-Szene - Details
- * (Füttern/Spielen/Streicheln) öffnen sich per Tap in einem Bottom-Sheet,
- * Name/Tierart übers Zahnrad in einem Dialog (derselbe Dialog läuft auch
- * einmalig als Onboarding direkt nach dem Pairing).
+ * ein Partner verknüpft ist). Zeigt nur die kompakte Zimmer-Szene mit der
+ * aus den Statuswerten berechneten Basis-Laune - Details, Aktionen und
+ * Einstellungen leben im per [onOpenDetail] geöffneten [PetDetailScreen].
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PetSection(viewModel: AppViewModel, token: String) {
+fun PetSection(viewModel: AppViewModel, token: String, onOpenDetail: () -> Unit) {
     val petRepository = viewModel.petRepository
     val scope = rememberCoroutineScope()
 
     val petFlow = remember(petRepository, token) { petRepository.observePet(token) }
     val petResource by petFlow.collectAsState(initial = Resource.Loading(null))
     val pet = petResource.data
-
-    // Für live nachtickende Abklingzeit-Anzeigen, ohne dafür extra einen
-    // Netzwerk-Refresh anzustoßen - die Werte selbst kommen weiter aus dem Cache.
-    var now by remember { mutableStateOf(Instant.now()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1000)
-            now = Instant.now()
-        }
-    }
-
-    // Kurzzeitig die Füttern-/Spielen-/Streicheln-Pose zeigen, unabhängig vom Server-Zustand.
-    var transientPose by remember { mutableStateOf<PetPose?>(null) }
-    LaunchedEffect(transientPose) {
-        if (transientPose != null) {
-            delay(2000)
-            transientPose = null
-        }
-    }
-
-    var showDetailSheet by remember { mutableStateOf(false) }
-    var showSettings by remember { mutableStateOf(false) }
-    var actionStatusText by remember { mutableStateOf("") }
 
     if (pet == null && petResource is Resource.Loading) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -111,7 +87,7 @@ fun PetSection(viewModel: AppViewModel, token: String) {
     }
 
     // Direkt nach dem Pairing einmalig Name/Tierart abfragen - danach nie
-    // wieder ungefragt, jederzeit übers Zahnrad erreichbar.
+    // wieder ungefragt, jederzeit über den Detail-Screen erreichbar.
     if (!viewModel.petOnboardingShown) {
         PetSettingsDialog(
             initialName = pet.name,
@@ -130,67 +106,153 @@ fun PetSection(viewModel: AppViewModel, token: String) {
         )
     }
 
-    PetScene(
-        pet = pet,
-        pose = transientPose ?: basePose(pet.hunger, pet.happiness),
-        onClick = { showDetailSheet = true },
-        onSettingsClick = { showSettings = true }
-    )
+    PetScene(pet = pet, pose = basePose(pet.hunger, pet.happiness), onClick = onOpenDetail)
+}
 
-    if (showDetailSheet) {
-        val sheetState = rememberModalBottomSheetState()
-        ModalBottomSheet(onDismissRequest = { showDetailSheet = false }, sheetState = sheetState) {
-            PetDetailSheetContent(
-                pet = pet,
-                now = now,
-                actionStatusText = actionStatusText,
-                onFeed = {
-                    transientPose = PetPose.EATING
+/** Eigener Screen (ersetzt den Start-Tab-Inhalt, Bottom-Navigation bleibt sichtbar) mit Statuswerten, Laune und den drei Pflege-Aktionen. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
+    val petRepository = viewModel.petRepository
+    val scope = rememberCoroutineScope()
+
+    val petFlow = remember(petRepository, token) { petRepository.observePet(token) }
+    val petResource by petFlow.collectAsState(initial = Resource.Loading(null))
+    val pet = petResource.data
+
+    // Für live nachtickende Abklingzeit-Anzeigen, ohne dafür extra einen
+    // Netzwerk-Refresh anzustoßen - die Werte selbst kommen weiter aus dem Cache.
+    var now by remember { mutableStateOf(Instant.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1000)
+            now = Instant.now()
+        }
+    }
+
+    // Reaktions-Pose nach einer Aktion - mit Token statt nur dem Pose-Wert
+    // als LaunchedEffect-Key, damit ein zweiter Tap auf dieselbe Aktion den
+    // Timer neu startet statt den laufenden einfach weiterzählen zu lassen.
+    var transientPoseState by remember { mutableStateOf<TransientPoseState?>(null) }
+    var nextToken by remember { mutableIntStateOf(0) }
+    LaunchedEffect(transientPoseState?.token) {
+        val state = transientPoseState ?: return@LaunchedEffect
+        delay(state.durationMs)
+        if (transientPoseState?.token == state.token) transientPoseState = null
+    }
+    fun triggerTransientPose(pose: PetPose, durationMs: Long) {
+        transientPoseState = TransientPoseState(pose, durationMs, nextToken++)
+    }
+
+    var showSettings by remember { mutableStateOf(false) }
+    var actionStatusText by remember { mutableStateOf("") }
+
+    Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück")
+            }
+            Spacer(Modifier.width(4.dp))
+            Text("Haustier", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            IconButton(onClick = { showSettings = true }) {
+                Icon(Icons.Filled.Settings, contentDescription = "Haustier-Einstellungen")
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+
+        if (pet == null && petResource is Resource.Loading) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(modifier = Modifier.width(20.dp).height(20.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(12.dp))
+                Text("Lade Haustier …")
+            }
+        } else if (pet == null) {
+            Text("Haustier konnte nicht geladen werden.")
+        } else {
+            val pose = transientPoseState?.pose ?: basePose(pet.hunger, pet.happiness)
+
+            PetScene(pet = pet, pose = pose, onClick = {})
+            Spacer(Modifier.height(8.dp))
+            Text(
+                poseLabel(pose),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.height(20.dp))
+
+            PetStatBar(label = "Hunger", emoji = "🍖", value = pet.hunger)
+            Spacer(Modifier.height(12.dp))
+            PetStatBar(label = "Verspieltheit", emoji = "🎾", value = pet.happiness)
+            Spacer(Modifier.height(20.dp))
+
+            PetActionRow(
+                label = "Füttern",
+                remaining = remainingCooldownText(pet.canFeedAgainAt, now),
+                onClick = {
+                    triggerTransientPose(PetPose.EATING, EATING_POSE_DURATION_MS)
                     scope.launch {
                         actionStatusText = ""
                         petRepository.feed(token).onFailure { actionStatusText = it.message ?: "" }
                     }
-                },
-                onPlay = {
-                    transientPose = PetPose.PLAYING
+                }
+            )
+            Spacer(Modifier.height(12.dp))
+            PetActionRow(
+                label = "Spielen",
+                remaining = remainingCooldownText(pet.canPlayAgainAt, now),
+                onClick = {
+                    triggerTransientPose(PetPose.PLAYING, PLAYING_POSE_DURATION_MS)
                     scope.launch {
                         actionStatusText = ""
                         petRepository.play(token).onFailure { actionStatusText = it.message ?: "" }
                     }
-                },
-                onPat = {
-                    transientPose = PetPose.HAPPY
+                }
+            )
+            Spacer(Modifier.height(12.dp))
+            PetActionRow(
+                label = "Streicheln",
+                remaining = remainingCooldownText(pet.canPetAgainAt, now),
+                onClick = {
+                    triggerTransientPose(PetPose.HAPPY, PATTING_POSE_DURATION_MS)
                     scope.launch {
                         actionStatusText = ""
                         petRepository.pat(token).onFailure { actionStatusText = it.message ?: "" }
                     }
                 }
             )
-        }
-    }
 
-    if (showSettings) {
-        PetSettingsDialog(
-            initialName = pet.name,
-            initialSpecies = pet.species,
-            title = "Haustier-Einstellungen",
-            confirmLabel = "Speichern",
-            dismissLabel = "Abbrechen",
-            onDismiss = { showSettings = false },
-            onSave = { name, species ->
-                scope.launch {
-                    if (species != pet.species) petRepository.updateSpecies(token, species)
-                    if (name != pet.name) petRepository.updateName(token, name)
-                }
-                showSettings = false
+            if (actionStatusText.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                Text(actionStatusText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        )
+
+            if (showSettings) {
+                PetSettingsDialog(
+                    initialName = pet.name,
+                    initialSpecies = pet.species,
+                    title = "Haustier-Einstellungen",
+                    confirmLabel = "Speichern",
+                    dismissLabel = "Abbrechen",
+                    onDismiss = { showSettings = false },
+                    onSave = { name, species ->
+                        scope.launch {
+                            if (species != pet.species) petRepository.updateSpecies(token, species)
+                            if (name != pet.name) petRepository.updateName(token, name)
+                        }
+                        showSettings = false
+                    }
+                )
+            }
+        }
     }
 }
 
-/** Gemütliche Zimmer-Szene: Hintergrund-Illustration + Haustier-Pose obendrauf, antippbar für Details. */
+private data class TransientPoseState(val pose: PetPose, val durationMs: Long, val token: Int)
+
+/** Gemütliche Zimmer-Szene: Hintergrund-Farbverlauf + Haustier-Pose obendrauf - kompakt eingebettet und (größer) im Detail-Screen wiederverwendet. */
 @Composable
-private fun PetScene(pet: PetResponse, pose: PetPose, onClick: () -> Unit, onSettingsClick: () -> Unit) {
+private fun PetScene(pet: PetResponse, pose: PetPose, onClick: () -> Unit) {
     // Einfarbige Umriss-Illustrationen statt Stickern - eingefärbt mit dem
     // App-Akzent statt fester Bildfarben, damit sie zum dunklen Lila-Theme
     // passen (siehe core/theme/Theme.kt) und ohne neue Assets themefähig bleiben.
@@ -234,40 +296,6 @@ private fun PetScene(pet: PetResponse, pose: PetPose, onClick: () -> Unit, onSet
             fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp)
         )
-        IconButton(onClick = onSettingsClick, modifier = Modifier.align(Alignment.TopEnd)) {
-            Icon(Icons.Filled.Settings, contentDescription = "Haustier-Einstellungen", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun PetDetailSheetContent(
-    pet: PetResponse,
-    now: Instant,
-    actionStatusText: String,
-    onFeed: () -> Unit,
-    onPlay: () -> Unit,
-    onPat: () -> Unit
-) {
-    Column(modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
-        Text(pet.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(16.dp))
-
-        PetStatBar(label = "Hunger", emoji = "🍖", value = pet.hunger)
-        Spacer(Modifier.height(12.dp))
-        PetStatBar(label = "Verspieltheit", emoji = "🎾", value = pet.happiness)
-        Spacer(Modifier.height(20.dp))
-
-        PetActionRow(label = "Füttern", remaining = remainingCooldownText(pet.canFeedAgainAt, now), onClick = onFeed)
-        Spacer(Modifier.height(12.dp))
-        PetActionRow(label = "Spielen", remaining = remainingCooldownText(pet.canPlayAgainAt, now), onClick = onPlay)
-        Spacer(Modifier.height(12.dp))
-        PetActionRow(label = "Streicheln", remaining = remainingCooldownText(pet.canPetAgainAt, now), onClick = onPat)
-
-        if (actionStatusText.isNotEmpty()) {
-            Spacer(Modifier.height(12.dp))
-            Text(actionStatusText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
 }
 

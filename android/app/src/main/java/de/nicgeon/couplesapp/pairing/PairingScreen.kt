@@ -45,6 +45,7 @@ import de.nicgeon.couplesapp.core.data.Resource
 import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.mood.MoodSection
+import de.nicgeon.couplesapp.pet.PetDetailScreen
 import de.nicgeon.couplesapp.pet.PetSection
 import kotlinx.coroutines.launch
 import java.time.Duration
@@ -55,6 +56,13 @@ import java.time.ZoneOffset
 @Composable
 fun PairingScreen(viewModel: AppViewModel) {
     val token = viewModel.token ?: return // sollte auf diesem Screen nie null sein
+
+    var showPetDetail by remember { mutableStateOf(false) }
+    if (showPetDetail) {
+        PetDetailScreen(viewModel = viewModel, token = token, onBack = { showPetDetail = false })
+        return
+    }
+
     val apiClient = viewModel.apiClient
     val pairingRepository = viewModel.pairingRepository
     val context = LocalContext.current
@@ -137,7 +145,7 @@ fun PairingScreen(viewModel: AppViewModel) {
                 }
 
                 Spacer(Modifier.height(16.dp))
-                PetSection(viewModel = viewModel, token = token)
+                PetSection(viewModel = viewModel, token = token, onOpenDetail = { showPetDetail = true })
             }
 
             is PartnerStatus.None -> {

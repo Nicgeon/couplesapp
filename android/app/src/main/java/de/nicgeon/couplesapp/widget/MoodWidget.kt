@@ -22,8 +22,8 @@ import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
@@ -97,7 +97,7 @@ private fun WidgetContent(loggedIn: Boolean, myMoodId: String?, partnerLabel: St
         // "Du"-Kachel öffnet die App direkt in der Mood-Auswahl statt die
         // Stimmung hier im Widget zu ändern - eine Zeile Widget-UI statt
         // eines zweiten, im Widget nachgebauten Auswahl-Grids.
-        Row(modifier = GlanceModifier.fillMaxWidth()) {
+        Row(modifier = GlanceModifier.fillMaxSize()) {
             MoodTile(
                 label = "Du",
                 moodId = myMoodId,
@@ -124,9 +124,11 @@ private fun MoodTile(label: String, moodId: String?, modifier: GlanceModifier = 
     val moodColor = moodId?.let { MoodColors[it] } ?: Color.Gray
     Column(
         modifier = modifier
+            .fillMaxHeight()
             .background(ColorProvider(moodColor.copy(alpha = 0.22f)))
             .cornerRadius(16.dp)
             .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(

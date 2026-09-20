@@ -84,7 +84,7 @@ private fun WidgetContent(loggedIn: Boolean, myMoodId: String?, partnerLabel: St
         modifier = GlanceModifier
             .fillMaxSize()
             .background(CouplesBackground)
-            .padding(12.dp)
+            .padding(8.dp)
     ) {
         if (!loggedIn) {
             Text(
@@ -126,7 +126,7 @@ private fun MoodTile(label: String, moodId: String?, modifier: GlanceModifier = 
         modifier = modifier
             .background(ColorProvider(moodColor.copy(alpha = 0.22f)))
             .cornerRadius(16.dp)
-            .padding(10.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
@@ -138,12 +138,12 @@ private fun MoodTile(label: String, moodId: String?, modifier: GlanceModifier = 
                 textAlign = TextAlign.Center
             )
         )
-        Spacer(GlanceModifier.height(4.dp))
+        Spacer(GlanceModifier.height(2.dp))
         Image(
             provider = ImageProvider(R.drawable.ic_lightbulb),
             contentDescription = labelFor(moodId),
             colorFilter = ColorFilter.tint(ColorProvider(moodColor)),
-            modifier = GlanceModifier.width(28.dp).height(28.dp)
+            modifier = GlanceModifier.width(22.dp).height(22.dp)
         )
         Spacer(GlanceModifier.height(2.dp))
         Text(

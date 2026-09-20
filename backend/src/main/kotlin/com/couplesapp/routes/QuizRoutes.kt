@@ -250,6 +250,33 @@ fun Route.quizRoutes() {
             )
         }
 
+        post("/packs/{packId}/reset") {
+            val userId = call.currentUserId()
+            val packId = parseUuidOrNull(call.parameters["packId"])
+                ?: run {
+                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("Ungültige Pack-Id"))
+                    return@post
+                }
+            val partnerId = findPartnerId(userId)
+
+            val packExists = transaction { !QuizPacks.select { QuizPacks.id eq packId }.empty() }
+            if (!packExists) {
+                call.respond(HttpStatusCode.NotFound, ErrorResponse("Paket nicht gefunden"))
+                return@post
+            }
+
+            transaction {
+                val questionIds = QuizQuestions.select { QuizQuestions.packId eq packId }.map { it[QuizQuestions.id].value }
+                // Nur die Antworten des eigenen Paars löschen - bei geteilten
+                // (nicht-custom) Paketen bleiben die Antworten anderer Paare
+                // zu denselben Fragen unberührt.
+                val userIds = listOfNotNull(userId, partnerId)
+                QuizAnswers.deleteWhere { it.run { (QuizAnswers.questionId inList questionIds) and (QuizAnswers.userId inList userIds) } }
+            }
+
+            call.respond(HttpStatusCode.OK, StatusResponse("ok"))
+        }
+
         delete("/packs/{packId}") {
             val userId = call.currentUserId()
             val packId = parseUuidOrNull(call.parameters["packId"])

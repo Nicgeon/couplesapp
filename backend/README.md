@@ -177,8 +177,4 @@ couples-backend/
 
 ## Nächste mögliche Schritte
 
-- Widget-Unterstützung (Jetpack Glance) für die Partner-Stimmung auf dem
-  Homescreen
-- Push-Benachrichtigungen (Firebase Cloud Messaging), z. B. fürs Anstupsen
-  oder Mood-Updates auch bei geschlossener App
-- Das virtuelle Haustier als nächstes "echtes" Feature
+Siehe [ROADMAP.md](../ROADMAP.md) im Projekt-Root.

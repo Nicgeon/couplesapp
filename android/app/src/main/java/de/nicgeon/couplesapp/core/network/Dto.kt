@@ -133,6 +133,10 @@ data class PetResponse(
     val canPetAgainAt: String?
 )
 
+// Spiegelt PetEvent aus dem Backend (models/Dto.kt) - kommt über /ws/pet an.
+@Serializable
+data class PetEvent(val action: String, val pet: PetResponse)
+
 @Serializable
 data class UpdatePetNameRequest(val name: String)
 

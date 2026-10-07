@@ -51,9 +51,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.data.Resource
+import de.nicgeon.couplesapp.core.network.ApiClient
+import de.nicgeon.couplesapp.core.network.PetEvent
 import de.nicgeon.couplesapp.core.network.PetResponse
 import de.nicgeon.couplesapp.core.session.AppViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
@@ -67,7 +71,19 @@ import java.time.Instant
 @Composable
 fun PetSection(viewModel: AppViewModel, token: String, onOpenDetail: () -> Unit) {
     val petRepository = viewModel.petRepository
+    val apiClient = viewModel.apiClient
     val scope = rememberCoroutineScope()
+
+    // Live-Push vom Partner: hier nur den Cache aktualisieren, keine
+    // Reaktionspose (die Kompakt-Ansicht zeigt bewusst nur die Basis-Laune) -
+    // basePose() rechnet aber sofort neu, sobald die frischen Werte im Cache
+    // landen. Steht vor den frühen returns unten, damit ein Push, der während
+    // des initialen Ladens ankommt, nicht verpasst wird.
+    LaunchedEffect(Unit) {
+        connectPetSocketWithBackoff(apiClient, token) { event ->
+            scope.launch { petRepository.cachePetUpdate(event.pet) }
+        }
+    }
 
     val petFlow = remember(petRepository, token) { petRepository.observePet(token) }
     val petResource by petFlow.collectAsState(initial = Resource.Loading(null))
@@ -114,6 +130,7 @@ fun PetSection(viewModel: AppViewModel, token: String, onOpenDetail: () -> Unit)
 @Composable
 fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
     val petRepository = viewModel.petRepository
+    val apiClient = viewModel.apiClient
     val scope = rememberCoroutineScope()
 
     val petFlow = remember(petRepository, token) { petRepository.observePet(token) }
@@ -142,6 +159,21 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
     }
     fun triggerTransientPose(pose: PetPose, durationMs: Long) {
         transientPoseState = TransientPoseState(pose, durationMs, nextToken++)
+    }
+
+    // Live-Push vom Partner: Cache aktualisieren UND - anders als in
+    // PetSection - die passende Reaktionspose zeigen, damit man sieht, dass
+    // der Partner gerade füttert/spielt/streichelt. Beides im selben
+    // scope.launch statt direkt im WebSocket-Callback, weil nicht sicher ist,
+    // auf welchem Dispatcher dort Frames ankommen - Compose-State darf nur
+    // vom Compose-Dispatcher aus geändert werden.
+    LaunchedEffect(Unit) {
+        connectPetSocketWithBackoff(apiClient, token) { event ->
+            scope.launch {
+                petRepository.cachePetUpdate(event.pet)
+                poseForPetEvent(event.action)?.let { (pose, durationMs) -> triggerTransientPose(pose, durationMs) }
+            }
+        }
     }
 
     var showSettings by remember { mutableStateOf(false) }
@@ -251,6 +283,41 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
 }
 
 private data class TransientPoseState(val pose: PetPose, val durationMs: Long, val token: Int)
+
+/** Bildet die vom Server gemeldete Aktion auf dieselbe Pose+Dauer ab, die der Akteur lokal beim eigenen Button-Tap auslöst. Unbekannte Werte -> keine Pose statt Absturz (z.B. neuere Server-Version). */
+private fun poseForPetEvent(action: String): Pair<PetPose, Long>? = when (action) {
+    "FEED" -> PetPose.EATING to EATING_POSE_DURATION_MS
+    "PLAY" -> PetPose.PLAYING to PLAYING_POSE_DURATION_MS
+    "PAT" -> PetPose.HAPPY to PATTING_POSE_DURATION_MS
+    else -> null
+}
+
+/**
+ * Hält wie MoodSection (mood/MoodScreen.kt) eine Live-WebSocket-Verbindung
+ * offen und ruft [onEvent] pro Push auf - mit steigender Pause statt fester
+ * Wiederholrate, damit eine dauerhaft schlechte Verbindung nicht ständig neu
+ * anklopft. Von PetSection und PetDetailScreen genutzt, damit die Schleife
+ * nicht doppelt existiert.
+ */
+private suspend fun CoroutineScope.connectPetSocketWithBackoff(
+    apiClient: ApiClient,
+    token: String,
+    onEvent: (PetEvent) -> Unit
+) {
+    var backoffMillis = 1000L
+    while (isActive) {
+        try {
+            apiClient.connectPetSocket(token, onEvent)
+            backoffMillis = 1000L // Verbindung stand zwischendurch - beim nächsten Abbruch wieder von vorne
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Verbindung verloren - unten wird mit steigender Pause erneut versucht.
+        }
+        delay(backoffMillis)
+        backoffMillis = (backoffMillis * 2).coerceAtMost(8000L)
+    }
+}
 
 /** Gemütliche Zimmer-Szene: Hintergrund-Farbverlauf + Haustier-Pose obendrauf - kompakt eingebettet und (größer) im Detail-Screen wiederverwendet. */
 @Composable

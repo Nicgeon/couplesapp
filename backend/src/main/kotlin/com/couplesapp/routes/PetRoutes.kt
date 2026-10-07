@@ -1,16 +1,19 @@
 package com.couplesapp.routes
 
 import com.couplesapp.models.ErrorResponse
+import com.couplesapp.models.PetEvent
 import com.couplesapp.models.PetResponse
 import com.couplesapp.models.Pets
 import com.couplesapp.models.UpdatePetNameRequest
 import com.couplesapp.models.UpdatePetSpeciesRequest
 import com.couplesapp.security.currentUserId
+import com.couplesapp.ws.PetSocketRegistry
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.exceptions.ExposedSQLException
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.insert
@@ -107,11 +110,12 @@ fun Route.petRoutes() {
 
         post("/feed") {
             val userId = call.currentUserId()
-            val coupleId = findPartner(userId)?.coupleId
+            val partnerInfo = findPartner(userId)
                 ?: run {
                     call.respond(HttpStatusCode.BadRequest, ErrorResponse("Du brauchst einen verknüpften Partner für ein gemeinsames Haustier"))
                     return@post
                 }
+            val coupleId = partnerInfo.coupleId
 
             val current = getOrCreatePet(coupleId)
             val now = Instant.now()
@@ -127,16 +131,19 @@ fun Route.petRoutes() {
                 }
                 Pets.select { Pets.coupleId eq coupleId }.single().toPetState()
             }
-            call.respond(updated.toResponse())
+            val response = updated.toResponse()
+            PetSocketRegistry.sendToUser(partnerInfo.partnerId, Json.encodeToString(PetEvent.serializer(), PetEvent("FEED", response)))
+            call.respond(response)
         }
 
         post("/play") {
             val userId = call.currentUserId()
-            val coupleId = findPartner(userId)?.coupleId
+            val partnerInfo = findPartner(userId)
                 ?: run {
                     call.respond(HttpStatusCode.BadRequest, ErrorResponse("Du brauchst einen verknüpften Partner für ein gemeinsames Haustier"))
                     return@post
                 }
+            val coupleId = partnerInfo.coupleId
 
             val current = getOrCreatePet(coupleId)
             val now = Instant.now()
@@ -152,16 +159,19 @@ fun Route.petRoutes() {
                 }
                 Pets.select { Pets.coupleId eq coupleId }.single().toPetState()
             }
-            call.respond(updated.toResponse())
+            val response = updated.toResponse()
+            PetSocketRegistry.sendToUser(partnerInfo.partnerId, Json.encodeToString(PetEvent.serializer(), PetEvent("PLAY", response)))
+            call.respond(response)
         }
 
         post("/pat") {
             val userId = call.currentUserId()
-            val coupleId = findPartner(userId)?.coupleId
+            val partnerInfo = findPartner(userId)
                 ?: run {
                     call.respond(HttpStatusCode.BadRequest, ErrorResponse("Du brauchst einen verknüpften Partner für ein gemeinsames Haustier"))
                     return@post
                 }
+            val coupleId = partnerInfo.coupleId
 
             val current = getOrCreatePet(coupleId)
             val now = Instant.now()
@@ -177,7 +187,9 @@ fun Route.petRoutes() {
                 }
                 Pets.select { Pets.coupleId eq coupleId }.single().toPetState()
             }
-            call.respond(updated.toResponse())
+            val response = updated.toResponse()
+            PetSocketRegistry.sendToUser(partnerInfo.partnerId, Json.encodeToString(PetEvent.serializer(), PetEvent("PAT", response)))
+            call.respond(response)
         }
 
         patch("/name") {

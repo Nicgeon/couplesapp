@@ -152,6 +152,13 @@ data class PetResponse(
     val canPetAgainAt: String?
 )
 
+// Über /ws/pet an den Partner gepusht, wenn gefüttert/gespielt/gestreichelt
+// wurde. action ist "FEED" | "PLAY" | "PAT" und sagt dem Client, welche
+// Reaktionspose er zeigen soll - aus den Statuswerten allein ist das nicht
+// ableitbar (Spielen und Streicheln erhöhen beide happiness, bei 100 gedeckelt).
+@Serializable
+data class PetEvent(val action: String, val pet: PetResponse)
+
 @Serializable
 data class UpdatePetNameRequest(val name: String)
 

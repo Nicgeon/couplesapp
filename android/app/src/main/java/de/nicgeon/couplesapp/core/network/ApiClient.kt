@@ -89,6 +89,7 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
     }
 
     private val moodJson = Json { ignoreUnknownKeys = true }
+    private val petJson = Json { ignoreUnknownKeys = true }
 
     // http(s):// → ws(s):// für die WebSocket-Verbindung.
     private val wsBaseUrl = baseUrl.replaceFirst(Regex("^http"), "ws")
@@ -359,5 +360,24 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
             contentType(ContentType.Application.Json)
             setBody(UpdatePetSpeciesRequest(species))
         }.body()
+    }
+
+    suspend fun connectPetSocket(token: String, onPetEvent: (PetEvent) -> Unit) {
+        client.webSocket(
+            urlString = "$wsBaseUrl/ws/pet",
+            request = {
+                header(HttpHeaders.Authorization, "Bearer $token")
+                // Siehe connectMoodSocket: dauerhaft offene Session, darf nicht
+                // vom globalen REST-Request-Timeout erfasst werden.
+                timeout { requestTimeoutMillis = null }
+            }
+        ) {
+            for (frame in incoming) {
+                if (frame is Frame.Text) {
+                    runCatching { petJson.decodeFromString<PetEvent>(frame.readText()) }
+                        .onSuccess { onPetEvent(it) }
+                }
+            }
+        }
     }
 }

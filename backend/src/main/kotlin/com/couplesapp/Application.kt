@@ -12,6 +12,7 @@ import com.couplesapp.routes.moodRoutes
 import com.couplesapp.routes.moodSocketRoutes
 import com.couplesapp.routes.pairingRoutes
 import com.couplesapp.routes.petRoutes
+import com.couplesapp.routes.petSocketRoutes
 import com.couplesapp.routes.quizRoutes
 import com.couplesapp.security.JwtConfig
 import io.ktor.http.*
@@ -104,6 +105,7 @@ fun Application.module() {
             moodSocketRoutes()
             quizRoutes()
             petRoutes()
+            petSocketRoutes()
         }
     }
 }

@@ -8,12 +8,14 @@ import com.couplesapp.models.MeResponse
 import com.couplesapp.models.PingResponse
 import com.couplesapp.routes.accountRoutes
 import com.couplesapp.routes.authRoutes
+import com.couplesapp.routes.bonbonRoutes
 import com.couplesapp.routes.moodRoutes
 import com.couplesapp.routes.moodSocketRoutes
 import com.couplesapp.routes.pairingRoutes
 import com.couplesapp.routes.petRoutes
 import com.couplesapp.routes.petSocketRoutes
 import com.couplesapp.routes.quizRoutes
+import com.couplesapp.security.BonBonSso
 import com.couplesapp.security.JwtConfig
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
@@ -61,6 +63,11 @@ fun Application.module() {
 
     DatabaseFactory.init()
 
+    environment.log.info(
+        if (BonBonSso.enabled) "BonBon-Anbindung aktiv (${BonBonSso.baseUrl})"
+        else "BonBon-Anbindung aus (BONBON_SSO_SECRET/BONBON_BASE_URL fehlen oder Geheimnis zu kurz)"
+    )
+
     CleanupScheduler.start()
     environment.monitor.subscribe(ApplicationStopped) { CleanupScheduler.stop() }
 
@@ -106,6 +113,7 @@ fun Application.module() {
             quizRoutes()
             petRoutes()
             petSocketRoutes()
+            bonbonRoutes()
         }
     }
 }

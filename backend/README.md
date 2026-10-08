@@ -127,6 +127,35 @@ SMTP_FROM: "couples-app@deine-domain.de"
 Bei Gmail z. B. braucht es ein "App-Passwort" statt des normalen
 Kontopassworts.
 
+## Gutscheine (BonBon-Anbindung)
+
+Die App nutzt [BonBon](https://github.com/Nicgeon/bonbon) (eigener Dienst, z. B.
+`https://gift.g3on.de`) als Speicher für die Gutscheine eines Paars. Dieses Backend
+bleibt die Autorität für Identität und Paar und stellt nur eine kurzlebige,
+signierte Assertion aus (JWT HS256, 120 s, einmalig); die App tauscht sie bei BonBon
+gegen ein Bearer-Token und spricht BonBon danach direkt an.
+
+Einrichtung (in `backend/.env`, nicht ins Git):
+
+```
+BONBON_SSO_SECRET=<openssl rand -base64 48>   # mind. 32 Byte, nicht gleich JWT_SECRET
+BONBON_BASE_URL=https://gift.g3on.de          # ohne Slash am Ende
+```
+
+Derselbe Wert muss in BonBon als `SSO_SHARED_SECRET` stehen. Ohne beide Variablen
+(oder bei zu kurzem Geheimnis) ist die Funktion aus: der Endpunkt antwortet `404`,
+im Start-Log steht "BonBon-Anbindung aus". Die Uhren beider Server müssen auf etwa
+60 Sekunden übereinstimmen, sonst lehnt BonBon die Assertion ab (der Grund steht dort
+als Kürzel im Log, z. B. `iat-zukunft` oder `abgelaufen`).
+
+```bash
+curl -X POST http://localhost:8080/integrations/bonbon/assertion \
+  -H "Authorization: Bearer <TOKEN_A>"
+```
+
+Antwort: `{"assertion":"<JWT>","baseUrl":"https://gift.g3on.de","partnerId":"<UUID>","pairedAt":"<Zeitstempel>"}`.
+Ohne verknüpften Partner `400`.
+
 ## Projektstruktur
 
 ```
@@ -147,6 +176,7 @@ couples-backend/
     ├── security/
     │   ├── PasswordHasher.kt   bcrypt-Hashing
     │   ├── JwtConfig.kt        JWT erzeugen & konfigurieren
+    │   ├── BonBonSso.kt        Assertion für die BonBon-Anbindung signieren
     │   └── CurrentUser.kt      gemeinsame currentUserId()-Funktion
     ├── ws/MoodSocketRegistry.kt   offene WebSocket-Verbindungen pro Nutzer
     └── routes/
@@ -156,6 +186,7 @@ couples-backend/
         ├── PartnerLookup.kt     gemeinsame findPartner()/findPartnerId()-Funktionen
         ├── MoodRoutes.kt        /mood (setzen), /mood/me, /mood/partner
         ├── MoodSocketRoutes.kt  /ws/mood (Echtzeit-Push)
+        ├── BonBonRoutes.kt      /integrations/bonbon/assertion (POST)
         └── AccountRoutes.kt     /account, /account/profile, /account/password
 ```
 

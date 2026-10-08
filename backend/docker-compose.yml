@@ -18,6 +18,12 @@ services:
       SMTP_USERNAME: ""
       SMTP_PASSWORD: ""
       SMTP_FROM: ""
+      # Gutscheine (BonBon). Leer = Funktion aus, die App zeigt dann "nicht eingerichtet".
+      # Geheimnis erzeugen mit `openssl rand -base64 48` (mind. 32 Byte, NICHT identisch mit
+      # JWT_SECRET); derselbe Wert steht in BonBon als SSO_SHARED_SECRET. Die Werte kommen aus
+      # backend/.env (nicht ins Git). BONBON_BASE_URL z. B. https://gift.g3on.de, ohne Slash am Ende.
+      BONBON_SSO_SECRET: "${BONBON_SSO_SECRET:-}"
+      BONBON_BASE_URL: "${BONBON_BASE_URL:-}"
     depends_on:
       postgres:
         condition: service_healthy

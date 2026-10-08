@@ -20,6 +20,7 @@ backend/build
 backend/.gradle
 backend/.kotlin
 backend/pgdata
+backend/.env
 
 # OS / editor
 .DS_Store

@@ -152,6 +152,16 @@ data class PetResponse(
     val canPetAgainAt: String?
 )
 
+// Antwort von POST /integrations/bonbon/assertion. partnerId + pairedAt dienen der App
+// dazu, eine neue Paarung zu erkennen (auch mit demselben Partner), ohne die Assertion zu öffnen.
+@Serializable
+data class BonBonAssertionResponse(
+    val assertion: String,
+    val baseUrl: String,
+    val partnerId: String,
+    val pairedAt: String
+)
+
 // Über /ws/pet an den Partner gepusht, wenn gefüttert/gespielt/gestreichelt
 // wurde. action ist "FEED" | "PLAY" | "PAT" und sagt dem Client, welche
 // Reaktionspose er zeigen soll - aus den Statuswerten allein ist das nicht

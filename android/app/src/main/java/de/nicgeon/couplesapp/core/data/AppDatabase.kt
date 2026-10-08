@@ -14,17 +14,20 @@ import de.nicgeon.couplesapp.pet.PetDao
 import de.nicgeon.couplesapp.quiz.QuizDao
 import de.nicgeon.couplesapp.quiz.QuizPackCacheEntity
 import de.nicgeon.couplesapp.quiz.QuizQuestionCacheEntity
+import de.nicgeon.couplesapp.voucher.VoucherCacheEntity
+import de.nicgeon.couplesapp.voucher.VoucherDao
 
 @Database(
     entities = [
         MoodCacheEntity::class, PartnerCacheEntity::class, PendingActionEntity::class,
-        QuizPackCacheEntity::class, QuizQuestionCacheEntity::class, PetCacheEntity::class
+        QuizPackCacheEntity::class, QuizQuestionCacheEntity::class, PetCacheEntity::class,
+        VoucherCacheEntity::class
     ],
     // Bei jeder Entity-Änderung erhöhen (siehe fallbackToDestructiveMigration
     // unten): Room prüft bei gleicher Versionsnummer den Schema-Hash und
     // stürzt sonst hart ab ("forgot to update the version number"), statt
     // die Migration/den Fallback überhaupt erst zu greifen.
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -34,6 +37,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun pendingActionDao(): PendingActionDao
     abstract fun quizDao(): QuizDao
     abstract fun petDao(): PetDao
+    abstract fun voucherDao(): VoucherDao
 
     companion object {
         @Volatile

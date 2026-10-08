@@ -36,6 +36,12 @@ val CouplesShapes = Shapes(
     extraLarge = RoundedCornerShape(32.dp)
 )
 
+// Gutschein-Themes (BonBon): gedämpfte Töne, die über der Surface-Farbe liegen, statt der gesättigten Web-Farben.
+val VoucherUltraBase = Color(0xFF3A2D86)
+val VoucherLagoonBase = Color(0xFF1F4E8C)
+val VoucherLagoonAccent = Color(0xFF8CC4FF)
+val VoucherBubblegumBase = Color(0xFF5C2A76)
+
 val MoodColors = mapOf(
     "HAPPY" to Color(0xFFFBD46D),
     "AMAZING" to Color(0xFF6EE7E7),

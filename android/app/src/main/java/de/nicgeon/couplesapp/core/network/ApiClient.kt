@@ -24,6 +24,7 @@ import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 
@@ -39,6 +40,13 @@ sealed class MoodStatus {
     object NotSet : MoodStatus()
     data class Found(val mood: MoodResponse) : MoodStatus()
     data class Error(val message: String) : MoodStatus()
+}
+
+sealed class BonBonAssertionResult {
+    data class Ok(val data: BonBonAssertionResponse) : BonBonAssertionResult()
+    object NoPartner : BonBonAssertionResult()      // 400: kein verknüpfter Partner
+    object NotConfigured : BonBonAssertionResult()  // 404: auf diesem Server nicht eingerichtet (oder älteres Backend)
+    data class Error(val message: String) : BonBonAssertionResult()
 }
 
 /**
@@ -360,6 +368,31 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
             contentType(ContentType.Application.Json)
             setBody(UpdatePetSpeciesRequest(species))
         }.body()
+    }
+
+    // --- BonBon (Gutscheine) ---
+
+    /**
+     * Holt die kurzlebige, einmalige Assertion für den Token-Austausch bei BonBon. Bewusst ohne
+     * Result-Wrapper und ohne e.message in der Rückgabe (Text kann Teile der Antwort enthalten);
+     * ein 401 löst wie bei jedem couplesapp-Aufruf weiter den Logout aus.
+     */
+    suspend fun bonbonAssertion(token: String): BonBonAssertionResult = try {
+        BonBonAssertionResult.Ok(
+            client.post("$baseUrl/integrations/bonbon/assertion") {
+                header(HttpHeaders.Authorization, "Bearer $token")
+            }.body()
+        )
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ClientRequestException) {
+        when (e.response.status) {
+            HttpStatusCode.BadRequest -> BonBonAssertionResult.NoPartner
+            HttpStatusCode.NotFound -> BonBonAssertionResult.NotConfigured
+            else -> BonBonAssertionResult.Error("Gutscheine sind gerade nicht erreichbar")
+        }
+    } catch (e: Exception) {
+        BonBonAssertionResult.Error("Keine Verbindung zum Server")
     }
 
     suspend fun connectPetSocket(token: String, onPetEvent: (PetEvent) -> Unit) {

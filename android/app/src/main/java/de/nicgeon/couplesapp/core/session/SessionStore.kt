@@ -3,6 +3,7 @@ package de.nicgeon.couplesapp.core.session
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
@@ -20,6 +21,21 @@ private object Keys {
     val DISPLAY_NAME = stringPreferencesKey("display_name")
     val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
     val PET_ONBOARDING_SHOWN = booleanPreferencesKey("pet_onboarding_shown")
+
+    // BonBon-Sitzung (Gutscheine): Bearer-Token + Zuordnung, siehe BonBonSession.
+    val BB_BASE_URL = stringPreferencesKey("bonbon_base_url")
+    val BB_TOKEN = stringPreferencesKey("bonbon_token")
+    val BB_EXPIRES_AT = longPreferencesKey("bonbon_expires_at")
+    val BB_GROUP_ID = stringPreferencesKey("bonbon_group_id")
+    val BB_MY_USER_ID = stringPreferencesKey("bonbon_my_user_id")
+    val BB_PARTNER_USER_ID = stringPreferencesKey("bonbon_partner_user_id")
+    val BB_COUPLES_PARTNER_ID = stringPreferencesKey("bonbon_couples_partner_id")
+    val BB_PAIRED_AT = stringPreferencesKey("bonbon_paired_at")
+
+    val BONBON_KEYS = listOf(
+        BB_BASE_URL, BB_TOKEN, BB_EXPIRES_AT, BB_GROUP_ID, BB_MY_USER_ID,
+        BB_PARTNER_USER_ID, BB_COUPLES_PARTNER_ID, BB_PAIRED_AT
+    )
 }
 
 data class PersistedSession(
@@ -32,11 +48,66 @@ data class PersistedSession(
 )
 
 /**
+ * Bearer-Sitzung bei BonBon plus die couplesapp-Paarung, für die sie ausgestellt wurde.
+ * couplesPartnerId + pairedAt erkennen eine neue Paarung (auch mit demselben Partner),
+ * weil BonBon pro Paar eine eigene Gruppe führt.
+ */
+data class BonBonSession(
+    val baseUrl: String,
+    val token: String,
+    val expiresAt: Long,
+    val groupId: String,
+    val myUserId: String,
+    val partnerUserId: String,
+    val couplesPartnerId: String,
+    val pairedAt: String
+)
+
+/** Schmale Schnittstelle, damit sich das Repository ohne Android-Context testen lässt. */
+interface BonBonSessionStorage {
+    suspend fun loadBonBonSession(): BonBonSession?
+    suspend fun saveBonBonSession(session: BonBonSession)
+    suspend fun clearBonBonSession()
+}
+
+/**
  * Persistiert Login-Token, Server-Adresse und Profildaten, damit man nach
  * einem App-Neustart nicht jedes Mal neu einloggen muss (vorher nur im RAM
  * des ViewModels gehalten).
  */
-class SessionStore(private val context: Context) {
+class SessionStore(private val context: Context) : BonBonSessionStorage {
+
+    override suspend fun loadBonBonSession(): BonBonSession? {
+        val prefs = context.sessionDataStore.data.first()
+        return BonBonSession(
+            baseUrl = prefs[Keys.BB_BASE_URL] ?: return null,
+            token = prefs[Keys.BB_TOKEN] ?: return null,
+            expiresAt = prefs[Keys.BB_EXPIRES_AT] ?: return null,
+            groupId = prefs[Keys.BB_GROUP_ID] ?: return null,
+            myUserId = prefs[Keys.BB_MY_USER_ID] ?: return null,
+            partnerUserId = prefs[Keys.BB_PARTNER_USER_ID] ?: return null,
+            couplesPartnerId = prefs[Keys.BB_COUPLES_PARTNER_ID] ?: return null,
+            pairedAt = prefs[Keys.BB_PAIRED_AT] ?: return null
+        )
+    }
+
+    override suspend fun saveBonBonSession(session: BonBonSession) {
+        context.sessionDataStore.edit {
+            it[Keys.BB_BASE_URL] = session.baseUrl
+            it[Keys.BB_TOKEN] = session.token
+            it[Keys.BB_EXPIRES_AT] = session.expiresAt
+            it[Keys.BB_GROUP_ID] = session.groupId
+            it[Keys.BB_MY_USER_ID] = session.myUserId
+            it[Keys.BB_PARTNER_USER_ID] = session.partnerUserId
+            it[Keys.BB_COUPLES_PARTNER_ID] = session.couplesPartnerId
+            it[Keys.BB_PAIRED_AT] = session.pairedAt
+        }
+    }
+
+    override suspend fun clearBonBonSession() {
+        context.sessionDataStore.edit { prefs -> Keys.BONBON_KEYS.forEach { prefs.remove(it) } }
+    }
+
 
     suspend fun load(): PersistedSession {
         val prefs = context.sessionDataStore.data.first()
@@ -79,6 +150,7 @@ class SessionStore(private val context: Context) {
             prefs.remove(Keys.EMAIL)
             prefs.remove(Keys.DISPLAY_NAME)
             prefs.remove(Keys.NOTIFICATIONS_ENABLED)
+            Keys.BONBON_KEYS.forEach { prefs.remove(it) }
         }
     }
 }

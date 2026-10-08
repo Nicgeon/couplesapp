@@ -10,10 +10,12 @@ import androidx.work.WorkManager
 import de.nicgeon.couplesapp.core.data.AppDatabase
 import de.nicgeon.couplesapp.core.data.NetworkMonitor
 import de.nicgeon.couplesapp.core.network.ApiClient
+import de.nicgeon.couplesapp.core.network.BonBonAssertionResult
 import de.nicgeon.couplesapp.mood.MoodRepository
 import de.nicgeon.couplesapp.pairing.PairingRepository
 import de.nicgeon.couplesapp.pet.PetRepository
 import de.nicgeon.couplesapp.quiz.QuizRepository
+import de.nicgeon.couplesapp.voucher.VoucherRepository
 import kotlinx.coroutines.launch
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
@@ -188,6 +190,24 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             return cachedPetRepository!!
         }
 
+    private var cachedVoucherRepository: VoucherRepository? = null
+    private var voucherRepositoryApiClient: ApiClient? = null
+
+    val voucherRepository: VoucherRepository
+        get() {
+            val currentApiClient = apiClient
+            if (cachedVoucherRepository == null || voucherRepositoryApiClient !== currentApiClient) {
+                cachedVoucherRepository = VoucherRepository(
+                    assertions = { token?.let { currentApiClient.bonbonAssertion(it) } ?: BonBonAssertionResult.Error("Nicht angemeldet") },
+                    storage = sessionStore,
+                    dao = database.voucherDao(),
+                    isOnline = { networkMonitor.isOnline.value }
+                )
+                voucherRepositoryApiClient = currentApiClient
+            }
+            return cachedVoucherRepository!!
+        }
+
     fun changeServerUrl(url: String) {
         serverUrl = url
         viewModelScope.launch { sessionStore.saveServerUrl(url) }
@@ -210,6 +230,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         email = null
         displayName = null
         notificationsEnabled = true
-        viewModelScope.launch { sessionStore.clearLogin() }
+        viewModelScope.launch {
+            // Erst die BonBon-Sitzung beenden und den Gutschein-Cache leeren (liest das Token noch),
+            // dann die Login-Daten löschen.
+            try {
+                voucherRepository.onLoggedOut()
+            } finally {
+                sessionStore.clearLogin()
+            }
+        }
     }
 }

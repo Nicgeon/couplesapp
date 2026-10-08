@@ -380,6 +380,8 @@ fun AccountScreen(viewModel: AppViewModel) {
                                         // Sonst zeigt der Start-Tab bis zum nächsten
                                         // eigenen Fetch weiter den alten Partner.
                                         viewModel.pairingRepository.onUnpaired()
+                                        // Gutscheine gehören zum Paar: Sitzung und Cache verwerfen.
+                                        viewModel.voucherRepository.onUnpaired()
                                     }
                                     .onFailure { unpairStatusText = "Fehler: ${it.message}" }
                             }

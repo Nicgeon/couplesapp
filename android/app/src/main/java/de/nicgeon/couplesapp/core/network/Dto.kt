@@ -133,6 +133,16 @@ data class PetResponse(
     val canPetAgainAt: String?
 )
 
+// Spiegelt BonBonAssertionResponse aus dem Backend: Assertion für den Token-Austausch bei BonBon
+// (Gutscheine). partnerId + pairedAt erkennen eine neue Paarung, auch mit demselben Partner.
+@Serializable
+data class BonBonAssertionResponse(
+    val assertion: String,
+    val baseUrl: String,
+    val partnerId: String,
+    val pairedAt: String
+)
+
 // Spiegelt PetEvent aus dem Backend (models/Dto.kt) - kommt über /ws/pet an.
 @Serializable
 data class PetEvent(val action: String, val pet: PetResponse)

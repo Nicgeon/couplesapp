@@ -341,8 +341,17 @@ private fun QuizPackRow(
                         )
                     }
                 }
-                ProgressLine("Du", mine, total, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary)
-                ProgressLine(partner, theirs, total, MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.tertiary)
+                // Nur wer schon etwas beantwortet hat, bekommt einen Balken - hat noch keiner angefangen, steht nur die Fragenzahl da.
+                if (mine == 0 && theirs == 0) {
+                    Text(
+                        if (total == 1) "1 Frage" else "$total Fragen",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    if (mine > 0) ProgressLine("Du", mine, total, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary)
+                    if (theirs > 0) ProgressLine(partner, theirs, total, MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.tertiary)
+                }
             }
             Spacer(Modifier.width(4.dp))
             Icon(
@@ -364,7 +373,7 @@ private fun ProgressLine(label: String, value: Int, total: Int, labelColor: Colo
             color = labelColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(min = 26.dp, max = 52.dp)
+            modifier = Modifier.width(72.dp)
         )
         Spacer(Modifier.width(8.dp))
         Box(
@@ -526,7 +535,7 @@ private fun SegmentedProgress(label: String, done: Int, total: Int, color: Color
             color = labelColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(48.dp)
+            modifier = Modifier.width(72.dp)
         )
         val track = MaterialTheme.colorScheme.outlineVariant
         if (total in 1..12) {

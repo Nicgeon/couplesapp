@@ -23,6 +23,7 @@ import de.nicgeon.couplesapp.account.AccountScreen
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.pairing.PairingScreen
 import de.nicgeon.couplesapp.quiz.QuizScreen
+import de.nicgeon.couplesapp.voucher.VoucherScreen
 
 @Composable
 fun HomeScreen(viewModel: AppViewModel) {
@@ -54,6 +55,12 @@ fun HomeScreen(viewModel: AppViewModel) {
                 NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
+                    icon = { Text("🎟️") },
+                    label = { Text("Gutscheine") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 3,
+                    onClick = { selectedTab = 3 },
                     icon = { Text("⚙️") },
                     label = { Text("Account") }
                 )
@@ -77,7 +84,8 @@ fun HomeScreen(viewModel: AppViewModel) {
             when (selectedTab) {
                 0 -> PairingScreen(viewModel = viewModel)
                 1 -> QuizScreen(viewModel = viewModel)
-                2 -> AccountScreen(viewModel = viewModel)
+                2 -> VoucherScreen(viewModel = viewModel)
+                3 -> AccountScreen(viewModel = viewModel)
             }
         }
     }

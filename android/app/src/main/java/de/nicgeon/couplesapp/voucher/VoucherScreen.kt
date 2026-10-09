@@ -1,0 +1,309 @@
+package de.nicgeon.couplesapp.voucher
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import de.nicgeon.couplesapp.core.data.Resource
+import de.nicgeon.couplesapp.core.network.PartnerResponse
+import de.nicgeon.couplesapp.core.network.PartnerStatus
+import de.nicgeon.couplesapp.core.session.AppViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private enum class VoucherFilter(val label: String) {
+    FOR_ME("Für mich"),
+    FROM_ME("Von mir"),
+    ALL("Alle")
+}
+
+/**
+ * Gutscheine für das Paar, gespeichert in BonBon (siehe VoucherRepository). Der Tab braucht einen verknüpften
+ * Partner - die Gruppe bei BonBon gehört zum Paar. Aktionen gehen nur online; die Liste zeigt offline den
+ * zuletzt bekannten Stand.
+ */
+@Composable
+fun VoucherScreen(viewModel: AppViewModel) {
+    val token = viewModel.token ?: return
+    val pairingRepository = viewModel.pairingRepository
+    val partnerFlow = remember(pairingRepository, token) { pairingRepository.observePartnerStatus(token) }
+    val partnerResource by partnerFlow.collectAsState(initial = Resource.Loading(null))
+    val status = partnerResource.data
+    val settled = partnerResource !is Resource.Loading
+
+    when {
+        status is PartnerStatus.Found && settled -> VoucherHome(viewModel, status.partner)
+        status is PartnerStatus.None && settled -> {
+            // Nur bei bestätigtem Status (nicht bei gecachtem "Loading"), sonst würde ein veralteter Cache Sitzung und Liste verwerfen.
+            LaunchedEffect(Unit) { viewModel.voucherRepository.onUnpaired() }
+            VoucherInfo("Verbinde dich zuerst mit deinem Partner (Start-Tab). Dann könnt ihr euch hier Gutscheine schenken.")
+        }
+        status is PartnerStatus.Error && settled -> VoucherInfo("Der Partner-Status konnte nicht geladen werden: ${status.message}")
+        else -> VoucherInfo(null)
+    }
+}
+
+/** Kopfzeile + Hinweis bzw. Ladeanzeige (message == null). */
+@Composable
+private fun VoucherInfo(message: String?) {
+    Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+        Text("Gutscheine", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(16.dp))
+        if (message == null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(12.dp))
+                Text("Lade …")
+            }
+        } else {
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun VoucherHome(viewModel: AppViewModel, partner: PartnerResponse) {
+    val repo = viewModel.voucherRepository
+    val scope = rememberCoroutineScope()
+    val isOnline by viewModel.networkMonitor.isOnline.collectAsState()
+    val vouchers by repo.vouchers.collectAsState(initial = emptyList())
+    val sync by repo.sync.collectAsState()
+    val partnerLabel = partner.displayName ?: partner.email
+
+    var filter by rememberSaveable { mutableStateOf(VoucherFilter.FOR_ME) }
+    var showCreate by rememberSaveable { mutableStateOf(false) }
+    var busyId by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var redeemTarget by remember { mutableStateOf<Voucher?>(null) }
+    var cancelTarget by remember { mutableStateOf<Voucher?>(null) }
+
+    // Cache sofort zeigen, danach pollen - nur solange der Screen sichtbar ist (nicht im Hintergrund).
+    LaunchedEffect(repo) { repo.restore() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(repo, partner.partnerId, partner.pairedAt, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { repo.pollLoop(partner) }
+    }
+    LaunchedEffect(message) {
+        if (message != null) {
+            delay(4_000)
+            message = null
+        }
+    }
+    BackHandler(enabled = showCreate) { showCreate = false }
+
+    if (showCreate) {
+        VoucherCreateScreen(
+            partnerLabel = partnerLabel,
+            onBack = { showCreate = false },
+            onCreate = { draft ->
+                val result = repo.create(partner, draft)
+                if (result is ActionResult.Done || result is ActionResult.Unsure) {
+                    filter = VoucherFilter.FROM_ME
+                    message = if (result is ActionResult.Unsure) result.message else "Verschenkt! 🎁"
+                    showCreate = false
+                }
+                result
+            }
+        )
+        return
+    }
+
+    fun act(voucher: Voucher, action: VoucherAction) {
+        if (!isOnline) {
+            message = "Keine Verbindung"
+            return
+        }
+        busyId = voucher.id
+        scope.launch {
+            val result = repo.act(partner, voucher.id, action)
+            busyId = null
+            message = when (result) {
+                ActionResult.Done -> when (action) {
+                    VoucherAction.REDEEM -> "Angefragt! $partnerLabel sieht es jetzt."
+                    VoucherAction.WITHDRAW -> "Anfrage zurückgezogen."
+                    VoucherAction.CONFIRM -> "Als eingelöst markiert. 🎉"
+                    VoucherAction.DECLINE -> "Abgelehnt, der Gutschein bleibt offen."
+                    VoucherAction.CANCEL -> "Gutschein zurückgezogen."
+                }
+                is ActionResult.Conflict -> result.message
+                is ActionResult.Unsure -> result.message
+                is ActionResult.Failed -> result.message
+            }
+        }
+    }
+
+    val shown = remember(vouchers, filter) {
+        vouchers.filter {
+            when (filter) {
+                VoucherFilter.FOR_ME -> it.isRecipient
+                VoucherFilter.FROM_ME -> it.isGiver
+                VoucherFilter.ALL -> true
+            }
+        }.sortedForDisplay()
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Top
+    ) {
+        Text("Gutscheine", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Verschenkt euch Kleinigkeiten: Frühstück ans Bett, einmal Abwasch, ein Filmabend.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(20.dp))
+
+        if (!sync.notConfigured) {
+            Button(onClick = { showCreate = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Gutschein verschenken")
+            }
+            Spacer(Modifier.height(16.dp))
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                VoucherFilter.entries.forEachIndexed { index, option ->
+                    SegmentedButton(
+                        selected = filter == option,
+                        onClick = { filter = option },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = VoucherFilter.entries.size)
+                    ) { Text(option.label) }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+
+        message?.let {
+            Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(12.dp))
+        }
+
+        when {
+            sync.notConfigured -> Text("Gutscheine sind auf diesem Server nicht eingerichtet.")
+
+            shown.isEmpty() && vouchers.isEmpty() && !sync.loadedOnce -> {
+                if (sync.problem == null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Text("Lade Gutscheine …")
+                    }
+                } else {
+                    Text(sync.problem.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = { scope.launch { repo.refresh(partner) } }) { Text("Erneut versuchen") }
+                }
+            }
+
+            shown.isEmpty() -> Text(
+                when (filter) {
+                    VoucherFilter.FOR_ME -> "Noch nichts für dich dabei."
+                    VoucherFilter.FROM_ME -> "Du hast noch nichts verschenkt."
+                    VoucherFilter.ALL -> "Noch keine Gutscheine."
+                },
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            else -> {
+                if (sync.problem != null) {
+                    Text(
+                        "Zuletzt bekannter Stand – ${sync.problem}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                }
+                shown.forEach { voucher ->
+                    VoucherTicket(
+                        voucher = voucher,
+                        partnerLabel = partnerLabel,
+                        busy = busyId == voucher.id,
+                        actionsEnabled = isOnline,
+                        onAction = { action ->
+                            when (action) {
+                                VoucherAction.REDEEM -> redeemTarget = voucher
+                                VoucherAction.CANCEL -> cancelTarget = voucher
+                                else -> act(voucher, action)
+                            }
+                        }
+                    )
+                    Spacer(Modifier.height(14.dp))
+                }
+            }
+        }
+    }
+
+    redeemTarget?.let { voucher ->
+        AlertDialog(
+            onDismissRequest = { redeemTarget = null },
+            title = { Text("„${voucher.title}“ einlösen?") },
+            text = { Text("$partnerLabel sieht deine Anfrage und bestätigt, sobald es passiert ist.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    redeemTarget = null
+                    act(voucher, VoucherAction.REDEEM)
+                }) { Text("Einlösen") }
+            },
+            dismissButton = { TextButton(onClick = { redeemTarget = null }) { Text("Abbrechen") } }
+        )
+    }
+
+    cancelTarget?.let { voucher ->
+        AlertDialog(
+            onDismissRequest = { cancelTarget = null },
+            title = { Text("Gutschein zurückziehen?") },
+            text = { Text("Er verschwindet für $partnerLabel. Das lässt sich nicht rückgängig machen.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    cancelTarget = null
+                    act(voucher, VoucherAction.CANCEL)
+                }) { Text("Zurückziehen") }
+            },
+            dismissButton = { TextButton(onClick = { cancelTarget = null }) { Text("Abbrechen") } }
+        )
+    }
+}

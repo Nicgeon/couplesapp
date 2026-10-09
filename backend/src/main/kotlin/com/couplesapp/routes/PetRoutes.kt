@@ -187,6 +187,7 @@ fun Route.petRoutes() {
                 }
                 Pets.select { Pets.coupleId eq coupleId }.single().toPetState()
             }
+            recordActivity(userId)
             val response = updated.toResponse()
             PetSocketRegistry.sendToUser(partnerInfo.partnerId, Json.encodeToString(PetEvent.serializer(), PetEvent("PAT", response)))
             call.respond(response)

@@ -68,6 +68,7 @@ fun Route.moodRoutes() {
                 }
             }
 
+            recordActivity(userId)
             val response = moodResponseFor(userId)!!
 
             findPartnerId(userId)?.let { partnerId ->

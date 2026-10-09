@@ -184,6 +184,16 @@ fun Route.quizRoutes() {
                 }
             }
 
+            // Zählt als Tagesaktivität, sobald die Person das ganze Quiz beantwortet hat
+            val finished = transaction {
+                val packId = QuizQuestions.select { QuizQuestions.id eq questionId }.single()[QuizQuestions.packId].value
+                val total = QuizQuestions.select { QuizQuestions.packId eq packId }.count()
+                val answered = (QuizAnswers innerJoin QuizQuestions)
+                    .select { (QuizQuestions.packId eq packId) and (QuizAnswers.userId eq userId) }.count()
+                total > 0 && answered >= total
+            }
+            if (finished) recordActivity(userId)
+
             call.respond(HttpStatusCode.OK, QuizAnswerResponse(userId.toString(), request.selectedOptionIndex))
         }
 

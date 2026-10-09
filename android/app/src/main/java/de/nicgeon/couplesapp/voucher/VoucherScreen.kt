@@ -1,7 +1,15 @@
 package de.nicgeon.couplesapp.voucher
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,9 +30,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -139,7 +144,7 @@ private fun VoucherHome(viewModel: AppViewModel, partner: PartnerResponse) {
                 val result = repo.create(partner, draft)
                 if (result is ActionResult.Done || result is ActionResult.Unsure) {
                     filter = VoucherFilter.FROM_ME
-                    message = if (result is ActionResult.Unsure) result.message else "Verschenkt! 🎁"
+                    message = if (result is ActionResult.Unsure) result.message else "Verschenkt!"
                     showCreate = false
                 }
                 result
@@ -161,7 +166,7 @@ private fun VoucherHome(viewModel: AppViewModel, partner: PartnerResponse) {
                 ActionResult.Done -> when (action) {
                     VoucherAction.REDEEM -> "Angefragt! $partnerLabel sieht es jetzt."
                     VoucherAction.WITHDRAW -> "Anfrage zurückgezogen."
-                    VoucherAction.CONFIRM -> "Als eingelöst markiert. 🎉"
+                    VoucherAction.CONFIRM -> "Als eingelöst markiert."
                     VoucherAction.DECLINE -> "Abgelehnt, der Gutschein bleibt offen."
                     VoucherAction.CANCEL -> "Gutschein zurückgezogen."
                 }
@@ -186,32 +191,54 @@ private fun VoucherHome(viewModel: AppViewModel, partner: PartnerResponse) {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.Top
     ) {
-        Text("Gutscheine", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(4.dp))
+        Text("Gutscheine", style = MaterialTheme.typography.headlineMedium, fontSize = 36.sp)
+        Spacer(Modifier.height(6.dp))
         Text(
             "Verschenkt euch Kleinigkeiten: Frühstück ans Bett, einmal Abwasch, ein Filmabend.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(16.dp))
 
         if (!sync.notConfigured) {
-            Button(onClick = { showCreate = true }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Button(
+                onClick = { showCreate = true },
+                shape = CircleShape,
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Gutschein verschenken")
             }
-            Spacer(Modifier.height(16.dp))
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                VoucherFilter.entries.forEachIndexed { index, option ->
-                    SegmentedButton(
-                        selected = filter == option,
-                        onClick = { filter = option },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = VoucherFilter.entries.size)
-                    ) { Text(option.label) }
+            Spacer(Modifier.height(14.dp))
+            // Filter als Pillen-Leiste: die gewählte Pille hebt sich hell von der Leiste ab
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(4.dp)
+            ) {
+                VoucherFilter.entries.forEach { option ->
+                    val selected = filter == option
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp)
+                            .clip(CircleShape)
+                            .background(if (selected) MaterialTheme.colorScheme.surface else Color.Transparent)
+                            .selectable(selected = selected, role = Role.Tab, onClick = { filter = option })
+                    ) {
+                        Text(
+                            option.label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(16.dp))

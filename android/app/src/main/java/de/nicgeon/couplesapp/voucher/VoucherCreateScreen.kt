@@ -3,6 +3,12 @@ package de.nicgeon.couplesapp.voucher
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,7 +51,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -108,16 +113,27 @@ fun VoucherCreateScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp)
+            .padding(horizontal = 20.dp, vertical = 8.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück") }
-            Spacer(Modifier.width(4.dp))
-            Text("Gutschein verschenken", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(
+                "Gutschein verschenken",
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(48.dp))
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
-        VoucherTicket(voucher = preview, partnerLabel = partnerLabel, busy = false, actionsEnabled = false, onAction = {})
+        Text(
+            "So sieht es $partnerLabel",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(10.dp))
+        VoucherTicket(voucher = preview.copy(isGiver = false, isRecipient = true), partnerLabel = "dir", busy = false, actionsEnabled = false, onAction = {})
         Spacer(Modifier.height(20.dp))
 
         OutlinedTextField(
@@ -125,6 +141,7 @@ fun VoucherCreateScreen(
             onValueChange = { if (it.codePointLength() <= MAX_TITLE) title = it },
             label = { Text("Was verschenkst du an $partnerLabel?") },
             singleLine = true,
+            shape = MaterialTheme.shapes.medium,
             supportingText = { Text("${title.trim().codePointLength()}/$MAX_TITLE · mindestens 2 Zeichen") },
             modifier = Modifier.fillMaxWidth()
         )
@@ -136,6 +153,7 @@ fun VoucherCreateScreen(
                         title = text
                         emoji = ideaEmoji
                     },
+                    shape = CircleShape,
                     label = { Text("$ideaEmoji $text") }
                 )
             }
@@ -149,6 +167,7 @@ fun VoucherCreateScreen(
             placeholder = { Text("Details, Bedingungen, kleine Liebeserklärung …") },
             minLines = 2,
             maxLines = 5,
+            shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(20.dp))
@@ -162,16 +181,14 @@ fun VoucherCreateScreen(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(44.dp)
-                        .background(
-                            if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceVariant,
-                            CircleShape
-                        )
+                        .clip(MaterialTheme.shapes.small)
+                        .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
                         .border(
-                            width = if (selected) 2.dp else 0.dp,
-                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                            shape = CircleShape
+                            width = if (selected) 2.5.dp else 0.dp,
+                            color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            shape = MaterialTheme.shapes.small
                         )
-                        .clickable { emoji = option }
+                        .clickable(role = Role.Button) { emoji = option }
                 ) { Text(option, fontSize = 22.sp) }
             }
         }
@@ -179,22 +196,26 @@ fun VoucherCreateScreen(
 
         Text("Farbe", style = MaterialTheme.typography.labelLarge)
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        val isDark = CouplesTheme.extras.isDark
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             VoucherTheme.entries.forEach { option ->
                 val selected = option == theme
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { themeWire = option.wire }) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(Brush.linearGradient(listOf(option.base, option.accent)), CircleShape)
-                            .border(
-                                width = if (selected) 3.dp else 1.dp,
-                                color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f),
-                                shape = CircleShape
-                            )
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(option.label, style = MaterialTheme.typography.labelSmall)
+                val look = option.colors(isDark)
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(56.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(look.soft)
+                        .border(
+                            width = if (selected) 2.5.dp else 0.dp,
+                            color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            shape = MaterialTheme.shapes.medium
+                        )
+                        .selectable(selected = selected, role = Role.RadioButton, onClick = { themeWire = option.wire })
+                ) {
+                    Text(option.label, style = MaterialTheme.typography.labelLarge, color = look.onSoft, maxLines = 1)
                 }
             }
         }
@@ -216,7 +237,8 @@ fun VoucherCreateScreen(
 
         Button(
             enabled = titleOk && !creating,
-            modifier = Modifier.fillMaxWidth(),
+            shape = CircleShape,
+            modifier = Modifier.fillMaxWidth().height(56.dp),
             onClick = {
                 error = null
                 creating = true
@@ -230,7 +252,7 @@ fun VoucherCreateScreen(
                     }
                 }
             }
-        ) { Text(if (creating) "Verschenke …" else "Gutschein verschenken") }
+        ) { Text(if (creating) "Verschenke …" else "Verschenken") }
 
         error?.let {
             Spacer(Modifier.height(8.dp))

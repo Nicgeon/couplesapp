@@ -1,12 +1,6 @@
 package de.nicgeon.couplesapp.voucher
 
 import androidx.compose.ui.graphics.Color
-import de.nicgeon.couplesapp.core.theme.CouplesPrimary
-import de.nicgeon.couplesapp.core.theme.CouplesSecondary
-import de.nicgeon.couplesapp.core.theme.VoucherBubblegumBase
-import de.nicgeon.couplesapp.core.theme.VoucherLagoonAccent
-import de.nicgeon.couplesapp.core.theme.VoucherLagoonBase
-import de.nicgeon.couplesapp.core.theme.VoucherUltraBase
 
 enum class VoucherStatus {
     OPEN, REQUESTED, REDEEMED, CANCELLED,
@@ -26,13 +20,21 @@ enum class VoucherStatus {
 }
 
 /**
- * BonBon kennt sechs Farben, die App nur drei gedämpfte (Lila/Blau-Linie der App). Gutscheine aus dem
+ * BonBon kennt sechs Farben, die App nur drei (Flieder, Dämmerblau, Rosé). Gutscheine aus dem
  * Web mit den übrigen Farben werden auf die nächstliegende abgebildet; beim Erstellen gibt es nur diese drei.
  */
-enum class VoucherTheme(val wire: String, val label: String, val base: Color, val accent: Color) {
-    ULTRA("ultra", "Violett", VoucherUltraBase, CouplesPrimary),
-    LAGOON("lagoon", "Lagune", VoucherLagoonBase, VoucherLagoonAccent),
-    BUBBLEGUM("bubblegum", "Rosa", VoucherBubblegumBase, CouplesSecondary);
+enum class VoucherTheme(
+    val wire: String,
+    val label: String,
+    private val light: ThemeColors,
+    private val dark: ThemeColors
+) {
+    ULTRA("ultra", "Flieder", ThemeColors(Color(0xFFE9E0FA), Color(0xFF4B2F94), Color(0xFF7A52D6)), ThemeColors(Color(0xFF3A2C6E), Color(0xFFE3D9FF), Color(0xFFB79CFF))),
+    LAGOON("lagoon", "Dämmerblau", ThemeColors(Color(0xFFDDE3F5), Color(0xFF34447F), Color(0xFF5B6FB5)), ThemeColors(Color(0xFF2B3358), Color(0xFFD5DDFA), Color(0xFF9DAEEA))),
+    BUBBLEGUM("bubblegum", "Rosé", ThemeColors(Color(0xFFF8DCE5), Color(0xFF7D1F40), Color(0xFFB8325F)), ThemeColors(Color(0xFF4A2335), Color(0xFFF9CBD9), Color(0xFFF28BA8)));
+
+    /** Farben des Gutscheins passend zu Hell/Dunkel: Kopfflächen-Ton, Text darauf und Stempelfarbe. */
+    fun colors(dark: Boolean): ThemeColors = if (dark) this.dark else light
 
     companion object {
         fun fromWire(value: String): VoucherTheme = when (value) {
@@ -43,6 +45,9 @@ enum class VoucherTheme(val wire: String, val label: String, val base: Color, va
         }
     }
 }
+
+/** [soft] = Fläche des Ticket-Kopfs, [onSoft] = Text darauf, [stamp] = Farbe von Stempel und Rahmen. */
+class ThemeColors(val soft: Color, val onSoft: Color, val stamp: Color)
 
 enum class VoucherAction(val wire: String) {
     REDEEM("redeem"),

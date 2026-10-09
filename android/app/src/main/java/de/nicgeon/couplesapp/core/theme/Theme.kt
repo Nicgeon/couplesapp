@@ -215,13 +215,6 @@ fun CouplesTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composabl
     }
 }
 
-// Gutschein-Themes (BonBon): gedämpfte Töne, die über der Surface-Farbe liegen, statt der gesättigten Web-Farben.
-// Ultra bleibt Flieder, Lagoon wird Dämmerblau, Bubblegum wird Rosé (siehe Designkonzept).
-val VoucherUltraBase = Color(0xFF3A2D86)
-val VoucherLagoonBase = Color(0xFF1F4E8C)
-val VoucherLagoonAccent = Color(0xFF8CC4FF)
-val VoucherBubblegumBase = Color(0xFF5C2A76)
-
 /** Die fünf Stimmungsfamilien: jede Stimmung leuchtet im Licht ihrer Familie (Hell- und Dunkelton). */
 enum class MoodFamily(val light: Color, val dark: Color, val tile: Color) {
     AFFECTION(Color(0xFFD9547E), Color(0xFFF28BA8), Color(0xFFE0628C)),

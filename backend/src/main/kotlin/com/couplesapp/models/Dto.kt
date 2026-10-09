@@ -101,7 +101,9 @@ data class QuizPackResponse(
     val description: String?,
     val questionCount: Int,
     val answeredByMeCount: Int,
-    val isCustom: Boolean
+    val isCustom: Boolean,
+    // Fortschritt des Partners (nur die Anzahl, nie die Antworten) für die Paketliste; 0 ohne Partner.
+    val answeredByPartnerCount: Int = 0
 )
 
 @Serializable

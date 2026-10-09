@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.core.data.Resource
 import de.nicgeon.couplesapp.core.network.ApiClient
@@ -350,51 +351,60 @@ private suspend fun CoroutineScope.connectPetSocketWithBackoff(
     }
 }
 
-/** Zimmerecke mit dem Haustier: Wand, Boden und Teppich in den Farben der Wohnzimmer-Szene, das Tier sitzt im Lampenlicht auf dem Teppich. */
+/** Zimmerecke mit dem Haustier in der Szene der Detail-Seite. */
 @Composable
 private fun PetScene(pet: PetResponse, pose: PetPose) {
+    PetCorner(species = pet.species, description = "${pet.name}, ${poseLabel(pose)}", pose = pose)
+}
+
+/**
+ * Zimmerecke mit dem Haustier: Wand, Boden und Teppich in den Farben der Wohnzimmer-Szene, das Tier sitzt im
+ * Lampenlicht auf dem Teppich. Auch auf der Quiz-Warteseite genutzt.
+ */
+@Composable
+internal fun PetCorner(
+    species: String,
+    description: String,
+    pose: PetPose,
+    modifier: Modifier = Modifier,
+    height: Dp = 270.dp,
+    petSize: Dp = 210.dp
+) {
     val extras = CouplesTheme.extras
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .height(270.dp)
+            .height(height)
             .clip(MaterialTheme.shapes.large)
             .background(extras.wall)
     ) {
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(100.dp).background(extras.floor))
-        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 100.dp).fillMaxWidth().height(8.dp).background(extras.baseboard))
+        val floorHeight = height * 0.37f
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(floorHeight).background(extras.floor))
+        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = floorHeight).fillMaxWidth().height(8.dp).background(extras.baseboard))
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
                 .padding(start = 30.dp, end = 30.dp, bottom = 14.dp)
                 .fillMaxWidth()
-                .height(76.dp)
+                .height(floorHeight * 0.76f)
                 .clip(CircleShape)
                 .background(extras.rug)
         )
         Box(
             Modifier
-                .align(Alignment.BottomCenter)
-                .padding(start = 56.dp, end = 56.dp, bottom = 22.dp)
-                .fillMaxWidth()
-                .height(60.dp)
-                .border(3.dp, extras.rugRing.copy(alpha = 0.6f), CircleShape)
-        )
-        Box(
-            Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 36.dp)
-                .size(220.dp)
+                .padding(top = height * 0.13f)
+                .size(petSize + 10.dp)
                 .background(Brush.radialGradient(listOf(extras.honey.copy(alpha = if (extras.isDark) 0.28f else 0.25f), Color.Transparent)))
         )
         // Farben stecken in den Vektorgrafiken (drawable / drawable-night), daher kein Tönen
         Image(
-            painter = painterResource(poseDrawable(pet.species, pose)),
-            contentDescription = "${pet.name}, ${poseLabel(pose)}",
+            painter = painterResource(poseDrawable(species, pose)),
+            contentDescription = description,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 14.dp)
-                .size(210.dp)
+                .size(petSize)
         )
     }
 }

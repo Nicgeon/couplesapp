@@ -20,6 +20,7 @@ data class QuizPackCacheEntity(
     val description: String?,
     val questionCount: Int,
     val answeredByMeCount: Int,
+    val answeredByPartnerCount: Int,
     val position: Int,
     val isCustom: Boolean
 )
@@ -63,6 +64,7 @@ internal fun QuizPackResponse.toEntity(position: Int) = QuizPackCacheEntity(
     description = description,
     questionCount = questionCount,
     answeredByMeCount = answeredByMeCount,
+    answeredByPartnerCount = answeredByPartnerCount,
     position = position,
     isCustom = isCustom
 )
@@ -73,7 +75,8 @@ internal fun QuizPackCacheEntity.toResponse() = QuizPackResponse(
     description = description,
     questionCount = questionCount,
     answeredByMeCount = answeredByMeCount,
-    isCustom = isCustom
+    isCustom = isCustom,
+    answeredByPartnerCount = answeredByPartnerCount
 )
 
 internal fun QuizQuestionResponse.toEntity(packId: String, position: Int) = QuizQuestionCacheEntity(

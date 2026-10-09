@@ -36,7 +36,9 @@ fun Route.quizRoutes() {
 
         get("/packs") {
             val userId = call.currentUserId()
-            val myCoupleId = findPartner(userId)?.coupleId
+            val partnerInfo = findPartner(userId)
+            val myCoupleId = partnerInfo?.coupleId
+            val partnerId = findPartnerId(userId)
 
             val response = transaction {
                 val visiblePacks = if (myCoupleId != null) {
@@ -52,13 +54,23 @@ fun Route.quizRoutes() {
                         .select { (QuizQuestions.packId eq packId) and (QuizAnswers.userId eq userId) }
                         .count()
 
+                    // Wie weit der Partner ist - nur die Anzahl, die Antworten bleiben bis zur eigenen Antwort verdeckt.
+                    val answeredByPartnerCount = if (partnerId == null) {
+                        0L
+                    } else {
+                        (QuizQuestions innerJoin QuizAnswers)
+                            .select { (QuizQuestions.packId eq packId) and (QuizAnswers.userId eq partnerId) }
+                            .count()
+                    }
+
                     QuizPackResponse(
                         id = packId.toString(),
                         title = packRow[QuizPacks.title],
                         description = packRow[QuizPacks.description],
                         questionCount = questionCount.toInt(),
                         answeredByMeCount = answeredByMeCount.toInt(),
-                        isCustom = packRow[QuizPacks.coupleId] != null
+                        isCustom = packRow[QuizPacks.coupleId] != null,
+                        answeredByPartnerCount = answeredByPartnerCount.toInt()
                     )
                 }
             }

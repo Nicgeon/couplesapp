@@ -84,7 +84,9 @@ data class QuizPackResponse(
     val description: String?,
     val questionCount: Int,
     val answeredByMeCount: Int,
-    val isCustom: Boolean
+    val isCustom: Boolean,
+    // Fehlt bei älteren Servern -> 0
+    val answeredByPartnerCount: Int = 0
 )
 
 @Serializable

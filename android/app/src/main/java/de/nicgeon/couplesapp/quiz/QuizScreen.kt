@@ -321,25 +321,24 @@ private fun QuizPackRow(
             }
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                // Titel über die volle Breite, das Status-Etikett darunter - nebeneinander würde ein langer Etiketttext
+                // den Titel auf wenige Zeichen pro Zeile quetschen.
+                Text(
+                    pack.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                chip?.let { (text, bg, fg) ->
                     Text(
-                        pack.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 2,
+                        text,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = fg,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.clip(CircleShape).background(bg).padding(horizontal = 10.dp, vertical = 3.dp)
                     )
-                    chip?.let { (text, bg, fg) ->
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = fg,
-                            maxLines = 1,
-                            modifier = Modifier.clip(CircleShape).background(bg).padding(horizontal = 10.dp, vertical = 3.dp)
-                        )
-                    }
                 }
                 // Nur wer schon etwas beantwortet hat, bekommt einen Balken - hat noch keiner angefangen, steht nur die Fragenzahl da.
                 if (mine == 0 && theirs == 0) {

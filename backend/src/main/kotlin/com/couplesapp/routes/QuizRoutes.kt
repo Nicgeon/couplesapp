@@ -257,7 +257,8 @@ fun Route.quizRoutes() {
                     description = description,
                     questionCount = cleanedQuestions.size,
                     answeredByMeCount = 0,
-                    isCustom = true
+                    isCustom = true,
+                    answeredByPartnerCount = 0
                 )
             )
         }

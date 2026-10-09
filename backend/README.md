@@ -12,11 +12,25 @@ Echtzeit-Mood-Sharing (WebSocket) und Passwort-Reset per E-Mail.
    Wichtig bei jeder Code-Änderung: **Rebuild**, nicht nur Neustart —
    sonst läuft weiterhin das alte Docker-Image.
 
-3. Vor dem "echten" Betrieb unbedingt in `docker-compose.yml` ändern:
-   - `POSTGRES_PASSWORD` / `DB_PASSWORD` (müssen übereinstimmen)
-   - `JWT_SECRET` auf einen langen Zufallsstring, z. B. erzeugt mit
-     `openssl rand -hex 32`
-   - `SMTP_*`-Variablen für echten Mailversand (siehe unten)
+3. Einrichtung auf dem Server (einmalig). `docker-compose.yml` und `.env` stehen in
+   `.gitignore`, ein `git pull` überschreibt sie nie; im Repo liegen nur die Vorlagen:
+   ```bash
+   cp docker-compose.example.yml docker-compose.yml
+   cp .env.example .env     # Werte eintragen
+   ```
+   Vor dem "echten" Betrieb in `.env` setzen:
+   - `JWT_SECRET` auf einen langen Zufallsstring, z. B. `openssl rand -hex 32` (Pflicht)
+   - `DB_PASSWORD` (gilt für Backend und Postgres)
+   - `SMTP_*` für echten Mailversand (siehe unten)
+
+   **Umstieg von der alten, getrackten `docker-compose.yml`:** erst die eigene Datei sichern,
+   dann pullen, dann zurückkopieren:
+   ```bash
+   cp docker-compose.yml /tmp/compose.bak && git checkout -- docker-compose.yml
+   git pull && cp /tmp/compose.bak docker-compose.yml
+   ```
+   Die alte Datei läuft weiter. Wer auf die neue Vorlage wechselt, überträgt seine Werte
+   (`JWT_SECRET`, `DB_PASSWORD`, `BONBON_*`, `SMTP_*`) in `.env`.
 
 ## Endpunkte testen
 
@@ -116,13 +130,13 @@ curl -X POST http://localhost:8080/auth/reset-password \
   -d '{"email":"test@example.com","code":"<CODE_AUS_LOG>","newPassword":"nochNeueresPw789"}'
 ```
 
-**Für echten E-Mail-Versand**, in `docker-compose.yml`:
-```yaml
-SMTP_HOST: "smtp.deinanbieter.de"
-SMTP_PORT: "587"
-SMTP_USERNAME: "dein-benutzername"
-SMTP_PASSWORD: "dein-passwort-oder-app-passwort"
-SMTP_FROM: "couples-app@deine-domain.de"
+**Für echten E-Mail-Versand**, in `.env`:
+```
+SMTP_HOST=smtp.deinanbieter.de
+SMTP_PORT=587
+SMTP_USERNAME=dein-benutzername
+SMTP_PASSWORD=dein-passwort-oder-app-passwort
+SMTP_FROM=couples-app@deine-domain.de
 ```
 Bei Gmail z. B. braucht es ein "App-Passwort" statt des normalen
 Kontopassworts.
@@ -161,7 +175,8 @@ Ohne verknüpften Partner `400`.
 ```
 couples-backend/
 ├── build.gradle.kts
-├── docker-compose.yml          Backend + Postgres (mit Healthcheck)
+├── docker-compose.example.yml  Vorlage: Backend + Postgres (als docker-compose.yml kopieren)
+├── .env.example                Vorlage für alle Einstellungen (als .env kopieren)
 ├── Dockerfile
 └── src/main/kotlin/com/couplesapp/
     ├── Application.kt          Server-Setup: Routing, Auth, WebSockets, Error-Handling

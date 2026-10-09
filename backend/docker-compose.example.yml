@@ -1,0 +1,44 @@
+# Vorlage. Auf dem Server einmalig kopieren und bei Bedarf anpassen:
+#   cp docker-compose.example.yml docker-compose.yml
+#   cp .env.example .env     # und die Werte in .env eintragen
+# docker-compose.yml und .env stehen in .gitignore, ein `git pull` überschreibt sie also nie.
+# Alle Einstellungen kommen aus .env; hier sollte normalerweise nichts geändert werden müssen.
+services:
+  backend:
+    build: .
+    container_name: couples-backend
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    environment:
+      DB_URL: "jdbc:postgresql://postgres:5432/${DB_NAME:-couples_app}"
+      DB_USER: "${DB_USER:-couples}"
+      DB_PASSWORD: "${DB_PASSWORD:-change_me}"
+      JWT_SECRET: "${JWT_SECRET:?JWT_SECRET in .env setzen (z. B. openssl rand -hex 32)}"
+      SMTP_HOST: "${SMTP_HOST:-}"
+      SMTP_PORT: "${SMTP_PORT:-587}"
+      SMTP_USERNAME: "${SMTP_USERNAME:-}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+      SMTP_FROM: "${SMTP_FROM:-}"
+      BONBON_SSO_SECRET: "${BONBON_SSO_SECRET:-}"
+      BONBON_BASE_URL: "${BONBON_BASE_URL:-}"
+      STREAK_ZONE: "${STREAK_ZONE:-Europe/Berlin}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16
+    container_name: couples-postgres
+    environment:
+      POSTGRES_USER: "${DB_USER:-couples}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD:-change_me}"
+      POSTGRES_DB: "${DB_NAME:-couples_app}"
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-couples} -d ${DB_NAME:-couples_app}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped

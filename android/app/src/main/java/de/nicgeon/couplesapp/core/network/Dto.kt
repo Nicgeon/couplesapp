@@ -157,3 +157,16 @@ data class UpdatePetNameRequest(val name: String)
 
 @Serializable
 data class UpdatePetSpeciesRequest(val species: String)
+
+@Serializable
+data class StreakDay(val date: String, val mine: Boolean, val partner: Boolean)
+
+@Serializable
+data class StreakResponse(
+    val current: Int,
+    val best: Int,
+    val todayMine: Boolean,
+    val todayPartner: Boolean,
+    val freezeAvailable: Boolean,
+    val recentDays: List<StreakDay>
+)

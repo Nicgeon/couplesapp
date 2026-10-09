@@ -44,6 +44,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var notificationsEnabled by mutableStateOf(true)
         private set
 
+    /** Meilenstein, für den in dieser App-Sitzung schon eine Sternschnuppe geflogen ist. */
+    var shotMilestone by mutableStateOf(0)
+
     // Darstellung (Konto > Darstellung): gilt fürs Gerät, nicht fürs Konto
     var ui by mutableStateOf(UiPrefs())
         private set

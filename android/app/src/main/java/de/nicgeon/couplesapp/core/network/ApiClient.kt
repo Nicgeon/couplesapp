@@ -252,6 +252,12 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
 
     // --- Account ---
 
+    suspend fun streak(token: String): Result<StreakResponse> = runCatching {
+        client.get("$baseUrl/streak") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+        }.body()
+    }
+
     suspend fun account(token: String): Result<AccountResponse> = runCatching {
         client.get("$baseUrl/account") {
             header(HttpHeaders.Authorization, "Bearer $token")

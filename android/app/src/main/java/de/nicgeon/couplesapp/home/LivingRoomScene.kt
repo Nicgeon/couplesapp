@@ -51,6 +51,12 @@ import de.nicgeon.couplesapp.core.theme.LocalCouplesUi
 import de.nicgeon.couplesapp.core.theme.moodFamilyOf
 import de.nicgeon.couplesapp.pet.PetPose
 import de.nicgeon.couplesapp.pet.poseDrawable
+import de.nicgeon.couplesapp.streak.PLANT_BASE_Y
+import de.nicgeon.couplesapp.streak.PLANT_H
+import de.nicgeon.couplesapp.streak.PLANT_W
+import de.nicgeon.couplesapp.streak.drawPlant
+import de.nicgeon.couplesapp.streak.plantDescription
+import de.nicgeon.couplesapp.streak.plantStage
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -77,13 +83,22 @@ data class RoomState(
     val petSpecies: String?,
     val petName: String?,
     val petPose: PetPose,
-    val timeOfDay: TimeOfDay
+    val timeOfDay: TimeOfDay,
+    val streakDays: Int = 0
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
 private const val DESIGN_W = 390f
 private const val DESIGN_H = 768f
 private const val FLOOR_Y = 566f
+
+/** Reihenfolge, in der die Streak-Sterne im Nachthimmel auftauchen (innerhalb der Scheiben, abseits von Mond und Pflanze). */
+private val EXTRA_STARS: List<Pair<Float, Float>> = listOf(
+    148f to 212f, 168f to 164f, 206f to 176f, 224f to 214f, 244f to 190f, 182f to 232f, 190f to 160f, 228f to 188f,
+    214f to 244f, 246f to 266f, 146f to 186f, 236f to 266f, 200f to 268f, 156f to 270f, 176f to 282f, 246f to 286f,
+    162f to 236f, 240f to 222f, 220f to 168f, 150f to 160f, 204f to 218f, 236f to 204f, 172f to 180f, 244f to 246f,
+    196f to 242f, 160f to 192f, 224f to 276f, 188f to 188f, 240f to 160f, 212f to 286f
+)
 
 @Composable
 fun LivingRoomScene(
@@ -93,6 +108,9 @@ fun LivingRoomScene(
     onShelf: () -> Unit,
     onChair: () -> Unit,
     onGift: () -> Unit,
+    onPlant: () -> Unit = {},
+    shootingStar: Boolean = false,
+    onShootingStarDone: () -> Unit = {},
     modifier: Modifier = Modifier,
     overlay: @Composable () -> Unit = {}
 ) {
@@ -113,7 +131,7 @@ fun LivingRoomScene(
             modifier = Modifier
                 .fillMaxSize()
                 .drawBehind {
-                    drawRoom(extras, s, originX, originY, myLamp.glow, partnerLamp.glow, state.timeOfDay)
+                    drawRoom(extras, s, originX, originY, myLamp.glow, partnerLamp.glow, state.timeOfDay, state.streakDays)
                 }
         )
 
@@ -137,6 +155,17 @@ fun LivingRoomScene(
             PetOnChair(state, extras, s, originX, originY)
         }
         RoomObject(276f, 470f, 108f, 170f, s, originX, originY, description = "Gutscheine", onClick = onGift) { drawTable(extras) }
+
+        // Streak-Pflanze: der Topf steht auf dem Fensterbrett (Oberkante y = 300), nicht davor in der Luft
+        val plantScale = 0.62f
+        val plantStage = plantStage(state.streakDays)
+        RoomObject(
+            128f, 301f - PLANT_BASE_Y * plantScale, PLANT_W * plantScale, PLANT_H * plantScale, s, originX, originY,
+            description = "Streak: ${state.streakDays} Tage in Folge, ${plantDescription(state.streakDays)}. Tippen für Details.",
+            onClick = onPlant
+        ) { scale(plantScale, plantScale, pivot = Offset.Zero) { drawPlant(plantStage, extras.isDark) } }
+
+        if (shootingStar) ShootingStar(s, originX, originY, onShootingStarDone)
 
         overlay()
     }
@@ -256,7 +285,7 @@ private fun DrawScope.glow(color: Color, alpha: Float, cx: Float, cy: Float, rx:
 
 private fun DrawScope.drawRoom(
     e: CouplesExtras, s: Float, ox: Float, oy: Float,
-    du: Pair<Color, Float>, ben: Pair<Color, Float>, tod: TimeOfDay
+    du: Pair<Color, Float>, ben: Pair<Color, Float>, tod: TimeOfDay, streakDays: Int
 ) {
     // Wand und Boden reichen bis an die Ränder, auch wenn der Bildschirm höher/breiter ist als der Entwurf
     val floorTop = oy + FLOOR_Y * s
@@ -267,7 +296,7 @@ private fun DrawScope.drawRoom(
         rr(e.baseboard, -200f, 466f, 790f, 5f, alpha = 0.5f)
         glow(du.first, du.second, 62f, 262f, 140f, 170f)
         glow(ben.first, ben.second, 328f, 262f, 140f, 170f)
-        drawWindow(e, tod)
+        drawWindow(e, tod, streakDays)
         rr(e.baseboard, -200f, 560f, 790f, 10f)
         // Dielen
         val line = e.floorLine.copy(alpha = 0.7f)
@@ -286,7 +315,7 @@ private fun DrawScope.drawRoom(
     }
 }
 
-private fun DrawScope.drawWindow(e: CouplesExtras, tod: TimeOfDay) {
+private fun DrawScope.drawWindow(e: CouplesExtras, tod: TimeOfDay, streakDays: Int) {
     val (top, bottom) = when (tod) {
         TimeOfDay.DAY -> Color(0xFFBBD6F4) to Color(0xFFF8E6CC)
         TimeOfDay.EVENING -> Color(0xFF6C5CA8) to Color(0xFFF2A98A)
@@ -304,6 +333,11 @@ private fun DrawScope.drawWindow(e: CouplesExtras, tod: TimeOfDay) {
                 .forEachIndexed { i, (x, y) -> drawCircle(star, if (i % 2 == 0) 1.6f else 1.2f, Offset(x, y)) }
             drawCircle(Color(0xFFF5E6B8), 15f, Offset(212f, 196f))
             drawCircle(Color(0xFF1B1544), 12f, Offset(218f, 192f))
+            // pro Streak-Tag ein weiterer Stern (bis 30)
+            repeat(streakDays.coerceIn(0, EXTRA_STARS.size)) { i ->
+                val (x, y) = EXTRA_STARS[i]
+                drawCircle(star, if (i % 3 == 0) 1.5f else 1.1f, Offset(x, y))
+            }
         }
         TimeOfDay.EVENING -> {
             drawCircle(Color(0xFFFFD9A0), 22f, Offset(212f, 262f))
@@ -388,4 +422,26 @@ private fun DrawScope.drawTable(e: CouplesExtras) {
         moveTo(54f, 46f); cubicTo(68f, 26f, 80f, 40f, 64f, 46f)
     }
     drawPath(bow, e.honey, style = Stroke(3.5f, cap = StrokeCap.Round))
+}
+
+/** Sternschnuppe quer durch die rechte Fensterscheibe, einmalig an Meilenstein-Tagen. */
+@Composable
+private fun ShootingStar(s: Float, originX: Float, originY: Float, onDone: () -> Unit) {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(1f, tween(1400))
+        onDone()
+    }
+    Canvas(Modifier.fillMaxSize()) {
+        val t = progress.value
+        val alpha = if (t < 0.15f) t / 0.15f else (1f - t) / 0.85f
+        withTransform({ translate(originX, originY); scale(s, s, pivot = Offset.Zero) }) {
+            val from = Offset(246f, 158f)
+            val to = Offset(196f, 204f)
+            val head = Offset(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t)
+            val tail = Offset(from.x + (to.x - from.x) * (t - 0.25f).coerceAtLeast(0f), from.y + (to.y - from.y) * (t - 0.25f).coerceAtLeast(0f))
+            drawLine(Color(0xFFF5E6B8).copy(alpha = alpha * 0.9f), tail, head, 2f, cap = StrokeCap.Round)
+            drawCircle(Color.White.copy(alpha = alpha), 3f, head)
+        }
+    }
 }

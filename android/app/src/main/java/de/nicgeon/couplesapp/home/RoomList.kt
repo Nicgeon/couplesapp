@@ -42,6 +42,8 @@ import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import de.nicgeon.couplesapp.core.theme.moodFamilyOf
 import de.nicgeon.couplesapp.pet.poseLabel
+import de.nicgeon.couplesapp.streak.PlantImage
+import de.nicgeon.couplesapp.streak.plantDescription
 
 /**
  * Startseite als Liste (Konto > Darstellung > Startseite): dieselben Ziele wie in der Wohnzimmer-Szene,
@@ -54,6 +56,7 @@ fun RoomList(
     onPet: () -> Unit,
     onQuiz: () -> Unit,
     onVouchers: () -> Unit,
+    onStreak: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val extras = CouplesTheme.extras
@@ -92,6 +95,23 @@ fun RoomList(
                     if (state.petName != null) poseLabel(state.petPose) else "Lädt …",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        ListCard(
+            description = "Streak: ${state.streakDays} Tage in Folge, ${plantDescription(state.streakDays)}. Tippen für Details.",
+            onClick = onStreak
+        ) {
+            Box(
+                modifier = Modifier.size(56.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.BottomCenter
+            ) { PlantImage(state.streakDays, Modifier.size(width = 40.dp, height = 50.dp)) }
+            Spacer(Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Streak", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    if (state.streakDays == 1) "1 Tag in Folge" else "${state.streakDays} Tage in Folge",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

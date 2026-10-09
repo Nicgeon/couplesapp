@@ -23,20 +23,14 @@ nur im Chat-Verlauf mitgeschleppt.
 
 ## Als nächstes geplant
 
-### 1. Streak (tägliches Engagement, wie Duolingo)
+### 1. Streak - umgesetzt
 
-Offen, was genau zählt - vor Implementierungsstart zu entscheiden:
-
-- **Gemeinsamer Check-in**: zählt nur, wenn beide Partner an einem Tag
-  ihre Stimmung gesetzt haben. Passt am besten zum Paar-Gedanken der
-  App, ist aber empfindlicher - ein vergesslicher Partner reißt den
-  Streak für beide ab.
-- **Eigener Check-in**: jede Person hat ihren eigenen Streak,
-  unabhängig vom Partner. Klassisches Duolingo-Modell, robuster,
-  weniger "Paar"-Charakter.
-- **Beliebige tägliche Aktivität**: Mood setzen ODER Haustier
-  interagieren ODER Quizfrage beantworten zählt. Am lockersten, aber
-  der Streak verliert an klarer Bedeutung.
+Gemeinsamer Tages-Check-in: ein Tag zählt, wenn beide etwas getan haben
+(Stimmung gesetzt, Quiz durchgespielt oder Haustier gestreichelt). Pro
+Woche wird ein ausgefallener Tag überbrückt. Backend: `GET /streak`,
+Tabelle `daily_activities`. App: Pflanze auf dem Fensterbrett (7 Stufen),
+Sterne im Nachthimmel pro Streak-Tag, Sternschnuppe an Meilensteinen
+(7/30/100), Streak-Blatt, Zeile in der Listenansicht.
 
 ### 2. Benachrichtigungen
 

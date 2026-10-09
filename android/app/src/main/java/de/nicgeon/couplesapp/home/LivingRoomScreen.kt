@@ -53,6 +53,8 @@ import de.nicgeon.couplesapp.mood.moodLabelFor
 import de.nicgeon.couplesapp.pet.PetPose
 import de.nicgeon.couplesapp.pet.basePose
 import de.nicgeon.couplesapp.pet.rememberHomePet
+import de.nicgeon.couplesapp.streak.StreakSheet
+import de.nicgeon.couplesapp.streak.rememberStreak
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Duration
@@ -62,6 +64,8 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+private val STREAK_MILESTONES = setOf(7, 30, 100)
 
 /**
  * Startseite bei verknüpftem Partner: ein Wohnzimmer statt Kacheln. Lampen = Stimmung (links du, rechts der
@@ -91,6 +95,9 @@ fun LivingRoomScreen(
     val partnerMoodId = ((partnerMoodResource.data) as? MoodStatus.Found)?.mood?.mood
 
     val pet = rememberHomePet(viewModel, token)
+    val streak = rememberStreak(viewModel.apiClient, token, myMoodId)
+    var showStreak by remember { mutableStateOf(false) }
+    val milestone = streak?.current?.takeIf { it in STREAK_MILESTONES }
 
     var showPicker by remember { mutableStateOf(false) }
     var moodError by remember { mutableStateOf("") }
@@ -120,7 +127,8 @@ fun LivingRoomScreen(
         petPose = pet?.let { basePose(it.hunger, it.happiness) } ?: PetPose.IDLE,
         // Fenster: Uhrzeit des Geräts, oder (abgeschaltet) fest Tag im hellen und Nacht im dunklen Theme
         timeOfDay = if (viewModel.ui.windowTime) remember { TimeOfDay.forHour(LocalTime.now().hour) }
-        else if (CouplesTheme.extras.isDark) TimeOfDay.NIGHT else TimeOfDay.DAY
+        else if (CouplesTheme.extras.isDark) TimeOfDay.NIGHT else TimeOfDay.DAY,
+        streakDays = streak?.current ?: 0
     )
 
     // Frei wählbares Jubiläumsdatum (einstellbar im Konto-Tab) hat Vorrang vor dem technischen Pairing-Zeitpunkt.
@@ -148,6 +156,7 @@ fun LivingRoomScreen(
                 onPet = onOpenPet,
                 onQuiz = onOpenQuiz,
                 onVouchers = onOpenVouchers,
+                onStreak = { showStreak = true },
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
             Spacer(Modifier.height(16.dp))
@@ -160,7 +169,11 @@ fun LivingRoomScreen(
                 onPartnerLamp = { peek = true },
                 onShelf = onOpenQuiz,
                 onChair = onOpenPet,
-                onGift = onOpenVouchers
+                onGift = onOpenVouchers,
+                onPlant = { showStreak = true },
+                shootingStar = milestone != null && viewModel.shotMilestone != milestone &&
+                    !viewModel.ui.reduceMotion && state.timeOfDay != TimeOfDay.DAY,
+                onShootingStarDone = { viewModel.shotMilestone = milestone ?: 0 }
             )
 
             RoomHeader(
@@ -191,6 +204,10 @@ fun LivingRoomScreen(
                 }
             }
         }
+    }
+
+    if (showStreak && streak != null) {
+        StreakSheet(streak = streak, partnerName = partnerName.substringBefore('@'), onDismiss = { showStreak = false })
     }
 
     if (showPicker) {

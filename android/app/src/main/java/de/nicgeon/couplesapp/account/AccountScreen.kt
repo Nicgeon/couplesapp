@@ -52,6 +52,7 @@ import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.network.QuizPackResponse
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.quiz.QuizBuilderScreen
+import de.nicgeon.couplesapp.voucher.WebAccountSection
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -321,6 +322,11 @@ fun AccountScreen(viewModel: AppViewModel) {
                     Spacer(Modifier.height(4.dp))
                     Text(unpairStatusText, style = MaterialTheme.typography.labelSmall)
                 }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            ExpandableSectionCard(title = "Gutscheine im Web") {
+                WebAccountSection(viewModel = viewModel, partner = partner)
             }
 
             if (showDatePicker) {

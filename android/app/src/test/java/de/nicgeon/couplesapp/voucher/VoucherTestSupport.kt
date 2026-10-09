@@ -113,9 +113,16 @@ class FakeBonBonApi : BonBonApi {
         return actionHandler(voucherId, action)
     }
 
-    override suspend fun me(token: String): BonBonResult<BonBonMeUser> = BonBonResult.Ok(BonBonMeUser("u1"))
-    override suspend fun claim(token: String, email: String, password: String): BonBonResult<BonBonClaimResponse> =
-        BonBonResult.Ok(BonBonClaimResponse(ok = true, email = email))
+    val claimTokens = mutableListOf<String>()
+    var meHandler: suspend (token: String) -> BonBonResult<BonBonMeUser> = { BonBonResult.Ok(BonBonMeUser("u1")) }
+    var claimHandler: suspend (token: String, email: String, password: String) -> BonBonResult<BonBonClaimResponse> =
+        { _, email, _ -> BonBonResult.Ok(BonBonClaimResponse(ok = true, email = email)) }
+
+    override suspend fun me(token: String): BonBonResult<BonBonMeUser> = meHandler(token)
+    override suspend fun claim(token: String, email: String, password: String): BonBonResult<BonBonClaimResponse> {
+        claimTokens += token
+        return claimHandler(token, email, password)
+    }
 
     override suspend fun logout(token: String) {
         logouts += token

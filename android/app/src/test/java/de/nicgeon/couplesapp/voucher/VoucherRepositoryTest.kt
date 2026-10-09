@@ -9,6 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -266,6 +267,55 @@ class VoucherRepositoryTest {
         assertTrue(f.dao.table.value.isEmpty())
         assertEquals(listOf("t1"), f.api.logouts)
         assertEquals(VoucherSyncState(), f.repo.sync.value)
+    }
+
+    @Test
+    fun `webAccount erkennt aktiviertes und nicht aktiviertes Konto`() = runBlocking {
+        val f = RepoFixture()
+
+        val before = f.repo.webAccount(f.partner) as WebAccountResult.Loaded
+        assertEquals(false, before.state.activated)
+        assertEquals("https://bonbon.test", before.state.baseUrl)
+
+        f.api.meHandler = { BonBonResult.Ok(BonBonMeUser("u1", email = "anna@example.de")) }
+        val after = f.repo.webAccount(f.partner) as WebAccountResult.Loaded
+        assertEquals(true, after.state.activated)
+        assertEquals("anna@example.de", after.state.email)
+    }
+
+    @Test
+    fun `claim tauscht direkt davor frisch und meldet Erfolg`() = runBlocking {
+        val f = RepoFixture()
+        f.repo.refresh(f.partner) // t1 ist ausgestellt und akzeptiert
+
+        val r = f.repo.claim(f.partner, " anna@example.de ", "ein-langes-passwort")
+
+        assertEquals(ClaimResult.Done("anna@example.de", "https://bonbon.test"), r)
+        assertEquals(listOf("t2"), f.api.claimTokens) // nicht das alte t1
+        assertEquals(2, f.api.exchangeCalls)
+    }
+
+    @Test
+    fun `claim zeigt BonBons Fehlertext und merkt sich das Passwort nicht`() = runBlocking {
+        val f = RepoFixture()
+        f.api.claimHandler = { _, _, _ -> BonBonResult.Rejected(409, "Für diese E-Mail gibt es schon ein Konto.") }
+
+        val r = f.repo.claim(f.partner, "anna@example.de", "ein-langes-passwort")
+
+        assertEquals(ClaimResult.Failed("Für diese E-Mail gibt es schon ein Konto."), r)
+        assertFalse(f.storage.stored.toString().contains("ein-langes-passwort"))
+    }
+
+    @Test
+    fun `claim offline und bei Rate-Limit`() = runBlocking {
+        val f = RepoFixture()
+        f.online = false
+        assertEquals(ClaimResult.Failed("Keine Verbindung"), f.repo.claim(f.partner, "a@b.de", "ein-langes-passwort"))
+
+        f.online = true
+        f.api.claimHandler = { _, _, _ -> BonBonResult.RateLimited(600) }
+        val limited = f.repo.claim(f.partner, "a@b.de", "ein-langes-passwort")
+        assertTrue(limited is ClaimResult.Failed && limited.message.contains("15 Minuten"))
     }
 
     @Test

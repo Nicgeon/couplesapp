@@ -93,6 +93,18 @@ class BonBonLiveTest {
         val bad = ra.create(partnerA, VoucherDraft("x", "", "🥐", VoucherTheme.ULTRA, null))
         assertTrue("erwartet Failed, war $bad", bad is ActionResult.Failed && bad.message.isNotBlank())
 
+        // Web-Zugang: erst nicht aktiviert, dann aktiviert; ein zweiter Versuch wird von BonBon abgelehnt
+        val webEmail = "live-web-$suffix@example.com"
+        val before = ra.webAccount(partnerA) as WebAccountResult.Loaded
+        assertEquals(false, before.state.activated)
+        val claimed = ra.claim(partnerA, webEmail, "Live-" + UUID.randomUUID().toString())
+        assertTrue("erwartet Done, war $claimed", claimed is ClaimResult.Done && claimed.email == webEmail)
+        val after = ra.webAccount(partnerA) as WebAccountResult.Loaded
+        assertEquals(true, after.state.activated)
+        assertEquals(webEmail, after.state.email)
+        val again = ra.claim(partnerA, "zweit-$webEmail", "Live-" + UUID.randomUUID().toString())
+        assertTrue("erwartet Failed, war $again", again is ClaimResult.Failed && again.message.isNotBlank())
+
         // Abmelden löscht Sitzung + Cache und meldet bei BonBon ab
         ra.onLoggedOut()
         assertTrue(ra.vouchers.first().isEmpty())

@@ -61,6 +61,20 @@ sealed interface ActionResult {
     data class Failed(val message: String) : ActionResult
 }
 
+/** Ob das BonBon-Konto schon für den Browser aktiviert ist (E-Mail + Passwort gesetzt) und wo man sich anmeldet. */
+data class WebAccountState(val activated: Boolean, val email: String?, val baseUrl: String)
+
+sealed interface WebAccountResult {
+    data class Loaded(val state: WebAccountState) : WebAccountResult
+    data object NotConfigured : WebAccountResult
+    data class Failed(val message: String) : WebAccountResult
+}
+
+sealed interface ClaimResult {
+    data class Done(val email: String, val baseUrl: String) : ClaimResult
+    data class Failed(val message: String) : ClaimResult
+}
+
 private sealed interface CallOutcome<out T> {
     data class Done<T>(val result: BonBonResult<T>, val session: BonBonSession) : CallOutcome<T>
     data class NoSession(val outcome: SessionOutcome) : CallOutcome<Nothing>
@@ -417,6 +431,38 @@ class VoucherRepository(
                     ActionResult.Unsure("Unklar, ob der Gutschein angelegt wurde – die Liste wurde aktualisiert.")
                 }
                 else -> ActionResult.Failed(failureText(c.result))
+            }
+        }
+    }
+
+    // ---------- Web-Zugang ("Konto aktivieren") ----------
+
+    suspend fun webAccount(partner: PartnerResponse): WebAccountResult {
+        if (!isOnline()) return WebAccountResult.Failed("Keine Verbindung")
+        return when (val c = withSession(partner) { s, api -> api.me(s.token) }) {
+            is CallOutcome.NoSession ->
+                if (c.outcome == SessionOutcome.NotConfigured) WebAccountResult.NotConfigured else WebAccountResult.Failed(describe(c.outcome))
+            is CallOutcome.Done -> when (val r = c.result) {
+                is BonBonResult.Ok -> WebAccountResult.Loaded(WebAccountState(r.value.email != null, r.value.email, c.session.baseUrl))
+                else -> WebAccountResult.Failed(failureText(r))
+            }
+        }
+    }
+
+    /**
+     * Setzt E-Mail und Passwort am BonBon-Konto, damit man sich zusätzlich im Browser anmelden kann (derselbe
+     * Datensatz, nichts wird umgehängt). Direkt davor wird bewusst frisch getauscht: Ein altes, womöglich
+     * entwendetes Token soll so kein dauerhaftes Web-Login anlegen können. Das Passwort wird nie gespeichert.
+     */
+    suspend fun claim(partner: PartnerResponse, email: String, password: String): ClaimResult = withContext(NonCancellable) {
+        if (!isOnline()) return@withContext ClaimResult.Failed("Keine Verbindung")
+        sessionLock.withLock { loadStored(); session }?.let { invalidate(it.token) }
+        when (val c = withSession(partner) { s, api -> api.claim(s.token, email.trim(), password) }) {
+            is CallOutcome.NoSession -> ClaimResult.Failed(describe(c.outcome))
+            is CallOutcome.Done -> when (val r = c.result) {
+                is BonBonResult.Ok -> ClaimResult.Done(r.value.email ?: email.trim(), c.session.baseUrl)
+                is BonBonResult.RateLimited -> ClaimResult.Failed("Zu viele Versuche. Warte 15 Minuten und versuch es dann nochmal.")
+                else -> ClaimResult.Failed(failureText(r))
             }
         }
     }

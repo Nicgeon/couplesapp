@@ -19,8 +19,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import de.nicgeon.couplesapp.auth.AuthScreen
 import de.nicgeon.couplesapp.core.session.AppViewModel
-import de.nicgeon.couplesapp.core.theme.CouplesDarkColorScheme
-import de.nicgeon.couplesapp.core.theme.CouplesShapes
+import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import de.nicgeon.couplesapp.home.HomeScreen
 
 class MainActivity : ComponentActivity() {
@@ -35,8 +34,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         handleIntent(intent)
         setContent {
-            MaterialTheme(colorScheme = CouplesDarkColorScheme, shapes = CouplesShapes) {
-                Surface(modifier = Modifier.fillMaxSize()) {
+            CouplesTheme {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AppNavHost(viewModel = viewModel)
                 }
             }

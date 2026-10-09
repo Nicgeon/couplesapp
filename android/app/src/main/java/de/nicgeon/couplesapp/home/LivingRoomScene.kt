@@ -1,0 +1,390 @@
+package de.nicgeon.couplesapp.home
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import de.nicgeon.couplesapp.core.theme.CouplesExtras
+import de.nicgeon.couplesapp.core.theme.CouplesTheme
+import de.nicgeon.couplesapp.core.theme.moodFamilyOf
+import de.nicgeon.couplesapp.pet.PetPose
+import de.nicgeon.couplesapp.pet.poseDrawable
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/** Tageszeit für das Fenster in der Szene (nach der Uhrzeit des Geräts, unabhängig vom Hell/Dunkel-Theme). */
+enum class TimeOfDay {
+    DAY, EVENING, NIGHT;
+
+    companion object {
+        fun forHour(hour: Int): TimeOfDay = when (hour) {
+            in 7..16 -> DAY
+            in 17..20, 5, 6 -> EVENING
+            else -> NIGHT
+        }
+    }
+}
+
+/** Alles, was die Szene anzeigt - die Szene selbst kennt weder Repositories noch Navigation. */
+data class RoomState(
+    val myMoodId: String?,
+    val partnerMoodId: String?,
+    val myMoodLabel: String,
+    val partnerMoodLabel: String,
+    val partnerName: String,
+    val petSpecies: String?,
+    val petName: String?,
+    val petPose: PetPose,
+    val timeOfDay: TimeOfDay
+)
+
+/** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
+private const val DESIGN_W = 390f
+private const val DESIGN_H = 768f
+private const val FLOOR_Y = 566f
+
+@Composable
+fun LivingRoomScene(
+    state: RoomState,
+    onMyLamp: () -> Unit,
+    onPartnerLamp: () -> Unit,
+    onShelf: () -> Unit,
+    onChair: () -> Unit,
+    onGift: () -> Unit,
+    modifier: Modifier = Modifier,
+    overlay: @Composable () -> Unit = {}
+) {
+    val extras = CouplesTheme.extras
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        val widthPx = with(density) { maxWidth.toPx() }
+        val heightPx = with(density) { maxHeight.toPx() }
+        // Gleichmäßig skalieren; ist der Bildschirm höher als der Entwurf, wächst die Wand nach oben, die Möbel bleiben am Boden.
+        val s = min(widthPx / DESIGN_W, heightPx / DESIGN_H)
+        val originX = (widthPx - DESIGN_W * s) / 2f
+        val originY = heightPx - DESIGN_H * s
+
+        val myLamp = rememberLamp(state.myMoodId, extras)
+        val partnerLamp = rememberLamp(state.partnerMoodId, extras)
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    drawRoom(extras, s, originX, originY, myLamp.glow, partnerLamp.glow, state.timeOfDay)
+                }
+        )
+
+        // Pendelleuchten: links du, rechts der Partner
+        RoomObject(6f, 104f, 112f, 110f, s, originX, originY,
+            description = "Stimmung: Du fühlst dich ${state.myMoodLabel}. Tippen zum Ändern.",
+            onClick = onMyLamp, pulseKey = state.myMoodId, lift = false
+        ) { drawLamp(extras, myLamp.shade, myLamp.on) }
+        RoomObject(272f, 104f, 112f, 110f, s, originX, originY,
+            description = "Stimmung von ${state.partnerName}: ${state.partnerMoodLabel}.",
+            onClick = onPartnerLamp, pulseKey = state.partnerMoodId, lift = false
+        ) { drawLamp(extras, partnerLamp.shade, partnerLamp.on) }
+
+        // Regal (Quiz), Sessel mit Haustier, Beistelltisch mit Geschenk (Gutscheine)
+        RoomObject(14f, 380f, 112f, 210f, s, originX, originY, description = "Quiz", onClick = onShelf) { drawShelf(extras) }
+        RoomObject(125f, 430f, 140f, 200f, s, originX, originY,
+            description = state.petName?.let { "Haustier $it, ${petMoodWord(state.petPose)}" } ?: "Haustier",
+            onClick = onChair
+        ) { drawChair(extras) }
+        if (state.petSpecies != null) {
+            PetOnChair(state, extras, s, originX, originY)
+        }
+        RoomObject(276f, 470f, 108f, 170f, s, originX, originY, description = "Gutscheine", onClick = onGift) { drawTable(extras) }
+
+        overlay()
+    }
+}
+
+private fun petMoodWord(pose: PetPose): String = when (pose) {
+    PetPose.HAPPY -> "glücklich"
+    PetPose.SLEEPY -> "müde"
+    else -> "zufrieden"
+}
+
+/** Das Haustier sitzt im Sessel: dieselben Umriss-Illustrationen wie auf der Haustier-Seite, im Farbton des Tiers eingefärbt. */
+@Composable
+private fun PetOnChair(state: RoomState, extras: CouplesExtras, s: Float, originX: Float, originY: Float) {
+    val density = LocalDensity.current
+    val sizeDp = with(density) { (100f * s).toDp() }
+    // Chair-Ursprung (125|430); die Figur sitzt mittig auf dem Kissen, die Pfoten auf Höhe der Sitzfläche.
+    val x = originX + (125f + 70f - 50f) * s
+    val y = originY + (430f + 134f - 100f) * s
+    Image(
+        painter = painterResource(poseDrawable(state.petSpecies ?: "cat", state.petPose)),
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(extras.pet),
+        modifier = Modifier
+            .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
+            .size(sizeDp)
+    )
+}
+
+private class LampLook(val shade: Color, val glow: Pair<Color, Float>, val on: Boolean)
+
+/** Lampenfarbe und Wandlicht folgen der Stimmungsfamilie und gehen sanft ineinander über. */
+@Composable
+private fun rememberLamp(moodId: String?, extras: CouplesExtras): LampLook {
+    val family = moodFamilyOf(moodId)
+    val target = when {
+        family == null -> extras.lampOff
+        extras.isDark -> family.dark
+        else -> family.light
+    }
+    val shade by animateColorAsState(target, tween(700), label = "lampShade")
+    val glowAlpha by animateFloatAsState(if (family == null) 0f else extras.glowAlpha, tween(700), label = "lampGlow")
+    return LampLook(shade, shade to glowAlpha, family != null)
+}
+
+/**
+ * Ein antippbarer Gegenstand: in Entwurfskoordinaten platziert, mindestens 48 dp groß, mit Bildschirmleser-Text,
+ * hebt sich beim Drücken leicht an und pulsiert einmal, wenn sich [pulseKey] ändert (z. B. neue Stimmung des Partners).
+ */
+@Composable
+private fun RoomObject(
+    x: Float, y: Float, w: Float, h: Float,
+    s: Float, originX: Float, originY: Float,
+    description: String,
+    onClick: () -> Unit,
+    pulseKey: Any? = null,
+    lift: Boolean = true,
+    draw: DrawScope.() -> Unit
+) {
+    val density = LocalDensity.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val liftPx by animateFloatAsState(
+        if (pressed && lift) -4f * s else 0f,
+        spring(dampingRatio = Spring.DampingRatioMediumBouncy), label = "lift"
+    )
+    val pulse = remember { Animatable(1f) }
+    var first by remember { mutableStateOf(true) }
+    LaunchedEffect(pulseKey) {
+        if (first) {
+            first = false
+        } else {
+            pulse.animateTo(1.12f, spring(stiffness = Spring.StiffnessMedium))
+            pulse.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+        }
+    }
+    val wDp = with(density) { (w * s).toDp() }
+    val hDp = with(density) { (h * s).toDp() }
+    Box(
+        modifier = Modifier
+            .offset { IntOffset((originX + x * s).roundToInt(), (originY + y * s + liftPx).roundToInt()) }
+            .size(wDp, hDp)
+            .graphicsLayer {
+                scaleX = pulse.value
+                scaleY = pulse.value
+                transformOrigin = TransformOrigin(0.5f, 0f)
+            }
+            .semantics { contentDescription = description }
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            scale(s, s, pivot = Offset.Zero) { draw() }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Zeichnen (Entwurfskoordinaten, 1 Einheit = 1 dp bei 390 dp Breite)
+// ---------------------------------------------------------------------------------------------
+
+private fun DrawScope.rr(color: Color, x: Float, y: Float, w: Float, h: Float, r: Float = 0f, alpha: Float = 1f) =
+    drawRoundRect(color, Offset(x, y), Size(w, h), CornerRadius(r), alpha = alpha)
+
+private fun DrawScope.ellipse(color: Color, cx: Float, cy: Float, rx: Float, ry: Float, alpha: Float = 1f) =
+    drawOval(color, Offset(cx - rx, cy - ry), Size(rx * 2, ry * 2), alpha = alpha)
+
+private fun DrawScope.glow(color: Color, alpha: Float, cx: Float, cy: Float, rx: Float, ry: Float) {
+    if (alpha <= 0f) return
+    withTransform({ scale(1f, ry / rx, pivot = Offset(cx, cy)) }) {
+        drawCircle(
+            Brush.radialGradient(listOf(color.copy(alpha = alpha), color.copy(alpha = 0f)), Offset(cx, cy), rx),
+            radius = rx, center = Offset(cx, cy)
+        )
+    }
+}
+
+private fun DrawScope.drawRoom(
+    e: CouplesExtras, s: Float, ox: Float, oy: Float,
+    du: Pair<Color, Float>, ben: Pair<Color, Float>, tod: TimeOfDay
+) {
+    // Wand und Boden reichen bis an die Ränder, auch wenn der Bildschirm höher/breiter ist als der Entwurf
+    val floorTop = oy + FLOOR_Y * s
+    drawRect(e.wall, Offset.Zero, Size(size.width, floorTop))
+    drawRect(e.floor, Offset(0f, floorTop), Size(size.width, size.height - floorTop))
+    withTransform({ translate(ox, oy); scale(s, s, pivot = Offset.Zero) }) {
+        rr(e.wallLow, -200f, 470f, 790f, 96f)
+        rr(e.baseboard, -200f, 466f, 790f, 5f, alpha = 0.5f)
+        glow(du.first, du.second, 62f, 262f, 140f, 170f)
+        glow(ben.first, ben.second, 328f, 262f, 140f, 170f)
+        drawWindow(e, tod)
+        rr(e.baseboard, -200f, 560f, 790f, 10f)
+        // Dielen
+        val line = e.floorLine.copy(alpha = 0.7f)
+        listOf(604f, 646f, 700f, 764f, 832f).forEach { drawLine(line, Offset(-200f, it), Offset(590f, it), 2f) }
+        listOf(
+            Triple(570f, 604f, listOf(70f, 250f)), Triple(604f, 646f, listOf(150f, 320f)),
+            Triple(646f, 700f, listOf(40f, 210f)), Triple(700f, 764f, listOf(100f, 280f)),
+            Triple(764f, 832f, listOf(180f))
+        ).forEach { (top, bottom, xs) -> xs.forEach { x -> drawLine(line, Offset(x, top), Offset(x, bottom), 2f) } }
+        // Teppich
+        ellipse(e.rug, 195f, 704f, 178f, 58f)
+        drawOval(
+            e.rugRing, Offset(195f - 150f, 704f - 44f), Size(300f, 88f),
+            style = Stroke(3f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 9f)))
+        )
+    }
+}
+
+private fun DrawScope.drawWindow(e: CouplesExtras, tod: TimeOfDay) {
+    val (top, bottom) = when (tod) {
+        TimeOfDay.DAY -> Color(0xFFBBD6F4) to Color(0xFFF8E6CC)
+        TimeOfDay.EVENING -> Color(0xFF6C5CA8) to Color(0xFFF2A98A)
+        TimeOfDay.NIGHT -> Color(0xFF0F0B2A) to Color(0xFF2A2060)
+    }
+    rr(e.windowFrame, 131f, 146f, 128f, 158f, 12f)
+    drawRoundRect(
+        Brush.verticalGradient(listOf(top, bottom), startY = 154f, endY = 296f),
+        Offset(139f, 154f), Size(112f, 142f), CornerRadius(6f)
+    )
+    when (tod) {
+        TimeOfDay.NIGHT -> {
+            val star = Color(0xFFF1ECFF)
+            listOf(152f to 170f, 176f to 196f, 160f to 250f, 232f to 168f, 238f to 240f, 186f to 272f)
+                .forEachIndexed { i, (x, y) -> drawCircle(star, if (i % 2 == 0) 1.6f else 1.2f, Offset(x, y)) }
+            drawCircle(Color(0xFFF5E6B8), 15f, Offset(212f, 196f))
+            drawCircle(Color(0xFF1B1544), 12f, Offset(218f, 192f))
+        }
+        TimeOfDay.EVENING -> {
+            drawCircle(Color(0xFFFFD9A0), 22f, Offset(212f, 262f))
+            ellipse(Color.White, 170f, 226f, 24f, 8f, alpha = 0.35f)
+        }
+        TimeOfDay.DAY -> {
+            drawCircle(Color(0xFFFFE9B0), 26f, Offset(212f, 204f))
+            ellipse(Color.White, 170f, 250f, 26f, 9f)
+            ellipse(Color.White, 184f, 244f, 16f, 9f)
+        }
+    }
+    rr(e.windowFrame, 192f, 154f, 6f, 142f)
+    rr(e.windowFrame, 139f, 222f, 112f, 6f)
+    rr(e.windowFrame, 125f, 300f, 140f, 9f, 3f)
+}
+
+private fun DrawScope.drawLamp(e: CouplesExtras, shade: Color, on: Boolean) {
+    drawLine(e.cord, Offset(56f, -104f), Offset(56f, 38f), 3f)
+    val dome = Path().apply {
+        moveTo(18f, 78f)
+        quadraticTo(18f, 38f, 56f, 36f)
+        quadraticTo(94f, 38f, 94f, 78f)
+        close()
+    }
+    drawPath(dome, shade)
+    val shine = Path().apply { moveTo(30f, 70f); quadraticTo(32f, 48f, 52f, 42f) }
+    drawPath(shine, Color.White.copy(alpha = 0.35f), style = Stroke(3f, cap = StrokeCap.Round))
+    val bulb = if (on) e.bulb else e.bulb.copy(alpha = 0.35f)
+    ellipse(bulb, 56f, 78f, 38f, 5f, alpha = 0.95f)
+    if (on) drawCircle(e.bulb, 16f, Offset(56f, 86f), alpha = 0.22f)
+    drawCircle(bulb, 8f, Offset(56f, 84f))
+}
+
+private fun DrawScope.drawShelf(e: CouplesExtras) {
+    ellipse(Color.Black, 56f, 204f, 54f, 6f, alpha = e.shadowAlpha)
+    rr(e.wood, 4f, 0f, 104f, 198f, 8f)
+    rr(e.woodDark, 10f, 8f, 92f, 182f, 4f)
+    rr(e.wood, 10f, 66f, 92f, 5f)
+    rr(e.wood, 10f, 128f, 92f, 5f)
+    // oberes Fach
+    rr(e.violet, 14f, 28f, 10f, 38f); rr(e.rose, 25f, 34f, 8f, 32f); rr(e.honey, 34f, 24f, 12f, 42f)
+    rr(e.sage, 47f, 36f, 9f, 30f); rr(e.dusk, 57f, 30f, 11f, 36f); rr(e.violet, 69f, 38f, 9f, 28f)
+    val leaning = Path().apply { moveTo(82f, 66f); lineTo(88f, 30f); lineTo(98f, 32f); lineTo(92f, 66f); close() }
+    drawPath(leaning, e.rose)
+    // mittleres Fach: Spielschachteln und Pflanze
+    rr(e.rose, 14f, 78f, 60f, 16f, 2f); rr(e.honey, 18f, 94f, 56f, 16f, 2f); rr(e.violet, 16f, 110f, 62f, 18f, 2f)
+    drawCircle(e.onViolet, 4f, Offset(47f, 119f), style = Stroke(2f))
+    rr(e.dusk, 82f, 110f, 14f, 18f, 3f)
+    val plant = Path().apply {
+        moveTo(89f, 110f); cubicTo(86f, 98f, 90f, 92f, 94f, 88f)
+        moveTo(89f, 110f); cubicTo(92f, 100f, 86f, 94f, 84f, 90f)
+    }
+    drawPath(plant, e.sage, style = Stroke(3f, cap = StrokeCap.Round))
+    // unteres Fach
+    rr(e.sage, 14f, 150f, 10f, 40f); rr(e.violet, 25f, 144f, 12f, 46f); rr(e.honey, 38f, 152f, 9f, 38f)
+    rr(e.rose, 48f, 146f, 12f, 44f); rr(e.dusk, 61f, 154f, 9f, 36f); rr(e.honey, 76f, 162f, 20f, 28f, 3f)
+}
+
+private fun DrawScope.drawChair(e: CouplesExtras) {
+    ellipse(Color.Black, 70f, 196f, 62f, 7f, alpha = e.shadowAlpha)
+    rr(e.chairDark, 16f, 30f, 108f, 120f, 30f)
+    rr(e.chair, 4f, 84f, 28f, 84f, 14f)
+    rr(e.chair, 108f, 84f, 28f, 84f, 14f)
+    rr(e.chairLight, 24f, 112f, 92f, 36f, 14f)
+    rr(e.chair, 20f, 142f, 100f, 26f, 10f)
+    rr(e.woodDark, 26f, 166f, 9f, 28f, 3f)
+    rr(e.woodDark, 105f, 166f, 9f, 28f, 3f)
+}
+
+private fun DrawScope.drawTable(e: CouplesExtras) {
+    ellipse(Color.Black, 54f, 166f, 48f, 6f, alpha = e.shadowAlpha)
+    val legs = Path().apply { moveTo(22f, 96f); lineTo(16f, 160f); moveTo(86f, 96f); lineTo(92f, 160f) }
+    drawPath(legs, e.woodDark, style = Stroke(6f, cap = StrokeCap.Round))
+    rr(e.woodMid, 16f, 138f, 76f, 6f, 3f)
+    rr(e.wood, 6f, 86f, 96f, 10f, 5f)
+    // Geschenk
+    rr(e.rose, 30f, 58f, 48f, 28f, 4f)
+    rr(e.roseDark, 26f, 46f, 56f, 13f, 4f)
+    rr(e.honey, 51f, 46f, 6f, 40f)
+    val bow = Path().apply {
+        moveTo(54f, 46f); cubicTo(40f, 26f, 28f, 40f, 44f, 46f)
+        moveTo(54f, 46f); cubicTo(68f, 26f, 80f, 40f, 64f, 46f)
+    }
+    drawPath(bow, e.honey, style = Stroke(3.5f, cap = StrokeCap.Round))
+}

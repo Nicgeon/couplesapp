@@ -63,22 +63,19 @@ import java.time.Duration
 import java.time.Instant
 
 /**
- * Eingebettet auf dem Start-Tab unter den Mood-Settings (nur sichtbar, wenn
- * ein Partner verknüpft ist). Zeigt nur die kompakte Zimmer-Szene mit der
- * aus den Statuswerten berechneten Basis-Laune - Details, Aktionen und
- * Einstellungen leben im per [onOpenDetail] geöffneten [PetDetailScreen].
+ * Zustand des Haustiers für die Wohnzimmer-Szene auf dem Start-Tab (nur bei verknüpftem Partner): hält die
+ * Live-Verbindung offen, liefert das gecachte Tier (null, solange es noch lädt oder nicht ladbar ist) und
+ * zeigt direkt nach dem Pairing einmalig den Onboarding-Dialog für Name und Tierart. Details, Aktionen und
+ * Einstellungen leben im [PetDetailScreen] (eigener Tab).
  */
 @Composable
-fun PetSection(viewModel: AppViewModel, token: String, onOpenDetail: () -> Unit) {
+fun rememberHomePet(viewModel: AppViewModel, token: String): PetResponse? {
     val petRepository = viewModel.petRepository
     val apiClient = viewModel.apiClient
     val scope = rememberCoroutineScope()
 
-    // Live-Push vom Partner: hier nur den Cache aktualisieren, keine
-    // Reaktionspose (die Kompakt-Ansicht zeigt bewusst nur die Basis-Laune) -
-    // basePose() rechnet aber sofort neu, sobald die frischen Werte im Cache
-    // landen. Steht vor den frühen returns unten, damit ein Push, der während
-    // des initialen Ladens ankommt, nicht verpasst wird.
+    // Live-Push vom Partner: hier nur den Cache aktualisieren, keine Reaktionspose (die Szene zeigt bewusst
+    // nur die Basis-Laune) - basePose() rechnet aber sofort neu, sobald die frischen Werte im Cache landen.
     LaunchedEffect(Unit) {
         connectPetSocketWithBackoff(apiClient, token) { event ->
             scope.launch { petRepository.cachePetUpdate(event.pet) }
@@ -87,20 +84,7 @@ fun PetSection(viewModel: AppViewModel, token: String, onOpenDetail: () -> Unit)
 
     val petFlow = remember(petRepository, token) { petRepository.observePet(token) }
     val petResource by petFlow.collectAsState(initial = Resource.Loading(null))
-    val pet = petResource.data
-
-    if (pet == null && petResource is Resource.Loading) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            CircularProgressIndicator(modifier = Modifier.width(20.dp).height(20.dp), strokeWidth = 2.dp)
-            Spacer(Modifier.width(12.dp))
-            Text("Lade Haustier …")
-        }
-        return
-    }
-    if (pet == null) {
-        Text("Haustier konnte nicht geladen werden.")
-        return
-    }
+    val pet = petResource.data ?: return null
 
     // Direkt nach dem Pairing einmalig Name/Tierart abfragen - danach nie
     // wieder ungefragt, jederzeit über den Detail-Screen erreichbar.
@@ -121,11 +105,10 @@ fun PetSection(viewModel: AppViewModel, token: String, onOpenDetail: () -> Unit)
             }
         )
     }
-
-    PetScene(pet = pet, pose = basePose(pet.hunger, pet.happiness), onClick = onOpenDetail)
+    return pet
 }
 
-/** Eigener Screen (ersetzt den Start-Tab-Inhalt, Bottom-Navigation bleibt sichtbar) mit Statuswerten, Laune und den drei Pflege-Aktionen. */
+/** Eigener Tab (Bottom-Navigation bleibt sichtbar) mit Statuswerten, Laune und den drei Pflege-Aktionen. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
@@ -162,7 +145,7 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
     }
 
     // Live-Push vom Partner: Cache aktualisieren UND - anders als in
-    // PetSection - die passende Reaktionspose zeigen, damit man sieht, dass
+    // rememberHomePet - die passende Reaktionspose zeigen, damit man sieht, dass
     // der Partner gerade füttert/spielt/streichelt. Beides im selben
     // scope.launch statt direkt im WebSocket-Callback, weil nicht sicher ist,
     // auf welchem Dispatcher dort Frames ankommen - Compose-State darf nur
@@ -199,7 +182,7 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
                 Text("Lade Haustier …")
             }
         } else if (pet == null) {
-            Text("Haustier konnte nicht geladen werden.")
+            Text("Haustier konnte nicht geladen werden. Verbinde dich zuerst mit deinem Partner.")
         } else {
             val pose = transientPoseState?.pose ?: basePose(pet.hunger, pet.happiness)
 
@@ -293,10 +276,10 @@ private fun poseForPetEvent(action: String): Pair<PetPose, Long>? = when (action
 }
 
 /**
- * Hält wie MoodSection (mood/MoodScreen.kt) eine Live-WebSocket-Verbindung
+ * Hält wie MoodLiveEffect (mood/MoodScreen.kt) eine Live-WebSocket-Verbindung
  * offen und ruft [onEvent] pro Push auf - mit steigender Pause statt fester
  * Wiederholrate, damit eine dauerhaft schlechte Verbindung nicht ständig neu
- * anklopft. Von PetSection und PetDetailScreen genutzt, damit die Schleife
+ * anklopft. Von rememberHomePet und PetDetailScreen genutzt, damit die Schleife
  * nicht doppelt existiert.
  */
 private suspend fun CoroutineScope.connectPetSocketWithBackoff(

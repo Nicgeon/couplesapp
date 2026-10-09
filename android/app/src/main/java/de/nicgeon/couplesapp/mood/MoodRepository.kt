@@ -46,7 +46,7 @@ class MoodRepository(
     fun observePartnerMood(token: String): Flow<Resource<MoodStatus>> =
         observe(MOOD_OWNER_PARTNER) { apiClient.partnerMood(token) }
 
-    /** Vom WebSocket-Push in MoodSection genutzt, damit der Live-Wert im Cache landet statt nur in lokalem Compose-State. */
+    /** Vom WebSocket-Push in MoodLiveEffect genutzt, damit der Live-Wert im Cache landet statt nur in lokalem Compose-State. */
     suspend fun cachePartnerMood(mood: MoodResponse) {
         moodDao.upsert(mood.toEntity(MOOD_OWNER_PARTNER))
         updateMoodWidget(context)

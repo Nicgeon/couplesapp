@@ -32,7 +32,9 @@ private data class LicenseEntry(val asset: String, val pack: String, val author:
 private val licenses = listOf(
     LicenseEntry("Katze (Haustier)", "Siamese Cat", "Surfsup.Vector", "https://www.flaticon.com/stickers-pack/siamese-cat"),
     LicenseEntry("Hund (Haustier)", "Corgi", "Surfsup.Vector", "https://www.flaticon.com/stickers-pack/corgi"),
-    LicenseEntry("Zimmer-Hintergrund", "Stay Home", "Stickers", "https://www.flaticon.com/stickers-pack/stay-home-7")
+    LicenseEntry("Zimmer-Hintergrund", "Stay Home", "Stickers", "https://www.flaticon.com/stickers-pack/stay-home-7"),
+    LicenseEntry("Schrift (Titel)", "Bricolage Grotesque (SIL OFL 1.1)", "Mathieu Triay", "https://fonts.google.com/specimen/Bricolage+Grotesque"),
+    LicenseEntry("Schrift (Text)", "Figtree (SIL OFL 1.1)", "The Figtree Project Authors", "https://fonts.google.com/specimen/Figtree")
 )
 
 @Composable

@@ -80,7 +80,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     // Angefragt vom Homescreen-Widget (Tap auf die eigene Mood-Kachel öffnet
     // die App und soll direkt die Mood-Auswahl aufklappen). HomeScreen liest
-    // das nur (um auf den Start-Tab zu wechseln), MoodSection konsumiert es.
+    // das nur (um auf den Start-Tab zu wechseln), LivingRoomScreen konsumiert es.
     var pendingMoodPickerOpen by mutableStateOf(false)
         private set
 

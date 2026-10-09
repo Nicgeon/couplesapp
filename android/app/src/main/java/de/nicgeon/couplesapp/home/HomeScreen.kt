@@ -3,6 +3,13 @@ package de.nicgeon.couplesapp.home
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.ConfirmationNumber
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Pets
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -17,13 +24,31 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.account.AccountScreen
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.pairing.PairingScreen
+import de.nicgeon.couplesapp.pet.PetDetailScreen
 import de.nicgeon.couplesapp.quiz.QuizScreen
 import de.nicgeon.couplesapp.voucher.VoucherScreen
+
+private const val TAB_START = 0
+private const val TAB_QUIZ = 1
+private const val TAB_PET = 2
+private const val TAB_VOUCHERS = 3
+private const val TAB_ACCOUNT = 4
+
+private data class HomeTab(val label: String, val icon: ImageVector)
+
+private val HOME_TABS = listOf(
+    HomeTab("Start", Icons.Outlined.Home),
+    HomeTab("Quiz", Icons.AutoMirrored.Outlined.HelpOutline),
+    HomeTab("Haustier", Icons.Outlined.Pets),
+    HomeTab("Gutscheine", Icons.Outlined.ConfirmationNumber),
+    HomeTab("Konto", Icons.Outlined.Person)
+)
 
 @Composable
 fun HomeScreen(viewModel: AppViewModel) {
@@ -31,39 +56,23 @@ fun HomeScreen(viewModel: AppViewModel) {
     val isOnline by viewModel.networkMonitor.isOnline.collectAsState()
 
     // Widget-Tap auf die eigene Mood-Kachel soll auf den Start-Tab
-    // wechseln, falls man gerade auf Account ist - PairingScreen/MoodSection
+    // wechseln, falls man gerade auf Konto ist - LivingRoomScreen
     // übernimmt (konsumiert) die eigentliche Anfrage, um die Auswahl zu öffnen.
     LaunchedEffect(viewModel.pendingMoodPickerOpen) {
-        if (viewModel.pendingMoodPickerOpen) selectedTab = 0
+        if (viewModel.pendingMoodPickerOpen) selectedTab = TAB_START
     }
 
     Scaffold(
         bottomBar = {
             NavigationBar {
-                NavigationBarItem(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    icon = { Text("❤️") },
-                    label = { Text("Start") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    icon = { Text("🧠") },
-                    label = { Text("Quiz") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    icon = { Text("🎟️") },
-                    label = { Text("Gutscheine") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 3,
-                    onClick = { selectedTab = 3 },
-                    icon = { Text("⚙️") },
-                    label = { Text("Account") }
-                )
+                HOME_TABS.forEachIndexed { index, tab ->
+                    NavigationBarItem(
+                        selected = selectedTab == index,
+                        onClick = { selectedTab = index },
+                        icon = { Icon(tab.icon, contentDescription = null) },
+                        label = { Text(tab.label, maxLines = 1) }
+                    )
+                }
             }
         }
     ) { innerPadding ->
@@ -82,10 +91,19 @@ fun HomeScreen(viewModel: AppViewModel) {
                 }
             }
             when (selectedTab) {
-                0 -> PairingScreen(viewModel = viewModel)
-                1 -> QuizScreen(viewModel = viewModel)
-                2 -> VoucherScreen(viewModel = viewModel)
-                3 -> AccountScreen(viewModel = viewModel)
+                TAB_START -> PairingScreen(
+                    viewModel = viewModel,
+                    onOpenQuiz = { selectedTab = TAB_QUIZ },
+                    onOpenPet = { selectedTab = TAB_PET },
+                    onOpenVouchers = { selectedTab = TAB_VOUCHERS },
+                    onOpenAccount = { selectedTab = TAB_ACCOUNT }
+                )
+                TAB_QUIZ -> QuizScreen(viewModel = viewModel)
+                TAB_PET -> viewModel.token?.let { token ->
+                    PetDetailScreen(viewModel = viewModel, token = token, onBack = { selectedTab = TAB_START })
+                }
+                TAB_VOUCHERS -> VoucherScreen(viewModel = viewModel)
+                TAB_ACCOUNT -> AccountScreen(viewModel = viewModel)
             }
         }
     }

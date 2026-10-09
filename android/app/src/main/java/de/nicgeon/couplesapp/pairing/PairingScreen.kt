@@ -43,24 +43,18 @@ import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.core.data.Resource
 import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.session.AppViewModel
-import de.nicgeon.couplesapp.mood.MoodSection
-import de.nicgeon.couplesapp.pet.PetDetailScreen
-import de.nicgeon.couplesapp.pet.PetSection
+import de.nicgeon.couplesapp.home.LivingRoomScreen
 import kotlinx.coroutines.launch
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
 
 @Composable
-fun PairingScreen(viewModel: AppViewModel) {
+fun PairingScreen(
+    viewModel: AppViewModel,
+    onOpenQuiz: () -> Unit,
+    onOpenPet: () -> Unit,
+    onOpenVouchers: () -> Unit,
+    onOpenAccount: () -> Unit
+) {
     val token = viewModel.token ?: return // sollte auf diesem Screen nie null sein
-
-    var showPetDetail by remember { mutableStateOf(false) }
-    if (showPetDetail) {
-        PetDetailScreen(viewModel = viewModel, token = token, onBack = { showPetDetail = false })
-        return
-    }
 
     val apiClient = viewModel.apiClient
     val pairingRepository = viewModel.pairingRepository
@@ -88,6 +82,20 @@ fun PairingScreen(viewModel: AppViewModel) {
         viewModel.consumePendingJoinCode()?.let { joinCodeInput = it.uppercase() }
     }
 
+    // Mit verknüpftem Partner ist die Startseite das Wohnzimmer (eigene Szene statt Karten in einer Liste).
+    (status as? PartnerStatus.Found)?.let { found ->
+        LivingRoomScreen(
+            viewModel = viewModel,
+            token = token,
+            partner = found.partner,
+            onOpenQuiz = onOpenQuiz,
+            onOpenPet = onOpenPet,
+            onOpenVouchers = onOpenVouchers,
+            onOpenAccount = onOpenAccount
+        )
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -106,46 +114,7 @@ fun PairingScreen(viewModel: AppViewModel) {
                 }
             }
 
-            is PartnerStatus.Found -> {
-                val partner = currentStatus.partner
-                val partnerLabel = partner.displayName ?: partner.email
-
-                // Frei wählbares Jubiläumsdatum (einstellbar im Account-Tab)
-                // hat Vorrang vor dem technischen Pairing-Zeitpunkt.
-                val anniversaryInstant = remember(partner.anniversaryDate, partner.pairedAt) {
-                    partner.anniversaryDate
-                        ?.let { runCatching { LocalDate.parse(it).atStartOfDay(ZoneOffset.UTC).toInstant() }.getOrNull() }
-                        ?: runCatching { Instant.parse(partner.pairedAt) }.getOrNull()
-                }
-                val daysTogether = remember(anniversaryInstant) {
-                    anniversaryInstant?.let { Duration.between(it, Instant.now()).toDays() }
-                }
-
-                ContentCard {
-                    Text(
-                        "Verbunden mit $partnerLabel",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    if (daysTogether != null) {
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = if (daysTogether <= 0) {
-                                "Seit heute ein Paar 💜"
-                            } else {
-                                "Seit $daysTogether ${if (daysTogether == 1L) "Tag" else "Tagen"} ein Paar 💜"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Spacer(Modifier.height(20.dp))
-                    MoodSection(apiClient = apiClient, token = token, partnerLabel = partnerLabel, viewModel = viewModel)
-                }
-
-                Spacer(Modifier.height(16.dp))
-                PetSection(viewModel = viewModel, token = token, onOpenDetail = { showPetDetail = true })
-            }
+            is PartnerStatus.Found -> Unit // oben bereits als Wohnzimmer gezeigt
 
             is PartnerStatus.None -> {
                 ContentCard {

@@ -56,7 +56,7 @@ class PetRepository(
         saveFetchResult = { petDao.upsert(it.toEntity()) }
     )
 
-    /** Vom WebSocket-Push in PetSection/PetDetailScreen genutzt, damit der Live-Wert im Cache landet statt nur in lokalem Compose-State. */
+    /** Vom WebSocket-Push in rememberHomePet/PetDetailScreen genutzt, damit der Live-Wert im Cache landet statt nur in lokalem Compose-State. */
     suspend fun cachePetUpdate(pet: PetResponse) {
         petDao.upsert(pet.toEntity())
     }

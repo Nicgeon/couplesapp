@@ -22,6 +22,13 @@ private object Keys {
     val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
     val PET_ONBOARDING_SHOWN = booleanPreferencesKey("pet_onboarding_shown")
 
+    // Darstellung (bleibt beim Abmelden erhalten, gehört zum Gerät und nicht zum Konto)
+    val THEME_MODE = stringPreferencesKey("theme_mode")
+    val HOME_LAYOUT = stringPreferencesKey("home_layout")
+    val PULSE_LAMPS = booleanPreferencesKey("pulse_lamps")
+    val WINDOW_TIME = booleanPreferencesKey("window_time")
+    val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
+
     // BonBon-Sitzung (Gutscheine): Bearer-Token + Zuordnung, siehe BonBonSession.
     val BB_BASE_URL = stringPreferencesKey("bonbon_base_url")
     val BB_TOKEN = stringPreferencesKey("bonbon_token")
@@ -44,7 +51,19 @@ data class PersistedSession(
     val email: String?,
     val displayName: String?,
     val notificationsEnabled: Boolean?,
-    val petOnboardingShown: Boolean?
+    val petOnboardingShown: Boolean?,
+    val ui: UiPrefs = UiPrefs()
+)
+
+/** Einstellungen der Darstellung, siehe Konto > Darstellung. */
+data class UiPrefs(
+    /** "system", "light" oder "dark" */
+    val themeMode: String = "system",
+    /** "room" (Wohnzimmer) oder "list" */
+    val homeLayout: String = "room",
+    val pulseLamps: Boolean = true,
+    val windowTime: Boolean = true,
+    val reduceMotion: Boolean = false
 )
 
 /**
@@ -117,8 +136,25 @@ class SessionStore(private val context: Context) : BonBonSessionStorage {
             email = prefs[Keys.EMAIL],
             displayName = prefs[Keys.DISPLAY_NAME],
             notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED],
-            petOnboardingShown = prefs[Keys.PET_ONBOARDING_SHOWN]
+            petOnboardingShown = prefs[Keys.PET_ONBOARDING_SHOWN],
+            ui = UiPrefs(
+                themeMode = prefs[Keys.THEME_MODE] ?: "system",
+                homeLayout = prefs[Keys.HOME_LAYOUT] ?: "room",
+                pulseLamps = prefs[Keys.PULSE_LAMPS] ?: true,
+                windowTime = prefs[Keys.WINDOW_TIME] ?: true,
+                reduceMotion = prefs[Keys.REDUCE_MOTION] ?: false
+            )
         )
+    }
+
+    suspend fun saveUiPrefs(ui: UiPrefs) {
+        context.sessionDataStore.edit { prefs ->
+            prefs[Keys.THEME_MODE] = ui.themeMode
+            prefs[Keys.HOME_LAYOUT] = ui.homeLayout
+            prefs[Keys.PULSE_LAMPS] = ui.pulseLamps
+            prefs[Keys.WINDOW_TIME] = ui.windowTime
+            prefs[Keys.REDUCE_MOTION] = ui.reduceMotion
+        }
     }
 
     suspend fun saveServerUrl(url: String) {

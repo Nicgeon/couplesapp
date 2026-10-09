@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.core.theme.CouplesExtras
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
+import de.nicgeon.couplesapp.core.theme.LocalCouplesUi
 import de.nicgeon.couplesapp.core.theme.moodFamilyOf
 import de.nicgeon.couplesapp.pet.PetPose
 import de.nicgeon.couplesapp.pet.poseDrawable
@@ -175,8 +176,9 @@ private fun rememberLamp(moodId: String?, extras: CouplesExtras): LampLook {
         extras.isDark -> family.dark
         else -> family.light
     }
-    val shade by animateColorAsState(target, tween(700), label = "lampShade")
-    val glowAlpha by animateFloatAsState(if (family == null) 0f else extras.glowAlpha, tween(700), label = "lampGlow")
+    val duration = if (LocalCouplesUi.current.reduceMotion) 0 else 700
+    val shade by animateColorAsState(target, tween(duration), label = "lampShade")
+    val glowAlpha by animateFloatAsState(if (family == null) 0f else extras.glowAlpha, tween(duration), label = "lampGlow")
     return LampLook(shade, shade to glowAlpha, family != null)
 }
 
@@ -195,10 +197,11 @@ private fun RoomObject(
     draw: DrawScope.() -> Unit
 ) {
     val density = LocalDensity.current
+    val ui = LocalCouplesUi.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val liftPx by animateFloatAsState(
-        if (pressed && lift) -4f * s else 0f,
+        if (pressed && lift && !ui.reduceMotion) -4f * s else 0f,
         spring(dampingRatio = Spring.DampingRatioMediumBouncy), label = "lift"
     )
     val pulse = remember { Animatable(1f) }
@@ -206,7 +209,7 @@ private fun RoomObject(
     LaunchedEffect(pulseKey) {
         if (first) {
             first = false
-        } else {
+        } else if (ui.pulseLamps && !ui.reduceMotion) {
             pulse.animateTo(1.12f, spring(stiffness = Spring.StiffnessMedium))
             pulse.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
         }

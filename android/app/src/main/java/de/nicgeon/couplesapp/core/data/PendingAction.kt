@@ -29,6 +29,9 @@ interface PendingActionDao {
     @Query("SELECT * FROM pending_actions ORDER BY id ASC")
     suspend fun getAll(): List<PendingActionEntity>
 
+    @Query("SELECT COUNT(*) FROM pending_actions")
+    suspend fun count(): Int
+
     @Query("DELETE FROM pending_actions WHERE id = :id")
     suspend fun delete(id: Long)
 }

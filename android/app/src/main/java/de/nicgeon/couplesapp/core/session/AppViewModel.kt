@@ -16,7 +16,9 @@ import de.nicgeon.couplesapp.pairing.PairingRepository
 import de.nicgeon.couplesapp.pet.PetRepository
 import de.nicgeon.couplesapp.quiz.QuizRepository
 import de.nicgeon.couplesapp.voucher.VoucherRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -41,6 +43,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     var notificationsEnabled by mutableStateOf(true)
         private set
+
+    // Darstellung (Konto > Darstellung): gilt fürs Gerät, nicht fürs Konto
+    var ui by mutableStateOf(UiPrefs())
+        private set
+
+    fun updateUi(transform: (UiPrefs) -> UiPrefs) {
+        ui = transform(ui)
+        viewModelScope.launch { sessionStore.saveUiPrefs(ui) }
+    }
 
     // Ob der Haustier-Onboarding-Dialog (Name/Tierart direkt nach dem
     // Pairing) schon gezeigt wurde - persistiert, damit er nie wieder
@@ -106,6 +117,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             displayName = persisted.displayName
             persisted.notificationsEnabled?.let { notificationsEnabled = it }
             persisted.petOnboardingShown?.let { petOnboardingShown = it }
+            ui = persisted.ui
             isRestoringSession = false
         }
     }
@@ -223,6 +235,37 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (newDisplayName != null) displayName = newDisplayName
         if (newNotificationsEnabled != null) notificationsEnabled = newNotificationsEnabled
         viewModelScope.launch { sessionStore.saveProfile(displayName, notificationsEnabled) }
+    }
+
+    /** Größe des lokalen Zwischenspeichers (Datenbankdateien) in Bytes. */
+    fun cacheSizeBytes(): Long {
+        val db = appContext.getDatabasePath("couples.db")
+        return listOf(db, java.io.File(db.path + "-wal"), java.io.File(db.path + "-shm")).sumOf { if (it.exists()) it.length() else 0L }
+    }
+
+    /** Anzahl Änderungen, die noch auf ein Nachsenden warten (Offline-Warteschlange). */
+    suspend fun pendingChangeCount(): Int = database.pendingActionDao().count()
+
+    /**
+     * Leert den Zwischenspeicher (Stimmungen, Quiz, Gutscheine, Haustier). Die Daten auf dem Server bleiben,
+     * die Seiten laden sie beim nächsten Öffnen neu. Mit wartenden Offline-Änderungen wird nicht geleert,
+     * sonst gingen sie verloren.
+     */
+    suspend fun clearLocalCache(): Result<Unit> = runCatching {
+        val pending = pendingChangeCount()
+        if (pending > 0) error("Es warten noch $pending Änderungen auf das Senden. Verbinde dich und versuche es danach noch einmal.")
+        withContext(Dispatchers.IO) { database.clearAllTables() }
+    }
+
+    /** Löscht das Konto auf dem Server und danach alle lokalen Daten; bei Erfolg ist man abgemeldet. */
+    suspend fun deleteAccount(password: String): Result<Unit> {
+        val currentToken = token ?: return Result.failure(IllegalStateException("Nicht angemeldet"))
+        val result = apiClient.deleteAccount(currentToken, password)
+        if (result.isSuccess) {
+            withContext(Dispatchers.IO) { database.clearAllTables() }
+            logout()
+        }
+        return result.map { }
     }
 
     fun logout() {

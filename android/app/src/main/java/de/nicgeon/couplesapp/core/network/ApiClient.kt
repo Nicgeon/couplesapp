@@ -20,6 +20,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.isSuccess
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.websocket.Frame
@@ -279,6 +280,23 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
             contentType(ContentType.Application.Json)
             setBody(ChangePasswordRequest(currentPassword, newPassword))
         }.body()
+    }
+
+    /** Konto endgültig löschen; das Passwort bestätigt die Absicht. */
+    suspend fun deleteAccount(token: String, password: String): Result<StatusResponse> = runCatching {
+        client.post("$baseUrl/account/delete") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(DeleteAccountRequest(password))
+        }.body()
+    }
+
+    /** Erreichbarkeit des Servers testen; Ergebnis ist die Antwortzeit in Millisekunden. */
+    suspend fun ping(): Result<Long> = runCatching {
+        val started = System.nanoTime()
+        val response = client.get("$baseUrl/ping")
+        if (!response.status.isSuccess()) throw IllegalStateException("Server antwortet mit ${response.status.value}")
+        (System.nanoTime() - started) / 1_000_000
     }
 
     // --- Quiz ---

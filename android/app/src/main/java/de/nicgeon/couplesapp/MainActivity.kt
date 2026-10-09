@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -20,6 +21,7 @@ import androidx.navigation.compose.rememberNavController
 import de.nicgeon.couplesapp.auth.AuthScreen
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
+import de.nicgeon.couplesapp.core.theme.CouplesUi
 import de.nicgeon.couplesapp.home.HomeScreen
 
 class MainActivity : ComponentActivity() {
@@ -34,7 +36,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         handleIntent(intent)
         setContent {
-            CouplesTheme {
+            val ui = viewModel.ui
+            val darkTheme = when (ui.themeMode) {
+                "light" -> false
+                "dark" -> true
+                else -> isSystemInDarkTheme()
+            }
+            CouplesTheme(
+                darkTheme = darkTheme,
+                ui = CouplesUi(pulseLamps = ui.pulseLamps, windowTime = ui.windowTime, reduceMotion = ui.reduceMotion)
+            ) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AppNavHost(viewModel = viewModel)
                 }

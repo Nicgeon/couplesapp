@@ -12,13 +12,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -115,7 +118,9 @@ fun LivingRoomScreen(
         petSpecies = pet?.species,
         petName = pet?.name,
         petPose = pet?.let { basePose(it.hunger, it.happiness) } ?: PetPose.IDLE,
-        timeOfDay = remember { TimeOfDay.forHour(LocalTime.now().hour) }
+        // Fenster: Uhrzeit des Geräts, oder (abgeschaltet) fest Tag im hellen und Nacht im dunklen Theme
+        timeOfDay = if (viewModel.ui.windowTime) remember { TimeOfDay.forHour(LocalTime.now().hour) }
+        else if (CouplesTheme.extras.isDark) TimeOfDay.NIGHT else TimeOfDay.DAY
     )
 
     // Frei wählbares Jubiläumsdatum (einstellbar im Konto-Tab) hat Vorrang vor dem technischen Pairing-Zeitpunkt.
@@ -126,41 +131,64 @@ fun LivingRoomScreen(
         start?.let { Duration.between(it, Instant.now()).toDays() }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        LivingRoomScene(
-            state = state,
-            onMyLamp = { showPicker = true },
-            onPartnerLamp = { peek = true },
-            onShelf = onOpenQuiz,
-            onChair = onOpenPet,
-            onGift = onOpenVouchers
-        )
+    val displayName = viewModel.displayName ?: viewModel.email?.substringBefore('@') ?: "du"
+    if (viewModel.ui.homeLayout == "list") {
+        // Liste statt Szene: dieselben Ziele als ruhige Zeilen, gut für Bildschirmleser und kleine Geräte
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            RoomHeader(
+                name = displayName,
+                myInitial = (viewModel.displayName ?: viewModel.email)?.firstOrNull()?.uppercaseChar(),
+                partnerInitial = partnerName.firstOrNull()?.uppercaseChar(),
+                daysTogether = daysTogether,
+                onOpenAccount = onOpenAccount
+            )
+            RoomList(
+                state = state,
+                onMood = { showPicker = true },
+                onPet = onOpenPet,
+                onQuiz = onOpenQuiz,
+                onVouchers = onOpenVouchers,
+                modifier = Modifier.padding(horizontal = 20.dp)
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+    } else {
+        Box(modifier = Modifier.fillMaxSize()) {
+            LivingRoomScene(
+                state = state,
+                onMyLamp = { showPicker = true },
+                onPartnerLamp = { peek = true },
+                onShelf = onOpenQuiz,
+                onChair = onOpenPet,
+                onGift = onOpenVouchers
+            )
 
-        RoomHeader(
-            name = viewModel.displayName ?: viewModel.email?.substringBefore('@') ?: "du",
-            myInitial = (viewModel.displayName ?: viewModel.email)?.firstOrNull()?.uppercaseChar(),
-            partnerInitial = partnerName.firstOrNull()?.uppercaseChar(),
-            daysTogether = daysTogether,
-            onOpenAccount = onOpenAccount,
-            modifier = Modifier.align(Alignment.TopCenter)
-        )
+            RoomHeader(
+                name = displayName,
+                myInitial = (viewModel.displayName ?: viewModel.email)?.firstOrNull()?.uppercaseChar(),
+                partnerInitial = partnerName.firstOrNull()?.uppercaseChar(),
+                daysTogether = daysTogether,
+                onOpenAccount = onOpenAccount,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
 
-        AnimatedVisibility(
-            visible = peek,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 84.dp, end = 20.dp)
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            AnimatedVisibility(
+                visible = peek,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 84.dp, end = 20.dp)
             ) {
-                Text(
-                    "$partnerName · ${state.partnerMoodLabel}",
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Text(
+                        "$partnerName · ${state.partnerMoodLabel}",
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                    )
+                }
             }
         }
     }

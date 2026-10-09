@@ -2,6 +2,16 @@ package com.couplesapp.routes
 
 import com.couplesapp.models.AccountResponse
 import com.couplesapp.models.ChangePasswordRequest
+import com.couplesapp.models.CoupleMembers
+import com.couplesapp.models.Couples
+import com.couplesapp.models.DeleteAccountRequest
+import com.couplesapp.models.InviteCodes
+import com.couplesapp.models.Moods
+import com.couplesapp.models.PasswordResetTokens
+import com.couplesapp.models.Pets
+import com.couplesapp.models.QuizAnswers
+import com.couplesapp.models.QuizPacks
+import com.couplesapp.models.QuizQuestions
 import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.StatusResponse
 import com.couplesapp.models.UpdateProfileRequest
@@ -13,6 +23,10 @@ import io.ktor.server.application.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.deleteWhere
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
+import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
@@ -84,6 +98,58 @@ fun Route.accountRoutes() {
                 Users.update({ Users.id eq userId }) {
                     it[passwordHash] = PasswordHasher.hash(request.newPassword)
                 }
+            }
+
+            call.respond(HttpStatusCode.OK, StatusResponse("ok"))
+        }
+
+        // Konto endgültig löschen. Das Passwort wird zur Bestätigung verlangt (ein geklautes Token allein
+        // reicht nicht). Alles, was am Konto hängt, verschwindet sofort - auch getrennte Paare, die noch in
+        // der Aufbewahrungsfrist stehen, weil deren Zeilen auf den Nutzer verweisen. Der Partner behält sein
+        // Konto und ist danach ohne Partner.
+        post("/delete") {
+            val userId = call.currentUserId()
+            val request = call.receive<DeleteAccountRequest>()
+
+            val currentHash = transaction {
+                Users.select { Users.id eq userId }.singleOrNull()?.get(Users.passwordHash)
+            }
+            if (currentHash == null) {
+                call.respond(HttpStatusCode.NotFound, ErrorResponse("Konto nicht gefunden"))
+                return@post
+            }
+            if (!PasswordHasher.verify(request.password, currentHash)) {
+                call.respond(HttpStatusCode.Unauthorized, ErrorResponse("Passwort ist falsch"))
+                return@post
+            }
+
+            transaction {
+                val coupleIds = Couples
+                    .select { (Couples.userAId eq userId) or (Couples.userBId eq userId) }
+                    .map { it[Couples.id].value }
+
+                coupleIds.forEach { coupleId ->
+                    // Selbst erstellte Quizzes des Paars samt Fragen und Antworten
+                    val packIds = QuizPacks.select { QuizPacks.coupleId eq coupleId }.map { it[QuizPacks.id].value }
+                    if (packIds.isNotEmpty()) {
+                        val questionIds = QuizQuestions.select { QuizQuestions.packId inList packIds }.map { it[QuizQuestions.id].value }
+                        if (questionIds.isNotEmpty()) {
+                            QuizAnswers.deleteWhere { it.run { QuizAnswers.questionId inList questionIds } }
+                            QuizQuestions.deleteWhere { it.run { QuizQuestions.id inList questionIds } }
+                        }
+                        QuizPacks.deleteWhere { it.run { QuizPacks.id inList packIds } }
+                    }
+                    Pets.deleteWhere { it.run { Pets.coupleId eq coupleId } }
+                    CoupleMembers.deleteWhere { it.run { CoupleMembers.coupleId eq coupleId } }
+                    Couples.deleteWhere { it.run { Couples.id eq coupleId } }
+                }
+
+                QuizAnswers.deleteWhere { it.run { QuizAnswers.userId eq userId } }
+                Moods.deleteWhere { it.run { Moods.userId eq userId } }
+                InviteCodes.deleteWhere { it.run { InviteCodes.userId eq userId } }
+                PasswordResetTokens.deleteWhere { it.run { PasswordResetTokens.userId eq userId } }
+                CoupleMembers.deleteWhere { it.run { CoupleMembers.userId eq userId } }
+                Users.deleteWhere { it.run { Users.id eq userId } }
             }
 
             call.respond(HttpStatusCode.OK, StatusResponse("ok"))

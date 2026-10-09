@@ -195,6 +195,14 @@ private val LightExtras = CouplesExtras(
     lampOff = Color(0xFF8F7BC0)
 )
 
+/** Einstellungen zur Darstellung der Szene und der Bewegung (Konto > Darstellung). */
+data class CouplesUi(
+    val pulseLamps: Boolean = true,
+    val windowTime: Boolean = true,
+    val reduceMotion: Boolean = false
+)
+
+val LocalCouplesUi = staticCompositionLocalOf { CouplesUi() }
 val LocalCouplesExtras = staticCompositionLocalOf { DarkExtras }
 
 object CouplesTheme {
@@ -204,8 +212,15 @@ object CouplesTheme {
 
 /** Folgt dem System-Theme (Hell/Dunkel); [darkTheme] erlaubt Previews und Tests, es zu erzwingen. */
 @Composable
-fun CouplesTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalCouplesExtras provides if (darkTheme) DarkExtras else LightExtras) {
+fun CouplesTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    ui: CouplesUi = CouplesUi(),
+    content: @Composable () -> Unit
+) {
+    CompositionLocalProvider(
+        LocalCouplesExtras provides if (darkTheme) DarkExtras else LightExtras,
+        LocalCouplesUi provides ui
+    ) {
         MaterialTheme(
             colorScheme = if (darkTheme) CouplesDarkColorScheme else CouplesLightColorScheme,
             typography = CouplesTypography,

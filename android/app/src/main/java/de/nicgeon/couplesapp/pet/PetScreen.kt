@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.pet
 
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -473,40 +474,64 @@ private fun PetSettingsDialog(
     var name by remember { mutableStateOf(initialName) }
     var species by remember { mutableStateOf(initialSpecies) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = species == "cat",
-                        onClick = { species = "cat" },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
-                    ) { Text("🐱 Katze") }
-                    SegmentedButton(
-                        selected = species == "dog",
-                        onClick = { species = "dog" },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
-                    ) { Text("🐶 Hund") }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surface,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Text(title, style = MaterialTheme.typography.titleLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                    SpeciesCard("cat", "Katze", species == "cat", Modifier.weight(1f)) { species = "cat" }
+                    SpeciesCard("dog", "Hund", species == "dog", Modifier.weight(1f)) { species = "dog" }
                 }
-                Spacer(Modifier.height(16.dp))
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Name") },
                     singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = onDismiss,
+                        shape = CircleShape,
+                        modifier = Modifier.weight(1f).height(48.dp)
+                    ) { Text(dismissLabel) }
+                    androidx.compose.material3.Button(
+                        onClick = { onSave(name, species) },
+                        shape = CircleShape,
+                        modifier = Modifier.weight(1f).height(48.dp)
+                    ) { Text(confirmLabel) }
+                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(name, species) }) { Text(confirmLabel) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(dismissLabel) }
         }
-    )
+    }
+}
+
+/** Auswahlkarte mit dem gezeichneten Tier statt Emoji; die gewählte Karte bekommt den Akzentrahmen. */
+@Composable
+private fun SpeciesCard(species: String, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = MaterialTheme.shapes.large
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier
+            .clip(shape)
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+            .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, shape)
+            .selectable(selected = selected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick)
+            .padding(vertical = 14.dp)
+    ) {
+        Image(
+            painter = painterResource(poseDrawable(species, PetPose.IDLE)),
+            contentDescription = null,
+            modifier = Modifier.size(84.dp)
+        )
+        Text(label, style = MaterialTheme.typography.titleMedium)
+    }
 }
 
 /** Null, sobald die Abklingzeit vorbei ist - lässt den Button wieder aktiv werden. */

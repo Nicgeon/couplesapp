@@ -11,7 +11,14 @@ nur im Chat-Verlauf mitgeschleppt.
 - Quiz (Multiple-Choice-Packs, Kategorien, eigene Quizzes per
   Text-Upload oder In-App-Builder, geteilter Fortschritt pro Paar)
 - Haustier (Katze/Hund, füttern/spielen/streicheln, eigener
-  Vollbildschirm, Laune als Text)
+  Vollbildschirm, Laune als Text, Live-Updates und Reaktionspose des
+  Partners per WebSocket)
+- Gutscheine (Tab mit Liste, Erstellen, Einlösen/Bestätigen). Die Daten
+  liegen in BonBon (gift.g3on.de); das Backend stellt nur eine kurzlebige
+  Assertion aus, die App tauscht sie bei BonBon gegen ein Token und fragt
+  per ETag-Polling ab. Optional: Web-Zugang (E-Mail + Passwort) für
+  dasselbe Konto. Einrichtung und Vertrag: `backend/README.md`, Abschnitt
+  "Gutscheine (BonBon-Anbindung)"
 - Account-Verwaltung, About/Lizenzen-Seite
 
 ## Als nächstes geplant

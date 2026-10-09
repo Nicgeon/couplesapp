@@ -29,7 +29,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
@@ -148,7 +147,7 @@ private fun petMoodWord(pose: PetPose): String = when (pose) {
     else -> "zufrieden"
 }
 
-/** Das Haustier sitzt im Sessel: dieselben Umriss-Illustrationen wie auf der Haustier-Seite, im Farbton des Tiers eingefärbt. */
+/** Das Haustier sitzt im Sessel: dieselben Vektorgrafiken wie auf der Haustier-Seite (Farben stecken in den Grafiken). */
 @Composable
 private fun PetOnChair(state: RoomState, extras: CouplesExtras, s: Float, originX: Float, originY: Float) {
     val density = LocalDensity.current
@@ -159,7 +158,6 @@ private fun PetOnChair(state: RoomState, extras: CouplesExtras, s: Float, origin
     Image(
         painter = painterResource(poseDrawable(state.petSpecies ?: "cat", state.petPose)),
         contentDescription = null,
-        colorFilter = ColorFilter.tint(extras.pet),
         modifier = Modifier
             .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
             .size(sizeDp)

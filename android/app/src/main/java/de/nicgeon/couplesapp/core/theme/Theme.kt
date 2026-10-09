@@ -166,8 +166,7 @@ data class CouplesExtras(
     val honey: Color,
     val sage: Color,
     val dusk: Color,
-    val lampOff: Color,
-    val pet: Color
+    val lampOff: Color
 )
 
 private val DarkExtras = CouplesExtras(
@@ -180,7 +179,7 @@ private val DarkExtras = CouplesExtras(
     glowAlpha = 0.55f, shadowAlpha = 0.35f,
     rose = Color(0xFFF28BA8), roseDark = Color(0xFFB8325F), violet = Color(0xFFB79CFF), onViolet = Color(0xFF241A4D),
     honey = Color(0xFFF2B75B), sage = Color(0xFF8CC4A0), dusk = Color(0xFF9DAEEA),
-    lampOff = Color(0xFF6B5BA8), pet = Color(0xFFF2B75B)
+    lampOff = Color(0xFF6B5BA8)
 )
 
 private val LightExtras = CouplesExtras(
@@ -193,7 +192,7 @@ private val LightExtras = CouplesExtras(
     glowAlpha = 0.38f, shadowAlpha = 0.18f,
     rose = Color(0xFFB8325F), roseDark = Color(0xFF8A2146), violet = Color(0xFF7A52D6), onViolet = Color(0xFFFFFFFF),
     honey = Color(0xFFE9A23B), sage = Color(0xFF4F8A66), dusk = Color(0xFF5B6FB5),
-    lampOff = Color(0xFF8F7BC0), pet = Color(0xFFB9791F)
+    lampOff = Color(0xFF8F7BC0)
 )
 
 val LocalCouplesExtras = staticCompositionLocalOf { DarkExtras }

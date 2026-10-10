@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -219,15 +222,18 @@ fun QuizBuilderScreen(viewModel: AppViewModel, onDone: () -> Unit) {
             Spacer(Modifier.height(4.dp))
         }
 
-        // Leiste unten: Stand und Speichern
-        Surface(color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp)) {
+        // Leiste unten: Stand und Speichern. Bei offener Tastatur ausgeblendet, sie würde sonst die Felder fast ganz verdecken.
+        val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        if (!imeOpen) Surface(color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp)) {
             Column(modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        "$readyCount von ${questions.size} Fragen bereit",
+                        "$readyCount von ${questions.size} ${if (questions.size == 1) "Frage" else "Fragen"} bereit",
                         style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold
                     )
-                    Text("Unvollständige werden nicht gespeichert", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (readyCount < questions.size) {
+                        Text("Unvollständige Fragen werden nicht gespeichert", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
                 Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
                     Box(

@@ -1,5 +1,7 @@
 package com.couplesapp
 
+import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.sql.select
 import com.auth0.jwt.JWT
 import com.couplesapp.db.CleanupScheduler
 import com.couplesapp.db.DatabaseFactory
@@ -84,7 +86,12 @@ fun Application.module() {
             validate { credential ->
                 val hasRequiredClaims = credential.payload.getClaim("userId").asString() != null &&
                     credential.payload.getClaim("email").asString() != null
-                if (hasRequiredClaims) JWTPrincipal(credential.payload) else null
+                // Ein gelöschtes Konto darf mit einem noch gültigen Token nichts mehr tun
+                val userExists = hasRequiredClaims && runCatching {
+                    val id = java.util.UUID.fromString(credential.payload.getClaim("userId").asString())
+                    transaction { com.couplesapp.models.Users.select { com.couplesapp.models.Users.id eq id }.any() }
+                }.getOrDefault(false)
+                if (userExists) JWTPrincipal(credential.payload) else null
             }
         }
     }

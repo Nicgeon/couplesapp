@@ -35,6 +35,23 @@
             </intent-filter>
         </activity>
 
+        <!-- Live-Meldungen von BonBon: UnifiedPush (frei wählbare Verteil-App) und optional Google (FCM) -->
+        <service android:name=".push.UnifiedPushService" android:exported="false">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
+            </intent-filter>
+        </service>
+        <service android:name=".push.FcmService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <!-- Firebase startet nur, wenn die Person den Google-Weg wählt; keine Analytics -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="vouchers" />
+
         <receiver
             android:name=".widget.MoodWidgetReceiver"
             android:exported="false"

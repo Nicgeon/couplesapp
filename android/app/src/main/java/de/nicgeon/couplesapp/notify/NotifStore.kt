@@ -8,6 +8,9 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import de.nicgeon.couplesapp.push.PushPrefs
+import de.nicgeon.couplesapp.push.PushPrefsStore
+import de.nicgeon.couplesapp.push.PushProvider
 import kotlinx.coroutines.flow.first
 
 private val Context.notifDataStore by preferencesDataStore(name = "notifications")
@@ -35,7 +38,7 @@ data class NotifState(
     val lastAnniversaryYear: Int = 0
 )
 
-class NotifStore(private val context: Context) {
+class NotifStore(private val context: Context) : PushPrefsStore {
     private object K {
         val ENABLED = booleanPreferencesKey("enabled")
         val STREAK = booleanPreferencesKey("streak")
@@ -52,6 +55,14 @@ class NotifStore(private val context: Context) {
         val S_STREAK_DAY = stringPreferencesKey("s_streak_day")
         val S_PET_AT = longPreferencesKey("s_pet_at")
         val S_ANNIV_YEAR = intPreferencesKey("s_anniv_year")
+        val P_PROVIDER = stringPreferencesKey("push_provider")
+        val P_DEVICE = stringPreferencesKey("push_device_id")
+        val P_UP_ENDPOINT = stringPreferencesKey("push_up_endpoint")
+        val P_UP_PUB = stringPreferencesKey("push_up_pubkey")
+        val P_UP_AUTH = stringPreferencesKey("push_up_auth")
+        val P_FCM = stringPreferencesKey("push_fcm_token")
+        val P_NOTICE = stringPreferencesKey("push_notice")
+        val P_SEEN = stringPreferencesKey("push_seen")
         val STATE = listOf(S_MOOD_AT, S_QUIZ_TOTAL, S_VOUCHERS, S_STREAK_DAY, S_PET_AT, S_ANNIV_YEAR)
     }
 
@@ -89,6 +100,41 @@ class NotifStore(private val context: Context) {
             it[K.S_PET_AT] = s.lastPetReminderAt
             it[K.S_ANNIV_YEAR] = s.lastAnniversaryYear
         }
+    }
+
+    override suspend fun loadPush(): PushPrefs {
+        val p = context.notifDataStore.data.first()
+        return PushPrefs(
+            provider = PushProvider.fromWire(p[K.P_PROVIDER]), deviceId = p[K.P_DEVICE], upEndpoint = p[K.P_UP_ENDPOINT],
+            upPubKey = p[K.P_UP_PUB], upAuth = p[K.P_UP_AUTH], fcmToken = p[K.P_FCM], notice = p[K.P_NOTICE]
+        )
+    }
+
+    override suspend fun savePush(prefs: PushPrefs) {
+        context.notifDataStore.edit {
+            it[K.P_PROVIDER] = prefs.provider.wire
+            fun put(key: androidx.datastore.preferences.core.Preferences.Key<String>, v: String?) { if (v == null) it.remove(key) else it[key] = v }
+            put(K.P_DEVICE, prefs.deviceId); put(K.P_UP_ENDPOINT, prefs.upEndpoint); put(K.P_UP_PUB, prefs.upPubKey)
+            put(K.P_UP_AUTH, prefs.upAuth); put(K.P_FCM, prefs.fcmToken); put(K.P_NOTICE, prefs.notice)
+        }
+    }
+
+    /** Die zuletzt gezeigten Meldungen (Schlüssel), damit nichts doppelt erscheint; höchstens 30. */
+    suspend fun markPushSeen(key: String): Boolean {
+        var fresh = false
+        context.notifDataStore.edit {
+            val list = (it[K.P_SEEN] ?: "").split('\n').filter { s -> s.isNotEmpty() }
+            if (key !in list) {
+                fresh = true
+                it[K.P_SEEN] = (list + key).takeLast(30).joinToString("\n")
+            }
+        }
+        return fresh
+    }
+
+    /** Baseline der Gutschein-Prüfung vergessen (beim Wechsel zwischen Push und Prüfung, sonst käme alles Alte als neu). */
+    suspend fun clearVoucherBaseline() {
+        context.notifDataStore.edit { it.remove(K.S_VOUCHERS) }
     }
 
     suspend fun clearState() {

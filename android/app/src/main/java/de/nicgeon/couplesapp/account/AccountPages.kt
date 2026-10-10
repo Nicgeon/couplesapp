@@ -69,6 +69,9 @@ import de.nicgeon.couplesapp.notify.NotifPrefs
 import de.nicgeon.couplesapp.notify.NotifStore
 import de.nicgeon.couplesapp.notify.Notifier
 import de.nicgeon.couplesapp.notify.ReminderWorker
+import de.nicgeon.couplesapp.push.PushManager
+import de.nicgeon.couplesapp.push.PushPrefs
+import de.nicgeon.couplesapp.push.PushProvider
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -178,7 +181,7 @@ internal fun ProfilePage(viewModel: AppViewModel, onBack: () -> Unit) {
 // --- Mitteilungen ---
 
 @Composable
-internal fun NotificationsPage(viewModel: AppViewModel, onBack: () -> Unit) {
+internal fun NotificationsPage(viewModel: AppViewModel, partner: PartnerResponse?, onBack: () -> Unit) {
     val token = viewModel.token ?: return
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -234,6 +237,7 @@ internal fun NotificationsPage(viewModel: AppViewModel, onBack: () -> Unit) {
             )
             StatusText(status)
         }
+        PushProviderCard(viewModel, partner, enabledMaster = prefs.enabled && allowed)
         if (prefs.enabled && allowed) {
             SettingsCard {
                 Text("Was soll gemeldet werden?", style = MaterialTheme.typography.titleMedium)
@@ -266,6 +270,128 @@ internal fun NotificationsPage(viewModel: AppViewModel, onBack: () -> Unit) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+// Live-Meldungen zu Gutscheinen: jede Person wählt ihren Zustellweg selbst
+
+@Composable
+private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?, enabledMaster: Boolean) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val activity = remember(context) {
+        var c = context
+        while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+        c as? android.app.Activity
+    }
+    val scope = rememberCoroutineScope()
+    val store = remember { NotifStore(context.applicationContext) }
+    var prefs by remember { mutableStateOf(PushPrefs()) }
+    var fcmOffered by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("") }
+    var distributor by remember { mutableStateOf<String?>(null) }
+
+    fun refreshDistributor() {
+        distributor = org.unifiedpush.android.connector.UnifiedPush.getSavedDistributor(context)?.let { pkg ->
+            runCatching {
+                context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(pkg, 0)).toString()
+            }.getOrDefault(pkg)
+        }
+    }
+    LaunchedEffect(Unit) {
+        prefs = store.loadPush()
+        refreshDistributor()
+        // Google-Weg nur anbieten, wenn Firebase konfiguriert ist, Play-Dienste da sind und der Server FCM kann
+        if (PushManager.isFcmUsable(context) && partner != null) {
+            val r = viewModel.voucherRepository.pushStatus(partner)
+            fcmOffered = (r as? de.nicgeon.couplesapp.voucher.BonBonResult.Ok)?.value?.fcm == true
+        }
+    }
+
+    fun connectUnifiedPush() {
+        val act = activity ?: return
+        if (org.unifiedpush.android.connector.UnifiedPush.getDistributors(context).isEmpty()) {
+            status = "Keine Verteil-App gefunden. Installiere zum Beispiel ntfy und versuche es erneut."
+            return
+        }
+        org.unifiedpush.android.connector.UnifiedPush.tryUseCurrentOrDefaultDistributor(act) { ok ->
+            if (ok) {
+                org.unifiedpush.android.connector.UnifiedPush.register(context)
+                status = ""
+            } else {
+                status = "Es wurde keine Verteil-App ausgewählt."
+            }
+            refreshDistributor()
+        }
+    }
+
+    fun choose(provider: PushProvider) {
+        if (provider == prefs.provider) return
+        status = ""
+        scope.launch {
+            PushManager.setProvider(context, provider)
+            prefs = store.loadPush()
+            when (provider) {
+                PushProvider.UNIFIEDPUSH -> connectUnifiedPush()
+                PushProvider.FCM -> {
+                    val token = PushManager.fetchFcmToken(context)
+                    if (token == null) status = "Das Google-Token konnte nicht geholt werden. Prüfe die Verbindung."
+                    else PushManager.onFcmToken(context, token)
+                }
+                PushProvider.OFF -> Unit
+            }
+            prefs = store.loadPush()
+        }
+    }
+
+    SettingsCard {
+        Text("Live-Meldungen für Gutscheine", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Wie sollen Gutschein-Meldungen sofort bei dir ankommen, auch wenn die App zu ist? Du entscheidest selbst. " +
+                "Ohne Auswahl prüft die App nur im Hintergrund, das kann etwas dauern.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        PushChoice("Aus", "Nur die Prüfung im Hintergrund.", prefs.provider == PushProvider.OFF) { choose(PushProvider.OFF) }
+        PushChoice(
+            "UnifiedPush",
+            "Unabhängig von Google über eine Verteil-App deiner Wahl (zum Beispiel ntfy); den Server wählst du dort.",
+            prefs.provider == PushProvider.UNIFIEDPUSH
+        ) { choose(PushProvider.UNIFIEDPUSH) }
+        if (fcmOffered || prefs.provider == PushProvider.FCM) {
+            PushChoice("Google (FCM)", "Über Google-Dienste, ohne Zusatz-App.", prefs.provider == PushProvider.FCM) { choose(PushProvider.FCM) }
+        }
+        if (prefs.provider == PushProvider.UNIFIEDPUSH) {
+            Text(
+                distributor?.let { "Verteil-App: $it" } ?: "Noch keine Verteil-App gewählt.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            PillButton("Verteil-App wählen", tonal = true) {
+                val act = activity ?: return@PillButton
+                org.unifiedpush.android.connector.UnifiedPush.tryPickDistributor(act) { ok ->
+                    if (ok) org.unifiedpush.android.connector.UnifiedPush.register(context)
+                    refreshDistributor()
+                }
+            }
+        }
+        if (prefs.provider != PushProvider.OFF && !enabledMaster) {
+            Text("Schalte oben die Mitteilungen ein, sonst zeigt die App nichts an.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        StatusText(status.ifEmpty { prefs.notice.orEmpty() })
+    }
+}
+
+@Composable
+private fun PushChoice(title: String, subtitle: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .selectable(selected = selected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick)
+    ) {
+        androidx.compose.material3.RadioButton(selected = selected, onClick = null)
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

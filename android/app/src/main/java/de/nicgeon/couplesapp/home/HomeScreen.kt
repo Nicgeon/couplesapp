@@ -62,6 +62,11 @@ fun HomeScreen(viewModel: AppViewModel) {
         if (viewModel.pendingMoodPickerOpen) selectedTab = TAB_START
     }
 
+    // Tippen auf eine Gutschein-Meldung öffnet den Gutschein-Tab
+    LaunchedEffect(viewModel.pendingVouchersOpen) {
+        if (viewModel.consumeVouchersOpenRequest()) selectedTab = TAB_VOUCHERS
+    }
+
     Scaffold(
         bottomBar = {
             NavigationBar {

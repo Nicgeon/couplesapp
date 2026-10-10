@@ -71,6 +71,26 @@ data class BonBonSsoResponse(
 )
 
 @Serializable
+data class BonBonPushStatus(val fcm: Boolean = false, val unifiedpush: Boolean = true)
+
+@Serializable
+data class BonBonPushKeys(val p256dh: String, val auth: String)
+
+@Serializable
+data class BonBonPushRegistration(
+    val type: String,
+    val target: String,
+    val deviceId: String,
+    val keys: BonBonPushKeys? = null
+)
+
+@Serializable
+data class BonBonPushRegistered(val id: String = "")
+
+@Serializable
+data class BonBonOk(val ok: Boolean = true)
+
+@Serializable
 data class BonBonMeUser(val id: String, val email: String? = null, val displayName: String? = null)
 
 /** BonBon antwortet auch bei ungültigem Token mit 200 und `user: null`. */

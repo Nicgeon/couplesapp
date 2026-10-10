@@ -108,6 +108,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return requested
     }
 
+    // Tippen auf eine BonBon-Meldung öffnet den Gutschein-Tab (HomeScreen konsumiert das)
+    var pendingVouchersOpen by mutableStateOf(false)
+        private set
+
+    fun requestVouchersOpen() {
+        pendingVouchersOpen = true
+    }
+
+    fun consumeVouchersOpenRequest(): Boolean {
+        val requested = pendingVouchersOpen
+        pendingVouchersOpen = false
+        return requested
+    }
+
     private var cachedApiClient: ApiClient? = null
     private var cachedServerUrl: String? = null
 
@@ -232,6 +246,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         token = newToken
         email = newEmail
         viewModelScope.launch { sessionStore.saveLogin(newToken, newEmail) }
+        // Falls schon ein Zustellweg gewählt ist (z. B. nach erneutem Anmelden): wieder bei BonBon eintragen
+        de.nicgeon.couplesapp.push.PushManager.scope.launch { de.nicgeon.couplesapp.push.PushManager.ensureActive(getApplication()) }
     }
 
     fun updateProfile(newDisplayName: String?, newNotificationsEnabled: Boolean?) {
@@ -280,6 +296,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // Erst die BonBon-Sitzung beenden und den Gutschein-Cache leeren (liest das Token noch),
             // dann die Login-Daten löschen.
             try {
+                // Zustellweg bei BonBon löschen (solange das Token noch gilt) und bei der Verteil-App abmelden
+                val ctx = getApplication<Application>()
+                de.nicgeon.couplesapp.notify.NotifStore(ctx).loadPush().deviceId?.let { voucherRepository.unregisterPushStored(it) }
+                de.nicgeon.couplesapp.push.PushManager.stopTransports(ctx)
                 voucherRepository.onLoggedOut()
             } finally {
                 sessionStore.clearLogin()

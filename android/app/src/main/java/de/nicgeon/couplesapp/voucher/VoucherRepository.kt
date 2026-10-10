@@ -295,6 +295,41 @@ class VoucherRepository(
         }
     }
 
+    // ---------- Push-Zustellwege ----------
+
+    /** Ob BonBon FCM anbietet (`GET /push/status`); null, wenn nicht erreichbar. */
+    suspend fun pushStatus(partner: PartnerResponse): BonBonResult<BonBonPushStatus>? =
+        when (val c = withSession(partner) { s, api -> api.pushStatus(s.token) }) {
+            is CallOutcome.NoSession -> null
+            is CallOutcome.Done -> c.result
+        }
+
+    /** Trägt diesen Zustellweg bei BonBon ein (idempotent pro deviceId); null ohne gültige Sitzung. */
+    suspend fun registerPush(partner: PartnerResponse, body: BonBonPushRegistration): BonBonResult<BonBonPushRegistered>? =
+        when (val c = withSession(partner) { s, api -> api.registerPush(s.token, body) }) {
+            is CallOutcome.NoSession -> null
+            is CallOutcome.Done -> c.result
+        }
+
+    suspend fun unregisterPush(partner: PartnerResponse, deviceId: String): BonBonResult<BonBonOk>? =
+        when (val c = withSession(partner) { s, api -> api.deletePush(s.token, deviceId) }) {
+            is CallOutcome.NoSession -> null
+            is CallOutcome.Done -> c.result
+        }
+
+    /** Beim Abmelden: nur mit der gespeicherten, noch gültigen Sitzung und ohne neuen Austausch. Wirft nie. */
+    suspend fun unregisterPushStored(deviceId: String) {
+        try {
+            val s = sessionLock.withLock { loadStored(); session } ?: return
+            if (s.expiresAt <= now()) return
+            apiOf(s.baseUrl).deletePush(s.token, deviceId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // BonBon löscht Zustellwege beim Logout der Sitzung ohnehin
+        }
+    }
+
     // ---------- Liste ----------
 
     suspend fun refresh(partner: PartnerResponse): RefreshOutcome = refreshLock.withLock {

@@ -94,7 +94,7 @@ fun AccountScreen(viewModel: AppViewModel) {
         AccountPage.PROFILE -> ProfilePage(viewModel, back)
         AccountPage.COUPLE -> CouplePage(viewModel, partner, back)
         AccountPage.APPEARANCE -> AppearancePage(viewModel, back)
-        AccountPage.NOTIFICATIONS -> NotificationsPage(viewModel, back)
+        AccountPage.NOTIFICATIONS -> NotificationsPage(viewModel, partner, back)
         AccountPage.SECURITY -> SecurityPage(viewModel, back)
         AccountPage.QUIZZES -> QuizzesPage(viewModel, onCreate = { building = true }, onBack = back)
         AccountPage.VOUCHERS -> WebVouchersPage(viewModel, partner, back)

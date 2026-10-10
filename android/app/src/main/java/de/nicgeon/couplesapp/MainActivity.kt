@@ -24,6 +24,9 @@ import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import de.nicgeon.couplesapp.core.theme.CouplesUi
 import de.nicgeon.couplesapp.home.HomeScreen
 import de.nicgeon.couplesapp.notify.AppForeground
+import de.nicgeon.couplesapp.push.PushHandler
+import de.nicgeon.couplesapp.push.PushManager
+import de.nicgeon.couplesapp.push.PushProvider
 import de.nicgeon.couplesapp.notify.NotifStore
 import de.nicgeon.couplesapp.notify.Notifier
 import de.nicgeon.couplesapp.notify.ReminderWorker
@@ -45,6 +48,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             Notifier.ensureChannels(applicationContext)
             if (NotifStore(applicationContext).loadPrefs().enabled) ReminderWorker.schedule(applicationContext)
+            // Zustellweg bei BonBon bei jedem Start abgleichen (idempotent), solange man angemeldet ist
+            if (NotifStore(applicationContext).loadPush().provider != PushProvider.OFF) PushManager.ensureActive(applicationContext)
         }
         setContent {
             val ui = viewModel.ui
@@ -93,6 +98,9 @@ class MainActivity : ComponentActivity() {
 
         if (intent.action == ACTION_OPEN_MOOD_PICKER) {
             viewModel.requestMoodPickerOpen()
+        }
+        if (intent.action == PushHandler.ACTION_OPEN_VOUCHERS) {
+            viewModel.requestVouchersOpen()
         }
     }
 }

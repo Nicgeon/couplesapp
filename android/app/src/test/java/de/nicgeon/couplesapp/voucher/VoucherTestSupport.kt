@@ -127,6 +127,24 @@ class FakeBonBonApi : BonBonApi {
     override suspend fun logout(token: String) {
         logouts += token
     }
+
+    // Push-Zustellwege
+    var pushStatusResult: BonBonResult<BonBonPushStatus> = BonBonResult.Ok(BonBonPushStatus(fcm = false))
+    var pushRegisterResult: suspend (BonBonPushRegistration) -> BonBonResult<BonBonPushRegistered> = { BonBonResult.Ok(BonBonPushRegistered("sub1")) }
+    val pushRegistrations = mutableListOf<Pair<String, BonBonPushRegistration>>()
+    val pushDeletes = mutableListOf<Pair<String, String>>()
+
+    override suspend fun pushStatus(token: String): BonBonResult<BonBonPushStatus> = pushStatusResult
+
+    override suspend fun registerPush(token: String, body: BonBonPushRegistration): BonBonResult<BonBonPushRegistered> {
+        pushRegistrations += token to body
+        return pushRegisterResult(body)
+    }
+
+    override suspend fun deletePush(token: String, deviceId: String): BonBonResult<BonBonOk> {
+        pushDeletes += token to deviceId
+        return BonBonResult.Ok(BonBonOk())
+    }
 }
 
 /** Repository mit allen Fakes, steuerbarer Uhr und Online-Schalter. */

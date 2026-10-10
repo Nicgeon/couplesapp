@@ -6,8 +6,10 @@ import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -46,6 +48,11 @@ interface BonBonApi {
 
     /** Best Effort, wirft nie. */
     suspend fun logout(token: String)
+
+    // Push-Zustellwege (BonBon 1.3.0): wohin BonBon Meldungen für dieses Gerät schickt
+    suspend fun pushStatus(token: String): BonBonResult<BonBonPushStatus>
+    suspend fun registerPush(token: String, body: BonBonPushRegistration): BonBonResult<BonBonPushRegistered>
+    suspend fun deletePush(token: String, deviceId: String): BonBonResult<BonBonOk>
 }
 
 /** https immer, http nur im Debug-Build (Emulator gegen den Entwicklungsrechner). */
@@ -135,6 +142,25 @@ class BonBonApiClient(baseUrl: String) : BonBonApi {
             throw e
         } catch (_: Exception) {
             // Best Effort: das Token läuft ohnehin ab
+        }
+    }
+
+    override suspend fun pushStatus(token: String): BonBonResult<BonBonPushStatus> = call {
+        client.get("$base/api/push/status") { header(HttpHeaders.Authorization, "Bearer $token") }
+    }
+
+    override suspend fun registerPush(token: String, body: BonBonPushRegistration): BonBonResult<BonBonPushRegistered> = call {
+        client.post("$base/api/push/subscriptions") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+    }
+
+    override suspend fun deletePush(token: String, deviceId: String): BonBonResult<BonBonOk> = call {
+        client.delete("$base/api/push/subscriptions") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            parameter("deviceId", deviceId)
         }
     }
 

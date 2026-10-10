@@ -1,3 +1,13 @@
 <resources>
     <string name="app_name">CouplesApp</string>
+
+    <!-- Live-Meldungen von BonBon: Text entsteht nur aus dem Ereignistyp -->
+    <string name="push_voucher_received">Dir wurde ein Gutschein geschenkt 🎁</string>
+    <string name="push_voucher_redeem_requested">Dein Schatz möchte einen Gutschein einlösen. Bestätigen?</string>
+    <string name="push_voucher_confirmed">Deine Einlösung wurde bestätigt.</string>
+    <string name="push_voucher_declined">Deine Einlösung wurde abgelehnt: noch nicht.</string>
+    <string name="push_voucher_withdrawn">Die Einlöse-Anfrage wurde zurückgezogen.</string>
+    <string name="push_voucher_cancelled">Ein Gutschein wurde zurückgezogen.</string>
+    <string name="push_voucher_unknown">Es gibt Neues bei euren Gutscheinen.</string>
+    <string name="push_voucher_public">Neues bei euren Gutscheinen</string>
 </resources>

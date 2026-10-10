@@ -22,7 +22,8 @@ object AppForeground {
 
 enum class NotifChannel(val id: String, val label: String, val description: String) {
     REMINDER("reminders", "Erinnerungen", "Streak, Haustier und Jahrestag"),
-    PARTNER("partner", "Von deinem Partner", "Stimmung, Quiz und Gutscheine")
+    PARTNER("partner", "Von deinem Partner", "Stimmung, Quiz und Gutscheine"),
+    VOUCHERS("vouchers", "Gutscheine", "Live-Meldungen zu Gutscheinen")
 }
 
 object Notifier {
@@ -41,11 +42,15 @@ object Notifier {
         return permission && NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
-    fun post(context: Context, channel: NotifChannel, id: Int, title: String, text: String) {
+    fun post(
+        context: Context, channel: NotifChannel, id: Int, title: String, text: String,
+        publicText: String? = null, openAction: String? = null
+    ) {
         if (!canPost(context)) return
         ensureChannels(context)
         val open = PendingIntent.getActivity(
-            context, id, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            context, id,
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).apply { openAction?.let { action = it } },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, channel.id)
@@ -55,6 +60,16 @@ object Notifier {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(open)
             .setAutoCancel(true)
+            .apply {
+                // Sperrbildschirm: nur eine allgemeine Kurzfassung, Details erst nach dem Entsperren
+                if (publicText != null) {
+                    setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                    setPublicVersion(
+                        NotificationCompat.Builder(context, channel.id).setSmallIcon(R.drawable.ic_lightbulb)
+                            .setContentTitle(title).setContentText(publicText).build()
+                    )
+                }
+            }
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(id, notification) }
     }

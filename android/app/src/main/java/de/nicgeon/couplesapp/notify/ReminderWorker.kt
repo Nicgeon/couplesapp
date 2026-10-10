@@ -78,7 +78,9 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
         // Gutscheine (über die gespeicherte BonBon-Sitzung, ohne neuen Login)
         val bonbon = SessionStore(ctx).loadBonBonSession()
-        if (bonbon != null && bonbon.expiresAt > System.currentTimeMillis()) {
+        // Mit gewähltem Push-Zustellweg kommen Gutschein-Meldungen live, die Prüfung hier würde sie doppelt melden
+        val pushOn = store.loadPush().provider != de.nicgeon.couplesapp.push.PushProvider.OFF
+        if (!pushOn && bonbon != null && bonbon.expiresAt > System.currentTimeMillis()) {
             val result = runCatching { BonBonApiClient(bonbon.baseUrl).vouchers(bonbon.token, bonbon.groupId, null) }.getOrNull()
             if (result is BonBonResult.Ok) {
                 val known = state.voucherKeys

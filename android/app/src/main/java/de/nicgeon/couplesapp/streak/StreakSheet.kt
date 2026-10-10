@@ -52,9 +52,25 @@ fun rememberStreak(apiClient: ApiClient, token: String, refreshKey: Any? = null)
 /** Streak-Blatt: Pflanze, Stand von heute, letzte 14 Tage und was als Nächstes wächst. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StreakSheet(streak: StreakResponse, partnerName: String, onDismiss: () -> Unit) {
+fun StreakSheet(streak: StreakResponse?, partnerName: String, onDismiss: () -> Unit) {
     val extras = CouplesTheme.extras
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState()) {
+        if (streak == null) {
+            // Noch nicht geladen oder nicht erreichbar (z. B. offline, oder das Backend kennt /streak noch nicht)
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                PlantImage(0, Modifier.width(96.dp))
+                Text("Streak gerade nicht verfügbar", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Der Stand konnte nicht geladen werden. Prüfe die Verbindung oder versuche es später noch einmal.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            return@ModalBottomSheet
+        }
         Column(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)

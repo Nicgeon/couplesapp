@@ -206,7 +206,7 @@ fun LivingRoomScreen(
         }
     }
 
-    if (showStreak && streak != null) {
+    if (showStreak) {
         StreakSheet(streak = streak, partnerName = partnerName.substringBefore('@'), onDismiss = { showStreak = false })
     }
 

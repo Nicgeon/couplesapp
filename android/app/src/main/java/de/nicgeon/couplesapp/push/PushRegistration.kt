@@ -48,14 +48,17 @@ sealed interface PushSyncResult {
 const val FCM_UNAVAILABLE_ERROR = "FCM ist auf diesem Server nicht eingerichtet."
 
 /**
- * Hält den Zustellweg bei BonBon passend zur Einstellung. Alles ist idempotent: Es ist billig und richtig,
- * [sync] bei jedem Start, neuem Token/Endpoint und geänderter Einstellung aufzurufen.
+ * Hält den Zustellweg bei allen Diensten passend zur Einstellung (BonBon für Gutscheine, das Couples-Backend für alles
+ * andere). Alles ist idempotent: Es ist billig und richtig, [sync] bei jedem Start, neuem Token/Endpoint und geänderter
+ * Einstellung aufzurufen.
  */
 class PushRegistration(
     private val store: PushPrefsStore,
-    private val backend: PushBackend,
+    private val backends: List<PushBackend>,
     private val newId: () -> String = ::newDeviceId
 ) {
+    constructor(store: PushPrefsStore, backend: PushBackend, newId: () -> String = ::newDeviceId) : this(store, listOf(backend), newId)
+
     suspend fun deviceId(): String {
         val prefs = store.loadPush()
         prefs.deviceId?.takeIf { isValidDeviceId(it) }?.let { return it }
@@ -75,25 +78,31 @@ class PushRegistration(
             }
             PushProvider.FCM -> prefs.fcmToken?.let { BonBonPushRegistration("fcm", it, deviceId) }
         }
-        // Ohne Ziel (aus, Verteil-App abgemeldet, noch kein Token): den Eintrag bei BonBon entfernen
-        val call = if (body == null) backend.unregister(deviceId) else backend.register(body)
-        return when (call) {
-            PushCall.Ok -> {
-                if (prefs.registered != (body != null)) store.savePush(store.loadPush().copy(registered = body != null))
-                PushSyncResult.Done
+        // Ohne Ziel (aus, Verteil-App abgemeldet, noch kein Token): die Einträge bei den Diensten entfernen
+        val calls = backends.map { if (body == null) it.unregister(deviceId) else it.register(body) }
+
+        if (calls.any { it is PushCall.Transient }) return PushSyncResult.Retry
+        val rejected = calls.filterIsInstance<PushCall.Rejected>()
+        val anyOk = calls.any { it == PushCall.Ok }
+        if (rejected.isNotEmpty()) {
+            // FCM bietet nicht jeder Dienst an. Nur wenn kein Dienst Google kann, die Auswahl zurücksetzen.
+            val fcmMissing = rejected.filter { it.message.contains(FCM_UNAVAILABLE_ERROR) }
+            if (fcmMissing.size == rejected.size && !anyOk && prefs.provider == PushProvider.FCM) {
+                val msg = "Dieser Server bietet Google-Meldungen (FCM) nicht an."
+                store.savePush(store.loadPush().copy(provider = PushProvider.OFF, fcmToken = null, notice = msg, registered = false))
+                return PushSyncResult.Gave(msg)
             }
-            PushCall.NoSession -> PushSyncResult.Done
-            is PushCall.Transient -> PushSyncResult.Retry
-            is PushCall.Rejected -> {
-                if (call.message.contains(FCM_UNAVAILABLE_ERROR)) {
-                    // Nicht endlos wiederholen: Auswahl zurücksetzen und erklären
-                    val msg = "Dieser Server bietet Google-Meldungen (FCM) nicht an."
-                    store.savePush(store.loadPush().copy(provider = PushProvider.OFF, fcmToken = null, notice = msg, registered = false))
-                    PushSyncResult.Gave(msg)
-                } else {
-                    PushSyncResult.Gave(call.message)
-                }
+            val real = rejected.firstOrNull { !it.message.contains(FCM_UNAVAILABLE_ERROR) }
+            if (real != null || anyOk.not()) {
+                val msg = real?.message ?: rejected.first().message
+                store.savePush(store.loadPush().copy(registered = false, notice = msg))
+                return PushSyncResult.Gave(msg)
             }
         }
+        // „Angemeldet“ nur, wenn kein Dienst etwas abgelehnt hat und mindestens einer es bestätigt hat (sonst läuft die
+        // lokale Prüfung als Rückfall weiter)
+        val registered = body != null && anyOk && rejected.none { !it.message.contains(FCM_UNAVAILABLE_ERROR) }
+        if (prefs.registered != registered || prefs.notice != null) store.savePush(store.loadPush().copy(registered = registered, notice = null))
+        return PushSyncResult.Done
     }
 }

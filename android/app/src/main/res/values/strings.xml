@@ -8,7 +8,15 @@
     <string name="push_voucher_declined">Deine Einlösung wurde abgelehnt: noch nicht.</string>
     <string name="push_voucher_withdrawn">Die Einlöse-Anfrage wurde zurückgezogen.</string>
     <string name="push_voucher_cancelled">Ein Gutschein wurde zurückgezogen.</string>
+    <string name="push_partner_mood">Dein Schatz hat seine Stimmung geändert.</string>
+    <string name="push_partner_quiz">Dein Schatz hat ein Quiz beantwortet. Schau, ob ihr übereinstimmt!</string>
+    <string name="push_partner_pet_feed">Dein Schatz hat das Haustier gefüttert.</string>
+    <string name="push_partner_pet_play">Dein Schatz hat mit dem Haustier gespielt.</string>
+    <string name="push_partner_pet_pat">Dein Schatz hat das Haustier gestreichelt.</string>
+    <string name="push_streak_complete">Euer Tag ist erfüllt: Die Pflanze wächst weiter 🌱</string>
+    <string name="push_partner_joined">Dein Schatz hat sich mit dir verknüpft 💜</string>
     <string name="push_voucher_unknown">Es gibt Neues bei euren Gutscheinen.</string>
     <string name="push_test_received">Testmeldung angekommen. Der Zustellweg funktioniert.</string>
+    <string name="push_public">Neues von deinem Schatz</string>
     <string name="push_voucher_public">Neues bei euren Gutscheinen</string>
 </resources>

@@ -33,21 +33,37 @@ object PushHandler {
     }
 
     /**
-     * Verarbeitet eine Meldung von BonBon (egal ob UnifiedPush oder FCM). Ist die App offen, lädt sie die Liste
-     * nach und zeigt nichts; sonst erscheint eine Mitteilung, deren Text nur aus dem Typ entsteht.
+     * Verarbeitet eine Live-Meldung (egal ob UnifiedPush oder FCM, egal ob von BonBon oder dem Couples-Backend). Ist die
+     * App offen, lädt sie nach und zeigt nichts; sonst erscheint eine Mitteilung, deren Text nur aus dem Typ entsteht.
      * Die Nutzlast selbst wird nie geloggt.
      */
     suspend fun handle(context: Context, event: PushEvent) {
         PushBus.emit(event)
-        // Der Zustellweg ist eine eigene, ausdrückliche Wahl: Er hängt nicht am Schalter der lokalen Erinnerungen.
-        // Es braucht nur die Android-Erlaubnis (prüft Notifier.post).
         val store = NotifStore(context.applicationContext)
-        if (AppForeground.visible) return
-        if (!store.markPushSeen(event.key)) return
-        val text = context.getString(event.type?.text ?: R.string.push_voucher_unknown)
+        // Der Zustellweg ist eine eigene, ausdrückliche Wahl: Er hängt nicht am Schalter der lokalen Erinnerungen.
+        // Welche Arten gemeldet werden, bestimmen die Schalter; die Android-Erlaubnis prüft Notifier.post.
+        val prefs = store.loadPrefs()
+        val wanted = when (event.type) {
+            PushEventType.PARTNER_MOOD -> prefs.partnerMood
+            PushEventType.PARTNER_QUIZ -> prefs.partnerQuiz
+            PushEventType.PARTNER_PET -> prefs.pet
+            PushEventType.STREAK_COMPLETE -> prefs.streak
+            else -> true // Gutscheine (inkl. unbekannter Typen) und Verknüpfung
+        }
+        if (!wanted || AppForeground.visible) return
+        event.key?.let { if (!store.markPushSeen(it)) return }
+        val isVoucher = event.type?.isVoucher != false
+        val channel = when {
+            isVoucher -> NotifChannel.VOUCHERS
+            event.type == PushEventType.STREAK_COMPLETE -> NotifChannel.REMINDER
+            else -> NotifChannel.PARTNER
+        }
+        // Eine eigene ID je Art: eine neue Stimmung ersetzt die alte Meldung, statt sie zu stapeln
+        val id = ID_PUSH + 10 + (event.type?.ordinal ?: 99)
         Notifier.post(
-            context, NotifChannel.VOUCHERS, ID_PUSH, context.getString(R.string.app_name), text,
-            publicText = context.getString(R.string.push_voucher_public), openAction = ACTION_OPEN_VOUCHERS
+            context, channel, id, context.getString(R.string.app_name), context.getString(event.textRes),
+            publicText = context.getString(if (isVoucher) R.string.push_voucher_public else R.string.push_public),
+            openAction = if (isVoucher) ACTION_OPEN_VOUCHERS else null
         )
     }
 }

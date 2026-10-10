@@ -95,7 +95,7 @@ object PushManager {
         val old = store.loadPush()
         if (old.provider != provider) stopTransports(context)
         store.savePush(old.copy(provider = provider, upEndpoint = null, upPubKey = null, upAuth = null, fcmToken = null, notice = null, registered = false))
-        store.clearVoucherBaseline()
+        store.clearPartnerBaselines()
         enqueueSync(context)
     }
 
@@ -143,7 +143,7 @@ class PushSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
             dao = db.voucherDao(),
             isOnline = { true } // WorkManager startet erst mit Netzwerk
         )
-        return when (PushRegistration(store, VoucherPushBackend(repo, partner)).sync()) {
+        return when (PushRegistration(store, listOf(VoucherPushBackend(repo, partner), CouplesPushBackend(api, token))).sync()) {
             PushSyncResult.Done, is PushSyncResult.Gave -> Result.success()
             PushSyncResult.Retry -> Result.retry()
         }

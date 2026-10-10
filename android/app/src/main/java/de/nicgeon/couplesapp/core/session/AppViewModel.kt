@@ -288,6 +288,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun logout() {
+        val oldToken = token // für das Abmelden der Zustellwege unten
         token = null
         email = null
         displayName = null
@@ -298,7 +299,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 // Zustellweg bei BonBon löschen (solange das Token noch gilt) und bei der Verteil-App abmelden
                 val ctx = getApplication<Application>()
-                de.nicgeon.couplesapp.notify.NotifStore(ctx).loadPush().deviceId?.let { voucherRepository.unregisterPushStored(it) }
+                de.nicgeon.couplesapp.notify.NotifStore(ctx).loadPush().deviceId?.let { id ->
+                    voucherRepository.unregisterPushStored(id)
+                    oldToken?.let { t -> runCatching { apiClient.deletePush(t, id) } }
+                }
                 de.nicgeon.couplesapp.push.PushManager.stopTransports(ctx)
                 voucherRepository.onLoggedOut()
             } finally {

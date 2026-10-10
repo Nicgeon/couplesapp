@@ -128,7 +128,7 @@ private fun VoucherHome(viewModel: AppViewModel, partner: PartnerResponse) {
     LaunchedEffect(repo, partner.partnerId, partner.pairedAt, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             // Eine Live-Meldung lädt die Liste sofort nach; das Polling bleibt als Rückfallweg
-            launch { de.nicgeon.couplesapp.push.PushBus.events.collect { repo.refresh(partner) } }
+            launch { de.nicgeon.couplesapp.push.PushBus.events.collect { if (it.type?.isVoucher != false) repo.refresh(partner) } }
             repo.pollLoop(partner)
         }
     }

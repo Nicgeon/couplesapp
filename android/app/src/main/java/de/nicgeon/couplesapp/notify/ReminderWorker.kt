@@ -58,8 +58,12 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val partner = (api.partnerStatus(token) as? PartnerStatus.Found)?.partner ?: return Result.success()
         val name = partner.displayName ?: partner.email.substringBefore('@')
 
+        // Ist der Live-Zustellweg bei den Diensten angemeldet, kommen Stimmung, Quiz und Gutscheine live (Doppelmeldungen vermeiden)
+        val pushPrefs = store.loadPush()
+        val pushOn = pushPrefs.provider != de.nicgeon.couplesapp.push.PushProvider.OFF && pushPrefs.registered
+
         // Stimmung des Partners
-        (api.partnerMood(token) as? MoodStatus.Found)?.mood?.let { mood ->
+        if (!pushOn) (api.partnerMood(token) as? MoodStatus.Found)?.mood?.let { mood ->
             val first = state.lastPartnerMoodAt == null
             if (!first && mood.updatedAt != state.lastPartnerMoodAt && prefs.partnerMood) {
                 emit(NotifChannel.PARTNER, ID_MOOD, name, "fühlt sich jetzt ${moodLabelFor(mood.mood)}")
@@ -68,7 +72,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         }
 
         // Quiz: Partner hat weitere Fragen beantwortet
-        api.quizPacks(token).onSuccess { packs ->
+        if (!pushOn) api.quizPacks(token).onSuccess { packs ->
             val total = packs.sumOf { it.answeredByPartnerCount }
             if (state.partnerQuizTotal >= 0 && total > state.partnerQuizTotal && prefs.partnerQuiz) {
                 emit(NotifChannel.PARTNER, ID_QUIZ, name, "hat Quizfragen beantwortet. Schau, ob ihr übereinstimmt!")
@@ -79,7 +83,6 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         // Gutscheine (über die gespeicherte BonBon-Sitzung, ohne neuen Login)
         val bonbon = SessionStore(ctx).loadBonBonSession()
         // Mit gewähltem Push-Zustellweg kommen Gutschein-Meldungen live, die Prüfung hier würde sie doppelt melden
-        val pushOn = store.loadPush().provider != de.nicgeon.couplesapp.push.PushProvider.OFF
         if (!pushOn && bonbon != null && bonbon.expiresAt > System.currentTimeMillis()) {
             val result = runCatching { BonBonApiClient(bonbon.baseUrl).vouchers(bonbon.token, bonbon.groupId, null) }.getOrNull()
             if (result is BonBonResult.Ok) {

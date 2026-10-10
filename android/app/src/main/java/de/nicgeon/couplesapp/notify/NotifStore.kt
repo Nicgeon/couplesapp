@@ -134,9 +134,11 @@ class NotifStore(private val context: Context) : PushPrefsStore {
         return fresh
     }
 
-    /** Baseline der Gutschein-Prüfung vergessen (beim Wechsel zwischen Push und Prüfung, sonst käme alles Alte als neu). */
-    suspend fun clearVoucherBaseline() {
-        context.notifDataStore.edit { it.remove(K.S_VOUCHERS) }
+    /** Vergleichsstände der Partner-Prüfung vergessen (beim Wechsel zwischen Push und Prüfung, sonst käme alles Alte als neu). */
+    suspend fun clearPartnerBaselines() {
+        context.notifDataStore.edit {
+            it.remove(K.S_VOUCHERS); it.remove(K.S_MOOD_AT); it.remove(K.S_QUIZ_TOTAL)
+        }
     }
 
     suspend fun clearState() {

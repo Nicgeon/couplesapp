@@ -190,7 +190,14 @@ internal fun NotificationsPage(viewModel: AppViewModel, partner: PartnerResponse
     var loaded by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     var allowed by remember { mutableStateOf(Notifier.canPost(context)) }
-    LaunchedEffect(Unit) { prefs = store.loadPrefs(); loaded = true }
+    var pushOn by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        prefs = store.loadPrefs(); loaded = true
+        while (true) {
+            pushOn = store.loadPush().provider != de.nicgeon.couplesapp.push.PushProvider.OFF
+            kotlinx.coroutines.delay(2_000)
+        }
+    }
 
     fun update(next: NotifPrefs) {
         prefs = next
@@ -238,7 +245,7 @@ internal fun NotificationsPage(viewModel: AppViewModel, partner: PartnerResponse
             StatusText(status)
         }
         PushProviderCard(viewModel, partner)
-        if (prefs.enabled && allowed) {
+        if ((prefs.enabled && allowed) || pushOn) {
             SettingsCard {
                 Text("Was soll gemeldet werden?", style = MaterialTheme.typography.titleMedium)
                 SwitchRow("Streak-Erinnerung", "Abends, wenn euer Tag noch nicht erfüllt ist.", prefs.streak) { update(prefs.copy(streak = it)) }
@@ -311,9 +318,11 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?)
         prefs = store.loadPush()
         refreshDistributor()
         // Google-Weg nur anbieten, wenn Firebase konfiguriert ist, Play-Dienste da sind und der Server FCM kann
-        if (PushManager.isFcmUsable(context) && partner != null) {
-            val r = viewModel.voucherRepository.pushStatus(partner)
-            fcmOffered = (r as? de.nicgeon.couplesapp.voucher.BonBonResult.Ok)?.value?.fcm == true
+        // (BonBon und das Couples-Backend melden es getrennt; ein Dienst genügt)
+        if (PushManager.isFcmUsable(context)) {
+            val own = viewModel.token?.let { viewModel.apiClient.pushFcmAvailable(it) } == true
+            val bonbon = partner?.let { (viewModel.voucherRepository.pushStatus(it) as? de.nicgeon.couplesapp.voucher.BonBonResult.Ok)?.value?.fcm } == true
+            fcmOffered = own || bonbon
         }
     }
 
@@ -400,10 +409,10 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?)
     }
 
     SettingsCard {
-        Text("Live-Meldungen für Gutscheine", style = MaterialTheme.typography.titleMedium)
+        Text("Live-Meldungen", style = MaterialTheme.typography.titleMedium)
         Text(
-            "Wie sollen Gutschein-Meldungen sofort bei dir ankommen, auch wenn die App zu ist? Du entscheidest selbst. " +
-                "Ohne Auswahl prüft die App nur im Hintergrund, das kann etwas dauern.",
+            "Wie sollen Meldungen deines Partners (Stimmung, Quiz, Haustier, Gutscheine …) sofort bei dir ankommen, auch wenn die App zu ist? " +
+                "Du entscheidest selbst. Ohne Auswahl prüft die App nur im Hintergrund, das kann etwas dauern.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         PushChoice("Aus", "Nur die Prüfung im Hintergrund.", prefs.provider == PushProvider.OFF) { choose(PushProvider.OFF) }
@@ -424,7 +433,7 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?)
         }
         if (prefs.provider != PushProvider.OFF) {
             Text(
-                if (prefs.registered) "Bei BonBon angemeldet ✓" else "Noch nicht bei BonBon angemeldet. Das passiert, sobald eine Verbindung besteht.",
+                if (prefs.registered) "Angemeldet ✓ (Server und Gutscheine)" else "Noch nicht angemeldet. Das passiert, sobald eine Verbindung besteht.",
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

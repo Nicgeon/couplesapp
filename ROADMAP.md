@@ -32,15 +32,15 @@ Tabelle `daily_activities`. App: Pflanze auf dem Fensterbrett (7 Stufen),
 Sterne im Nachthimmel pro Streak-Tag, Sternschnuppe an Meilensteinen
 (7/30/100), Streak-Blatt, Zeile in der Listenansicht.
 
-### 2. Benachrichtigungen - lokal umgesetzt, Live-Push offen
+### 2. Benachrichtigungen - umgesetzt
 
-Umgesetzt (ohne Firebase): `ReminderWorker` (WorkManager, alle 15 Minuten oder seltener) prüft
-Streak-Erinnerung am Abend, Stimmung/Quiz/Gutscheine des Partners (per Vergleich mit dem
-letzten Stand), Haustier und Jahrestag und zeigt lokale Mitteilungen. Ruhezeit 22 bis 8 Uhr.
-Einstellungen unter Konto > Mitteilungen.
-
-Offen: Live-Push bei geschlossener App (Firebase Cloud Messaging: eigenes Firebase-Projekt von
-Nicgeon, `google-services.json`, Server-Schlüssel, Backend-Versand). Dann entfällt die Verzögerung.
+- **Lokal** (`ReminderWorker`, WorkManager): Streak-Erinnerung am Abend, Haustier, Jahrestag; als Rückfall auch Stimmung,
+  Quiz und Gutscheine des Partners, solange kein Live-Zustellweg angemeldet ist. Ruhezeit 22 bis 8 Uhr.
+- **Live-Push** mit frei wählbarem Zustellweg (Konto > Mitteilungen): UnifiedPush (jede Person wählt Verteil-App und Server)
+  oder optional Google (FCM). Die App trägt ihn bei BonBon (Gutscheine) und beim Couples-Backend (Stimmung, Quiz, Haustier,
+  Streak, Verknüpfung) ein. Das Backend ist nur Verteilstelle, kein Anbieter ist fest eingebaut. Siehe `backend/README.md`,
+  Abschnitt „Live-Meldungen“.
+- Offen: FCM braucht auf jedem Server ein Dienstkonto (`FCM_SERVICE_ACCOUNT_FILE`), sonst bietet die App den Google-Weg nicht an.
 
 ## Ideen für später (unpriorisiert, nicht committed)
 

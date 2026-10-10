@@ -29,6 +29,21 @@ class PushPayloadTest {
     }
 
     @Test
+    fun `Ereignisse des Couples-Backends, Haustier-Text haengt an der Aktion`() {
+        val mood = PushPayload.parse("""{"type":"partner_mood"}""")!!
+        assertEquals(PushEventType.PARTNER_MOOD, mood.type)
+        assertNull(mood.key) // ohne Gutschein-Kennung wird nicht entdoppelt, sonst gäbe es nur eine Stimmungsmeldung
+        val feed = PushPayload.parse("""{"type":"partner_pet","action":"feed"}""")!!
+        val play = PushPayload.parse(mapOf("type" to "partner_pet", "action" to "play"))!!
+        val pat = PushPayload.parse("""{"type":"partner_pet","action":"pat"}""")!!
+        assertEquals(3, setOf(feed.textRes, play.textRes, pat.textRes).size)
+        assertEquals(pat.textRes, PushPayload.parse("""{"type":"partner_pet","action":"unbekannt"}""")!!.textRes)
+        assertEquals(PushEventType.STREAK_COMPLETE, PushPayload.parse("""{"type":"streak_complete"}""")!!.type)
+        assertTrue(PushEventType.RECEIVED.isVoucher)
+        assertFalse(PushEventType.PARTNER_MOOD.isVoucher)
+    }
+
+    @Test
     fun `unbekannter Typ liefert ein Ereignis ohne Typ statt einen Absturz`() {
         val e = PushPayload.parse("""{"type":"voucher_from_the_future","voucherId":"v1","groupId":"g1"}""")
         assertNotNull(e)
@@ -179,6 +194,59 @@ class PushRegistrationTest {
         assertEquals(PushSyncResult.Retry, PushRegistration(store, backend).sync())
         backend.result = PushCall.NoSession
         assertEquals(PushSyncResult.Done, PushRegistration(store, backend).sync())
+    }
+}
+
+class PushRegistrationMultiTest {
+    private fun setup(vararg results: PushCall, prefs: PushPrefs = PushPrefs(PushProvider.UNIFIEDPUSH, upEndpoint = "https://ntfy.sh/x")): Triple<FakePrefs, List<FakeBackend>, PushRegistration> {
+        val store = FakePrefs(prefs)
+        val backends = results.map { r -> FakeBackend().also { it.result = r } }
+        return Triple(store, backends, PushRegistration(store, backends))
+    }
+
+    @Test
+    fun `alle Dienste werden angemeldet`() = runBlocking {
+        val (store, backends, reg) = setup(PushCall.Ok, PushCall.Ok)
+        assertEquals(PushSyncResult.Done, reg.sync())
+        assertTrue(backends.all { it.registered.size == 1 })
+        assertTrue(store.prefs.registered)
+    }
+
+    @Test
+    fun `ein Netzfehler bei einem Dienst wiederholt den ganzen Abgleich`() = runBlocking {
+        val (store, _, reg) = setup(PushCall.Ok, PushCall.Transient("x"))
+        assertEquals(PushSyncResult.Retry, reg.sync())
+    }
+
+    @Test
+    fun `FCM bei einem Dienst nicht eingerichtet, beim anderen schon, bleibt gewaehlt`() = runBlocking {
+        val (store, _, reg) = setup(PushCall.Ok, PushCall.Rejected(FCM_UNAVAILABLE_ERROR), prefs = PushPrefs(PushProvider.FCM, fcmToken = "t".repeat(30)))
+        assertEquals(PushSyncResult.Done, reg.sync())
+        assertEquals(PushProvider.FCM, store.prefs.provider)
+        assertTrue(store.prefs.registered)
+    }
+
+    @Test
+    fun `FCM bei keinem Dienst eingerichtet setzt die Auswahl zurueck`() = runBlocking {
+        val (store, _, reg) = setup(PushCall.Rejected(FCM_UNAVAILABLE_ERROR), PushCall.Rejected(FCM_UNAVAILABLE_ERROR), prefs = PushPrefs(PushProvider.FCM, fcmToken = "t".repeat(30)))
+        assertTrue(reg.sync() is PushSyncResult.Gave)
+        assertEquals(PushProvider.OFF, store.prefs.provider)
+    }
+
+    @Test
+    fun `ein Server ohne Live-Meldungen gilt nicht als angemeldet, der Rest bleibt gespeichert`() = runBlocking {
+        val (store, _, reg) = setup(PushCall.Ok, PushCall.Rejected("Der Server kennt Live-Meldungen noch nicht."))
+        assertTrue(reg.sync() is PushSyncResult.Gave)
+        assertFalse(store.prefs.registered) // damit läuft die lokale Prüfung als Rückfall weiter
+        assertEquals(PushProvider.UNIFIEDPUSH, store.prefs.provider)
+        assertNotNull(store.prefs.notice)
+    }
+
+    @Test
+    fun `Dienst ohne Sitzung zaehlt nicht gegen die Anmeldung`() = runBlocking {
+        val (store, _, reg) = setup(PushCall.NoSession, PushCall.Ok)
+        assertEquals(PushSyncResult.Done, reg.sync())
+        assertTrue(store.prefs.registered)
     }
 }
 

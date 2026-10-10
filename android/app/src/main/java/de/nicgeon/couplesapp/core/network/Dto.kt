@@ -170,3 +170,6 @@ data class StreakResponse(
     val freezeAvailable: Boolean,
     val recentDays: List<StreakDay>
 )
+
+@Serializable
+data class PushStatusDto(val fcm: Boolean = false, val unifiedpush: Boolean = true)

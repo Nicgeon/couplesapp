@@ -10,9 +10,11 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.plugins.timeout
@@ -303,6 +305,53 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
         val response = client.get("$baseUrl/ping")
         if (!response.status.isSuccess()) throw IllegalStateException("Server antwortet mit ${response.status.value}")
         (System.nanoTime() - started) / 1_000_000
+    }
+
+    // --- Live-Meldungen (Zustellwege) ---
+
+    /** Ergebnis eines Push-Aufrufs ohne Ausnahme: [code] -1 = keine Verbindung. */
+    data class PushHttpResult(val code: Int, val error: String? = null, val fcm: Boolean? = null) {
+        val ok: Boolean get() = code in 200..299
+    }
+
+    private suspend fun pushCall(request: suspend () -> io.ktor.client.statement.HttpResponse): PushHttpResult = try {
+        val response = request()
+        val text = if (response.status.isSuccess()) null else runCatching { response.body<ErrorResponse>().error }.getOrNull()
+        PushHttpResult(response.status.value, text)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        PushHttpResult(-1)
+    }
+
+    /** Ob dieser Server FCM anbietet (`GET /push/status`); null, wenn nicht erreichbar oder unbekannt. */
+    suspend fun pushFcmAvailable(token: String): Boolean? = try {
+        val response = client.get("$baseUrl/push/status") {
+            expectSuccess = false
+            header(HttpHeaders.Authorization, "Bearer $token")
+        }
+        if (response.status.isSuccess()) response.body<PushStatusDto>().fcm else null
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    suspend fun registerPush(token: String, body: de.nicgeon.couplesapp.voucher.BonBonPushRegistration): PushHttpResult = pushCall {
+        client.post("$baseUrl/push/subscriptions") {
+            expectSuccess = false
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+    }
+
+    suspend fun deletePush(token: String, deviceId: String): PushHttpResult = pushCall {
+        client.delete("$baseUrl/push/subscriptions") {
+            expectSuccess = false
+            header(HttpHeaders.Authorization, "Bearer $token")
+            parameter("deviceId", deviceId)
+        }
     }
 
     // --- Quiz ---

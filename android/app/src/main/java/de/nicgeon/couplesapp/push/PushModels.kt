@@ -26,7 +26,16 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
     CONFIRMED("voucher_confirmed", R.string.push_voucher_confirmed),
     DECLINED("voucher_declined", R.string.push_voucher_declined),
     WITHDRAWN("voucher_withdrawn", R.string.push_voucher_withdrawn),
-    CANCELLED("voucher_cancelled", R.string.push_voucher_cancelled);
+    CANCELLED("voucher_cancelled", R.string.push_voucher_cancelled),
+
+    // Vom Couples-Backend
+    PARTNER_MOOD("partner_mood", R.string.push_partner_mood),
+    PARTNER_QUIZ("partner_quiz", R.string.push_partner_quiz),
+    PARTNER_PET("partner_pet", R.string.push_partner_pet_pat), // der Text hängt zusätzlich an der Aktion, siehe PushEvent.textRes
+    STREAK_COMPLETE("streak_complete", R.string.push_streak_complete),
+    PARTNER_JOINED("partner_joined", R.string.push_partner_joined);
+
+    val isVoucher: Boolean get() = wire.startsWith("voucher_")
 
     companion object {
         fun fromWire(value: String?): PushEventType? = entries.firstOrNull { it.wire == value }
@@ -37,9 +46,22 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
  * Eine eingegangene Meldung. [type] ist null bei einem unbekannten Ereignis (neuere BonBon-Version): Dann zeigt die
  * App eine allgemeine Meldung, statt abzustürzen oder zu schweigen. Der sichtbare Text entsteht nur aus dem Typ.
  */
-data class PushEvent(val type: PushEventType?, val voucherId: String?, val groupId: String?) {
-    /** Zum Entdoppeln: dieselbe Meldung (z. B. über zwei Wege) nicht zweimal zeigen. */
-    val key: String get() = "${type?.wire ?: "unknown"}:${voucherId ?: ""}"
+data class PushEvent(val type: PushEventType?, val voucherId: String?, val groupId: String?, val action: String? = null) {
+    /** Zum Entdoppeln: dieselbe Gutschein-Meldung nicht zweimal zeigen. Null bei Ereignissen ohne feste Kennung. */
+    val key: String? get() = voucherId?.let { "${type?.wire ?: "unknown"}:$it" }
+
+    /** Text der Meldung; beim Haustier hängt er an der Aktion (füttern, spielen, streicheln). */
+    @get:StringRes
+    val textRes: Int
+        get() = when (type) {
+            null -> R.string.push_voucher_unknown
+            PushEventType.PARTNER_PET -> when (action) {
+                "feed" -> R.string.push_partner_pet_feed
+                "play" -> R.string.push_partner_pet_play
+                else -> R.string.push_partner_pet_pat
+            }
+            else -> type.text
+        }
 }
 
 object PushPayload {
@@ -63,7 +85,10 @@ object PushPayload {
 
     private fun fromFields(get: (String) -> String?): PushEvent? {
         val type = get("type") ?: return null // ohne Typ ist es keine Meldung von BonBon
-        return PushEvent(PushEventType.fromWire(type), get("voucherId")?.takeIf { it.length <= 200 }, get("groupId")?.takeIf { it.length <= 200 })
+        return PushEvent(
+            PushEventType.fromWire(type), get("voucherId")?.takeIf { it.length <= 200 }, get("groupId")?.takeIf { it.length <= 200 },
+            get("action")?.takeIf { it.length <= 20 }
+        )
     }
 
     private const val MAX_PAYLOAD_CHARS = 2_000

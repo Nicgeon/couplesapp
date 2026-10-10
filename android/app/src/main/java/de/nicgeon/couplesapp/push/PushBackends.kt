@@ -5,6 +5,24 @@ import de.nicgeon.couplesapp.voucher.BonBonPushRegistration
 import de.nicgeon.couplesapp.voucher.BonBonResult
 import de.nicgeon.couplesapp.voucher.VoucherRepository
 
+/** Spricht das Couples-Backend an (Stimmung, Quiz, Haustier, Streak): gleicher Vertrag wie bei BonBon. */
+class CouplesPushBackend(
+    private val api: de.nicgeon.couplesapp.core.network.ApiClient,
+    private val token: String
+) : PushBackend {
+    override suspend fun register(body: BonBonPushRegistration): PushCall = map(api.registerPush(token, body))
+    override suspend fun unregister(deviceId: String): PushCall = map(api.deletePush(token, deviceId))
+
+    private fun map(r: de.nicgeon.couplesapp.core.network.ApiClient.PushHttpResult): PushCall = when {
+        r.ok -> PushCall.Ok
+        r.code == -1 -> PushCall.Transient("Keine Verbindung")
+        r.code == 401 || r.code == 429 || r.code >= 500 -> PushCall.Transient("Server nicht erreichbar")
+        // Ein Server ohne Live-Meldungen kennt die Route nicht (404 ohne Text)
+        r.code == 404 && r.error == null -> PushCall.Rejected("Der Server kennt Live-Meldungen noch nicht.")
+        else -> PushCall.Rejected(r.error ?: "Der Server hat die Anfrage abgelehnt.")
+    }
+}
+
 /** Spricht BonBon über dieselbe Sitzung an wie die Gutschein-Liste (Token-Austausch und 401-Erneuerung inklusive). */
 class VoucherPushBackend(private val repo: VoucherRepository, private val partner: PartnerResponse) : PushBackend {
     override suspend fun register(body: BonBonPushRegistration): PushCall = map(repo.registerPush(partner, body))

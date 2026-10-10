@@ -64,6 +64,11 @@ import de.nicgeon.couplesapp.core.network.QuizPackResponse
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import de.nicgeon.couplesapp.voucher.WebAccountSection
+import de.nicgeon.couplesapp.notify.NotifChannel
+import de.nicgeon.couplesapp.notify.NotifPrefs
+import de.nicgeon.couplesapp.notify.NotifStore
+import de.nicgeon.couplesapp.notify.Notifier
+import de.nicgeon.couplesapp.notify.ReminderWorker
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -175,27 +180,92 @@ internal fun ProfilePage(viewModel: AppViewModel, onBack: () -> Unit) {
 @Composable
 internal fun NotificationsPage(viewModel: AppViewModel, onBack: () -> Unit) {
     val token = viewModel.token ?: return
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
+    val store = remember { NotifStore(context.applicationContext) }
+    var prefs by remember { mutableStateOf(NotifPrefs()) }
+    var loaded by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("") }
+    var allowed by remember { mutableStateOf(Notifier.canPost(context)) }
+    LaunchedEffect(Unit) { prefs = store.loadPrefs(); loaded = true }
+
+    fun update(next: NotifPrefs) {
+        prefs = next
+        scope.launch {
+            store.savePrefs(next)
+            if (next.enabled) ReminderWorker.schedule(context.applicationContext) else ReminderWorker.cancel(context.applicationContext)
+            // Das Profil-Flag am Server bleibt gleich zum Schalter (für spätere Push-Mitteilungen)
+            viewModel.updateProfile(null, next.enabled)
+            viewModel.apiClient.updateProfile(token, notificationsEnabled = next.enabled)
+        }
+    }
+
+    val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        allowed = Notifier.canPost(context)
+        if (granted && allowed) {
+            status = ""
+            update(prefs.copy(enabled = true))
+        } else {
+            status = "Ohne Erlaubnis kann die App nichts melden. Du kannst sie in den Android-Einstellungen der App erteilen."
+        }
+    }
+
     SettingsPage("Mitteilungen", onBack) {
         SettingsCard {
             SwitchRow(
-                title = "Benachrichtigungen",
-                subtitle = "Hinweise zu Stimmung, Quiz und Gutscheinen deines Partners.",
-                checked = viewModel.notificationsEnabled,
-                onCheckedChange = { checked ->
-                    viewModel.updateProfile(null, checked)
-                    scope.launch {
-                        viewModel.apiClient.updateProfile(token, notificationsEnabled = checked)
-                            .onSuccess { viewModel.updateProfile(it.displayName, it.notificationsEnabled) }
+                title = "Mitteilungen",
+                subtitle = "Erinnerungen und Hinweise von deinem Partner.",
+                checked = prefs.enabled && loaded,
+                onCheckedChange = { on ->
+                    if (!on) {
+                        status = ""
+                        update(prefs.copy(enabled = false))
+                    } else if (Notifier.canPost(context)) {
+                        status = ""
+                        update(prefs.copy(enabled = true))
+                    } else if (android.os.Build.VERSION.SDK_INT >= 33) {
+                        permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        status = "Mitteilungen sind für diese App in den Android-Einstellungen ausgeschaltet."
                     }
                 }
             )
-            Text(
-                "Hinweis: Die App sendet noch keine Mitteilungen. Der Schalter wird gespeichert und gilt, sobald es sie gibt.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            StatusText(status)
         }
+        if (prefs.enabled && allowed) {
+            SettingsCard {
+                Text("Was soll gemeldet werden?", style = MaterialTheme.typography.titleMedium)
+                SwitchRow("Streak-Erinnerung", "Abends, wenn euer Tag noch nicht erfüllt ist.", prefs.streak) { update(prefs.copy(streak = it)) }
+                if (prefs.streak) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Uhrzeit", style = MaterialTheme.typography.titleMedium)
+                            Text("ab ${prefs.streakHour}:00 Uhr", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        OutlinedButton(onClick = { update(prefs.copy(streakHour = (prefs.streakHour - 1).coerceAtLeast(16))) }, enabled = prefs.streakHour > 16) { Text("−") }
+                        Spacer(Modifier.width(8.dp))
+                        OutlinedButton(onClick = { update(prefs.copy(streakHour = (prefs.streakHour + 1).coerceAtMost(21))) }, enabled = prefs.streakHour < 21) { Text("+") }
+                    }
+                }
+                SwitchRow("Stimmung des Partners", "Wenn sich seine Stimmung ändert.", prefs.partnerMood) { update(prefs.copy(partnerMood = it)) }
+                SwitchRow("Quiz", "Wenn dein Partner Fragen beantwortet hat.", prefs.partnerQuiz) { update(prefs.copy(partnerQuiz = it)) }
+                SwitchRow("Gutscheine", "Geschenkt oder zum Einlösen angefragt.", prefs.vouchers) { update(prefs.copy(vouchers = it)) }
+                SwitchRow("Haustier", "Wenn es Hunger hat oder Aufmerksamkeit möchte.", prefs.pet) { update(prefs.copy(pet = it)) }
+                SwitchRow("Jahrestag", "Am Jahrestag, den ihr im Paar-Bereich eingestellt habt.", prefs.anniversary) { update(prefs.copy(anniversary = it)) }
+            }
+            PillButton("Test-Mitteilung senden", tonal = true) {
+                Notifier.post(context, NotifChannel.REMINDER, 9000, "Es funktioniert 💜", "So sehen Mitteilungen von eurer App aus.")
+            }
+        }
+        Text(
+            "Die App prüft im Hintergrund etwa alle 15 bis 30 Minuten. Meldungen können sich deshalb etwas verspäten. " +
+                "Zwischen 22 und 8 Uhr ist Ruhe, Änderungen kommen dann am Morgen. Ist die App offen, meldet sie nichts doppelt. " +
+                "Sofortige Push-Meldungen gibt es noch nicht.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

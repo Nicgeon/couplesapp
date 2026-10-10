@@ -23,6 +23,12 @@ import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import de.nicgeon.couplesapp.core.theme.CouplesUi
 import de.nicgeon.couplesapp.home.HomeScreen
+import de.nicgeon.couplesapp.notify.AppForeground
+import de.nicgeon.couplesapp.notify.NotifStore
+import de.nicgeon.couplesapp.notify.Notifier
+import de.nicgeon.couplesapp.notify.ReminderWorker
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val viewModel: AppViewModel by viewModels()
@@ -35,6 +41,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleIntent(intent)
+        // Erinnerungen laufen über WorkManager weiter; hier nur sicherstellen, dass sie eingeplant sind
+        lifecycleScope.launch {
+            Notifier.ensureChannels(applicationContext)
+            if (NotifStore(applicationContext).loadPrefs().enabled) ReminderWorker.schedule(applicationContext)
+        }
         setContent {
             val ui = viewModel.ui
             val darkTheme = when (ui.themeMode) {
@@ -51,6 +62,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AppForeground.visible = true
+    }
+
+    override fun onStop() {
+        AppForeground.visible = false
+        super.onStop()
     }
 
     // launchMode="singleTask" (siehe Manifest) sorgt dafür, dass ein erneut

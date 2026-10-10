@@ -283,6 +283,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 voucherRepository.onLoggedOut()
             } finally {
                 sessionStore.clearLogin()
+                // Der Merkzettel der Mitteilungen gehört zur Sitzung (die Prüfung selbst tut ohne Login nichts)
+                de.nicgeon.couplesapp.notify.NotifStore(getApplication()).clearState()
             }
         }
     }

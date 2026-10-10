@@ -10,6 +10,7 @@ import com.couplesapp.models.PartnerResponse
 import com.couplesapp.models.StatusResponse
 import com.couplesapp.models.UpdateAnniversaryRequest
 import com.couplesapp.models.Users
+import com.couplesapp.push.PushDispatcher
 import com.couplesapp.security.currentUserId
 import io.ktor.http.*
 import io.ktor.server.application.*
@@ -156,6 +157,7 @@ fun Route.pairingRoutes() {
             }
 
             val partnerInfo = findPartner(userId)!!
+            PushDispatcher.notify(partnerInfo.partnerId, "partner_joined")
             call.respond(partnerResponseFor(partnerInfo))
         }
 

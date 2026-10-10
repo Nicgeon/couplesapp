@@ -141,6 +141,41 @@ SMTP_FROM=couples-app@deine-domain.de
 Bei Gmail z. B. braucht es ein "App-Passwort" statt des normalen
 Kontopassworts.
 
+## Live-Meldungen (Push)
+
+Das Backend meldet Ereignisse des Partners sofort an dessen Gerät, auch bei geschlossener App. Es ist **kein Anbieter fest
+eingebaut**: Jede Person wählt in der App (Konto > Mitteilungen) ihren Zustellweg und trägt ihn hier ein.
+
+- **UnifiedPush** (immer verfügbar): Endpoint-URL einer frei wählbaren Verteil-App (zum Beispiel ntfy, den Server wählt die
+  Person dort). Das Backend sendet per HTTP POST an diese Adresse. Liefert die App einen Schlüsselsatz, wird die Nutzlast nach
+  RFC 8291 verschlüsselt (`aes128gcm`), sonst als Klartext-JSON gesendet.
+- **FCM** (optional): Nur aktiv, wenn `FCM_SERVICE_ACCOUNT_FILE` auf eine Dienstkonto-Datei zeigt (Firebase-Konsole >
+  Projekteinstellungen > Dienstkonten > „Neuen privaten Schlüssel generieren“). Datei nach `backend/secrets/fcm.json` legen,
+  in der `.env` `FCM_SERVICE_ACCOUNT_FILE=/run/secrets/fcm.json` setzen. Der Schlüssel ist ein Geheimnis: nie ins Git, nie in
+  Logs. Ohne ihn antwortet `GET /push/status` mit `"fcm": false`, und die App blendet den Google-Weg aus.
+
+Endpunkte (Bearer-Token; gleicher Vertrag wie bei BonBon):
+
+| Aufruf | Antwort |
+|---|---|
+| `GET /push/status` | `{"fcm": bool, "unifiedpush": true}` |
+| `POST /push/subscriptions` `{"type":"unifiedpush"\|"fcm","target":"…","deviceId":"…","keys":{"p256dh","auth"}}` | `201 {"id"}` neu, `200 {"id"}` ersetzt |
+| `GET /push/subscriptions` | eigene Zustellwege, `target` maskiert |
+| `DELETE /push/subscriptions/:id` | `{"ok":true}` oder `404` |
+| `DELETE /push/subscriptions?deviceId=…` | `{"ok":true,"deleted":0\|1}` (idempotent) |
+
+Pro Person höchstens 5 Zustellwege, 20 Registrierungen pro 15 Minuten. UnifiedPush-Adressen müssen `https` sein und auf
+öffentliche Rechner zeigen (Schutz vor SSRF: keine privaten, lokalen oder Metadaten-Adressen, keine Weiterleitungen).
+Nur für lokale Tests lassen `PUSH_ALLOW_HTTP=1` und `PUSH_ALLOW_PRIVATE=1` das zu.
+
+Ereignisse (Nutzlast ist bewusst minimal, ohne Inhalt, Namen oder Stimmung; die App formuliert den Text selbst):
+`partner_mood`, `partner_quiz` (Partner hat ein Quiz fertig beantwortet), `partner_pet` (+ `action`: `feed`, `play`, `pat`),
+`streak_complete` (der Tag ist für euch beide erfüllt), `partner_joined`. Meldungen gehen immer an die **andere** Seite.
+Zeitgesteuerte Erinnerungen (Streak am Abend, Haustier, Jahrestag) laufen weiter lokal auf dem Gerät.
+
+Zustellung geschieht im Hintergrund und blockiert nie die eigentliche Aktion. Bei vorübergehenden Fehlern wird zweimal
+wiederholt, ein dauerhaft verschwundenes Ziel (404/410, FCM „UNREGISTERED“) wird gelöscht.
+
 ## Gutscheine (BonBon-Anbindung)
 
 Die App nutzt [BonBon](https://github.com/Nicgeon/bonbon) (eigener Dienst, z. B.

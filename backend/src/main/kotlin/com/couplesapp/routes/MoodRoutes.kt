@@ -4,6 +4,7 @@ import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.MoodResponse
 import com.couplesapp.models.Moods
 import com.couplesapp.models.SetMoodRequest
+import com.couplesapp.push.PushDispatcher
 import com.couplesapp.security.currentUserId
 import com.couplesapp.ws.MoodSocketRegistry
 import io.ktor.http.*
@@ -72,6 +73,7 @@ fun Route.moodRoutes() {
             val response = moodResponseFor(userId)!!
 
             findPartnerId(userId)?.let { partnerId ->
+                PushDispatcher.notify(partnerId, "partner_mood")
                 MoodSocketRegistry.sendToUser(partnerId, Json.encodeToString(MoodResponse.serializer(), response))
             }
 

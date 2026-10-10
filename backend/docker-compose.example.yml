@@ -22,6 +22,12 @@ services:
       BONBON_SSO_SECRET: "${BONBON_SSO_SECRET:-}"
       BONBON_BASE_URL: "${BONBON_BASE_URL:-}"
       STREAK_ZONE: "${STREAK_ZONE:-Europe/Berlin}"
+      # Live-Meldungen: FCM ist optional (Dienstkonto-Datei unter ./secrets/, siehe README)
+      FCM_SERVICE_ACCOUNT_FILE: "${FCM_SERVICE_ACCOUNT_FILE:-}"
+      PUSH_ALLOW_HTTP: "${PUSH_ALLOW_HTTP:-}"
+      PUSH_ALLOW_PRIVATE: "${PUSH_ALLOW_PRIVATE:-}"
+    volumes:
+      - ./secrets:/run/secrets:ro
     depends_on:
       postgres:
         condition: service_healthy

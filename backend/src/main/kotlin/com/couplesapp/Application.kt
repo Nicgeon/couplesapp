@@ -12,6 +12,7 @@ import com.couplesapp.routes.accountRoutes
 import com.couplesapp.routes.authRoutes
 import com.couplesapp.routes.bonbonRoutes
 import com.couplesapp.routes.streakRoutes
+import com.couplesapp.routes.pushRoutes
 import com.couplesapp.routes.moodRoutes
 import com.couplesapp.routes.moodSocketRoutes
 import com.couplesapp.routes.pairingRoutes
@@ -121,6 +122,7 @@ fun Application.module() {
             quizRoutes()
             petRoutes()
             streakRoutes()
+            pushRoutes()
             petSocketRoutes()
             bonbonRoutes()
         }

@@ -5,6 +5,7 @@ import com.couplesapp.models.ChangePasswordRequest
 import com.couplesapp.models.CoupleMembers
 import com.couplesapp.models.Couples
 import com.couplesapp.models.DailyActivities
+import com.couplesapp.models.PushSubscriptions
 import com.couplesapp.models.DeleteAccountRequest
 import com.couplesapp.models.InviteCodes
 import com.couplesapp.models.Moods
@@ -148,6 +149,7 @@ fun Route.accountRoutes() {
                 QuizAnswers.deleteWhere { it.run { QuizAnswers.userId eq userId } }
                 Moods.deleteWhere { it.run { Moods.userId eq userId } }
                 DailyActivities.deleteWhere { it.run { DailyActivities.userId eq userId } }
+                PushSubscriptions.deleteWhere { it.run { PushSubscriptions.userId eq userId } }
                 InviteCodes.deleteWhere { it.run { InviteCodes.userId eq userId } }
                 PasswordResetTokens.deleteWhere { it.run { PasswordResetTokens.userId eq userId } }
                 CoupleMembers.deleteWhere { it.run { CoupleMembers.userId eq userId } }

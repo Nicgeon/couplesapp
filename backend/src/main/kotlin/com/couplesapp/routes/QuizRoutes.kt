@@ -11,6 +11,7 @@ import com.couplesapp.models.QuizQuestions
 import com.couplesapp.models.QuizQuestionsResponse
 import com.couplesapp.models.StatusResponse
 import com.couplesapp.models.SubmitQuizAnswerRequest
+import com.couplesapp.push.PushDispatcher
 import com.couplesapp.security.currentUserId
 import io.ktor.http.*
 import io.ktor.server.application.*
@@ -192,7 +193,10 @@ fun Route.quizRoutes() {
                     .select { (QuizQuestions.packId eq packId) and (QuizAnswers.userId eq userId) }.count()
                 total > 0 && answered >= total
             }
-            if (finished) recordActivity(userId)
+            if (finished) {
+                recordActivity(userId)
+                findPartnerId(userId)?.let { PushDispatcher.notify(it, "partner_quiz") }
+            }
 
             call.respond(HttpStatusCode.OK, QuizAnswerResponse(userId.toString(), request.selectedOptionIndex))
         }

@@ -3,6 +3,7 @@ package com.couplesapp.routes
 import com.couplesapp.models.DailyActivities
 import com.couplesapp.models.StreakDay
 import com.couplesapp.models.StreakResponse
+import com.couplesapp.push.PushDispatcher
 import com.couplesapp.security.currentUserId
 import io.ktor.server.application.*
 import io.ktor.server.response.*
@@ -25,10 +26,16 @@ fun streakToday(): LocalDate = LocalDate.now(STREAK_ZONE)
 /** Merkt, dass die Person heute etwas getan hat (Stimmung, Quiz durchgespielt, Haustier gestreichelt). */
 fun recordActivity(userId: UUID) {
     val today = streakToday()
-    transaction {
+    val inserted = transaction {
         DailyActivities.insertIgnore {
             it[DailyActivities.userId] = userId
             it[day] = today
+        }.insertedCount > 0
+    }
+    // Hat damit der zweite des Paares den Tag erfüllt, bekommt der erste eine Meldung
+    if (inserted) {
+        findPartnerId(userId)?.let { partnerId ->
+            if (today in daysOf(partnerId)) PushDispatcher.notify(partnerId, "streak_complete")
         }
     }
 }

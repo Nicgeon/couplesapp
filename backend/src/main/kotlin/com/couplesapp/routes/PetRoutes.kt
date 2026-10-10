@@ -6,6 +6,7 @@ import com.couplesapp.models.PetResponse
 import com.couplesapp.models.Pets
 import com.couplesapp.models.UpdatePetNameRequest
 import com.couplesapp.models.UpdatePetSpeciesRequest
+import com.couplesapp.push.PushDispatcher
 import com.couplesapp.security.currentUserId
 import com.couplesapp.ws.PetSocketRegistry
 import io.ktor.http.*
@@ -132,6 +133,7 @@ fun Route.petRoutes() {
                 Pets.select { Pets.coupleId eq coupleId }.single().toPetState()
             }
             val response = updated.toResponse()
+            PushDispatcher.notify(partnerInfo.partnerId, "partner_pet", "action" to "feed")
             PetSocketRegistry.sendToUser(partnerInfo.partnerId, Json.encodeToString(PetEvent.serializer(), PetEvent("FEED", response)))
             call.respond(response)
         }
@@ -160,6 +162,7 @@ fun Route.petRoutes() {
                 Pets.select { Pets.coupleId eq coupleId }.single().toPetState()
             }
             val response = updated.toResponse()
+            PushDispatcher.notify(partnerInfo.partnerId, "partner_pet", "action" to "play")
             PetSocketRegistry.sendToUser(partnerInfo.partnerId, Json.encodeToString(PetEvent.serializer(), PetEvent("PLAY", response)))
             call.respond(response)
         }
@@ -189,6 +192,7 @@ fun Route.petRoutes() {
             }
             recordActivity(userId)
             val response = updated.toResponse()
+            PushDispatcher.notify(partnerInfo.partnerId, "partner_pet", "action" to "pat")
             PetSocketRegistry.sendToUser(partnerInfo.partnerId, Json.encodeToString(PetEvent.serializer(), PetEvent("PAT", response)))
             call.respond(response)
         }

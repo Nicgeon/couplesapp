@@ -9,5 +9,6 @@
     <string name="push_voucher_withdrawn">Die Einlöse-Anfrage wurde zurückgezogen.</string>
     <string name="push_voucher_cancelled">Ein Gutschein wurde zurückgezogen.</string>
     <string name="push_voucher_unknown">Es gibt Neues bei euren Gutscheinen.</string>
+    <string name="push_test_received">Testmeldung angekommen. Der Zustellweg funktioniert.</string>
     <string name="push_voucher_public">Neues bei euren Gutscheinen</string>
 </resources>

@@ -26,7 +26,8 @@ class UnifiedPushService : PushService() {
         val ctx = applicationContext
         PushManager.scope.launch {
             if (NotifStore(ctx).loadPush().provider != PushProvider.UNIFIEDPUSH) return@launch
-            PushPayload.parse(message.content)?.let { PushHandler.handle(ctx, it) }
+            val event = PushPayload.parse(message.content)
+            if (event != null) PushHandler.handle(ctx, event) else PushHandler.handleUnrecognized(ctx)
         }
     }
 
@@ -55,7 +56,8 @@ class FcmService : FirebaseMessagingService() {
         val data = message.data
         PushManager.scope.launch {
             if (NotifStore(ctx).loadPush().provider != PushProvider.FCM) return@launch
-            PushPayload.parse(data)?.let { PushHandler.handle(ctx, it) }
+            val event = PushPayload.parse(data)
+            if (event != null) PushHandler.handle(ctx, event) else PushHandler.handleUnrecognized(ctx)
         }
     }
 }

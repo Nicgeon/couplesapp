@@ -112,6 +112,16 @@ class PushRegistrationTest {
     }
 
     @Test
+    fun `erfolgreiche Anmeldung wird vermerkt, Abmelden nimmt den Vermerk zurueck`() = runBlocking {
+        val (store, backend) = fixture(PushPrefs(PushProvider.FCM, fcmToken = "tok"))
+        PushRegistration(store, backend).sync()
+        assertTrue(store.prefs.registered)
+        store.prefs = store.prefs.copy(provider = PushProvider.OFF)
+        PushRegistration(store, backend).sync()
+        assertFalse(store.prefs.registered)
+    }
+
+    @Test
     fun `UnifiedPush ohne Schluesselsatz laesst keys weg`() = runBlocking {
         val (store, backend) = fixture(PushPrefs(PushProvider.UNIFIEDPUSH, upEndpoint = "https://ntfy.sh/topic"))
         PushRegistration(store, backend).sync()

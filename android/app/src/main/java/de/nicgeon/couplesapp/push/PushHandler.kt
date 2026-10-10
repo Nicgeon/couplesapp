@@ -25,6 +25,14 @@ object PushHandler {
     private const val ID_PUSH = 3001
 
     /**
+     * Eine Meldung, die nicht von BonBon stammt (z. B. die „Test-Benachrichtigung“ der ntfy-App): Sie beweist, dass der
+     * Zustellweg steht, deshalb immer eine kurze feste Meldung, auch bei offener App. Der Inhalt wird nicht angezeigt.
+     */
+    fun handleUnrecognized(context: Context) {
+        Notifier.post(context, NotifChannel.VOUCHERS, ID_PUSH + 1, context.getString(R.string.app_name), context.getString(R.string.push_test_received))
+    }
+
+    /**
      * Verarbeitet eine Meldung von BonBon (egal ob UnifiedPush oder FCM). Ist die App offen, lädt sie die Liste
      * nach und zeigt nichts; sonst erscheint eine Mitteilung, deren Text nur aus dem Typ entsteht.
      * Die Nutzlast selbst wird nie geloggt.

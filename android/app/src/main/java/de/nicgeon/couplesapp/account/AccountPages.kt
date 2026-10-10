@@ -297,6 +297,14 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?,
             }.getOrDefault(pkg)
         }
     }
+    // Der Abgleich läuft im Hintergrund: Stand („angemeldet“, Hinweise) solange die Seite offen ist nachziehen
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(2_000)
+            prefs = store.loadPush()
+            refreshDistributor()
+        }
+    }
     LaunchedEffect(Unit) {
         prefs = store.loadPush()
         refreshDistributor()
@@ -307,21 +315,53 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?,
         }
     }
 
+    var showPicker by remember { mutableStateOf(false) }
+    val up = org.unifiedpush.android.connector.UnifiedPush
+
+    fun installedDistributors(): List<Pair<String, String>> =
+        up.getDistributors(context).filter { it != context.packageName }.map { pkg ->
+            pkg to runCatching {
+                context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(pkg, 0)).toString()
+            }.getOrDefault(pkg)
+        }
+
     fun connectUnifiedPush() {
-        val act = activity ?: return
-        if (org.unifiedpush.android.connector.UnifiedPush.getDistributors(context).isEmpty()) {
-            status = "Keine Verteil-App gefunden. Installiere zum Beispiel ntfy und versuche es erneut."
-            return
+        val list = installedDistributors()
+        when {
+            list.isEmpty() -> status = "Keine Verteil-App gefunden. Installiere zum Beispiel ntfy und versuche es erneut."
+            up.getSavedDistributor(context) != null -> { up.register(context); status = "" }
+            list.size == 1 -> { up.saveDistributor(context, list.single().first); up.register(context); status = ""; refreshDistributor() }
+            else -> showPicker = true
         }
-        org.unifiedpush.android.connector.UnifiedPush.tryUseCurrentOrDefaultDistributor(act) { ok ->
-            if (ok) {
-                org.unifiedpush.android.connector.UnifiedPush.register(context)
-                status = ""
-            } else {
-                status = "Es wurde keine Verteil-App ausgewählt."
-            }
-            refreshDistributor()
-        }
+    }
+
+    if (showPicker) {
+        val list = installedDistributors()
+        var selected by remember { mutableStateOf(up.getSavedDistributor(context) ?: list.firstOrNull()?.first) }
+        AlertDialog(
+            onDismissRequest = { showPicker = false },
+            title = { Text("Verteil-App wählen") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (list.isEmpty()) {
+                        Text("Keine Verteil-App gefunden. Installiere zum Beispiel ntfy und öffne diese Auswahl erneut.")
+                    }
+                    list.forEach { (pkg, label) ->
+                        PushChoice(label, pkg, selected == pkg) { selected = pkg }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = selected != null && list.isNotEmpty(), onClick = {
+                    selected?.let { up.saveDistributor(context, it) }
+                    up.register(context)
+                    refreshDistributor()
+                    showPicker = false
+                    status = ""
+                }) { Text("Übernehmen") }
+            },
+            dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Abbrechen") } }
+        )
     }
 
     fun choose(provider: PushProvider) {
@@ -364,13 +404,13 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?,
                 distributor?.let { "Verteil-App: $it" } ?: "Noch keine Verteil-App gewählt.",
                 style = MaterialTheme.typography.bodyMedium
             )
-            PillButton("Verteil-App wählen", tonal = true) {
-                val act = activity ?: return@PillButton
-                org.unifiedpush.android.connector.UnifiedPush.tryPickDistributor(act) { ok ->
-                    if (ok) org.unifiedpush.android.connector.UnifiedPush.register(context)
-                    refreshDistributor()
-                }
-            }
+            PillButton("Verteil-App wählen", tonal = true) { showPicker = true }
+        }
+        if (prefs.provider != PushProvider.OFF) {
+            Text(
+                if (prefs.registered) "Bei BonBon angemeldet ✓" else "Noch nicht bei BonBon angemeldet. Das passiert, sobald eine Verbindung besteht.",
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         if (prefs.provider != PushProvider.OFF && !enabledMaster) {
             Text("Schalte oben die Mitteilungen ein, sonst zeigt die App nichts an.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

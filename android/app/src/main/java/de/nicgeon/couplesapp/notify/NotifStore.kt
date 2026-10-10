@@ -62,6 +62,7 @@ class NotifStore(private val context: Context) : PushPrefsStore {
         val P_UP_AUTH = stringPreferencesKey("push_up_auth")
         val P_FCM = stringPreferencesKey("push_fcm_token")
         val P_NOTICE = stringPreferencesKey("push_notice")
+        val P_REGISTERED = booleanPreferencesKey("push_registered")
         val P_SEEN = stringPreferencesKey("push_seen")
         val STATE = listOf(S_MOOD_AT, S_QUIZ_TOTAL, S_VOUCHERS, S_STREAK_DAY, S_PET_AT, S_ANNIV_YEAR)
     }
@@ -106,7 +107,7 @@ class NotifStore(private val context: Context) : PushPrefsStore {
         val p = context.notifDataStore.data.first()
         return PushPrefs(
             provider = PushProvider.fromWire(p[K.P_PROVIDER]), deviceId = p[K.P_DEVICE], upEndpoint = p[K.P_UP_ENDPOINT],
-            upPubKey = p[K.P_UP_PUB], upAuth = p[K.P_UP_AUTH], fcmToken = p[K.P_FCM], notice = p[K.P_NOTICE]
+            upPubKey = p[K.P_UP_PUB], upAuth = p[K.P_UP_AUTH], fcmToken = p[K.P_FCM], notice = p[K.P_NOTICE], registered = p[K.P_REGISTERED] ?: false
         )
     }
 
@@ -116,6 +117,7 @@ class NotifStore(private val context: Context) : PushPrefsStore {
             fun put(key: androidx.datastore.preferences.core.Preferences.Key<String>, v: String?) { if (v == null) it.remove(key) else it[key] = v }
             put(K.P_DEVICE, prefs.deviceId); put(K.P_UP_ENDPOINT, prefs.upEndpoint); put(K.P_UP_PUB, prefs.upPubKey)
             put(K.P_UP_AUTH, prefs.upAuth); put(K.P_FCM, prefs.fcmToken); put(K.P_NOTICE, prefs.notice)
+            it[K.P_REGISTERED] = prefs.registered
         }
     }
 

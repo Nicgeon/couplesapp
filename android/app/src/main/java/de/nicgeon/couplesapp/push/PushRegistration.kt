@@ -12,7 +12,9 @@ data class PushPrefs(
     val upAuth: String? = null,
     val fcmToken: String? = null,
     /** Hinweis für die Einstellungsseite, z. B. wenn der Server FCM nicht anbietet */
-    val notice: String? = null
+    val notice: String? = null,
+    /** Der Zustellweg ist bei BonBon eingetragen (letzter Abgleich erfolgreich) */
+    val registered: Boolean = false
 )
 
 interface PushPrefsStore {
@@ -76,13 +78,17 @@ class PushRegistration(
         // Ohne Ziel (aus, Verteil-App abgemeldet, noch kein Token): den Eintrag bei BonBon entfernen
         val call = if (body == null) backend.unregister(deviceId) else backend.register(body)
         return when (call) {
-            PushCall.Ok, PushCall.NoSession -> PushSyncResult.Done
+            PushCall.Ok -> {
+                if (prefs.registered != (body != null)) store.savePush(store.loadPush().copy(registered = body != null))
+                PushSyncResult.Done
+            }
+            PushCall.NoSession -> PushSyncResult.Done
             is PushCall.Transient -> PushSyncResult.Retry
             is PushCall.Rejected -> {
                 if (call.message.contains(FCM_UNAVAILABLE_ERROR)) {
                     // Nicht endlos wiederholen: Auswahl zurücksetzen und erklären
                     val msg = "Dieser Server bietet Google-Meldungen (FCM) nicht an."
-                    store.savePush(store.loadPush().copy(provider = PushProvider.OFF, fcmToken = null, notice = msg))
+                    store.savePush(store.loadPush().copy(provider = PushProvider.OFF, fcmToken = null, notice = msg, registered = false))
                     PushSyncResult.Gave(msg)
                 } else {
                     PushSyncResult.Gave(call.message)

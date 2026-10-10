@@ -218,8 +218,8 @@ internal fun NotificationsPage(viewModel: AppViewModel, partner: PartnerResponse
     SettingsPage("Mitteilungen", onBack) {
         SettingsCard {
             SwitchRow(
-                title = "Mitteilungen",
-                subtitle = "Erinnerungen und Hinweise von deinem Partner.",
+                title = "Erinnerungen und Hinweise",
+                subtitle = "Die App prüft im Hintergrund und erinnert dich. Unabhängig von den Live-Meldungen unten.",
                 checked = prefs.enabled && loaded,
                 onCheckedChange = { on ->
                     if (!on) {
@@ -237,7 +237,7 @@ internal fun NotificationsPage(viewModel: AppViewModel, partner: PartnerResponse
             )
             StatusText(status)
         }
-        PushProviderCard(viewModel, partner, enabledMaster = prefs.enabled && allowed)
+        PushProviderCard(viewModel, partner)
         if (prefs.enabled && allowed) {
             SettingsCard {
                 Text("Was soll gemeldet werden?", style = MaterialTheme.typography.titleMedium)
@@ -276,7 +276,7 @@ internal fun NotificationsPage(viewModel: AppViewModel, partner: PartnerResponse
 // Live-Meldungen zu Gutscheinen: jede Person wählt ihren Zustellweg selbst
 
 @Composable
-private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?, enabledMaster: Boolean) {
+private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val activity = remember(context) {
         var c = context
@@ -289,6 +289,7 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?,
     var fcmOffered by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     var distributor by remember { mutableStateOf<String?>(null) }
+    var canPost by remember { mutableStateOf(Notifier.canPost(context)) }
 
     fun refreshDistributor() {
         distributor = org.unifiedpush.android.connector.UnifiedPush.getSavedDistributor(context)?.let { pkg ->
@@ -303,6 +304,7 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?,
             kotlinx.coroutines.delay(2_000)
             prefs = store.loadPush()
             refreshDistributor()
+            canPost = Notifier.canPost(context)
         }
     }
     LaunchedEffect(Unit) {
@@ -316,6 +318,19 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?,
     }
 
     var showPicker by remember { mutableStateOf(false) }
+    val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { canPost = Notifier.canPost(context) }
+    fun askForPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            context.startActivity(
+                android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+            )
+        }
+    }
     val up = org.unifiedpush.android.connector.UnifiedPush
 
     fun installedDistributors(): List<Pair<String, String>> =
@@ -367,6 +382,7 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?,
     fun choose(provider: PushProvider) {
         if (provider == prefs.provider) return
         status = ""
+        if (provider != PushProvider.OFF && !canPost) askForPermission()
         scope.launch {
             PushManager.setProvider(context, provider)
             prefs = store.loadPush()
@@ -412,8 +428,12 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?,
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        if (prefs.provider != PushProvider.OFF && !enabledMaster) {
-            Text("Schalte oben die Mitteilungen ein, sonst zeigt die App nichts an.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (prefs.provider != PushProvider.OFF && !canPost) {
+            Text(
+                "Android erlaubt der App noch keine Mitteilungen. Ohne Erlaubnis kann sie Live-Meldungen nicht anzeigen.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            PillButton("Mitteilungen erlauben", tonal = true) { askForPermission() }
         }
         StatusText(status.ifEmpty { prefs.notice.orEmpty() })
     }

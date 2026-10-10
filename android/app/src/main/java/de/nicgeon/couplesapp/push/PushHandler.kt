@@ -39,9 +39,9 @@ object PushHandler {
      */
     suspend fun handle(context: Context, event: PushEvent) {
         PushBus.emit(event)
+        // Der Zustellweg ist eine eigene, ausdrückliche Wahl: Er hängt nicht am Schalter der lokalen Erinnerungen.
+        // Es braucht nur die Android-Erlaubnis (prüft Notifier.post).
         val store = NotifStore(context.applicationContext)
-        val prefs = store.loadPrefs()
-        if (!prefs.enabled || !prefs.vouchers) return
         if (AppForeground.visible) return
         if (!store.markPushSeen(event.key)) return
         val text = context.getString(event.type?.text ?: R.string.push_voucher_unknown)

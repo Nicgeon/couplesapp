@@ -10,13 +10,18 @@ import kotlinx.coroutines.flow.first
 
 // Auch vom Mood-Widget genutzt (das ohne AppViewModel läuft), falls die
 // Server-Adresse noch nie explizit geändert und damit nie persistiert wurde.
-const val DEFAULT_SERVER_URL = "http://203.0.113.10:8080"
+const val DEFAULT_SERVER_URL = "https://cp-be.g3on.de"
+
+/** https immer, http nur im Debug-Build (Emulator oder lokaler Testserver). */
+fun isAllowedServerUrl(url: String): Boolean =
+    url.startsWith("https://") || (de.nicgeon.couplesapp.BuildConfig.DEBUG && url.startsWith("http://"))
 
 private val Context.sessionDataStore by preferencesDataStore(name = "session")
 
 private object Keys {
     val SERVER_URL = stringPreferencesKey("server_url")
     val TOKEN = stringPreferencesKey("token")
+    val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
     val EMAIL = stringPreferencesKey("email")
     val DISPLAY_NAME = stringPreferencesKey("display_name")
     val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
@@ -48,6 +53,7 @@ private object Keys {
 data class PersistedSession(
     val serverUrl: String?,
     val token: String?,
+    val refreshToken: String? = null,
     val email: String?,
     val displayName: String?,
     val notificationsEnabled: Boolean?,
@@ -94,13 +100,13 @@ interface BonBonSessionStorage {
  * einem App-Neustart nicht jedes Mal neu einloggen muss (vorher nur im RAM
  * des ViewModels gehalten).
  */
-class SessionStore(private val context: Context) : BonBonSessionStorage {
+class SessionStore(private val context: Context, private val box: SecretBox = KeystoreSecretBox) : BonBonSessionStorage {
 
     override suspend fun loadBonBonSession(): BonBonSession? {
         val prefs = context.sessionDataStore.data.first()
         return BonBonSession(
             baseUrl = prefs[Keys.BB_BASE_URL] ?: return null,
-            token = prefs[Keys.BB_TOKEN] ?: return null,
+            token = prefs[Keys.BB_TOKEN]?.let { box.open(it) } ?: return null,
             expiresAt = prefs[Keys.BB_EXPIRES_AT] ?: return null,
             groupId = prefs[Keys.BB_GROUP_ID] ?: return null,
             myUserId = prefs[Keys.BB_MY_USER_ID] ?: return null,
@@ -113,7 +119,7 @@ class SessionStore(private val context: Context) : BonBonSessionStorage {
     override suspend fun saveBonBonSession(session: BonBonSession) {
         context.sessionDataStore.edit {
             it[Keys.BB_BASE_URL] = session.baseUrl
-            it[Keys.BB_TOKEN] = session.token
+            it[Keys.BB_TOKEN] = box.seal(session.token)
             it[Keys.BB_EXPIRES_AT] = session.expiresAt
             it[Keys.BB_GROUP_ID] = session.groupId
             it[Keys.BB_MY_USER_ID] = session.myUserId
@@ -132,7 +138,8 @@ class SessionStore(private val context: Context) : BonBonSessionStorage {
         val prefs = context.sessionDataStore.data.first()
         return PersistedSession(
             serverUrl = prefs[Keys.SERVER_URL],
-            token = prefs[Keys.TOKEN],
+            token = prefs[Keys.TOKEN]?.let { box.open(it) },
+            refreshToken = prefs[Keys.REFRESH_TOKEN]?.let { box.open(it) },
             email = prefs[Keys.EMAIL],
             displayName = prefs[Keys.DISPLAY_NAME],
             notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED],
@@ -161,12 +168,30 @@ class SessionStore(private val context: Context) : BonBonSessionStorage {
         context.sessionDataStore.edit { it[Keys.SERVER_URL] = url }
     }
 
-    suspend fun saveLogin(token: String, email: String) {
+    suspend fun saveLogin(token: String, email: String, refreshToken: String? = null) {
         context.sessionDataStore.edit {
-            it[Keys.TOKEN] = token
+            it[Keys.TOKEN] = box.seal(token)
+            if (refreshToken != null) it[Keys.REFRESH_TOKEN] = box.seal(refreshToken) else it.remove(Keys.REFRESH_TOKEN)
             it[Keys.EMAIL] = email
         }
     }
+
+    /** Neues Token-Paar nach einer Erneuerung (E-Mail und Profil bleiben). */
+    suspend fun saveTokens(token: String, refreshToken: String?) {
+        context.sessionDataStore.edit {
+            it[Keys.TOKEN] = box.seal(token)
+            if (refreshToken != null) it[Keys.REFRESH_TOKEN] = box.seal(refreshToken)
+        }
+    }
+
+    /** Aktuelles Token-Paar, für Erneuerung im Hintergrund (Worker, Widget). */
+    suspend fun loadTokens(): Pair<String?, String?> {
+        val prefs = context.sessionDataStore.data.first()
+        return prefs[Keys.TOKEN]?.let { box.open(it) } to prefs[Keys.REFRESH_TOKEN]?.let { box.open(it) }
+    }
+
+    /** Server-Adresse (für Erneuerung im Hintergrund). */
+    suspend fun loadServerUrl(): String = context.sessionDataStore.data.first()[Keys.SERVER_URL] ?: DEFAULT_SERVER_URL
 
     suspend fun saveProfile(displayName: String?, notificationsEnabled: Boolean) {
         context.sessionDataStore.edit { prefs ->
@@ -183,6 +208,7 @@ class SessionStore(private val context: Context) : BonBonSessionStorage {
     suspend fun clearLogin() {
         context.sessionDataStore.edit { prefs ->
             prefs.remove(Keys.TOKEN)
+            prefs.remove(Keys.REFRESH_TOKEN)
             prefs.remove(Keys.EMAIL)
             prefs.remove(Keys.DISPLAY_NAME)
             prefs.remove(Keys.NOTIFICATIONS_ENABLED)

@@ -57,7 +57,7 @@ class MoodWidget : GlanceAppWidget() {
         var partnerLabel: String? = null
 
         if (token != null) {
-            val apiClient = ApiClient(session.serverUrl ?: DEFAULT_SERVER_URL)
+            val apiClient = ApiClient(session.serverUrl ?: DEFAULT_SERVER_URL, refresher = { failed -> de.nicgeon.couplesapp.core.session.TokenRefresher.refresh(context, failed) })
             (apiClient.myMood(token) as? MoodStatus.Found)?.let { myMoodId = it.mood.mood }
             (apiClient.partnerMood(token) as? MoodStatus.Found)?.let { partnerMoodId = it.mood.mood }
             (apiClient.partnerStatus(token) as? PartnerStatus.Found)?.let {

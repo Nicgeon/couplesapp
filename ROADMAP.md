@@ -95,7 +95,11 @@ geht sie ein und die Streak beginnt neu; der Bestwert bleibt. Das passt zu „Ha
 - Berechnung bleibt eine reine, getestete Funktion (`computeStreak`); neue Regel = neue Tests, alte Tage bleiben gültig.
 - App: Pflanze bekommt einen Welk-Zustand (Design), Streak-Blatt erklärt die Regel, Erinnerung vorverlegen.
 
-### 4. Sicherheit, Teil A: Zugang und Transport (M)
+### 4. Sicherheit, Teil A: Zugang und Transport (M) – ✅ umgesetzt
+Umgesetzt: kurze Zugriffs-Tokens (30 min) mit Refresh-Token und Sitzungen (Geräteliste, einzeln oder überall abmelden, Widerruf wirkt sofort),
+Begrenzung und Sperre bei Fehlversuchen, Passwortregeln, Reset-Codes gegen Durchprobieren gesichert, nur https (Debug darf http), Tokens im
+Android Keystore verschlüsselt, kein Backup, Standard-Server `https://cp-be.g3on.de`. Zertifikats-Pinning bewusst nicht (eigene Server).
+Biometrische App-Sperre: nicht gewünscht. Ursprüngliche Planung:
 Vor allen Funktionen mit sehr persönlichen Daten (Fotos, Fragen des Tages) erledigen:
 - **Zugang:** Login ohne Ratenbegrenzung und ohne Sperre bei Fehlversuchen; Passwortregeln; JWT gilt 30 Tage ohne Widerruf
   (gelöschte Konten werden schon abgelehnt) - Refresh-Token oder Abmelden auf allen Geräten; Passwort-Reset-Codes.

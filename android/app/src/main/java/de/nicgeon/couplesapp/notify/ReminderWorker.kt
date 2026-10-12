@@ -48,7 +48,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         if (!prefs.enabled) return Result.success()
         val session = SessionStore(ctx).load()
         val token = session.token ?: return Result.success()
-        val api = ApiClient(session.serverUrl ?: DEFAULT_SERVER_URL)
+        val api = ApiClient(session.serverUrl ?: DEFAULT_SERVER_URL, refresher = { failed -> de.nicgeon.couplesapp.core.session.TokenRefresher.refresh(ctx, failed) })
 
         val now = LocalDateTime.now()
         if (now.hour < 8 || now.hour >= 22) return Result.success()

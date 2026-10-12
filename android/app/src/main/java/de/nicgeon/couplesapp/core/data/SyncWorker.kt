@@ -40,7 +40,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val db = AppDatabase.getInstance(applicationContext)
         val session = SessionStore(applicationContext).load()
         val token = session.token ?: return Result.success()
-        val apiClient = ApiClient(session.serverUrl ?: DEFAULT_SERVER_URL)
+        val apiClient = ApiClient(session.serverUrl ?: DEFAULT_SERVER_URL, refresher = { failed -> de.nicgeon.couplesapp.core.session.TokenRefresher.refresh(applicationContext, failed) })
         val pendingActionDao = db.pendingActionDao()
         val moodDao = db.moodDao()
         val quizDao = db.quizDao()

@@ -36,6 +36,8 @@ object CleanupScheduler {
             {
                 runCatching { cleanupExpiredCodes() }
                 runCatching { decayPetStats() }
+                runCatching { com.couplesapp.security.SessionService.cleanup() }
+                runCatching { com.couplesapp.security.AuthLimits.sweep() }
                 runCatching { tickPets() }
             },
             1, 1, TimeUnit.HOURS

@@ -91,7 +91,7 @@ fun rememberHomePet(viewModel: AppViewModel, token: String): PetResponse? {
 
     // Live-Push vom Partner: hier nur den Cache aktualisieren, keine Reaktionspose (die Szene zeigt bewusst
     // nur die Basis-Laune) - basePose() rechnet aber sofort neu, sobald die frischen Werte im Cache landen.
-    LaunchedEffect(Unit) {
+    LaunchedEffect(token) {
         connectPetSocketWithBackoff(apiClient, token) { event ->
             scope.launch { petRepository.cachePetUpdate(event.pet) }
         }
@@ -148,7 +148,7 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
 
     // Live-Push vom Partner: Cache aktualisieren. Aktion, Beschäftigt-Sperre und Pose kommen aus dem Zustand
     // des Servers (activity/activityEndsAt), nicht aus lokalen Timern.
-    LaunchedEffect(Unit) {
+    LaunchedEffect(token) {
         connectPetSocketWithBackoff(apiClient, token) { event ->
             scope.launch { petRepository.cachePetUpdate(event.pet) }
         }
@@ -402,6 +402,7 @@ private suspend fun CoroutineScope.connectPetSocketWithBackoff(
             throw e
         } catch (e: Exception) {
             // Verbindung verloren - unten wird mit steigender Pause erneut versucht.
+            if (e.message?.contains("401") == true) apiClient.refreshToken(token)
         }
         delay(backoffMillis)
         backoffMillis = (backoffMillis * 2).coerceAtMost(8000L)

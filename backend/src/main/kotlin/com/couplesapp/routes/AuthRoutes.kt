@@ -6,12 +6,18 @@ import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.ForgotPasswordRequest
 import com.couplesapp.models.LoginRequest
 import com.couplesapp.models.PasswordResetTokens
+import com.couplesapp.models.RefreshRequest
 import com.couplesapp.models.RegisterRequest
 import com.couplesapp.models.ResetPasswordRequest
 import com.couplesapp.models.StatusResponse
 import com.couplesapp.models.Users
-import com.couplesapp.security.JwtConfig
+import com.couplesapp.security.AuthLimits
 import com.couplesapp.security.PasswordHasher
+import com.couplesapp.security.PasswordPolicy
+import com.couplesapp.security.RefreshOutcome
+import com.couplesapp.security.SessionService
+import com.couplesapp.security.clientIp
+import com.couplesapp.security.respondRateLimited
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.request.*
@@ -19,21 +25,39 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
+import java.security.SecureRandom
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import java.util.UUID
 
 private const val RESET_CODE_VALIDITY_MINUTES = 15L
+private const val MAX_EMAIL_LENGTH = 255
 
-private fun generateResetCode(): String = (100000..999999).random().toString()
+private val secureRandom = SecureRandom()
+
+private fun generateResetCode(): String = (100000 + secureRandom.nextInt(900000)).toString()
+
+/** Für unbekannte E-Mails wird trotzdem gerechnet, damit die Antwortzeit nicht verrät, ob es das Konto gibt. */
+private val DUMMY_HASH: String by lazy { PasswordHasher.hash("dummy-password-for-timing") }
+
+private fun isPlausibleEmail(email: String) =
+    email.length in 3..MAX_EMAIL_LENGTH && email.count { it == '@' } == 1 && !email.startsWith("@") && !email.endsWith("@") && email.none { it.isWhitespace() }
+
+private fun authResponse(userId: UUID, email: String, deviceName: String?): AuthResponse {
+    val issued = SessionService.start(userId, email, deviceName)
+    return AuthResponse(issued.accessToken, userId.toString(), email, issued.refreshToken, issued.expiresInSeconds)
+}
 
 fun Route.authRoutes() {
     route("/auth") {
 
         post("/register") {
+            AuthLimits.registerPerIp.hit(call.clientIp())?.let { call.respondRateLimited(it); return@post }
             val request = call.receive<RegisterRequest>()
             // E-Mails case-insensitiv behandeln (Trim + Lowercase), sonst
             // könnten "Test@x.de" und "test@x.de" als zwei verschiedene
@@ -41,11 +65,17 @@ fun Route.authRoutes() {
             // "falsches Passwort"-Fehlern führen.
             val normalizedEmail = request.email.trim().lowercase()
 
-            if (!normalizedEmail.contains("@") || request.password.length < 8) {
-                call.respond(
-                    HttpStatusCode.BadRequest,
-                    ErrorResponse("Ungültige E-Mail oder Passwort zu kurz (mindestens 8 Zeichen)")
-                )
+            if (!isPlausibleEmail(normalizedEmail)) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("Ungültige E-Mail-Adresse"))
+                return@post
+            }
+            (PasswordPolicy.check(request.password, normalizedEmail) as? PasswordPolicy.Result.Bad)?.let {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse(it.message))
+                return@post
+            }
+            val displayName = request.displayName?.trim()?.takeIf { it.isNotEmpty() }
+            if (displayName != null && displayName.length > 100) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("Anzeigename muss zwischen 1 und 100 Zeichen lang sein"))
                 return@post
             }
 
@@ -61,37 +91,58 @@ fun Route.authRoutes() {
                 Users.insert {
                     it[email] = normalizedEmail
                     it[passwordHash] = PasswordHasher.hash(request.password)
-                    it[displayName] = request.displayName
+                    it[Users.displayName] = displayName
                 } get Users.id
             }
 
-            val token = JwtConfig.generateToken(newUserId.value.toString(), normalizedEmail)
-            call.respond(HttpStatusCode.Created, AuthResponse(token, newUserId.value.toString(), normalizedEmail))
+            call.respond(HttpStatusCode.Created, authResponse(newUserId.value, normalizedEmail, request.deviceName))
         }
 
         post("/login") {
+            val ip = call.clientIp()
+            AuthLimits.loginPerIp.hit(ip)?.let { call.respondRateLimited(it); return@post }
             val request = call.receive<LoginRequest>()
-            val normalizedEmail = request.email.trim().lowercase()
+            val normalizedEmail = request.email.trim().lowercase().take(MAX_EMAIL_LENGTH)
+
+            // Zu viele Fehlversuche für diese E-Mail: Pause, auch wenn das Passwort diesmal stimmt
+            AuthLimits.loginFailuresPerEmail.blockedFor(normalizedEmail)?.let { call.respondRateLimited(it); return@post }
 
             val userRow = transaction {
                 Users.select { Users.email eq normalizedEmail }.singleOrNull()
             }
 
-            if (userRow == null || !PasswordHasher.verify(request.password, userRow[Users.passwordHash])) {
+            val ok = PasswordHasher.verify(request.password.take(200), userRow?.get(Users.passwordHash) ?: DUMMY_HASH) && userRow != null
+            if (!ok) {
+                AuthLimits.loginFailuresPerEmail.hit(normalizedEmail)
                 call.respond(HttpStatusCode.Unauthorized, ErrorResponse("E-Mail oder Passwort falsch"))
                 return@post
             }
+            AuthLimits.loginFailuresPerEmail.reset(normalizedEmail)
 
-            val userId = userRow[Users.id].value.toString()
-            val token = JwtConfig.generateToken(userId, normalizedEmail)
-            call.respond(AuthResponse(token, userId, normalizedEmail))
+            call.respond(authResponse(userRow!![Users.id].value, normalizedEmail, request.deviceName))
+        }
+
+        // Neues Zugriffs-Token gegen das Refresh-Token; das Refresh-Token wird dabei ausgetauscht
+        post("/refresh") {
+            AuthLimits.refreshPerIp.hit(call.clientIp())?.let { call.respondRateLimited(it); return@post }
+            val request = call.receive<RefreshRequest>()
+            val outcome = SessionService.refresh(request.refreshToken) { id ->
+                transaction { Users.select { Users.id eq id }.singleOrNull()?.get(Users.email) }
+            }
+            when (outcome) {
+                is RefreshOutcome.Ok -> call.respond(AuthResponse(outcome.tokens.accessToken, outcome.tokens.userId.toString(), outcome.tokens.email, outcome.tokens.refreshToken, outcome.tokens.expiresInSeconds))
+                RefreshOutcome.Rejected -> call.respond(HttpStatusCode.Unauthorized, ErrorResponse("Sitzung abgelaufen. Bitte neu anmelden.", code = "SESSION_INVALID"))
+            }
         }
 
         post("/forgot-password") {
+            AuthLimits.forgotPerIp.hit(call.clientIp())?.let { call.respondRateLimited(it); return@post }
             val request = call.receive<ForgotPasswordRequest>()
-            val normalizedEmail = request.email.trim().lowercase()
+            val normalizedEmail = request.email.trim().lowercase().take(MAX_EMAIL_LENGTH)
 
-            val userRow = transaction { Users.select { Users.email eq normalizedEmail }.singleOrNull() }
+            // Je E-Mail nur wenige Codes pro Stunde; die Antwort bleibt gleich, damit nichts verraten wird
+            val allowed = AuthLimits.forgotPerEmail.hit(normalizedEmail) == null
+            val userRow = if (allowed) transaction { Users.select { Users.email eq normalizedEmail }.singleOrNull() } else null
 
             if (userRow != null) {
                 val userId = userRow[Users.id].value
@@ -99,6 +150,8 @@ fun Route.authRoutes() {
                 val expiresAt = Instant.now().plus(RESET_CODE_VALIDITY_MINUTES, ChronoUnit.MINUTES)
 
                 transaction {
+                    // Immer nur ein offener Code: neue Anfrage macht die alten ungültig
+                    PasswordResetTokens.deleteWhere { it.run { PasswordResetTokens.userId eq userId } }
                     PasswordResetTokens.insert {
                         it[PasswordResetTokens.userId] = userId
                         it[PasswordResetTokens.code] = code
@@ -115,19 +168,19 @@ fun Route.authRoutes() {
         }
 
         post("/reset-password") {
+            AuthLimits.resetPerIp.hit(call.clientIp())?.let { call.respondRateLimited(it); return@post }
             val request = call.receive<ResetPasswordRequest>()
-            val normalizedEmail = request.email.trim().lowercase()
+            val normalizedEmail = request.email.trim().lowercase().take(MAX_EMAIL_LENGTH)
 
-            if (request.newPassword.length < 8) {
-                call.respond(
-                    HttpStatusCode.BadRequest,
-                    ErrorResponse("Neues Passwort muss mindestens 8 Zeichen lang sein")
-                )
+            (PasswordPolicy.check(request.newPassword, normalizedEmail) as? PasswordPolicy.Result.Bad)?.let {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse(it.message))
                 return@post
             }
+            AuthLimits.resetFailuresPerEmail.blockedFor(normalizedEmail)?.let { call.respondRateLimited(it); return@post }
 
             val userRow = transaction { Users.select { Users.email eq normalizedEmail }.singleOrNull() }
             if (userRow == null) {
+                AuthLimits.resetFailuresPerEmail.hit(normalizedEmail)
                 call.respond(HttpStatusCode.BadRequest, ErrorResponse("Code ungültig oder abgelaufen"))
                 return@post
             }
@@ -135,7 +188,7 @@ fun Route.authRoutes() {
 
             val tokenRow = transaction {
                 PasswordResetTokens
-                    .select { (PasswordResetTokens.userId eq userId) and (PasswordResetTokens.code eq request.code) }
+                    .select { (PasswordResetTokens.userId eq userId) and (PasswordResetTokens.code eq request.code.trim()) }
                     .orderBy(PasswordResetTokens.createdAt, SortOrder.DESC)
                     .firstOrNull()
             }
@@ -144,9 +197,13 @@ fun Route.authRoutes() {
                 tokenRow[PasswordResetTokens.usedAt] != null ||
                 tokenRow[PasswordResetTokens.expiresAt].isBefore(Instant.now())
             ) {
+                // Nach fünf falschen Codes wird der offene Code ungültig, damit man die sechs Stellen nicht durchprobieren kann
+                val blocked = AuthLimits.resetFailuresPerEmail.hit(normalizedEmail)
+                if (blocked != null) transaction { PasswordResetTokens.deleteWhere { it.run { PasswordResetTokens.userId eq userId } } }
                 call.respond(HttpStatusCode.BadRequest, ErrorResponse("Code ungültig oder abgelaufen"))
                 return@post
             }
+            AuthLimits.resetFailuresPerEmail.reset(normalizedEmail)
 
             transaction {
                 Users.update({ Users.id eq userId }) {
@@ -156,6 +213,8 @@ fun Route.authRoutes() {
                     it[usedAt] = Instant.now()
                 }
             }
+            // Wer das Passwort zurücksetzt, will meist ein verlorenes Gerät aussperren: alle Sitzungen beenden
+            SessionService.revokeAll(userId)
 
             call.respond(StatusResponse("ok"))
         }

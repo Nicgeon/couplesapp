@@ -15,14 +15,16 @@ object JwtConfig {
 
     val algorithm: Algorithm = Algorithm.HMAC256(secret)
 
-    private const val EXPIRATION_MILLIS = 30L * 24 * 60 * 60 * 1000 // 30 Tage
+    /** Zugriffs-Tokens sind kurz gültig; die App erneuert sie mit dem Refresh-Token (siehe SessionService). */
+    val ACCESS_TTL: java.time.Duration = java.time.Duration.ofMinutes(30)
 
-    fun generateToken(userId: String, email: String): String =
+    fun generateToken(userId: String, email: String, sessionId: String): String =
         JWT.create()
             .withIssuer(issuer)
             .withAudience(audience)
             .withClaim("userId", userId)
             .withClaim("email", email)
-            .withExpiresAt(Date(System.currentTimeMillis() + EXPIRATION_MILLIS))
+            .withClaim("sid", sessionId)
+            .withExpiresAt(Date(System.currentTimeMillis() + ACCESS_TTL.toMillis()))
             .sign(algorithm)
 }

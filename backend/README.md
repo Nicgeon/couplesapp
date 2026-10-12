@@ -141,6 +141,23 @@ SMTP_FROM=couples-app@deine-domain.de
 Bei Gmail z. B. braucht es ein "App-Passwort" statt des normalen
 Kontopassworts.
 
+## Anmeldung und Sitzungen
+
+- Beim Anmelden bekommt die App ein **Zugriffs-Token** (JWT, 30 Minuten) und ein **Refresh-Token** (90 Tage, bei jeder Nutzung
+  ausgetauscht). `POST /auth/refresh {"refreshToken": "..."}` liefert ein neues Paar. Wird ein schon ausgetauschtes Refresh-Token
+  später noch einmal benutzt (außer in den ersten 60 Sekunden, falls eine Antwort verloren ging), endet die ganze Sitzung.
+- Jede Anmeldung ist eine **Sitzung** (`auth_sessions`). `GET /account/sessions` listet sie, `DELETE /account/sessions/{id}` beendet
+  eine, `POST /auth/logout` die aktuelle, `POST /auth/logout-all` alle. Eine Passwortänderung beendet alle anderen Sitzungen,
+  ein Passwort-Reset alle. Beendete Sitzungen sind sofort ungültig, auch ihr Zugriffs-Token.
+- Alte Tokens ohne Sitzung (vor dieser Version) gelten bis zu ihrem Ablauf; `POST /auth/upgrade` stellt sie auf eine Sitzung um (macht die App von selbst).
+- **Begrenzungen** (im Speicher, je Instanz): Anmeldung 8 Fehlversuche je E-Mail in 15 Minuten, danach Pause (`429` mit `Retry-After`),
+  dazu Grenzen je IP für Anmeldung, Registrierung, Passwort-Reset und Erneuerung; Reset-Codes werden nach 5 falschen Versuchen ungültig.
+- **Passwörter:** 8 bis 72 Byte, nicht zu einfach, nicht die E-Mail-Adresse.
+- Hinter einem Reverse-Proxy steht die Client-Adresse im letzten Eintrag von `X-Forwarded-For`. Ohne Proxy `TRUST_PROXY=false` setzen,
+  sonst ließe sich die Begrenzung je IP umgehen. Meldet der Proxy `X-Forwarded-Proto: https`, sendet das Backend `Strict-Transport-Security`.
+- Die App spricht nur https (Debug-Builds dürfen http), speichert die Tokens mit einem Schlüssel im Android Keystore verschlüsselt und
+  nimmt nichts in Backups auf. Zertifikats-Pinning gibt es bewusst nicht: Bei eigenen Servern mit wechselnden Zertifikaten würde es aussperren.
+
 ## Live-Meldungen (Push)
 
 Das Backend meldet Ereignisse des Partners sofort an dessen Gerät, auch bei geschlossener App. Es ist **kein Anbieter fest

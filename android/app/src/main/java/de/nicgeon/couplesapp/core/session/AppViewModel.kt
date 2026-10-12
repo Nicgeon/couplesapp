@@ -124,27 +124,48 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return requested
     }
 
+    /** Refresh-Token der Sitzung (nie in der Oberfläche gezeigt); die Erneuerung selbst macht [TokenRefresher]. */
+    private var refreshToken: String? = null
+
+    private val refreshListener = object : TokenRefresher.Listener {
+        override fun onTokens(accessToken: String, refreshToken: String?) {
+            // Vom Hintergrund-Thread: nur den Zustand setzen, gespeichert hat es der Erneuerer schon
+            token = accessToken
+            if (refreshToken != null) this@AppViewModel.refreshToken = refreshToken
+        }
+
+        override fun onSessionLost() {
+            viewModelScope.launch { logout() }
+        }
+    }
+
     private var cachedApiClient: ApiClient? = null
     private var cachedServerUrl: String? = null
 
     init {
+        TokenRefresher.listener = refreshListener
         viewModelScope.launch {
             val persisted = sessionStore.load()
             persisted.serverUrl?.let { serverUrl = it }
             token = persisted.token
+            refreshToken = persisted.refreshToken
             email = persisted.email
             displayName = persisted.displayName
             persisted.notificationsEnabled?.let { notificationsEnabled = it }
             persisted.petOnboardingShown?.let { petOnboardingShown = it }
             ui = persisted.ui
             isRestoringSession = false
+            // Ältere Installationen haben nur ein langes Token: auf eine Sitzung mit Refresh-Token umstellen
+            if (persisted.token != null && persisted.refreshToken == null) {
+                TokenRefresher.refresh(appContext, failedToken = null, force = true)
+            }
         }
     }
 
     val apiClient: ApiClient
         get() {
             if (cachedApiClient == null || cachedServerUrl != serverUrl) {
-                cachedApiClient = ApiClient(serverUrl, onUnauthorized = { logout() })
+                cachedApiClient = ApiClient(serverUrl, onUnauthorized = { logout() }, refresher = { failed -> TokenRefresher.refresh(appContext, failed) })
                 cachedServerUrl = serverUrl
             }
             return cachedApiClient!!
@@ -240,14 +261,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
 
     fun changeServerUrl(url: String) {
+        // Nur https (http nur im Debug-Build); sonst bleibt die bisherige Adresse
+        if (!isAllowedServerUrl(url)) return
         serverUrl = url
         viewModelScope.launch { sessionStore.saveServerUrl(url) }
     }
 
-    fun onLoggedIn(newToken: String, newEmail: String) {
+    fun onLoggedIn(newToken: String, newEmail: String, newRefreshToken: String? = null) {
         token = newToken
+        refreshToken = newRefreshToken
         email = newEmail
-        viewModelScope.launch { sessionStore.saveLogin(newToken, newEmail) }
+        viewModelScope.launch { sessionStore.saveLogin(newToken, newEmail, newRefreshToken) }
         // Falls schon ein Zustellweg gewählt ist (z. B. nach erneutem Anmelden): wieder bei BonBon eintragen
         de.nicgeon.couplesapp.push.PushManager.scope.launch { de.nicgeon.couplesapp.push.PushManager.ensureActive(getApplication()) }
     }
@@ -292,6 +316,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun logout() {
         val oldToken = token // für das Abmelden der Zustellwege unten
         token = null
+        refreshToken = null
         email = null
         displayName = null
         notificationsEnabled = true
@@ -305,6 +330,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     voucherRepository.unregisterPushStored(id)
                     oldToken?.let { t -> runCatching { apiClient.deletePush(t, id) } }
                 }
+                // Sitzung auf dem Server beenden, damit das Token auch gestohlen nichts mehr kann
+                oldToken?.let { t -> runCatching { apiClient.logout(t) } }
                 de.nicgeon.couplesapp.push.PushManager.stopTransports(ctx)
                 voucherRepository.onLoggedOut()
             } finally {

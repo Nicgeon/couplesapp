@@ -90,7 +90,8 @@ internal fun moodLabelFor(id: String?): String = id?.let { moodOptionFor(it).lab
 @Composable
 internal fun MoodLiveEffect(apiClient: ApiClient, token: String, moodRepository: MoodRepository) {
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) {
+    // Mit dem Token als Schlüssel: Nach einer Erneuerung verbindet sich der Socket mit dem neuen Token
+    LaunchedEffect(token) {
         var backoffMillis = 1000L
         while (isActive) {
             try {
@@ -102,6 +103,7 @@ internal fun MoodLiveEffect(apiClient: ApiClient, token: String, moodRepository:
                 throw e
             } catch (e: Exception) {
                 // Verbindung verloren - unten wird mit steigender Pause erneut versucht.
+                if (e.message?.contains("401") == true) apiClient.refreshToken(token)
             }
             delay(backoffMillis)
             backoffMillis = (backoffMillis * 2).coerceAtMost(8000L)

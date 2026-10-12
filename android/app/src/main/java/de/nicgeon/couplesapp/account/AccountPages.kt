@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.account
 
+import de.nicgeon.couplesapp.core.network.userMessage
 import de.nicgeon.couplesapp.core.i18n.AppLocale
 import de.nicgeon.couplesapp.core.i18n.tPlural
 import androidx.compose.foundation.BorderStroke
@@ -175,7 +176,7 @@ internal fun ProfilePage(viewModel: AppViewModel, onBack: () -> Unit) {
                             viewModel.updateProfile(it.displayName, it.notificationsEnabled)
                             status = t(R.string.account_gespeichert)
                         }
-                        .onFailure { status = t(R.string.common_fehler, it.message) }
+                        .onFailure { status = t(R.string.common_fehler, it.userMessage()) }
                 }
             }
             StatusText(status)
@@ -532,7 +533,7 @@ internal fun CouplePage(viewModel: AppViewModel, partner: PartnerResponse?, onBa
                                     viewModel.pairingRepository.onPartnerFound(PartnerStatus.Found(it))
                                     status = ""
                                 }
-                                .onFailure { status = t(R.string.common_fehler, it.message) }
+                                .onFailure { status = t(R.string.common_fehler, it.userMessage()) }
                         }
                     }
                 }) { Text(t(R.string.common_uebernehmen)) }
@@ -565,7 +566,7 @@ internal fun CouplePage(viewModel: AppViewModel, partner: PartnerResponse?, onBa
                                 viewModel.voucherRepository.onUnpaired()
                                 onBack()
                             }
-                            .onFailure { status = t(R.string.common_fehler, it.message) }
+                            .onFailure { status = t(R.string.common_fehler, it.userMessage()) }
                     }
                 }) { Text(t(R.string.account_trennen)) }
             },
@@ -743,7 +744,7 @@ internal fun SecurityPage(viewModel: AppViewModel, onBack: () -> Unit) {
                                 status = t(R.string.account_passwort_geaendert)
                                 current = ""; new = ""; repeat = ""
                             }
-                            .onFailure { status = t(R.string.common_fehler, it.message) }
+                            .onFailure { status = t(R.string.common_fehler, it.userMessage()) }
                     }
                 }
             }
@@ -759,8 +760,68 @@ internal fun SecurityPage(viewModel: AppViewModel, onBack: () -> Unit) {
                 OutlinedButton(onClick = { viewModel.logout() }, shape = CircleShape) { Text(t(R.string.account_abmelden)) }
             }
         }
+        DevicesCard(viewModel, token)
     }
 }
+
+/** Angemeldete Geräte: jedes lässt sich einzeln abmelden, oder alle anderen auf einmal. */
+@Composable
+private fun DevicesCard(viewModel: AppViewModel, token: String) {
+    val scope = rememberCoroutineScope()
+    var sessions by remember { mutableStateOf<List<de.nicgeon.couplesapp.core.network.SessionDto>?>(null) }
+    var reload by remember { mutableStateOf(0) }
+    var status by remember { mutableStateOf("") }
+    LaunchedEffect(reload, token) {
+        viewModel.apiClient.sessions(token).onSuccess { sessions = it }
+    }
+    SettingsCard {
+        Text(t(R.string.account_devices_title), style = MaterialTheme.typography.titleMedium)
+        Text(t(R.string.account_devices_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val list = sessions
+        if (list == null) {
+            Text(t(R.string.voucher_lade), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            list.forEach { device ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(device.deviceName ?: t(R.string.account_device_unknown), style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                        Text(
+                            if (device.current) t(R.string.account_device_this) else t(R.string.account_device_last_used, lastUsed(device.lastUsedAt)),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (!device.current) {
+                        TextButton(onClick = {
+                            scope.launch {
+                                viewModel.apiClient.revokeSession(token, device.id).onFailure { status = t(R.string.common_fehler, it.userMessage()) }
+                                reload++
+                            }
+                        }) { Text(t(R.string.account_device_sign_out)) }
+                    }
+                }
+            }
+            if (list.size > 1) {
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            // Alle Sitzungen beenden; diese Anmeldung eingeschlossen, darum danach auf den Anmeldebildschirm
+                            viewModel.apiClient.logoutAll(token).onFailure { status = t(R.string.common_fehler, it.userMessage()) }.onSuccess { viewModel.logout() }
+                        }
+                    },
+                    shape = CircleShape, modifier = Modifier.fillMaxWidth()
+                ) { Text(t(R.string.account_sign_out_everywhere)) }
+            }
+        }
+        StatusText(status)
+    }
+}
+
+private fun lastUsed(iso: String): String =
+    runCatching {
+        java.time.OffsetDateTime.parse(iso).toLocalDate().format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(AppLocale.locale()))
+    }.recoverCatching {
+        java.time.Instant.parse(iso).atZone(java.time.ZoneId.systemDefault()).toLocalDate().format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(AppLocale.locale()))
+    }.getOrDefault(iso)
 
 @Composable
 private fun PasswordField(label: String, value: String, onChange: (String) -> Unit) {
@@ -820,7 +881,7 @@ internal fun QuizzesPage(viewModel: AppViewModel, onCreate: () -> Unit, onBack: 
                     scope.launch {
                         viewModel.apiClient.deleteQuizPack(token, pack.id)
                             .onSuccess { reload++ }
-                            .onFailure { status = t(R.string.common_fehler, it.message) }
+                            .onFailure { status = t(R.string.common_fehler, it.userMessage()) }
                     }
                 }) { Text(t(R.string.account_loeschen_3)) }
             },
@@ -970,6 +1031,8 @@ internal fun ConnectionPage(viewModel: AppViewModel, onBack: () -> Unit) {
                 value = url,
                 onValueChange = { url = it },
                 label = { Text(t(R.string.account_adresse)) },
+                isError = !de.nicgeon.couplesapp.core.session.isAllowedServerUrl(url.trim()),
+                supportingText = { if (!de.nicgeon.couplesapp.core.session.isAllowedServerUrl(url.trim())) Text(t(R.string.account_url_https_only)) },
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth()

@@ -19,7 +19,12 @@ import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.StatusResponse
 import com.couplesapp.models.UpdateProfileRequest
 import com.couplesapp.models.Users
+import com.couplesapp.models.AuthSessions
+import com.couplesapp.security.AuthLimits
 import com.couplesapp.security.PasswordHasher
+import com.couplesapp.security.PasswordPolicy
+import com.couplesapp.security.SessionService
+import com.couplesapp.security.respondRateLimited
 import com.couplesapp.security.currentUserId
 import io.ktor.http.*
 import io.ktor.server.application.*
@@ -80,20 +85,21 @@ fun Route.accountRoutes() {
             val userId = call.currentUserId()
             val request = call.receive<ChangePasswordRequest>()
 
-            if (request.newPassword.length < 8) {
-                call.respond(
-                    HttpStatusCode.BadRequest,
-                    ErrorResponse("Neues Passwort muss mindestens 8 Zeichen lang sein")
-                )
+            AuthLimits.passwordChangeFailures.blockedFor(userId.toString())?.let { call.respondRateLimited(it); return@patch }
+
+            val (currentHash, email) = transaction {
+                Users.select { Users.id eq userId }.single().let { it[Users.passwordHash] to it[Users.email] }
+            }
+
+            if (!PasswordHasher.verify(request.currentPassword.take(200), currentHash)) {
+                AuthLimits.passwordChangeFailures.hit(userId.toString())
+                call.respond(HttpStatusCode.Unauthorized, ErrorResponse("Aktuelles Passwort ist falsch"))
                 return@patch
             }
+            AuthLimits.passwordChangeFailures.reset(userId.toString())
 
-            val currentHash = transaction {
-                Users.select { Users.id eq userId }.single()[Users.passwordHash]
-            }
-
-            if (!PasswordHasher.verify(request.currentPassword, currentHash)) {
-                call.respond(HttpStatusCode.Unauthorized, ErrorResponse("Aktuelles Passwort ist falsch"))
+            (PasswordPolicy.check(request.newPassword, email) as? PasswordPolicy.Result.Bad)?.let {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse(it.message))
                 return@patch
             }
 
@@ -102,6 +108,8 @@ fun Route.accountRoutes() {
                     it[passwordHash] = PasswordHasher.hash(request.newPassword)
                 }
             }
+            // Andere Geräte müssen sich neu anmelden, dieses bleibt angemeldet
+            SessionService.revokeAll(userId, except = call.currentSessionId())
 
             call.respond(HttpStatusCode.OK, StatusResponse("ok"))
         }
@@ -152,6 +160,7 @@ fun Route.accountRoutes() {
                 Moods.deleteWhere { it.run { Moods.userId eq userId } }
                 DailyActivities.deleteWhere { it.run { DailyActivities.userId eq userId } }
                 PushSubscriptions.deleteWhere { it.run { PushSubscriptions.userId eq userId } }
+                AuthSessions.deleteWhere { it.run { AuthSessions.userId eq userId } }
                 InviteCodes.deleteWhere { it.run { InviteCodes.userId eq userId } }
                 PasswordResetTokens.deleteWhere { it.run { PasswordResetTokens.userId eq userId } }
                 CoupleMembers.deleteWhere { it.run { CoupleMembers.userId eq userId } }

@@ -16,6 +16,7 @@ import com.couplesapp.routes.pushRoutes
 import com.couplesapp.routes.moodRoutes
 import com.couplesapp.routes.moodSocketRoutes
 import com.couplesapp.routes.pairingRoutes
+import com.couplesapp.routes.sessionRoutes
 import com.couplesapp.routes.petRoutes
 import com.couplesapp.routes.petSocketRoutes
 import com.couplesapp.routes.quizRoutes
@@ -48,6 +49,13 @@ fun Application.module() {
 
     // Muss vor ContentNegotiation installiert werden, damit die Texte übersetzt sind, bevor sie zu JSON werden.
     install(com.couplesapp.i18n.ErrorLocalization)
+
+    // HSTS, wenn der Reverse-Proxy https gemeldet hat
+    intercept(io.ktor.server.application.ApplicationCallPipeline.Plugins) {
+        if (call.request.headers["X-Forwarded-Proto"]?.equals("https", ignoreCase = true) == true) {
+            call.response.headers.append("Strict-Transport-Security", "max-age=31536000")
+        }
+    }
 
     install(ContentNegotiation) {
         json()
@@ -95,7 +103,11 @@ fun Application.module() {
                     val id = java.util.UUID.fromString(credential.payload.getClaim("userId").asString())
                     transaction { com.couplesapp.models.Users.select { com.couplesapp.models.Users.id eq id }.any() }
                 }.getOrDefault(false)
-                if (userExists) JWTPrincipal(credential.payload) else null
+                // Zugriffs-Tokens mit Sitzung (sid) gelten nur, solange die Sitzung nicht widerrufen ist. Alte Tokens ohne sid
+                // (vor den Refresh-Tokens ausgestellt) laufen von selbst ab und lassen sich über /auth/upgrade umstellen.
+                val sid = credential.payload.getClaim("sid").asString()
+                val sessionOk = sid == null || runCatching { com.couplesapp.security.SessionService.isActive(java.util.UUID.fromString(sid)) }.getOrDefault(false)
+                if (userExists && sessionOk) JWTPrincipal(credential.payload) else null
             }
         }
     }
@@ -118,6 +130,7 @@ fun Application.module() {
                 call.respond(MeResponse(userId = userId, email = email))
             }
 
+            sessionRoutes()
             pairingRoutes()
             moodRoutes()
             accountRoutes()

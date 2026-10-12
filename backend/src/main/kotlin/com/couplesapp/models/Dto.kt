@@ -9,11 +9,21 @@ data class PingResponse(val status: String, val message: String)
 data class RegisterRequest(
     val email: String,
     val password: String,
-    val displayName: String? = null
+    val displayName: String? = null,
+    val deviceName: String? = null
 )
 
 @Serializable
-data class LoginRequest(val email: String, val password: String)
+data class LoginRequest(val email: String, val password: String, val deviceName: String? = null)
+
+@Serializable
+data class RefreshRequest(val refreshToken: String)
+
+@Serializable
+data class SessionResponse(val id: String, val deviceName: String?, val createdAt: String, val lastUsedAt: String, val current: Boolean)
+
+@Serializable
+data class SessionsResponse(val sessions: List<SessionResponse>)
 
 @Serializable
 data class ForgotPasswordRequest(val email: String)
@@ -27,9 +37,12 @@ data class ResetPasswordRequest(
 
 @Serializable
 data class AuthResponse(
+    // Zugriffs-Token (kurz gültig); mit dem Refresh-Token holt die App ein neues
     val token: String,
     val userId: String,
-    val email: String
+    val email: String,
+    val refreshToken: String? = null,
+    val expiresIn: Long? = null
 )
 
 @Serializable

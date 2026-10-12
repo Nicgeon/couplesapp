@@ -99,6 +99,14 @@
     <string name="push_streak_wilt2">Your plant needs you today. Tomorrow would be too late.</string>
     <string name="push_streak_crumbled">Your plant has crumbled. A new seedling can grow from the soil.</string>
     <string name="notify_eure_pflanze_welkt">Your plant is wilting</string>
+    <string name="account_devices_title">Signed-in devices</string>
+    <string name="account_devices_hint">Here you can see where your account is signed in. You can sign out a lost device here.</string>
+    <string name="account_device_unknown">Unknown device</string>
+    <string name="account_device_this">This device</string>
+    <string name="account_device_last_used">Last active on %1$s</string>
+    <string name="account_device_sign_out">Sign out</string>
+    <string name="account_sign_out_everywhere">Sign out everywhere</string>
+    <string name="account_url_https_only">Only https addresses are allowed.</string>
 
     <string name="about_entwickelt_von_nicgeon">Developed by Nicgeon</string>
     <string name="about_icons_und_illustrationen_von_flatico">Icons and illustrations from Flaticon.com, free to use with attribution.</string>

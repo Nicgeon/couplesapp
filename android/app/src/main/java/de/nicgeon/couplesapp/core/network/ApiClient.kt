@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.core.network
 
+import io.ktor.client.plugins.plugin
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -67,7 +68,22 @@ sealed class BonBonAssertionResult {
 /** Der Server hat eine Aktion am Haustier abgelehnt: [code] ist PET_BUSY, PET_COOLDOWN oder PET_AWAY, [retryAt] der Zeitpunkt, ab dem es wieder geht. */
 class PetActionException(val status: Int, val code: String?, val retryAt: String?, message: String?) : Exception(message)
 
-class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> Unit = {}) {
+/** Ergebnis einer Token-Erneuerung: [Rejected] = der Server kennt die Sitzung nicht mehr (abmelden), [Failed] = nur kein Netz o. Ä. */
+sealed interface RefreshResult {
+    data class Ok(val auth: AuthResponse) : RefreshResult
+    data object Rejected : RefreshResult
+    data object Failed : RefreshResult
+}
+
+/**
+ * [refresher] liefert nach einem 401 ein neues Zugriffs-Token (oder null); dann wird die Anfrage einmal mit dem neuen Token
+ * wiederholt. Ohne [refresher] meldet ein 401 über [onUnauthorized] ab.
+ */
+class ApiClient(
+    private val baseUrl: String,
+    private val onUnauthorized: () -> Unit = {},
+    private val refresher: (suspend (failedToken: String) -> String?)? = null
+) {
 
     private val client = HttpClient(OkHttp) {
         expectSuccess = true
@@ -99,9 +115,22 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
 
         HttpResponseValidator {
             validateResponse { response ->
-                if (response.status == HttpStatusCode.Unauthorized) {
+                if (response.status == HttpStatusCode.Unauthorized && refresher == null) {
                     onUnauthorized()
                 }
+            }
+        }
+    }.also { http ->
+        // Läuft das Zugriffs-Token ab (401), ein neues holen und die Anfrage einmal wiederholen
+        if (refresher != null) {
+            http.plugin(io.ktor.client.plugins.HttpSend).intercept { request ->
+                val first = execute(request)
+                val used = request.headers[HttpHeaders.Authorization]?.removePrefix("Bearer ")
+                if (first.response.status != HttpStatusCode.Unauthorized || used == null) return@intercept first
+                val fresh = refresher.invoke(used) ?: return@intercept first
+                request.headers.remove(HttpHeaders.Authorization)
+                request.headers.append(HttpHeaders.Authorization, "Bearer $fresh")
+                execute(request)
             }
         }
     }
@@ -117,15 +146,68 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
     suspend fun register(email: String, password: String): Result<AuthResponse> = runCatching {
         client.post("$baseUrl/auth/register") {
             contentType(ContentType.Application.Json)
-            setBody(RegisterRequest(email, password))
+            setBody(RegisterRequest(email, password, deviceName = deviceName()))
         }.body()
     }
 
     suspend fun login(email: String, password: String): Result<AuthResponse> = runCatching {
         client.post("$baseUrl/auth/login") {
             contentType(ContentType.Application.Json)
-            setBody(LoginRequest(email, password))
+            setBody(LoginRequest(email, password, deviceName = deviceName()))
         }.body()
+    }
+
+    /** Nach einem abgelehnten WebSocket-Aufbau (abgelaufenes Token): neues Token holen. Das Ergebnis erreicht die Oberfläche über den TokenRefresher. */
+    suspend fun refreshToken(failedToken: String): String? = refresher?.invoke(failedToken)
+
+    private fun deviceName(): String = listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL).filter { it.isNotBlank() }.joinToString(" ").take(100)
+
+    /** Erneuerung mit dem Refresh-Token. Ohne Result-Wrapper: [RefreshResult.Rejected] nur bei 401/403 vom Server. */
+    suspend fun refreshSession(refreshToken: String): RefreshResult = sessionCall {
+        client.post("$baseUrl/auth/refresh") {
+            contentType(ContentType.Application.Json)
+            setBody(RefreshRequest(refreshToken))
+            expectSuccess = false
+        }
+    }
+
+    /** Altes Token (ohne Sitzung) auf eine Sitzung mit Refresh-Token umstellen. */
+    suspend fun upgradeSession(token: String): RefreshResult = sessionCall {
+        client.post("$baseUrl/auth/upgrade") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(DeviceBody(deviceName()))
+            expectSuccess = false
+        }
+    }
+
+    private suspend fun sessionCall(request: suspend () -> io.ktor.client.statement.HttpResponse): RefreshResult = try {
+        val response = request()
+        when {
+            response.status.isSuccess() -> RefreshResult.Ok(response.body())
+            response.status == HttpStatusCode.Unauthorized || response.status == HttpStatusCode.Forbidden -> RefreshResult.Rejected
+            else -> RefreshResult.Failed
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        RefreshResult.Failed
+    }
+
+    suspend fun logout(token: String): Result<StatusResponse> = runCatching {
+        client.post("$baseUrl/auth/logout") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
+    }
+
+    suspend fun logoutAll(token: String): Result<StatusResponse> = runCatching {
+        client.post("$baseUrl/auth/logout-all") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
+    }
+
+    suspend fun sessions(token: String): Result<List<SessionDto>> = runCatching {
+        client.get("$baseUrl/account/sessions") { header(HttpHeaders.Authorization, "Bearer $token") }.body<SessionsDto>().sessions
+    }
+
+    suspend fun revokeSession(token: String, id: String): Result<StatusResponse> = runCatching {
+        client.delete("$baseUrl/account/sessions/$id") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
     }
 
     suspend fun forgotPassword(email: String): Result<StatusResponse> = runCatching {

@@ -133,7 +133,7 @@ class PushSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val ctx = applicationContext
         val session = SessionStore(ctx).load()
         val token = session.token ?: return Result.success()
-        val api = ApiClient(session.serverUrl ?: DEFAULT_SERVER_URL)
+        val api = ApiClient(session.serverUrl ?: DEFAULT_SERVER_URL, refresher = { failed -> de.nicgeon.couplesapp.core.session.TokenRefresher.refresh(ctx, failed) })
         val db = AppDatabase.getInstance(ctx)
         val partner = db.partnerDao().observe().first()?.toResponse() ?: return Result.success()
         val store = NotifStore(ctx)

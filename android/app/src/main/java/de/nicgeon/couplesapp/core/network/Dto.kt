@@ -3,10 +3,10 @@ package de.nicgeon.couplesapp.core.network
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class RegisterRequest(val email: String, val password: String)
+data class RegisterRequest(val email: String, val password: String, val deviceName: String? = null)
 
 @Serializable
-data class LoginRequest(val email: String, val password: String)
+data class LoginRequest(val email: String, val password: String, val deviceName: String? = null)
 
 @Serializable
 data class ForgotPasswordRequest(val email: String)
@@ -19,7 +19,7 @@ data class ResetPasswordRequest(
 )
 
 @Serializable
-data class AuthResponse(val token: String, val userId: String, val email: String)
+data class AuthResponse(val token: String, val userId: String, val email: String, val refreshToken: String? = null, val expiresIn: Long? = null)
 
 @Serializable
 data class MeResponse(val userId: String, val email: String)
@@ -189,6 +189,18 @@ data class StreakResponse(
     val lostDays: Int = 0,
     val recentDays: List<StreakDay>
 )
+
+@Serializable
+data class RefreshRequest(val refreshToken: String)
+
+@Serializable
+data class DeviceBody(val deviceName: String? = null)
+
+@Serializable
+data class SessionDto(val id: String, val deviceName: String? = null, val createdAt: String, val lastUsedAt: String, val current: Boolean = false)
+
+@Serializable
+data class SessionsDto(val sessions: List<SessionDto> = emptyList())
 
 @Serializable
 data class PushStatusDto(val fcm: Boolean = false, val unifiedpush: Boolean = true)

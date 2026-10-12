@@ -1,5 +1,7 @@
 package de.nicgeon.couplesapp.auth
 
+import de.nicgeon.couplesapp.core.session.isAllowedServerUrl
+import de.nicgeon.couplesapp.core.network.userMessage
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -111,6 +113,8 @@ private fun ServerAddressField(viewModel: AppViewModel) {
                 viewModel.changeServerUrl(it)
             },
             label = { Text(t(R.string.common_server_adresse)) },
+            isError = !isAllowedServerUrl(serverUrlInput),
+            supportingText = { if (!isAllowedServerUrl(serverUrlInput)) Text(t(R.string.account_url_https_only)) },
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -152,8 +156,8 @@ private fun LoginForm(
         scope.launch {
             statusText = t(R.string.auth_logge_ein)
             viewModel.apiClient.login(email, password)
-                .onSuccess { viewModel.onLoggedIn(it.token, it.email) }
-                .onFailure { statusText = t(R.string.common_fehler, it.message) }
+                .onSuccess { viewModel.onLoggedIn(it.token, it.email, it.refreshToken) }
+                .onFailure { statusText = t(R.string.common_fehler, it.userMessage()) }
         }
     }) {
         Text(t(R.string.auth_login))
@@ -204,8 +208,8 @@ private fun RegisterForm(viewModel: AppViewModel) {
         scope.launch {
             statusText = t(R.string.auth_registriere)
             viewModel.apiClient.register(email, password)
-                .onSuccess { viewModel.onLoggedIn(it.token, it.email) }
-                .onFailure { statusText = t(R.string.common_fehler, it.message) }
+                .onSuccess { viewModel.onLoggedIn(it.token, it.email, it.refreshToken) }
+                .onFailure { statusText = t(R.string.common_fehler, it.userMessage()) }
         }
     }) {
         Text(t(R.string.auth_registrieren))
@@ -246,7 +250,7 @@ private fun ForgotPasswordForm(viewModel: AppViewModel, onBackToLogin: () -> Uni
                         statusText = ""
                         step = 2
                     }
-                    .onFailure { statusText = t(R.string.common_fehler, it.message) }
+                    .onFailure { statusText = t(R.string.common_fehler, it.userMessage()) }
             }
         }) {
             Text(t(R.string.auth_code_anfordern))
@@ -289,7 +293,7 @@ private fun ForgotPasswordForm(viewModel: AppViewModel, onBackToLogin: () -> Uni
                         statusText = t(R.string.auth_passwort_geaendert_du_kannst_dich)
                         onBackToLogin()
                     }
-                    .onFailure { statusText = t(R.string.common_fehler, it.message) }
+                    .onFailure { statusText = t(R.string.common_fehler, it.userMessage()) }
             }
         }) {
             Text(t(R.string.auth_passwort_zuruecksetzen))

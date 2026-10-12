@@ -14,6 +14,8 @@ services:
       DB_USER: "${DB_USER:-couples}"
       DB_PASSWORD: "${DB_PASSWORD:-change_me}"
       JWT_SECRET: "${JWT_SECRET:?JWT_SECRET in .env setzen (z. B. openssl rand -hex 32)}"
+      # true, wenn ein Reverse-Proxy davor steht (X-Forwarded-For für die Begrenzungen); false bei direktem Zugriff
+      TRUST_PROXY: "${TRUST_PROXY:-true}"
       SMTP_HOST: "${SMTP_HOST:-}"
       SMTP_PORT: "${SMTP_PORT:-587}"
       SMTP_USERNAME: "${SMTP_USERNAME:-}"

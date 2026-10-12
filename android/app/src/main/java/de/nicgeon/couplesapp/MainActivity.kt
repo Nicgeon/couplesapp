@@ -41,6 +41,10 @@ class MainActivity : ComponentActivity() {
         const val ACTION_OPEN_MOOD_PICKER = "de.nicgeon.couplesapp.action.OPEN_MOOD_PICKER"
     }
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(de.nicgeon.couplesapp.core.i18n.AppLocale.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleIntent(intent)

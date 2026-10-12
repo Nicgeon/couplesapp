@@ -19,6 +19,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.time.Instant
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 internal const val ACTION_SET_MOOD = "SET_MOOD"
 
@@ -58,7 +60,7 @@ class MoodRepository(
 
         if (!isOnline()) {
             enqueueSync(moodId)
-            return Result.failure(Exception("Offline - wird automatisch nachgesendet, sobald wieder Verbindung besteht"))
+            return Result.failure(Exception(t(R.string.mood_offline_wird_automatisch_nachgesende)))
         }
 
         return apiClient.setMood(token, moodId)

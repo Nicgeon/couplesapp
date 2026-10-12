@@ -45,6 +45,8 @@ import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.home.LivingRoomScreen
 import kotlinx.coroutines.launch
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 @Composable
 fun PairingScreen(
@@ -109,7 +111,7 @@ fun PairingScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(12.dp))
-                        Text("Lade Partnerstatus …")
+                        Text(t(R.string.pairing_lade_partnerstatus))
                     }
                 }
             }
@@ -120,68 +122,68 @@ fun PairingScreen(
                 ContentCard {
                     if (inviteCode == null) {
                         Text(
-                            "Verbinde dich mit deinem Partner",
+                            t(R.string.pairing_verbinde_dich_mit_deinem_partner),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.height(16.dp))
                         Button(onClick = {
                             if (!isOnline) {
-                                actionText = "Keine Verbindung"
+                                actionText = t(R.string.common_keine_verbindung)
                                 return@Button
                             }
                             scope.launch {
-                                actionText = "Erzeuge Code …"
+                                actionText = t(R.string.pairing_erzeuge_code)
                                 apiClient.invite(token)
                                     .onSuccess {
                                         inviteCode = it.code
                                         inviteExpiresAt = it.expiresAt
                                         actionText = ""
                                     }
-                                    .onFailure { actionText = "Fehler: ${it.message}" }
+                                    .onFailure { actionText = t(R.string.common_fehler, it.message) }
                             }
                         }) {
                             Icon(Icons.Filled.Link, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Einladungscode erzeugen")
+                            Text(t(R.string.pairing_einladungscode_erzeugen))
                         }
 
                         Spacer(Modifier.height(24.dp))
-                        Text("— oder —")
+                        Text(t(R.string.pairing_oder))
                         Spacer(Modifier.height(24.dp))
 
                         OutlinedTextField(
                             value = joinCodeInput,
                             onValueChange = { joinCodeInput = it.uppercase() },
-                            label = { Text("Code deines Partners") },
+                            label = { Text(t(R.string.pairing_code_deines_partners)) },
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(8.dp))
                         Button(onClick = {
                             if (!isOnline) {
-                                actionText = "Keine Verbindung"
+                                actionText = t(R.string.common_keine_verbindung)
                                 return@Button
                             }
                             scope.launch {
-                                actionText = "Verbinde …"
+                                actionText = t(R.string.pairing_verbinde)
                                 apiClient.join(token, joinCodeInput)
                                     .onSuccess {
                                         actionText = ""
                                         pairingRepository.onPartnerFound(PartnerStatus.Found(it))
                                     }
-                                    .onFailure { actionText = "Fehler: ${it.message}" }
+                                    .onFailure { actionText = t(R.string.common_fehler, it.message) }
                             }
                         }) {
                             Icon(Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Mit Partner verbinden")
+                            Text(t(R.string.pairing_mit_partner_verbinden))
                         }
                     } else {
-                        Text("Dein Code: $inviteCode", style = MaterialTheme.typography.headlineSmall)
+                        Text(t(R.string.pairing_dein_code, inviteCode), style = MaterialTheme.typography.headlineSmall)
                         Spacer(Modifier.height(4.dp))
-                        Text("Gültig bis: $inviteExpiresAt")
+                        Text(t(R.string.pairing_gueltig_bis, inviteExpiresAt))
                         Spacer(Modifier.height(16.dp))
-                        Text("Gib diesen Code deinem Partner, oder teile den Einladungslink - beides verbindet euch.")
+                        Text(t(R.string.pairing_gib_diesen_code_deinem_partner))
                         Spacer(Modifier.height(16.dp))
                         Button(onClick = {
                             val link = "couplesapp://join/$inviteCode"
@@ -189,22 +191,22 @@ fun PairingScreen(
                                 type = "text/plain"
                                 putExtra(
                                     Intent.EXTRA_TEXT,
-                                    "Verbinde dich mit mir in der Couples-App: $link\n" +
-                                        "(Funktioniert der Link nicht, weil die App noch nicht installiert ist: " +
-                                        "Code manuell eingeben: $inviteCode)"
+                                    t(R.string.pairing_verbinde_dich_mit_mir_in, link) +
+                                        t(R.string.pairing_funktioniert_der_link_nicht_weil) +
+                                        t(R.string.pairing_code_manuell_eingeben, inviteCode)
                                 )
                             }
-                            context.startActivity(Intent.createChooser(shareIntent, "Einladung teilen"))
+                            context.startActivity(Intent.createChooser(shareIntent, t(R.string.pairing_einladung_teilen)))
                         }) {
                             Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Einladung teilen")
+                            Text(t(R.string.pairing_einladung_teilen))
                         }
                         Spacer(Modifier.height(8.dp))
                         Button(onClick = { refreshTrigger++ }) {
                             Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Status aktualisieren")
+                            Text(t(R.string.pairing_status_aktualisieren))
                         }
                     }
                 }
@@ -212,12 +214,12 @@ fun PairingScreen(
 
             is PartnerStatus.Error -> {
                 ContentCard {
-                    Text("Fehler: ${currentStatus.message}")
+                    Text(t(R.string.common_fehler, currentStatus.message))
                     Spacer(Modifier.height(12.dp))
                     Button(onClick = { refreshTrigger++ }) {
                         Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Erneut versuchen")
+                        Text(t(R.string.common_erneut_versuchen))
                     }
                 }
             }

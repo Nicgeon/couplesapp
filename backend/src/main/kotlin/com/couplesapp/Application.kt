@@ -46,6 +46,9 @@ fun main() {
 fun Application.module() {
     install(CallLogging)
 
+    // Muss vor ContentNegotiation installiert werden, damit die Texte übersetzt sind, bevor sie zu JSON werden.
+    install(com.couplesapp.i18n.ErrorLocalization)
+
     install(ContentNegotiation) {
         json()
     }

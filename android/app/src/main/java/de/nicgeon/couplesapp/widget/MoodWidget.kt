@@ -44,6 +44,7 @@ import de.nicgeon.couplesapp.core.theme.CouplesBackground
 import de.nicgeon.couplesapp.core.theme.CouplesOnBackground
 import de.nicgeon.couplesapp.core.theme.MoodColors
 import de.nicgeon.couplesapp.mood.MOOD_OPTIONS
+import de.nicgeon.couplesapp.core.i18n.t
 
 class MoodWidget : GlanceAppWidget() {
 
@@ -94,7 +95,7 @@ private fun WidgetContent(loggedIn: Boolean, myMoodId: String?, partnerLabel: St
     ) {
         if (!loggedIn) {
             Text(
-                "Bitte in der App einloggen",
+                t(R.string.widget_bitte_in_der_app_einloggen),
                 style = TextStyle(color = ColorProvider(CouplesOnBackground), fontSize = 12.sp)
             )
             return@Column
@@ -105,7 +106,7 @@ private fun WidgetContent(loggedIn: Boolean, myMoodId: String?, partnerLabel: St
         // eines zweiten, im Widget nachgebauten Auswahl-Grids.
         Row(modifier = GlanceModifier.fillMaxSize()) {
             MoodTile(
-                label = "Du",
+                label = t(R.string.common_du),
                 moodId = myMoodId,
                 modifier = GlanceModifier
                     .defaultWeight()
@@ -119,7 +120,7 @@ private fun WidgetContent(loggedIn: Boolean, myMoodId: String?, partnerLabel: St
                     )
             )
             Spacer(GlanceModifier.width(8.dp))
-            MoodTile(label = partnerLabel ?: "Partner", moodId = partnerMoodId, modifier = GlanceModifier.defaultWeight())
+            MoodTile(label = partnerLabel ?: t(R.string.common_partner), moodId = partnerMoodId, modifier = GlanceModifier.defaultWeight())
         }
     }
 }

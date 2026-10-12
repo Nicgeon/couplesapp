@@ -67,6 +67,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 /**
  * Zustand des Haustiers für die Wohnzimmer-Szene auf dem Start-Tab (nur bei verknüpftem Partner): hält die
@@ -98,9 +100,9 @@ fun rememberHomePet(viewModel: AppViewModel, token: String): PetResponse? {
         PetSettingsDialog(
             initialName = pet.name,
             initialSpecies = pet.species,
-            title = "Wählt euer gemeinsames Haustier 🐾",
-            confirmLabel = "Los geht's",
-            dismissLabel = "Später",
+            title = t(R.string.pet_waehlt_euer_gemeinsames_haustier),
+            confirmLabel = t(R.string.pet_los_geht_s),
+            dismissLabel = t(R.string.pet_spaeter),
             onDismiss = { viewModel.markPetOnboardingShown() },
             onSave = { name, species ->
                 scope.launch {
@@ -176,16 +178,16 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck))
             }
             Text(
-                "Haustier",
+                t(R.string.common_haustier),
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = { showSettings = true }) {
-                Icon(Icons.Filled.Settings, contentDescription = "Haustier-Einstellungen")
+                Icon(Icons.Filled.Settings, contentDescription = t(R.string.pet_haustier_einstellungen))
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -194,11 +196,11 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
                 CircularProgressIndicator(modifier = Modifier.width(20.dp).height(20.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(12.dp))
-                Text("Lade Haustier …")
+                Text(t(R.string.pet_lade_haustier))
             }
         } else if (pet == null) {
             Text(
-                "Haustier konnte nicht geladen werden. Verbinde dich zuerst mit deinem Partner.",
+                t(R.string.pet_haustier_konnte_nicht_geladen_werden),
                 modifier = Modifier.padding(8.dp)
             )
         } else {
@@ -215,7 +217,7 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(pet.name, style = MaterialTheme.typography.headlineMedium, maxLines = 1)
                     Text(
-                        "Euer gemeinsames Haustier",
+                        t(R.string.pet_euer_gemeinsames_haustier),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -239,16 +241,16 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
-                    PetStatBar(label = "Hunger", value = pet.hunger, color = CouplesTheme.extras.honey)
+                    PetStatBar(label = t(R.string.pet_hunger), value = pet.hunger, color = CouplesTheme.extras.honey)
                     Spacer(Modifier.height(16.dp))
-                    PetStatBar(label = "Verspieltheit", value = pet.happiness, color = MaterialTheme.colorScheme.primary)
+                    PetStatBar(label = t(R.string.pet_verspieltheit), value = pet.happiness, color = MaterialTheme.colorScheme.primary)
                 }
             }
             Spacer(Modifier.height(16.dp))
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PetActionButton(
-                    label = "Füttern",
+                    label = t(R.string.pet_fuettern),
                     remaining = remainingCooldownText(pet.canFeedAgainAt, now),
                     primary = true,
                     modifier = Modifier.weight(1f),
@@ -261,7 +263,7 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
                     }
                 )
                 PetActionButton(
-                    label = "Spielen",
+                    label = t(R.string.pet_spielen),
                     remaining = remainingCooldownText(pet.canPlayAgainAt, now),
                     primary = false,
                     modifier = Modifier.weight(1f),
@@ -274,7 +276,7 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
                     }
                 )
                 PetActionButton(
-                    label = "Streicheln",
+                    label = t(R.string.pet_streicheln),
                     remaining = remainingCooldownText(pet.canPetAgainAt, now),
                     primary = false,
                     modifier = Modifier.weight(1f),
@@ -298,9 +300,9 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
                 PetSettingsDialog(
                     initialName = pet.name,
                     initialSpecies = pet.species,
-                    title = "Haustier-Einstellungen",
-                    confirmLabel = "Speichern",
-                    dismissLabel = "Abbrechen",
+                    title = t(R.string.pet_haustier_einstellungen),
+                    confirmLabel = t(R.string.common_speichern),
+                    dismissLabel = t(R.string.common_abbrechen),
                     onDismiss = { showSettings = false },
                     onSave = { name, species ->
                         scope.launch {
@@ -483,13 +485,13 @@ private fun PetSettingsDialog(
             Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 Text(title, style = MaterialTheme.typography.titleLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    SpeciesCard("cat", "Katze", species == "cat", Modifier.weight(1f)) { species = "cat" }
-                    SpeciesCard("dog", "Hund", species == "dog", Modifier.weight(1f)) { species = "dog" }
+                    SpeciesCard("cat", t(R.string.pet_katze), species == "cat", Modifier.weight(1f)) { species = "cat" }
+                    SpeciesCard("dog", t(R.string.pet_hund), species == "dog", Modifier.weight(1f)) { species = "dog" }
                 }
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Name") },
+                    label = { Text(t(R.string.pet_name)) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth()
@@ -541,5 +543,5 @@ private fun remainingCooldownText(canAgainAt: String?, now: Instant): String? {
     if (remaining.isNegative || remaining.isZero) return null
     val minutes = remaining.toMinutes()
     val seconds = remaining.minusMinutes(minutes).seconds
-    return if (minutes > 0) "noch ${minutes + 1} Min." else "noch $seconds Sek."
+    return if (minutes > 0) t(R.string.pet_cooldown_min, minutes + 1) else t(R.string.pet_cooldown_sec, seconds)
 }

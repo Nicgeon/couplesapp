@@ -2,6 +2,8 @@ package de.nicgeon.couplesapp.push
 
 import de.nicgeon.couplesapp.voucher.BonBonPushKeys
 import de.nicgeon.couplesapp.voucher.BonBonPushRegistration
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 /** Gespeicherter Stand der Push-Einstellung auf diesem Gerät. */
 data class PushPrefs(
@@ -46,6 +48,10 @@ sealed interface PushSyncResult {
 }
 
 const val FCM_UNAVAILABLE_ERROR = "FCM ist auf diesem Server nicht eingerichtet."
+const val FCM_UNAVAILABLE_ERROR_EN = "FCM is not set up on this server."
+
+/** Der Server antwortet je nach `Accept-Language` deutsch oder englisch. */
+fun String.isFcmUnavailable(): Boolean = contains(FCM_UNAVAILABLE_ERROR) || contains(FCM_UNAVAILABLE_ERROR_EN)
 
 /**
  * Hält den Zustellweg bei allen Diensten passend zur Einstellung (BonBon für Gutscheine, das Couples-Backend für alles
@@ -86,13 +92,13 @@ class PushRegistration(
         val anyOk = calls.any { it == PushCall.Ok }
         if (rejected.isNotEmpty()) {
             // FCM bietet nicht jeder Dienst an. Nur wenn kein Dienst Google kann, die Auswahl zurücksetzen.
-            val fcmMissing = rejected.filter { it.message.contains(FCM_UNAVAILABLE_ERROR) }
+            val fcmMissing = rejected.filter { it.message.isFcmUnavailable() }
             if (fcmMissing.size == rejected.size && !anyOk && prefs.provider == PushProvider.FCM) {
-                val msg = "Dieser Server bietet Google-Meldungen (FCM) nicht an."
+                val msg = t(R.string.push_dieser_server_bietet_google_meldunge)
                 store.savePush(store.loadPush().copy(provider = PushProvider.OFF, fcmToken = null, notice = msg, registered = false))
                 return PushSyncResult.Gave(msg)
             }
-            val real = rejected.firstOrNull { !it.message.contains(FCM_UNAVAILABLE_ERROR) }
+            val real = rejected.firstOrNull { !it.message.isFcmUnavailable() }
             if (real != null || anyOk.not()) {
                 val msg = real?.message ?: rejected.first().message
                 store.savePush(store.loadPush().copy(registered = false, notice = msg))
@@ -101,7 +107,7 @@ class PushRegistration(
         }
         // „Angemeldet“ nur, wenn kein Dienst etwas abgelehnt hat und mindestens einer es bestätigt hat (sonst läuft die
         // lokale Prüfung als Rückfall weiter)
-        val registered = body != null && anyOk && rejected.none { !it.message.contains(FCM_UNAVAILABLE_ERROR) }
+        val registered = body != null && anyOk && rejected.none { !it.message.isFcmUnavailable() }
         if (prefs.registered != registered || prefs.notice != null) store.savePush(store.loadPush().copy(registered = registered, notice = null))
         return PushSyncResult.Done
     }

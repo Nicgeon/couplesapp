@@ -2,6 +2,7 @@ package de.nicgeon.couplesapp.pet
 
 import androidx.annotation.DrawableRes
 import de.nicgeon.couplesapp.R
+import de.nicgeon.couplesapp.core.i18n.t
 
 enum class PetPose { IDLE, HAPPY, EATING, PLAYING, SLEEPY }
 
@@ -15,13 +16,16 @@ fun basePose(hunger: Int, happiness: Int): PetPose {
     }
 }
 
-fun poseLabel(pose: PetPose): String = when (pose) {
-    PetPose.HAPPY -> "Glücklich"
-    PetPose.IDLE -> "Entspannt"
-    PetPose.SLEEPY -> "Müde"
-    PetPose.EATING -> "Frisst gerade"
-    PetPose.PLAYING -> "Spielt gerade"
+@androidx.annotation.StringRes
+fun poseLabelRes(pose: PetPose): Int = when (pose) {
+    PetPose.HAPPY -> R.string.pet_gluecklich
+    PetPose.IDLE -> R.string.pet_entspannt
+    PetPose.SLEEPY -> R.string.common_muede
+    PetPose.EATING -> R.string.pet_frisst_gerade
+    PetPose.PLAYING -> R.string.pet_spielt_gerade
 }
+
+fun poseLabel(pose: PetPose): String = t(poseLabelRes(pose))
 
 // Wie lange die Reaktions-Pose nach einer Aktion stehen bleibt, bevor sie
 // wieder der aus den Statuswerten berechneten Basis-Laune weicht - je

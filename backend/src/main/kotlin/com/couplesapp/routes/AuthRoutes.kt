@@ -106,7 +106,7 @@ fun Route.authRoutes() {
                     }
                 }
 
-                EmailSender.sendPasswordResetCode(normalizedEmail, code)
+                EmailSender.sendPasswordResetCode(normalizedEmail, code, com.couplesapp.i18n.Localization.languageOf(call))
             }
 
             // Immer dieselbe Antwort, egal ob die E-Mail existiert - so lässt

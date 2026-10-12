@@ -8,6 +8,8 @@ import org.unifiedpush.android.connector.FailedReason
 import org.unifiedpush.android.connector.PushService
 import org.unifiedpush.android.connector.data.PushEndpoint
 import org.unifiedpush.android.connector.data.PushMessage
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 /**
  * Empfängt Meldungen der gewählten UnifiedPush-Verteil-App. Mit Schlüsselsatz entschlüsselt die Bibliothek
@@ -34,13 +36,13 @@ class UnifiedPushService : PushService() {
     override fun onRegistrationFailed(reason: FailedReason, instance: String) {
         val ctx = applicationContext
         PushManager.scope.launch {
-            PushManager.onUnifiedPushGone(ctx, "Die Verteil-App hat die Anmeldung abgelehnt (${reason.name.lowercase()}).")
+            PushManager.onUnifiedPushGone(ctx, t(R.string.push_die_verteil_app_hat_die, reason.name.lowercase()))
         }
     }
 
     override fun onUnregistered(instance: String) {
         val ctx = applicationContext
-        PushManager.scope.launch { PushManager.onUnifiedPushGone(ctx, "Die Verteil-App hat die Meldungen abgemeldet.") }
+        PushManager.scope.launch { PushManager.onUnifiedPushGone(ctx, t(R.string.push_die_verteil_app_hat_die_2)) }
     }
 }
 

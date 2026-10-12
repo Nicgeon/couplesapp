@@ -113,6 +113,8 @@ private class FakeBackend : PushBackend {
 }
 
 class PushRegistrationTest {
+    @org.junit.Before fun strings() = de.nicgeon.couplesapp.TestStrings.install()
+
     private fun fixture(prefs: PushPrefs) = FakePrefs(prefs) to FakeBackend()
 
     @Test
@@ -198,6 +200,8 @@ class PushRegistrationTest {
 }
 
 class PushRegistrationMultiTest {
+    @org.junit.Before fun strings() = de.nicgeon.couplesapp.TestStrings.install()
+
     private fun setup(vararg results: PushCall, prefs: PushPrefs = PushPrefs(PushProvider.UNIFIEDPUSH, upEndpoint = "https://ntfy.sh/x")): Triple<FakePrefs, List<FakeBackend>, PushRegistration> {
         val store = FakePrefs(prefs)
         val backends = results.map { r -> FakeBackend().also { it.result = r } }
@@ -251,6 +255,8 @@ class PushRegistrationMultiTest {
 }
 
 class VoucherRepositoryPushTest {
+    @org.junit.Before fun strings() = de.nicgeon.couplesapp.TestStrings.install()
+
     private val body = BonBonPushRegistration("unifiedpush", "https://ntfy.sh/x", "dev-1")
 
     @Test

@@ -15,6 +15,8 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.time.Duration
 import java.time.Instant
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 internal const val ACTION_FEED_PET = "FEED_PET"
 internal const val ACTION_PLAY_WITH_PET = "PLAY_WITH_PET"
@@ -73,7 +75,7 @@ class PetRepository(
 
         if (!isOnline()) {
             enqueueSync(ACTION_FEED_PET)
-            return Result.failure(Exception("Offline - wird automatisch nachgesendet"))
+            return Result.failure(Exception(t(R.string.common_offline_wird_automatisch_nachgesende)))
         }
 
         return apiClient.feedPet(token)
@@ -93,7 +95,7 @@ class PetRepository(
 
         if (!isOnline()) {
             enqueueSync(ACTION_PLAY_WITH_PET)
-            return Result.failure(Exception("Offline - wird automatisch nachgesendet"))
+            return Result.failure(Exception(t(R.string.common_offline_wird_automatisch_nachgesende)))
         }
 
         return apiClient.playWithPet(token)
@@ -113,7 +115,7 @@ class PetRepository(
 
         if (!isOnline()) {
             enqueueSync(ACTION_PAT_PET)
-            return Result.failure(Exception("Offline - wird automatisch nachgesendet"))
+            return Result.failure(Exception(t(R.string.common_offline_wird_automatisch_nachgesende)))
         }
 
         return apiClient.patPet(token)
@@ -127,7 +129,7 @@ class PetRepository(
         val payload = Json.encodeToString(UpdatePetNamePayload(name))
         if (!isOnline()) {
             enqueueSync(ACTION_UPDATE_PET_NAME, payload)
-            return Result.failure(Exception("Offline - wird automatisch nachgesendet"))
+            return Result.failure(Exception(t(R.string.common_offline_wird_automatisch_nachgesende)))
         }
 
         return apiClient.updatePetName(token, name)
@@ -141,7 +143,7 @@ class PetRepository(
         val payload = Json.encodeToString(UpdatePetSpeciesPayload(species))
         if (!isOnline()) {
             enqueueSync(ACTION_UPDATE_PET_SPECIES, payload)
-            return Result.failure(Exception("Offline - wird automatisch nachgesendet"))
+            return Result.failure(Exception(t(R.string.common_offline_wird_automatisch_nachgesende)))
         }
 
         return apiClient.updatePetSpecies(token, species)

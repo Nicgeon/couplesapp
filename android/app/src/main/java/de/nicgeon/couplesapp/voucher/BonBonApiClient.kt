@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.voucher
 
+import io.ktor.client.plugins.defaultRequest
 import de.nicgeon.couplesapp.BuildConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -21,6 +22,8 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import java.io.IOException
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 /** Ergebnis eines BonBon-Aufrufs - alle Fälle, auf die die App unterschiedlich reagieren muss, sind eigene Typen. */
 sealed interface BonBonResult<out T> {
@@ -70,6 +73,7 @@ class BonBonApiClient(baseUrl: String) : BonBonApi {
 
     private val client = HttpClient(OkHttp) {
         expectSuccess = false
+        defaultRequest { header("Accept-Language", de.nicgeon.couplesapp.core.i18n.AppLocale.language()) }
         followRedirects = false
         install(ContentNegotiation) {
             json(Json { ignoreUnknownKeys = true; explicitNulls = false })
@@ -174,14 +178,14 @@ class BonBonApiClient(baseUrl: String) : BonBonApi {
                 response.headers[HttpHeaders.RetryAfter]?.toIntOrNull()?.coerceIn(1, 900) ?: DEFAULT_RETRY_AFTER_SECONDS
             )
             in 400..499 -> BonBonResult.Rejected(response.status.value, errorText(response))
-            else -> BonBonResult.Failure("BonBon ist gerade nicht erreichbar")
+            else -> BonBonResult.Failure(t(R.string.voucher_bonbon_ist_gerade_nicht_erreichbar))
         }
     } catch (e: CancellationException) {
         throw e
     } catch (e: IOException) {
-        BonBonResult.Failure("Keine Verbindung zu BonBon")
+        BonBonResult.Failure(t(R.string.voucher_keine_verbindung_zu_bonbon))
     } catch (e: Exception) {
-        BonBonResult.Failure("Unerwartete Antwort von BonBon")
+        BonBonResult.Failure(t(R.string.voucher_unerwartete_antwort_von_bonbon))
     }
 
     private suspend fun errorText(response: HttpResponse): String {
@@ -192,7 +196,7 @@ class BonBonApiClient(baseUrl: String) : BonBonApi {
         } catch (_: Exception) {
             null
         }
-        return text?.takeIf { it.isNotBlank() } ?: "BonBon hat die Anfrage abgelehnt"
+        return text?.takeIf { it.isNotBlank() } ?: t(R.string.voucher_bonbon_hat_die_anfrage_abgelehnt)
     }
 
     private companion object {

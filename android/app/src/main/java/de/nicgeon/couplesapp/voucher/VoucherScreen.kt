@@ -54,11 +54,13 @@ import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 private enum class VoucherFilter(val label: String) {
-    FOR_ME("Für mich"),
-    FROM_ME("Von mir"),
-    ALL("Alle")
+    FOR_ME(t(R.string.voucher_fuer_mich)),
+    FROM_ME(t(R.string.voucher_von_mir)),
+    ALL(t(R.string.voucher_alle))
 }
 
 /**
@@ -80,9 +82,9 @@ fun VoucherScreen(viewModel: AppViewModel) {
         status is PartnerStatus.None && settled -> {
             // Nur bei bestätigtem Status (nicht bei gecachtem "Loading"), sonst würde ein veralteter Cache Sitzung und Liste verwerfen.
             LaunchedEffect(Unit) { viewModel.voucherRepository.onUnpaired() }
-            VoucherInfo("Verbinde dich zuerst mit deinem Partner (Start-Tab). Dann könnt ihr euch hier Gutscheine schenken.")
+            VoucherInfo(t(R.string.voucher_verbinde_dich_zuerst_mit_deinem))
         }
-        status is PartnerStatus.Error && settled -> VoucherInfo("Der Partner-Status konnte nicht geladen werden: ${status.message}")
+        status is PartnerStatus.Error && settled -> VoucherInfo(t(R.string.voucher_der_partner_status_konnte_nicht, status.message))
         else -> VoucherInfo(null)
     }
 }
@@ -91,13 +93,13 @@ fun VoucherScreen(viewModel: AppViewModel) {
 @Composable
 private fun VoucherInfo(message: String?) {
     Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-        Text("Gutscheine", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(t(R.string.common_gutscheine), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
         if (message == null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(12.dp))
-                Text("Lade …")
+                Text(t(R.string.voucher_lade))
             }
         } else {
             Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -148,7 +150,7 @@ private fun VoucherHome(viewModel: AppViewModel, partner: PartnerResponse) {
                 val result = repo.create(partner, draft)
                 if (result is ActionResult.Done || result is ActionResult.Unsure) {
                     filter = VoucherFilter.FROM_ME
-                    message = if (result is ActionResult.Unsure) result.message else "Verschenkt!"
+                    message = if (result is ActionResult.Unsure) result.message else t(R.string.voucher_verschenkt)
                     showCreate = false
                 }
                 result
@@ -159,7 +161,7 @@ private fun VoucherHome(viewModel: AppViewModel, partner: PartnerResponse) {
 
     fun act(voucher: Voucher, action: VoucherAction) {
         if (!isOnline) {
-            message = "Keine Verbindung"
+            message = t(R.string.common_keine_verbindung)
             return
         }
         busyId = voucher.id
@@ -168,11 +170,11 @@ private fun VoucherHome(viewModel: AppViewModel, partner: PartnerResponse) {
             busyId = null
             message = when (result) {
                 ActionResult.Done -> when (action) {
-                    VoucherAction.REDEEM -> "Angefragt! $partnerLabel sieht es jetzt."
-                    VoucherAction.WITHDRAW -> "Anfrage zurückgezogen."
-                    VoucherAction.CONFIRM -> "Als eingelöst markiert."
-                    VoucherAction.DECLINE -> "Abgelehnt, der Gutschein bleibt offen."
-                    VoucherAction.CANCEL -> "Gutschein zurückgezogen."
+                    VoucherAction.REDEEM -> t(R.string.voucher_angefragt_sieht_es_jetzt, partnerLabel)
+                    VoucherAction.WITHDRAW -> t(R.string.voucher_anfrage_zurueckgezogen)
+                    VoucherAction.CONFIRM -> t(R.string.voucher_als_eingeloest_markiert)
+                    VoucherAction.DECLINE -> t(R.string.voucher_abgelehnt_der_gutschein_bleibt_offen)
+                    VoucherAction.CANCEL -> t(R.string.voucher_gutschein_zurueckgezogen)
                 }
                 is ActionResult.Conflict -> result.message
                 is ActionResult.Unsure -> result.message
@@ -198,10 +200,10 @@ private fun VoucherHome(viewModel: AppViewModel, partner: PartnerResponse) {
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.Top
     ) {
-        Text("Gutscheine", style = MaterialTheme.typography.headlineMedium, fontSize = 36.sp)
+        Text(t(R.string.common_gutscheine), style = MaterialTheme.typography.headlineMedium, fontSize = 36.sp)
         Spacer(Modifier.height(6.dp))
         Text(
-            "Verschenkt euch Kleinigkeiten: Frühstück ans Bett, einmal Abwasch, ein Filmabend.",
+            t(R.string.voucher_verschenkt_euch_kleinigkeiten_fruehs),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -215,7 +217,7 @@ private fun VoucherHome(viewModel: AppViewModel, partner: PartnerResponse) {
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Gutschein verschenken")
+                Text(t(R.string.voucher_gutschein_verschenken))
             }
             Spacer(Modifier.height(14.dp))
             // Filter als Pillen-Leiste: die gewählte Pille hebt sich hell von der Leiste ab
@@ -254,27 +256,27 @@ private fun VoucherHome(viewModel: AppViewModel, partner: PartnerResponse) {
         }
 
         when {
-            sync.notConfigured -> Text("Gutscheine sind auf diesem Server nicht eingerichtet.")
+            sync.notConfigured -> Text(t(R.string.voucher_gutscheine_sind_auf_diesem_server))
 
             shown.isEmpty() && vouchers.isEmpty() && !sync.loadedOnce -> {
                 if (sync.problem == null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(12.dp))
-                        Text("Lade Gutscheine …")
+                        Text(t(R.string.voucher_lade_gutscheine))
                     }
                 } else {
                     Text(sync.problem.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = { scope.launch { repo.refresh(partner) } }) { Text("Erneut versuchen") }
+                    OutlinedButton(onClick = { scope.launch { repo.refresh(partner) } }) { Text(t(R.string.common_erneut_versuchen)) }
                 }
             }
 
             shown.isEmpty() -> Text(
                 when (filter) {
-                    VoucherFilter.FOR_ME -> "Noch nichts für dich dabei."
-                    VoucherFilter.FROM_ME -> "Du hast noch nichts verschenkt."
-                    VoucherFilter.ALL -> "Noch keine Gutscheine."
+                    VoucherFilter.FOR_ME -> t(R.string.voucher_noch_nichts_fuer_dich_dabei)
+                    VoucherFilter.FROM_ME -> t(R.string.voucher_du_hast_noch_nichts_verschenkt)
+                    VoucherFilter.ALL -> t(R.string.voucher_noch_keine_gutscheine)
                 },
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -282,7 +284,7 @@ private fun VoucherHome(viewModel: AppViewModel, partner: PartnerResponse) {
             else -> {
                 if (sync.problem != null) {
                     Text(
-                        "Zuletzt bekannter Stand – ${sync.problem}",
+                        t(R.string.voucher_zuletzt_bekannter_stand, sync.problem),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -311,30 +313,30 @@ private fun VoucherHome(viewModel: AppViewModel, partner: PartnerResponse) {
     redeemTarget?.let { voucher ->
         AlertDialog(
             onDismissRequest = { redeemTarget = null },
-            title = { Text("„${voucher.title}“ einlösen?") },
-            text = { Text("$partnerLabel sieht deine Anfrage und bestätigt, sobald es passiert ist.") },
+            title = { Text(t(R.string.voucher_einloesen_2, voucher.title)) },
+            text = { Text(t(R.string.voucher_sieht_deine_anfrage_und_bestaetigt, partnerLabel)) },
             confirmButton = {
                 TextButton(onClick = {
                     redeemTarget = null
                     act(voucher, VoucherAction.REDEEM)
-                }) { Text("Einlösen") }
+                }) { Text(t(R.string.voucher_einloesen)) }
             },
-            dismissButton = { TextButton(onClick = { redeemTarget = null }) { Text("Abbrechen") } }
+            dismissButton = { TextButton(onClick = { redeemTarget = null }) { Text(t(R.string.common_abbrechen)) } }
         )
     }
 
     cancelTarget?.let { voucher ->
         AlertDialog(
             onDismissRequest = { cancelTarget = null },
-            title = { Text("Gutschein zurückziehen?") },
-            text = { Text("Er verschwindet für $partnerLabel. Das lässt sich nicht rückgängig machen.") },
+            title = { Text(t(R.string.voucher_gutschein_zurueckziehen)) },
+            text = { Text(t(R.string.voucher_er_verschwindet_fuer_das_laesst, partnerLabel)) },
             confirmButton = {
                 TextButton(onClick = {
                     cancelTarget = null
                     act(voucher, VoucherAction.CANCEL)
-                }) { Text("Zurückziehen") }
+                }) { Text(t(R.string.voucher_zurueckziehen)) }
             },
-            dismissButton = { TextButton(onClick = { cancelTarget = null }) { Text("Abbrechen") } }
+            dismissButton = { TextButton(onClick = { cancelTarget = null }) { Text(t(R.string.common_abbrechen)) } }
         )
     }
 }

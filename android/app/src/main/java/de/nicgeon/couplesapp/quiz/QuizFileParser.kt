@@ -1,5 +1,8 @@
 package de.nicgeon.couplesapp.quiz
 
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
+
 data class ParsedQuizQuestion(val prompt: String, val options: List<String>)
 data class ParsedQuizPack(val title: String, val questions: List<ParsedQuizQuestion>)
 
@@ -31,14 +34,14 @@ fun parseQuizTextFile(content: String): QuizParseResult {
         .filter { it.isNotEmpty() }
 
     if (blocks.isEmpty()) {
-        return QuizParseResult.Error("Datei ist leer.")
+        return QuizParseResult.Error(t(R.string.quiz_datei_ist_leer))
     }
 
     val title = blocks.first().joinToString(" ")
     val questionBlocks = blocks.drop(1)
 
     if (questionBlocks.isEmpty()) {
-        return QuizParseResult.Error("Keine Fragen gefunden - nach dem Titel muss eine Leerzeile folgen.")
+        return QuizParseResult.Error(t(R.string.quiz_keine_fragen_gefunden_nach_dem))
     }
 
     val questions = mutableListOf<ParsedQuizQuestion>()
@@ -46,8 +49,8 @@ fun parseQuizTextFile(content: String): QuizParseResult {
         val prompt = lines.first()
         val options = lines.drop(1)
         when {
-            options.size < 2 -> return QuizParseResult.Error("Frage ${index + 1} (\"$prompt\") hat weniger als 2 Antwortmöglichkeiten.")
-            options.size > 6 -> return QuizParseResult.Error("Frage ${index + 1} (\"$prompt\") hat mehr als 6 Antwortmöglichkeiten.")
+            options.size < 2 -> return QuizParseResult.Error(t(R.string.quiz_parse_too_few, index + 1, prompt))
+            options.size > 6 -> return QuizParseResult.Error(t(R.string.quiz_parse_too_many, index + 1, prompt))
         }
         questions.add(ParsedQuizQuestion(prompt, options))
     }

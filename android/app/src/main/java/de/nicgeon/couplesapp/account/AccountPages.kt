@@ -1,5 +1,7 @@
 package de.nicgeon.couplesapp.account
 
+import de.nicgeon.couplesapp.core.i18n.AppLocale
+import de.nicgeon.couplesapp.core.i18n.tPlural
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -68,6 +70,7 @@ import de.nicgeon.couplesapp.notify.NotifChannel
 import de.nicgeon.couplesapp.notify.NotifPrefs
 import de.nicgeon.couplesapp.notify.NotifStore
 import de.nicgeon.couplesapp.notify.Notifier
+import androidx.compose.ui.platform.LocalContext
 import de.nicgeon.couplesapp.notify.ReminderWorker
 import de.nicgeon.couplesapp.push.PushManager
 import de.nicgeon.couplesapp.push.PushPrefs
@@ -77,6 +80,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.Locale
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 // --- Gemeinsame Bausteine der Unterseiten (siehe Designkonzept, Konto) ---
 
@@ -91,7 +96,7 @@ internal fun SettingsPage(title: String, onBack: () -> Unit, content: @Composabl
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück") }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck)) }
             Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(48.dp))
         }
@@ -150,27 +155,27 @@ internal fun ProfilePage(viewModel: AppViewModel, onBack: () -> Unit) {
             viewModel.updateProfile(it.displayName, it.notificationsEnabled)
         }
     }
-    SettingsPage("Profil", onBack) {
+    SettingsPage(t(R.string.account_profil), onBack) {
         SettingsCard {
-            Text("E-Mail", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(t(R.string.common_e_mail), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(viewModel.email ?: "–", style = MaterialTheme.typography.bodyLarge)
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Anzeigename") },
+                label = { Text(t(R.string.account_anzeigename)) },
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth()
             )
-            PillButton("Speichern") {
+            PillButton(t(R.string.common_speichern)) {
                 scope.launch {
-                    status = "Speichere …"
+                    status = t(R.string.account_speichere)
                     viewModel.apiClient.updateProfile(token, displayName = name)
                         .onSuccess {
                             viewModel.updateProfile(it.displayName, it.notificationsEnabled)
-                            status = "Gespeichert"
+                            status = t(R.string.account_gespeichert)
                         }
-                        .onFailure { status = "Fehler: ${it.message}" }
+                        .onFailure { status = t(R.string.common_fehler, it.message) }
                 }
             }
             StatusText(status)
@@ -218,15 +223,15 @@ internal fun NotificationsPage(viewModel: AppViewModel, partner: PartnerResponse
             status = ""
             update(prefs.copy(enabled = true))
         } else {
-            status = "Ohne Erlaubnis kann die App nichts melden. Du kannst sie in den Android-Einstellungen der App erteilen."
+            status = t(R.string.account_ohne_erlaubnis_kann_die_app)
         }
     }
 
-    SettingsPage("Mitteilungen", onBack) {
+    SettingsPage(t(R.string.account_mitteilungen), onBack) {
         SettingsCard {
             SwitchRow(
-                title = "Erinnerungen und Hinweise",
-                subtitle = "Die App prüft im Hintergrund und erinnert dich. Unabhängig von den Live-Meldungen unten.",
+                title = t(R.string.account_erinnerungen_und_hinweise),
+                subtitle = t(R.string.account_die_app_prueft_im_hintergrund_2),
                 checked = prefs.enabled && loaded,
                 onCheckedChange = { on ->
                     if (!on) {
@@ -238,7 +243,7 @@ internal fun NotificationsPage(viewModel: AppViewModel, partner: PartnerResponse
                     } else if (android.os.Build.VERSION.SDK_INT >= 33) {
                         permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                     } else {
-                        status = "Mitteilungen sind für diese App in den Android-Einstellungen ausgeschaltet."
+                        status = t(R.string.account_mitteilungen_sind_fuer_diese_app)
                     }
                 }
             )
@@ -247,33 +252,33 @@ internal fun NotificationsPage(viewModel: AppViewModel, partner: PartnerResponse
         PushProviderCard(viewModel, partner)
         if ((prefs.enabled && allowed) || pushOn) {
             SettingsCard {
-                Text("Was soll gemeldet werden?", style = MaterialTheme.typography.titleMedium)
-                SwitchRow("Streak-Erinnerung", "Abends, wenn euer Tag noch nicht erfüllt ist.", prefs.streak) { update(prefs.copy(streak = it)) }
+                Text(t(R.string.account_was_soll_gemeldet_werden), style = MaterialTheme.typography.titleMedium)
+                SwitchRow(t(R.string.account_streak_erinnerung), t(R.string.account_abends_wenn_euer_tag_noch), prefs.streak) { update(prefs.copy(streak = it)) }
                 if (prefs.streak) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Uhrzeit", style = MaterialTheme.typography.titleMedium)
-                            Text("ab ${prefs.streakHour}:00 Uhr", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(t(R.string.account_uhrzeit), style = MaterialTheme.typography.titleMedium)
+                            Text(t(R.string.account_ab_00_uhr, prefs.streakHour), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         OutlinedButton(onClick = { update(prefs.copy(streakHour = (prefs.streakHour - 1).coerceAtLeast(16))) }, enabled = prefs.streakHour > 16) { Text("−") }
                         Spacer(Modifier.width(8.dp))
                         OutlinedButton(onClick = { update(prefs.copy(streakHour = (prefs.streakHour + 1).coerceAtMost(21))) }, enabled = prefs.streakHour < 21) { Text("+") }
                     }
                 }
-                SwitchRow("Stimmung des Partners", "Wenn sich seine Stimmung ändert.", prefs.partnerMood) { update(prefs.copy(partnerMood = it)) }
-                SwitchRow("Quiz", "Wenn dein Partner Fragen beantwortet hat.", prefs.partnerQuiz) { update(prefs.copy(partnerQuiz = it)) }
-                SwitchRow("Gutscheine", "Geschenkt oder zum Einlösen angefragt.", prefs.vouchers) { update(prefs.copy(vouchers = it)) }
-                SwitchRow("Haustier", "Wenn es Hunger hat oder Aufmerksamkeit möchte.", prefs.pet) { update(prefs.copy(pet = it)) }
-                SwitchRow("Jahrestag", "Am Jahrestag, den ihr im Paar-Bereich eingestellt habt.", prefs.anniversary) { update(prefs.copy(anniversary = it)) }
+                SwitchRow(t(R.string.account_stimmung_des_partners), t(R.string.account_wenn_sich_seine_stimmung_aendert), prefs.partnerMood) { update(prefs.copy(partnerMood = it)) }
+                SwitchRow(t(R.string.common_quiz), t(R.string.account_wenn_dein_partner_fragen_beantwortet), prefs.partnerQuiz) { update(prefs.copy(partnerQuiz = it)) }
+                SwitchRow(t(R.string.common_gutscheine), t(R.string.account_geschenkt_oder_zum_einloesen_angefra), prefs.vouchers) { update(prefs.copy(vouchers = it)) }
+                SwitchRow(t(R.string.common_haustier), t(R.string.account_wenn_es_hunger_hat_oder), prefs.pet) { update(prefs.copy(pet = it)) }
+                SwitchRow(t(R.string.account_jahrestag), t(R.string.account_am_jahrestag_den_ihr_im), prefs.anniversary) { update(prefs.copy(anniversary = it)) }
             }
-            PillButton("Test-Mitteilung senden", tonal = true) {
-                Notifier.post(context, NotifChannel.REMINDER, 9000, "Es funktioniert 💜", "So sehen Mitteilungen von eurer App aus.")
+            PillButton(t(R.string.account_test_mitteilung_senden), tonal = true) {
+                Notifier.post(context, NotifChannel.REMINDER, 9000, t(R.string.account_es_funktioniert), t(R.string.account_so_sehen_mitteilungen_von_eurer))
             }
         }
         Text(
-            "Die App prüft im Hintergrund etwa alle 15 bis 30 Minuten. Meldungen können sich deshalb etwas verspäten. " +
-                "Zwischen 22 und 8 Uhr ist Ruhe, Änderungen kommen dann am Morgen. Ist die App offen, meldet sie nichts doppelt. " +
-                "Sofortige Push-Meldungen gibt es noch nicht.",
+            t(R.string.account_die_app_prueft_im_hintergrund) +
+                t(R.string.account_zwischen_22_und_8_uhr) +
+                t(R.string.account_sofortige_push_meldungen_gibt_es),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -352,7 +357,7 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?)
     fun connectUnifiedPush() {
         val list = installedDistributors()
         when {
-            list.isEmpty() -> status = "Keine Verteil-App gefunden. Installiere zum Beispiel ntfy und versuche es erneut."
+            list.isEmpty() -> status = t(R.string.account_keine_verteil_app_gefunden_installie)
             up.getSavedDistributor(context) != null -> { up.register(context); status = "" }
             list.size == 1 -> { up.saveDistributor(context, list.single().first); up.register(context); status = ""; refreshDistributor() }
             else -> showPicker = true
@@ -364,11 +369,11 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?)
         var selected by remember { mutableStateOf(up.getSavedDistributor(context) ?: list.firstOrNull()?.first) }
         AlertDialog(
             onDismissRequest = { showPicker = false },
-            title = { Text("Verteil-App wählen") },
+            title = { Text(t(R.string.account_verteil_app_waehlen)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (list.isEmpty()) {
-                        Text("Keine Verteil-App gefunden. Installiere zum Beispiel ntfy und öffne diese Auswahl erneut.")
+                        Text(t(R.string.account_keine_verteil_app_gefunden_installie_2))
                     }
                     list.forEach { (pkg, label) ->
                         PushChoice(label, pkg, selected == pkg) { selected = pkg }
@@ -382,9 +387,9 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?)
                     refreshDistributor()
                     showPicker = false
                     status = ""
-                }) { Text("Übernehmen") }
+                }) { Text(t(R.string.common_uebernehmen)) }
             },
-            dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Abbrechen") } }
+            dismissButton = { TextButton(onClick = { showPicker = false }) { Text(t(R.string.common_abbrechen)) } }
         )
     }
 
@@ -399,7 +404,7 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?)
                 PushProvider.UNIFIEDPUSH -> connectUnifiedPush()
                 PushProvider.FCM -> {
                     val token = PushManager.fetchFcmToken(context)
-                    if (token == null) status = "Das Google-Token konnte nicht geholt werden. Prüfe die Verbindung."
+                    if (token == null) status = t(R.string.account_das_google_token_konnte_nicht)
                     else PushManager.onFcmToken(context, token)
                 }
                 PushProvider.OFF -> Unit
@@ -409,40 +414,40 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?)
     }
 
     SettingsCard {
-        Text("Live-Meldungen", style = MaterialTheme.typography.titleMedium)
+        Text(t(R.string.account_live_meldungen), style = MaterialTheme.typography.titleMedium)
         Text(
-            "Wie sollen Meldungen deines Partners (Stimmung, Quiz, Haustier, Gutscheine …) sofort bei dir ankommen, auch wenn die App zu ist? " +
-                "Du entscheidest selbst. Ohne Auswahl prüft die App nur im Hintergrund, das kann etwas dauern.",
+            t(R.string.account_wie_sollen_meldungen_deines_partners) +
+                t(R.string.account_du_entscheidest_selbst_ohne_auswahl),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        PushChoice("Aus", "Nur die Prüfung im Hintergrund.", prefs.provider == PushProvider.OFF) { choose(PushProvider.OFF) }
+        PushChoice(t(R.string.account_aus), t(R.string.account_nur_die_pruefung_im_hintergrund), prefs.provider == PushProvider.OFF) { choose(PushProvider.OFF) }
         PushChoice(
-            "UnifiedPush",
-            "Unabhängig von Google über eine Verteil-App deiner Wahl (zum Beispiel ntfy); den Server wählst du dort.",
+            t(R.string.account_unifiedpush),
+            t(R.string.account_unabhaengig_von_google_ueber_eine),
             prefs.provider == PushProvider.UNIFIEDPUSH
         ) { choose(PushProvider.UNIFIEDPUSH) }
         if (fcmOffered || prefs.provider == PushProvider.FCM) {
-            PushChoice("Google (FCM)", "Über Google-Dienste, ohne Zusatz-App.", prefs.provider == PushProvider.FCM) { choose(PushProvider.FCM) }
+            PushChoice(t(R.string.account_google_fcm), t(R.string.account_ueber_google_dienste_ohne_zusatz), prefs.provider == PushProvider.FCM) { choose(PushProvider.FCM) }
         }
         if (prefs.provider == PushProvider.UNIFIEDPUSH) {
             Text(
-                distributor?.let { "Verteil-App: $it" } ?: "Noch keine Verteil-App gewählt.",
+                distributor?.let { t(R.string.account_verteil_app, it) } ?: t(R.string.account_noch_keine_verteil_app_gewaehlt),
                 style = MaterialTheme.typography.bodyMedium
             )
-            PillButton("Verteil-App wählen", tonal = true) { showPicker = true }
+            PillButton(t(R.string.account_verteil_app_waehlen), tonal = true) { showPicker = true }
         }
         if (prefs.provider != PushProvider.OFF) {
             Text(
-                if (prefs.registered) "Angemeldet ✓ (Server und Gutscheine)" else "Noch nicht angemeldet. Das passiert, sobald eine Verbindung besteht.",
+                if (prefs.registered) t(R.string.account_angemeldet_server_und_gutscheine) else t(R.string.account_noch_nicht_angemeldet_das_passiert),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         if (prefs.provider != PushProvider.OFF && !canPost) {
             Text(
-                "Android erlaubt der App noch keine Mitteilungen. Ohne Erlaubnis kann sie Live-Meldungen nicht anzeigen.",
+                t(R.string.account_android_erlaubt_der_app_noch),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            PillButton("Mitteilungen erlauben", tonal = true) { askForPermission() }
+            PillButton(t(R.string.account_mitteilungen_erlauben), tonal = true) { askForPermission() }
         }
         StatusText(status.ifEmpty { prefs.notice.orEmpty() })
     }
@@ -475,27 +480,27 @@ internal fun CouplePage(viewModel: AppViewModel, partner: PartnerResponse?, onBa
     var showUnpair by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
 
-    SettingsPage("Paar", onBack) {
+    SettingsPage(t(R.string.account_paar), onBack) {
         if (partner == null) {
-            SettingsCard { Text("Du bist noch mit niemandem verbunden. Verbinde dich auf der Startseite mit deinem Partner.") }
+            SettingsCard { Text(t(R.string.account_du_bist_noch_mit_niemandem)) }
             return@SettingsPage
         }
         SettingsCard {
-            Text("Verbunden mit", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(t(R.string.account_verbunden_mit), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(partner.displayName ?: partner.email, style = MaterialTheme.typography.titleLarge)
-            Text("Jubiläum", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(partner.anniversaryDate?.let { formatDate(it) } ?: "Noch nicht festgelegt", style = MaterialTheme.typography.bodyLarge)
+            Text(t(R.string.account_jubilaeum), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(partner.anniversaryDate?.let { formatDate(it) } ?: t(R.string.account_noch_nicht_festgelegt), style = MaterialTheme.typography.bodyLarge)
             OutlinedButton(onClick = { showDatePicker = true }, shape = CircleShape, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                 Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(if (partner.anniversaryDate != null) "Jubiläumsdatum ändern" else "Jubiläumsdatum festlegen")
+                Text(if (partner.anniversaryDate != null) t(R.string.account_jubilaeumsdatum_aendern) else t(R.string.account_jubilaeumsdatum_festlegen))
             }
             StatusText(status)
         }
         SettingsCard(containerColor = MaterialTheme.colorScheme.errorContainer) {
-            Text("Paar auflösen", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+            Text(t(R.string.account_paar_aufloesen), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onErrorContainer)
             Text(
-                "Ihr werdet getrennt und könnt euch danach jeweils neu verbinden. Die gemeinsamen Daten werden nach 30 Tagen endgültig gelöscht.",
+                t(R.string.account_ihr_werdet_getrennt_und_koennt_2),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onErrorContainer
             )
@@ -504,7 +509,7 @@ internal fun CouplePage(viewModel: AppViewModel, partner: PartnerResponse?, onBa
                 shape = CircleShape,
                 border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.error),
                 modifier = Modifier.fillMaxWidth().height(48.dp)
-            ) { Text("Paar auflösen …", color = MaterialTheme.colorScheme.onErrorContainer) }
+            ) { Text(t(R.string.account_paar_aufloesen_2), color = MaterialTheme.colorScheme.onErrorContainer) }
         }
     }
 
@@ -520,37 +525,37 @@ internal fun CouplePage(viewModel: AppViewModel, partner: PartnerResponse?, onBa
                     showDatePicker = false
                     if (millis != null) {
                         val date = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-                        status = "Speichere …"
+                        status = t(R.string.account_speichere)
                         scope.launch {
                             viewModel.apiClient.updateAnniversary(token, date.toString())
                                 .onSuccess {
                                     viewModel.pairingRepository.onPartnerFound(PartnerStatus.Found(it))
                                     status = ""
                                 }
-                                .onFailure { status = "Fehler: ${it.message}" }
+                                .onFailure { status = t(R.string.common_fehler, it.message) }
                         }
                     }
-                }) { Text("Übernehmen") }
+                }) { Text(t(R.string.common_uebernehmen)) }
             },
-            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Abbrechen") } }
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(t(R.string.common_abbrechen)) } }
         ) { DatePicker(state = pickerState) }
     }
 
     if (showUnpair) {
         AlertDialog(
             onDismissRequest = { showUnpair = false },
-            title = { Text("Paar auflösen?") },
+            title = { Text(t(R.string.account_paar_aufloesen_3)) },
             text = {
                 Text(
-                    "Ihr werdet getrennt und könnt euch danach jeweils neu mit jemandem verbinden. " +
-                        "Eure gemeinsamen Paar-Daten (Verbindungsdatum, Jubiläumsdatum) werden nach 30 Tagen endgültig gelöscht."
+                    t(R.string.account_ihr_werdet_getrennt_und_koennt) +
+                        t(R.string.account_eure_gemeinsamen_paar_daten_verbindu)
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     showUnpair = false
                     scope.launch {
-                        status = "Trenne …"
+                        status = t(R.string.account_trenne)
                         viewModel.apiClient.unpair(token)
                             .onSuccess {
                                 status = ""
@@ -560,17 +565,17 @@ internal fun CouplePage(viewModel: AppViewModel, partner: PartnerResponse?, onBa
                                 viewModel.voucherRepository.onUnpaired()
                                 onBack()
                             }
-                            .onFailure { status = "Fehler: ${it.message}" }
+                            .onFailure { status = t(R.string.common_fehler, it.message) }
                     }
-                }) { Text("Trennen") }
+                }) { Text(t(R.string.account_trennen)) }
             },
-            dismissButton = { TextButton(onClick = { showUnpair = false }) { Text("Abbrechen") } }
+            dismissButton = { TextButton(onClick = { showUnpair = false }) { Text(t(R.string.common_abbrechen)) } }
         )
     }
 }
 
 private fun formatDate(iso: String): String = runCatching {
-    LocalDate.parse(iso).format(java.time.format.DateTimeFormatter.ofPattern("d. MMMM yyyy", Locale.GERMAN))
+    LocalDate.parse(iso).format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG).withLocale(AppLocale.locale()))
 }.getOrDefault(iso)
 
 // --- Darstellung ---
@@ -578,11 +583,31 @@ private fun formatDate(iso: String): String = runCatching {
 @Composable
 internal fun AppearancePage(viewModel: AppViewModel, onBack: () -> Unit) {
     val ui = viewModel.ui
-    SettingsPage("Darstellung", onBack) {
+    val context = LocalContext.current
+    SettingsPage(t(R.string.account_darstellung), onBack) {
         SettingsCard {
-            Text("Design", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(t(R.string.account_language), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                listOf("system" to "System", "light" to "Hell", "dark" to "Dunkel").forEach { (id, label) ->
+                listOf(AppLocale.SYSTEM to t(R.string.account_system), "de" to "Deutsch", "en" to "English").forEach { (id, label) ->
+                    ChoiceCard(
+                        label = label,
+                        selected = AppLocale.selected() == id,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            if (AppLocale.selected() != id) {
+                                AppLocale.setLanguage(context, id)
+                                Notifier.ensureChannels(context.applicationContext)
+                                (context as? android.app.Activity)?.recreate()
+                            }
+                        }
+                    ) { Text(if (id == AppLocale.SYSTEM) "🌐" else id.uppercase(), style = MaterialTheme.typography.titleLarge) }
+                }
+            }
+        }
+        SettingsCard {
+            Text(t(R.string.account_design), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                listOf("system" to t(R.string.account_system), "light" to t(R.string.account_hell), "dark" to t(R.string.account_dunkel)).forEach { (id, label) ->
                     ChoiceCard(
                         label = label,
                         selected = ui.themeMode == id,
@@ -593,9 +618,9 @@ internal fun AppearancePage(viewModel: AppViewModel, onBack: () -> Unit) {
             }
         }
         SettingsCard {
-            Text("Startseite", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(t(R.string.account_startseite), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                listOf("room" to "Wohnzimmer", "list" to "Liste").forEach { (id, label) ->
+                listOf("room" to t(R.string.account_wohnzimmer), "list" to t(R.string.account_liste)).forEach { (id, label) ->
                     ChoiceCard(
                         label = label,
                         selected = ui.homeLayout == id,
@@ -605,19 +630,19 @@ internal fun AppearancePage(viewModel: AppViewModel, onBack: () -> Unit) {
                 }
             }
             Text(
-                "Die Liste zeigt Stimmung, Haustier, Quiz und Gutscheine als ruhige Zeilen ohne Szene. Praktisch für Bildschirmleser und kleine Geräte.",
+                t(R.string.account_die_liste_zeigt_stimmung_haustier),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         SettingsCard {
-            SwitchRow("Lampen leuchten auf", "Eine Lampe pulsiert, wenn sich die Stimmung ändert.", ui.pulseLamps) { on ->
+            SwitchRow(t(R.string.account_lampen_leuchten_auf), t(R.string.account_eine_lampe_pulsiert_wenn_sich), ui.pulseLamps) { on ->
                 viewModel.updateUi { it.copy(pulseLamps = on) }
             }
-            SwitchRow("Tageszeit im Fenster", "Das Fenster zeigt Tag, Abend oder Nacht.", ui.windowTime) { on ->
+            SwitchRow(t(R.string.account_tageszeit_im_fenster), t(R.string.account_das_fenster_zeigt_tag_abend), ui.windowTime) { on ->
                 viewModel.updateUi { it.copy(windowTime = on) }
             }
-            SwitchRow("Weniger Bewegung", "Schaltet Animationen in der Szene aus.", ui.reduceMotion) { on ->
+            SwitchRow(t(R.string.account_weniger_bewegung), t(R.string.account_schaltet_animationen_in_der_szene), ui.reduceMotion) { on ->
                 viewModel.updateUi { it.copy(reduceMotion = on) }
             }
         }
@@ -701,24 +726,24 @@ internal fun SecurityPage(viewModel: AppViewModel, onBack: () -> Unit) {
     var repeat by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
 
-    SettingsPage("Sicherheit", onBack) {
+    SettingsPage(t(R.string.account_sicherheit), onBack) {
         SettingsCard {
-            Text("Passwort ändern", style = MaterialTheme.typography.titleMedium)
-            PasswordField("Aktuelles Passwort", current) { current = it }
-            PasswordField("Neues Passwort (mind. 8 Zeichen)", new) { new = it }
-            PasswordField("Neues Passwort bestätigen", repeat) { repeat = it }
-            PillButton("Passwort ändern") {
+            Text(t(R.string.account_passwort_aendern), style = MaterialTheme.typography.titleMedium)
+            PasswordField(t(R.string.account_aktuelles_passwort), current) { current = it }
+            PasswordField(t(R.string.account_neues_passwort_mind_8_zeichen), new) { new = it }
+            PasswordField(t(R.string.common_neues_passwort_bestaetigen), repeat) { repeat = it }
+            PillButton(t(R.string.account_passwort_aendern)) {
                 when {
-                    new != repeat -> status = "Die neuen Passwörter stimmen nicht überein"
-                    new.length < 8 -> status = "Das neue Passwort braucht mindestens 8 Zeichen"
+                    new != repeat -> status = t(R.string.common_die_neuen_passwoerter_stimmen_nicht)
+                    new.length < 8 -> status = t(R.string.account_das_neue_passwort_braucht_mindestens)
                     else -> scope.launch {
-                        status = "Ändere …"
+                        status = t(R.string.account_aendere)
                         viewModel.apiClient.changePassword(token, current, new)
                             .onSuccess {
-                                status = "Passwort geändert"
+                                status = t(R.string.account_passwort_geaendert)
                                 current = ""; new = ""; repeat = ""
                             }
-                            .onFailure { status = "Fehler: ${it.message}" }
+                            .onFailure { status = t(R.string.common_fehler, it.message) }
                     }
                 }
             }
@@ -727,11 +752,11 @@ internal fun SecurityPage(viewModel: AppViewModel, onBack: () -> Unit) {
         SettingsCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Angemeldet als", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(t(R.string.account_angemeldet_als), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(viewModel.email ?: "–", style = MaterialTheme.typography.titleMedium, maxLines = 1)
                 }
                 Spacer(Modifier.width(12.dp))
-                OutlinedButton(onClick = { viewModel.logout() }, shape = CircleShape) { Text("Abmelden") }
+                OutlinedButton(onClick = { viewModel.logout() }, shape = CircleShape) { Text(t(R.string.account_abmelden)) }
             }
         }
     }
@@ -763,43 +788,43 @@ internal fun QuizzesPage(viewModel: AppViewModel, onCreate: () -> Unit, onBack: 
     LaunchedEffect(reload) {
         viewModel.apiClient.quizPacks(token).onSuccess { all -> packs = all.filter { it.isCustom } }
     }
-    SettingsPage("Eigene Quizzes", onBack) {
+    SettingsPage(t(R.string.account_eigene_quizzes), onBack) {
         SettingsCard {
             if (packs.isEmpty()) {
-                Text("Noch keine eigenen Quizzes.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(t(R.string.account_noch_keine_eigenen_quizzes), color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 packs.forEach { pack ->
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(pack.title, style = MaterialTheme.typography.titleMedium)
-                            Text("${pack.questionCount} Fragen", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(t(R.string.account_fragen, pack.questionCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         IconButton(onClick = { deleteTarget = pack }) {
-                            Icon(Icons.Filled.Delete, contentDescription = "\"${pack.title}\" löschen")
+                            Icon(Icons.Filled.Delete, contentDescription = t(R.string.account_loeschen, pack.title))
                         }
                     }
                 }
             }
-            PillButton("Neues Quiz erstellen", onClick = onCreate)
+            PillButton(t(R.string.account_neues_quiz_erstellen), onClick = onCreate)
             StatusText(status)
         }
     }
     deleteTarget?.let { pack ->
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
-            title = { Text("\"${pack.title}\" löschen?") },
-            text = { Text("Das Quiz und alle Antworten von euch beiden werden gelöscht.") },
+            title = { Text(t(R.string.account_loeschen_2, pack.title)) },
+            text = { Text(t(R.string.account_das_quiz_und_alle_antworten)) },
             confirmButton = {
                 TextButton(onClick = {
                     deleteTarget = null
                     scope.launch {
                         viewModel.apiClient.deleteQuizPack(token, pack.id)
                             .onSuccess { reload++ }
-                            .onFailure { status = "Fehler: ${it.message}" }
+                            .onFailure { status = t(R.string.common_fehler, it.message) }
                     }
-                }) { Text("Löschen") }
+                }) { Text(t(R.string.account_loeschen_3)) }
             },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Abbrechen") } }
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text(t(R.string.common_abbrechen)) } }
         )
     }
 }
@@ -808,9 +833,9 @@ internal fun QuizzesPage(viewModel: AppViewModel, onCreate: () -> Unit, onBack: 
 
 @Composable
 internal fun WebVouchersPage(viewModel: AppViewModel, partner: PartnerResponse?, onBack: () -> Unit) {
-    SettingsPage("Gutscheine im Web", onBack) {
+    SettingsPage(t(R.string.account_gutscheine_im_web), onBack) {
         SettingsCard {
-            if (partner == null) Text("Dafür brauchst du einen verbundenen Partner.")
+            if (partner == null) Text(t(R.string.account_dafuer_brauchst_du_einen_verbundenen))
             else WebAccountSection(viewModel = viewModel, partner = partner)
         }
     }
@@ -827,50 +852,50 @@ internal fun DataPage(viewModel: AppViewModel, onBack: () -> Unit) {
     var showDelete by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { pending = viewModel.pendingChangeCount() }
 
-    SettingsPage("Daten und Speicher", onBack) {
+    SettingsPage(t(R.string.account_daten_und_speicher), onBack) {
         SettingsCard {
-            Text("Zwischenspeicher", style = MaterialTheme.typography.titleMedium)
+            Text(t(R.string.account_zwischenspeicher), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Die App merkt sich Stimmungen, Quiz und Gutscheine, damit sie auch offline funktioniert. " +
-                    "Leeren löst ein neues Laden aus, deine Daten auf dem Server bleiben.",
+                t(R.string.account_die_app_merkt_sich_stimmungen) +
+                    t(R.string.account_leeren_loest_ein_neues_laden),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Text("Belegt", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(t(R.string.account_belegt), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(formatSize(size), style = MaterialTheme.typography.titleSmall)
             }
-            PillButton("Zwischenspeicher leeren", tonal = true) {
+            PillButton(t(R.string.account_zwischenspeicher_leeren), tonal = true) {
                 scope.launch {
                     viewModel.clearLocalCache()
                         .onSuccess {
                             size = viewModel.cacheSizeBytes()
-                            status = "Zwischenspeicher geleert"
+                            status = t(R.string.account_zwischenspeicher_geleert)
                         }
-                        .onFailure { status = it.message ?: "Das hat nicht geklappt" }
+                        .onFailure { status = it.message ?: t(R.string.account_das_hat_nicht_geklappt) }
                 }
             }
             StatusText(status)
         }
         SettingsCard {
-            Text("Offline-Änderungen", style = MaterialTheme.typography.titleMedium)
+            Text(t(R.string.account_offline_aenderungen), style = MaterialTheme.typography.titleMedium)
             if (pending == 0) {
-                Text("Alles gesendet. Nichts wartet.", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.titleSmall)
+                Text(t(R.string.account_alles_gesendet_nichts_wartet), color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.titleSmall)
             } else {
-                Text("$pending Änderungen warten auf das Senden.", style = MaterialTheme.typography.titleSmall)
+                Text(tPlural(R.plurals.account_pending_changes, pending), style = MaterialTheme.typography.titleSmall)
             }
             Text(
-                "Antworten und Stimmungen, die ohne Verbindung entstehen, werden automatisch nachgesendet.",
+                t(R.string.account_antworten_und_stimmungen_die_ohne),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         SettingsCard(containerColor = MaterialTheme.colorScheme.errorContainer) {
-            Text("Konto löschen", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+            Text(t(R.string.account_konto_loeschen), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onErrorContainer)
             Text(
-                "Löscht dein Konto mit Antworten, Stimmung und eigenen Quizzes und trennt das Paar. Euer Haustier und die gemeinsamen " +
-                    "Quizzes gehen dabei mit. Dein Partner behält sein Konto. Gutscheine, die schon bei BonBon liegen, bleiben dort " +
-                    "bestehen. Das lässt sich nicht rückgängig machen.",
+                t(R.string.account_loescht_dein_konto_mit_antworten) +
+                    t(R.string.account_quizzes_gehen_dabei_mit_dein) +
+                    t(R.string.account_bestehen_das_laesst_sich_nicht),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onErrorContainer
             )
@@ -879,7 +904,7 @@ internal fun DataPage(viewModel: AppViewModel, onBack: () -> Unit) {
                 shape = CircleShape,
                 border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.error),
                 modifier = Modifier.fillMaxWidth().height(48.dp)
-            ) { Text("Konto löschen …", color = MaterialTheme.colorScheme.onErrorContainer) }
+            ) { Text(t(R.string.account_konto_loeschen_2), color = MaterialTheme.colorScheme.onErrorContainer) }
         }
     }
 
@@ -894,11 +919,11 @@ private fun DeleteAccountDialog(viewModel: AppViewModel, onDismiss: () -> Unit) 
     var error by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("Konto endgültig löschen?") },
+        title = { Text(t(R.string.account_konto_endgueltig_loeschen)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Zur Bestätigung gibst du bitte dein Passwort ein. Danach wirst du abgemeldet.")
-                PasswordField("Passwort", password) { password = it }
+                Text(t(R.string.account_zur_bestaetigung_gibst_du_bitte))
+                PasswordField(t(R.string.common_passwort), password) { password = it }
                 if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelMedium)
             }
         },
@@ -912,20 +937,20 @@ private fun DeleteAccountDialog(viewModel: AppViewModel, onDismiss: () -> Unit) 
                     scope.launch {
                         viewModel.deleteAccount(password).onFailure {
                             busy = false
-                            error = it.message ?: "Das hat nicht geklappt"
+                            error = it.message ?: t(R.string.account_das_hat_nicht_geklappt)
                         }
                     }
                 }
-            ) { Text(if (busy) "Lösche …" else "Endgültig löschen") }
+            ) { Text(if (busy) t(R.string.account_loesche) else t(R.string.account_endgueltig_loeschen)) }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Abbrechen") } }
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(t(R.string.common_abbrechen)) } }
     )
 }
 
 internal fun formatSize(bytes: Long): String = when {
     bytes < 1024 -> "$bytes B"
-    bytes < 1024 * 1024 -> String.format(Locale.GERMAN, "%.0f KB", bytes / 1024.0)
-    else -> String.format(Locale.GERMAN, "%.1f MB", bytes / (1024.0 * 1024.0))
+    bytes < 1024 * 1024 -> String.format(AppLocale.locale(), "%.0f KB", bytes / 1024.0)
+    else -> String.format(AppLocale.locale(), "%.1f MB", bytes / (1024.0 * 1024.0))
 }
 
 // --- Verbindung ---
@@ -938,38 +963,38 @@ internal fun ConnectionPage(viewModel: AppViewModel, onBack: () -> Unit) {
     var testing by remember { mutableStateOf(false) }
     val isOnline by viewModel.networkMonitor.isOnline.collectAsState()
 
-    SettingsPage("Verbindung", onBack) {
+    SettingsPage(t(R.string.account_verbindung), onBack) {
         SettingsCard {
-            Text("Server-Adresse", style = MaterialTheme.typography.titleMedium)
+            Text(t(R.string.common_server_adresse), style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = url,
                 onValueChange = { url = it },
-                label = { Text("Adresse") },
+                label = { Text(t(R.string.account_adresse)) },
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth()
             )
-            PillButton("Adresse übernehmen") {
+            PillButton(t(R.string.account_adresse_uebernehmen)) {
                 viewModel.changeServerUrl(url.trim())
-                status = "Gespeichert"
+                status = t(R.string.account_gespeichert)
             }
-            PillButton("Verbindung testen", tonal = true, enabled = !testing) {
+            PillButton(t(R.string.account_verbindung_testen), tonal = true, enabled = !testing) {
                 testing = true
-                status = "Teste …"
+                status = t(R.string.account_teste)
                 scope.launch {
                     viewModel.changeServerUrl(url.trim())
                     viewModel.apiClient.ping()
-                        .onSuccess { status = "Verbunden, Antwort in $it ms" }
-                        .onFailure { status = "Nicht erreichbar: ${it.message ?: "keine Antwort"}" }
+                        .onSuccess { status = t(R.string.account_verbunden_antwort_in_ms, it) }
+                        .onFailure { status = t(R.string.account_nicht_erreichbar, it.message ?: t(R.string.account_keine_antwort)) }
                     testing = false
                 }
             }
             StatusText(status)
         }
         SettingsCard {
-            Text("Netz", style = MaterialTheme.typography.titleMedium)
+            Text(t(R.string.account_netz), style = MaterialTheme.typography.titleMedium)
             Text(
-                if (isOnline) "Dein Gerät ist online." else "Dein Gerät ist offline. Die App zeigt den zuletzt bekannten Stand.",
+                if (isOnline) t(R.string.account_dein_geraet_ist_online) else t(R.string.account_dein_geraet_ist_offline_die),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

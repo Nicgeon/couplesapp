@@ -19,6 +19,8 @@ import de.nicgeon.couplesapp.voucher.VoucherRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -227,7 +229,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val currentApiClient = apiClient
             if (cachedVoucherRepository == null || voucherRepositoryApiClient !== currentApiClient) {
                 cachedVoucherRepository = VoucherRepository(
-                    assertions = { token?.let { currentApiClient.bonbonAssertion(it) } ?: BonBonAssertionResult.Error("Nicht angemeldet") },
+                    assertions = { token?.let { currentApiClient.bonbonAssertion(it) } ?: BonBonAssertionResult.Error(t(R.string.core_nicht_angemeldet)) },
                     storage = sessionStore,
                     dao = database.voucherDao(),
                     isOnline = { networkMonitor.isOnline.value }
@@ -272,13 +274,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      */
     suspend fun clearLocalCache(): Result<Unit> = runCatching {
         val pending = pendingChangeCount()
-        if (pending > 0) error("Es warten noch $pending Änderungen auf das Senden. Verbinde dich und versuche es danach noch einmal.")
+        if (pending > 0) error(t(R.string.core_es_warten_noch_aenderungen_auf, pending))
         withContext(Dispatchers.IO) { database.clearAllTables() }
     }
 
     /** Löscht das Konto auf dem Server und danach alle lokalen Daten; bei Erfolg ist man abgemeldet. */
     suspend fun deleteAccount(password: String): Result<Unit> {
-        val currentToken = token ?: return Result.failure(IllegalStateException("Nicht angemeldet"))
+        val currentToken = token ?: return Result.failure(IllegalStateException(t(R.string.core_nicht_angemeldet)))
         val result = apiClient.deleteAccount(currentToken, password)
         if (result.isSuccess) {
             withContext(Dispatchers.IO) { database.clearAllTables() }

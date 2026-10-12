@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.quiz
 
+import de.nicgeon.couplesapp.core.i18n.tPlural
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -77,6 +78,8 @@ import de.nicgeon.couplesapp.pet.PetCorner
 import de.nicgeon.couplesapp.pet.PetPose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 @Composable
 fun QuizScreen(viewModel: AppViewModel) {
@@ -164,7 +167,7 @@ private fun QuizPackListScreen(
     val partnerStatusResource by partnerStatusFlow.collectAsState(initial = Resource.Loading(null))
     val partnerLabel = (partnerStatusResource.data as? PartnerStatus.Found)?.partner
         ?.let { it.displayName ?: it.email }
-        ?: "Partner"
+        ?: t(R.string.common_partner)
 
     // Die Liste pollt alle paar Sekunden, damit der Fortschritt des Partners ohne manuelles Aktualisieren nachrückt.
     LaunchedEffect(quizRepository, token) {
@@ -184,10 +187,10 @@ private fun QuizPackListScreen(
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.Top
     ) {
-        Text("Quiz", style = MaterialTheme.typography.headlineMedium, fontSize = 36.sp)
+        Text(t(R.string.common_quiz), style = MaterialTheme.typography.headlineMedium, fontSize = 36.sp)
         Spacer(Modifier.height(6.dp))
         Text(
-            "Beantwortet unabhängig und vergleicht danach. Es gibt keine falschen Antworten.",
+            t(R.string.quiz_beantwortet_unabhaengig_und_vergleic),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -197,10 +200,10 @@ private fun QuizPackListScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(12.dp))
-                Text("Lade Quizzes …")
+                Text(t(R.string.quiz_lade_quizzes))
             }
         } else if (packs.isEmpty()) {
-            Text("Noch keine Quizzes verfügbar.")
+            Text(t(R.string.quiz_noch_keine_quizzes_verfuegbar))
         } else {
             packs.forEachIndexed { index, pack ->
                 QuizPackRow(
@@ -226,29 +229,29 @@ private fun QuizPackListScreen(
     resetTarget?.let { pack ->
         AlertDialog(
             onDismissRequest = { resetTarget = null },
-            title = { Text("\"${pack.title}\" zurücksetzen?") },
+            title = { Text(t(R.string.quiz_zuruecksetzen, pack.title)) },
             text = {
                 Text(
-                    "Dadurch werden alle Antworten von dir UND $partnerLabel für dieses Quiz gelöscht, " +
-                        "damit ihr es gemeinsam neu beantworten könnt. Das kann nicht rückgängig gemacht werden."
+                    t(R.string.quiz_dadurch_werden_alle_antworten_von, partnerLabel) +
+                        t(R.string.quiz_damit_ihr_es_gemeinsam_neu)
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     resetTarget = null
                     scope.launch {
-                        resetStatusText = "Setze zurück …"
+                        resetStatusText = t(R.string.quiz_setze_zurueck)
                         quizRepository.resetPack(token, pack.id)
                             .onSuccess {
                                 resetStatusText = ""
                                 refreshTrigger++
                             }
-                            .onFailure { resetStatusText = "Fehler: ${it.message}" }
+                            .onFailure { resetStatusText = t(R.string.common_fehler, it.message) }
                     }
-                }) { Text("Zurücksetzen") }
+                }) { Text(t(R.string.quiz_zuruecksetzen_2)) }
             },
             dismissButton = {
-                TextButton(onClick = { resetTarget = null }) { Text("Abbrechen") }
+                TextButton(onClick = { resetTarget = null }) { Text(t(R.string.common_abbrechen)) }
             }
         )
     }
@@ -269,7 +272,7 @@ private fun CreateQuizCard(onClick: () -> Unit) {
     ) {
         Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(10.dp))
-        Text("Eigenes Quiz erstellen", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(t(R.string.quiz_eigenes_quiz_erstellen), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -290,9 +293,9 @@ private fun QuizPackRow(
     val allTheirs = total > 0 && theirs >= total
 
     val chip: Triple<String, Color, Color>? = when {
-        allMine && allTheirs -> Triple("Ergebnis ansehen", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-        allMine -> Triple("Wartet auf $partner", MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f), MaterialTheme.colorScheme.onSurface)
-        allTheirs -> Triple("$partner ist fertig", CouplesTheme.extras.honey.copy(alpha = 0.28f), MaterialTheme.colorScheme.onSurface)
+        allMine && allTheirs -> Triple(t(R.string.quiz_ergebnis_ansehen), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+        allMine -> Triple(t(R.string.common_wartet_auf, partner), MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f), MaterialTheme.colorScheme.onSurface)
+        allTheirs -> Triple(t(R.string.quiz_ist_fertig, partner), CouplesTheme.extras.honey.copy(alpha = 0.28f), MaterialTheme.colorScheme.onSurface)
         else -> null
     }
 
@@ -305,7 +308,7 @@ private fun QuizPackRow(
             .clip(MaterialTheme.shapes.large)
             .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick)
             .semantics {
-                contentDescription = "${pack.title}, du $mine von $total, $partner $theirs von $total" +
+                contentDescription = t(R.string.quiz_du_von_von, pack.title, mine, total, partner, theirs, total) +
                     (chip?.let { ", ${it.first}" } ?: "")
             }
     ) {
@@ -343,12 +346,12 @@ private fun QuizPackRow(
                 // Nur wer schon etwas beantwortet hat, bekommt einen Balken - hat noch keiner angefangen, steht nur die Fragenzahl da.
                 if (mine == 0 && theirs == 0) {
                     Text(
-                        if (total == 1) "1 Frage" else "$total Fragen",
+                        tPlural(R.plurals.quiz_question_count, total),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
-                    if (mine > 0) ProgressLine("Du", mine, total, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary)
+                    if (mine > 0) ProgressLine(t(R.string.common_du), mine, total, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary)
                     if (theirs > 0) ProgressLine(partner, theirs, total, MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.tertiary)
                 }
             }
@@ -418,7 +421,7 @@ private fun QuizPackDetailScreen(viewModel: AppViewModel, token: String, pack: Q
     val partnerStatusResource by partnerStatusFlow.collectAsState(initial = Resource.Loading(null))
     val partnerLabel = (partnerStatusResource.data as? PartnerStatus.Found)?.partner
         ?.let { it.displayName ?: it.email }
-        ?: "Partner"
+        ?: t(R.string.common_partner)
 
     // Wie weit der Partner mit den Fragen ist (Anzahl beantworteter Fragen,
     // kein Antwort-Inhalt - kein Gating nötig). null solange der erste
@@ -461,7 +464,7 @@ private fun QuizPackDetailScreen(viewModel: AppViewModel, token: String, pack: Q
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(12.dp))
-                    Text("Lade Fragen …")
+                    Text(t(R.string.quiz_lade_fragen))
                 }
             }
         }
@@ -469,7 +472,7 @@ private fun QuizPackDetailScreen(viewModel: AppViewModel, token: String, pack: Q
             Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp)) {
                 QuizDetailHeader(title = pack.title, subtitle = null, onBack = onBack)
                 Spacer(Modifier.height(16.dp))
-                Text("Keine Fragen in diesem Paket.")
+                Text(t(R.string.quiz_keine_fragen_in_diesem_paket))
             }
         }
         allRevealed -> QuizResultsView(
@@ -511,7 +514,7 @@ private fun QuizPackDetailScreen(viewModel: AppViewModel, token: String, pack: Q
 private fun QuizDetailHeader(title: String, subtitle: String?, onBack: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück zur Übersicht")
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.quiz_zurueck_zur_uebersicht))
         }
         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -581,12 +584,12 @@ private fun QuizPagerView(
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp)) {
         QuizDetailHeader(
             title = title,
-            subtitle = "Frage ${pagerState.currentPage + 1} von ${questions.size}",
+            subtitle = t(R.string.quiz_frage_von, pagerState.currentPage + 1, questions.size),
             onBack = onBack
         )
         Spacer(Modifier.height(12.dp))
 
-        SegmentedProgress("Du", questions.count { it.myAnswer != null }, questions.size, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary)
+        SegmentedProgress(t(R.string.common_du), questions.count { it.myAnswer != null }, questions.size, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(8.dp))
         SegmentedProgress(partner, (partnerAnsweredCount ?: 0).coerceAtMost(questions.size), questions.size, MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.tertiary)
         Spacer(Modifier.height(8.dp))
@@ -635,20 +638,20 @@ private fun QuizPagerView(
             ) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Zurück")
+                Text(t(R.string.common_zurueck))
             }
             if (pagerState.currentPage == questions.lastIndex) {
                 androidx.compose.material3.Button(onClick = onFinish, modifier = Modifier.heightIn(min = 48.dp)) {
                     Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Fertig")
+                    Text(t(R.string.quiz_fertig))
                 }
             } else {
                 TextButton(
                     onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text("Weiter")
+                    Text(t(R.string.quiz_weiter))
                     Spacer(Modifier.width(6.dp))
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
@@ -694,12 +697,12 @@ private fun QuizQuestionBlock(question: QuizQuestionResponse, partnerLabel: Stri
         Spacer(Modifier.height(16.dp))
         when {
             myIndex == null -> InfoPill(
-                text = "Die Antwort von $partner siehst du nach deiner eigenen.",
+                text = t(R.string.quiz_die_antwort_von_siehst_du, partner),
                 withLock = true
             )
-            partnerIndex == null -> InfoPill(text = "Warte auf die Antwort von $partner …", withLock = false)
-            myIndex == partnerIndex -> InfoPill(text = "Ihr stimmt überein!", withLock = false, emphasized = true)
-            else -> InfoPill(text = "Unterschiedliche Antworten, spannend!", withLock = false, emphasized = true)
+            partnerIndex == null -> InfoPill(text = t(R.string.quiz_warte_auf_die_antwort_von, partner), withLock = false)
+            myIndex == partnerIndex -> InfoPill(text = t(R.string.quiz_ihr_stimmt_ueberein_2), withLock = false, emphasized = true)
+            else -> InfoPill(text = t(R.string.quiz_unterschiedliche_antworten_spannend), withLock = false, emphasized = true)
         }
     }
 }
@@ -756,7 +759,7 @@ private fun QuizOptionPill(text: String, isMine: Boolean, isPartners: Boolean, p
         if (isMine) {
             Icon(
                 Icons.Filled.Check,
-                contentDescription = "Deine Antwort",
+                contentDescription = t(R.string.quiz_deine_antwort),
                 tint = content,
                 modifier = Modifier.align(Alignment.CenterEnd).size(20.dp)
             )
@@ -786,7 +789,7 @@ private fun QuizWaitingView(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 PetCorner(
                     species = species,
-                    description = "Dein Haustier wartet mit dir",
+                    description = t(R.string.quiz_dein_haustier_wartet_mit_dir),
                     pose = PetPose.IDLE,
                     modifier = Modifier.widthIn(max = 260.dp),
                     height = 200.dp,
@@ -794,14 +797,14 @@ private fun QuizWaitingView(
                 )
                 Spacer(Modifier.height(18.dp))
                 Text(
-                    "Warte auf $partner …",
+                    t(R.string.quiz_warte_auf, partner),
                     style = MaterialTheme.typography.headlineSmall,
                     fontSize = 28.sp,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Du hast alle Fragen beantwortet. Sobald $partner fertig ist, seht ihr eure Antworten zusammen.",
+                    t(R.string.quiz_du_hast_alle_fragen_beantwortet, partner),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -812,7 +815,7 @@ private fun QuizWaitingView(
                     Column(modifier = Modifier.width(220.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(partner, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary, maxLines = 1, modifier = Modifier.weight(1f))
-                            Text("$partnerAnsweredCount / $total beantwortet", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
+                            Text(t(R.string.quiz_partner_progress, partnerAnsweredCount, total), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
                         }
                         Spacer(Modifier.height(8.dp))
                         Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant)) {
@@ -864,7 +867,7 @@ private fun QuizResultsView(
                 Spacer(Modifier.width(20.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "Antworten stimmen überein",
+                        t(R.string.quiz_antworten_stimmen_ueberein),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
@@ -923,7 +926,7 @@ private fun QuizResultCard(question: QuizQuestionResponse, match: Boolean, myIni
                 Text(question.prompt, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    if (match) "Ihr stimmt überein" else "Spannend",
+                    if (match) t(R.string.quiz_ihr_stimmt_ueberein) else t(R.string.quiz_spannend),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = badgeFg,

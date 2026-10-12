@@ -23,6 +23,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 /** Zustand für die Oberfläche: `loadedOnce` unterscheidet "leer" von "noch nicht geladen". */
 data class VoucherSyncState(
@@ -155,14 +157,14 @@ class VoucherRepository(
     }
 
     private suspend fun exchangeLocked(): SessionOutcome {
-        if (!isOnline()) return SessionOutcome.Failed("Keine Verbindung") // zählt nicht als Fehlversuch
+        if (!isOnline()) return SessionOutcome.Failed(t(R.string.common_keine_verbindung)) // zählt nicht als Fehlversuch
         val assertion = when (val r = assertions()) {
             is BonBonAssertionResult.Ok -> r.data
             BonBonAssertionResult.NoPartner -> return SessionOutcome.NotPaired
             BonBonAssertionResult.NotConfigured -> return SessionOutcome.NotConfigured
             is BonBonAssertionResult.Error -> return failLocked(r.message)
         }
-        if (!isAllowedBonBonUrl(assertion.baseUrl)) return failLocked("Ungültige Gutschein-Adresse")
+        if (!isAllowedBonBonUrl(assertion.baseUrl)) return failLocked(t(R.string.voucher_ungueltige_gutschein_adresse))
 
         // Die Assertion ist einmalig: bei jedem Fehler wird eine neue geholt, nie dieselbe wiederholt.
         return when (val r = apiOf(assertion.baseUrl).exchange(assertion.assertion)) {
@@ -192,14 +194,14 @@ class VoucherRepository(
                 // (sonst würde ein dauerhaft abgelehntes frisches Token jede Runde neu getauscht).
                 SessionOutcome.Ready(fresh)
             }
-            is BonBonResult.Rejected -> if (r.status == 404) SessionOutcome.NotConfigured else failLocked("BonBon hat die Anmeldung abgelehnt")
-            BonBonResult.Unauthorized -> failLocked("BonBon hat die Anmeldung abgelehnt") // Geheimnis, Uhr oder Replay
+            is BonBonResult.Rejected -> if (r.status == 404) SessionOutcome.NotConfigured else failLocked(t(R.string.voucher_bonbon_hat_die_anmeldung_abgelehnt))
+            BonBonResult.Unauthorized -> failLocked(t(R.string.voucher_bonbon_hat_die_anmeldung_abgelehnt)) // Geheimnis, Uhr oder Replay
             is BonBonResult.RateLimited -> {
                 waitUntil = now() + r.retryAfterSeconds * 1000L
                 SessionOutcome.Waiting(waitUntil)
             }
             is BonBonResult.Failure -> failLocked(r.message)
-            BonBonResult.NotModified -> failLocked("Unerwartete Antwort von BonBon")
+            BonBonResult.NotModified -> failLocked(t(R.string.voucher_unerwartete_antwort_von_bonbon))
         }
     }
 
@@ -287,7 +289,7 @@ class VoucherRepository(
             if (attempt >= 1 || rejectedBeforeAccepted(s.token)) {
                 // Nach dem Backoff wird neu getauscht (das Token gilt ab jetzt als tot), nicht früher.
                 invalidate(s.token)
-                sessionLock.withLock { failLocked("BonBon hat die Sitzung abgelehnt") }
+                sessionLock.withLock { failLocked(t(R.string.common_bonbon_hat_die_sitzung_abgelehnt)) }
                 return CallOutcome.Done(r, s)
             }
             invalidate(s.token)
@@ -354,7 +356,7 @@ class VoucherRepository(
                 }
                 BonBonResult.NotModified -> RefreshOutcome.Unchanged
                 is BonBonResult.RateLimited -> RefreshOutcome.RateLimited(r.retryAfterSeconds)
-                BonBonResult.Unauthorized -> RefreshOutcome.Error("BonBon hat die Sitzung abgelehnt")
+                BonBonResult.Unauthorized -> RefreshOutcome.Error(t(R.string.common_bonbon_hat_die_sitzung_abgelehnt))
                 is BonBonResult.Rejected -> RefreshOutcome.Error(r.message)
                 is BonBonResult.Failure -> RefreshOutcome.Error(r.message)
             }
@@ -367,12 +369,12 @@ class VoucherRepository(
         syncState.value = when (outcome) {
             RefreshOutcome.Changed, RefreshOutcome.Unchanged -> VoucherSyncState(loadedOnce = true)
             RefreshOutcome.Stale -> syncState.value
-            is RefreshOutcome.RateLimited -> syncState.value.copy(problem = "Zu viele Anfragen – kurze Pause")
+            is RefreshOutcome.RateLimited -> syncState.value.copy(problem = t(R.string.voucher_zu_viele_anfragen_kurze_pause))
             is RefreshOutcome.Error -> syncState.value.copy(problem = outcome.message)
             is RefreshOutcome.NoSession -> when (val o = outcome.outcome) {
                 SessionOutcome.NotConfigured -> syncState.value.copy(notConfigured = true, problem = null)
                 SessionOutcome.NotPaired -> syncState.value.copy(problem = null)
-                is SessionOutcome.Waiting -> syncState.value.copy(problem = "Gutscheine sind gerade nicht erreichbar. Neuer Versuch in Kürze.")
+                is SessionOutcome.Waiting -> syncState.value.copy(problem = t(R.string.voucher_gutscheine_sind_gerade_nicht_erreich))
                 is SessionOutcome.Failed -> syncState.value.copy(problem = o.message)
                 is SessionOutcome.Ready -> syncState.value
             }
@@ -404,7 +406,7 @@ class VoucherRepository(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        RefreshOutcome.Error("Unerwarteter Fehler")
+        RefreshOutcome.Error(t(R.string.voucher_unerwarteter_fehler))
     }
 
     private fun waitFor(o: SessionOutcome): Long = when (o) {
@@ -416,7 +418,7 @@ class VoucherRepository(
     // ---------- Aktionen (nur online: Statuswechsel sind serverseitig maßgeblich und können mit 409 scheitern) ----------
 
     suspend fun act(partner: PartnerResponse, voucherId: String, action: VoucherAction): ActionResult = withContext(NonCancellable) {
-        if (!isOnline()) return@withContext ActionResult.Failed("Keine Verbindung")
+        if (!isOnline()) return@withContext ActionResult.Failed(t(R.string.common_keine_verbindung))
         when (val c = withSession(partner) { s, api -> api.voucherAction(s.token, voucherId, action.wire) }) {
             is CallOutcome.NoSession -> ActionResult.Failed(describe(c.outcome))
             is CallOutcome.Done -> when (val r = c.result) {
@@ -436,7 +438,7 @@ class VoucherRepository(
     }
 
     suspend fun create(partner: PartnerResponse, draft: VoucherDraft): ActionResult = withContext(NonCancellable) {
-        if (!isOnline()) return@withContext ActionResult.Failed("Keine Verbindung")
+        if (!isOnline()) return@withContext ActionResult.Failed(t(R.string.common_keine_verbindung))
         val c = withSession(partner, groupScoped = true) { s, api ->
             api.createVoucher(
                 s.token, s.groupId,
@@ -463,7 +465,7 @@ class VoucherRepository(
                     // Timeout o. ä.: der Gutschein kann trotzdem angelegt sein.
                     applyLock.withLock { epoch++; etag = null }
                     refreshSafely(partner)
-                    ActionResult.Unsure("Unklar, ob der Gutschein angelegt wurde – die Liste wurde aktualisiert.")
+                    ActionResult.Unsure(t(R.string.voucher_unklar_ob_der_gutschein_angelegt))
                 }
                 else -> ActionResult.Failed(failureText(c.result))
             }
@@ -473,7 +475,7 @@ class VoucherRepository(
     // ---------- Web-Zugang ("Konto aktivieren") ----------
 
     suspend fun webAccount(partner: PartnerResponse): WebAccountResult {
-        if (!isOnline()) return WebAccountResult.Failed("Keine Verbindung")
+        if (!isOnline()) return WebAccountResult.Failed(t(R.string.common_keine_verbindung))
         return when (val c = withSession(partner) { s, api -> api.me(s.token) }) {
             is CallOutcome.NoSession ->
                 if (c.outcome == SessionOutcome.NotConfigured) WebAccountResult.NotConfigured else WebAccountResult.Failed(describe(c.outcome))
@@ -490,13 +492,13 @@ class VoucherRepository(
      * entwendetes Token soll so kein dauerhaftes Web-Login anlegen können. Das Passwort wird nie gespeichert.
      */
     suspend fun claim(partner: PartnerResponse, email: String, password: String): ClaimResult = withContext(NonCancellable) {
-        if (!isOnline()) return@withContext ClaimResult.Failed("Keine Verbindung")
+        if (!isOnline()) return@withContext ClaimResult.Failed(t(R.string.common_keine_verbindung))
         sessionLock.withLock { loadStored(); session }?.let { invalidate(it.token) }
         when (val c = withSession(partner) { s, api -> api.claim(s.token, email.trim(), password) }) {
             is CallOutcome.NoSession -> ClaimResult.Failed(describe(c.outcome))
             is CallOutcome.Done -> when (val r = c.result) {
                 is BonBonResult.Ok -> ClaimResult.Done(r.value.email ?: email.trim(), c.session.baseUrl)
-                is BonBonResult.RateLimited -> ClaimResult.Failed("Zu viele Versuche. Warte 15 Minuten und versuch es dann nochmal.")
+                is BonBonResult.RateLimited -> ClaimResult.Failed(t(R.string.voucher_zu_viele_versuche_warte_15))
                 else -> ClaimResult.Failed(failureText(r))
             }
         }
@@ -505,23 +507,23 @@ class VoucherRepository(
     private suspend fun conflict(partner: PartnerResponse): ActionResult {
         applyLock.withLock { epoch++; etag = null }
         refreshSafely(partner)
-        return ActionResult.Conflict("Das geht gerade nicht. Die Liste wurde aktualisiert.")
+        return ActionResult.Conflict(t(R.string.voucher_das_geht_gerade_nicht_die))
     }
 
     private fun failureText(r: BonBonResult<*>): String = when (r) {
-        is BonBonResult.RateLimited -> "Zu viele Anfragen. Versuch es in einer Minute nochmal."
-        BonBonResult.Unauthorized -> "Die Sitzung ist abgelaufen. Versuch es nochmal."
+        is BonBonResult.RateLimited -> t(R.string.voucher_zu_viele_anfragen_versuch_es)
+        BonBonResult.Unauthorized -> t(R.string.voucher_die_sitzung_ist_abgelaufen_versuch)
         is BonBonResult.Rejected -> r.message
         is BonBonResult.Failure -> r.message
-        else -> "Unerwartete Antwort von BonBon"
+        else -> t(R.string.voucher_unerwartete_antwort_von_bonbon)
     }
 
     private fun describe(o: SessionOutcome): String = when (o) {
-        SessionOutcome.NotPaired -> "Verbinde dich zuerst mit deinem Partner."
-        SessionOutcome.NotConfigured -> "Gutscheine sind auf diesem Server nicht eingerichtet."
-        is SessionOutcome.Waiting -> "Gutscheine sind gerade nicht erreichbar. Versuch es gleich nochmal."
+        SessionOutcome.NotPaired -> t(R.string.voucher_verbinde_dich_zuerst_mit_deinem_2)
+        SessionOutcome.NotConfigured -> t(R.string.voucher_gutscheine_sind_auf_diesem_server)
+        is SessionOutcome.Waiting -> t(R.string.voucher_gutscheine_sind_gerade_nicht_erreich_2)
         is SessionOutcome.Failed -> o.message
-        is SessionOutcome.Ready -> "Unerwarteter Zustand"
+        is SessionOutcome.Ready -> t(R.string.voucher_unerwarteter_zustand)
     }
 
     private companion object {

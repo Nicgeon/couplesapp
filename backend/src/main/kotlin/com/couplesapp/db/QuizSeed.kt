@@ -12,7 +12,7 @@ import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 
 private data class SeedQuestion(val prompt: String, val options: List<String>)
-private data class SeedPack(val title: String, val description: String, val questions: List<SeedQuestion>)
+private data class SeedPack(val title: String, val description: String, val questions: List<SeedQuestion>, val language: String = "de")
 
 // Bewusst ohne "richtige" Antwort - Ziel ist der Vergleich zwischen den
 // Partnern, nicht Punkte (siehe Plan/Inspiration lovebirdz.app).
@@ -229,6 +229,100 @@ private val SEED_PACKS = listOf(
     )
 )
 
+private val SEED_PACKS_EN = listOf(
+    SeedPack(
+        title = "Our Relationship",
+        description = "What your relationship is really about.",
+        language = "en",
+        questions = listOf(
+            SeedQuestion("What matters most to you in a relationship?", listOf("Trust", "Humor", "Passion", "Communication")),
+            SeedQuestion("How do you like to plan?", listOf("Everything planned out", "Totally spontaneous", "A rough direction is enough", "I'll leave it to you")),
+            SeedQuestion("What do you appreciate most about our relationship?", listOf("How we laugh together", "How we support each other", "How we grow", "How we make up after a fight")),
+            SeedQuestion("How do you like to show affection?", listOf("Kind words", "Touch", "Small gifts", "Time together")),
+            SeedQuestion("What do you wish for most for our future?", listOf("More adventure", "More calm", "A home of our own", "More trips together")),
+            SeedQuestion("How do you prefer to handle an argument?", listOf("Sort it out right away", "Cool off first", "Sleep on it", "Find a compromise"))
+        )
+    ),
+    SeedPack(
+        title = "Love",
+        description = "Romance, affection and what connects you.",
+        language = "en",
+        questions = listOf(
+            SeedQuestion("Your dream vacation?", listOf("Beach & sea", "City trip", "Mountains & hiking", "As long as it's with you")),
+            SeedQuestion("What is the perfect evening for two for you?", listOf("Netflix & chill", "Going out with friends", "A good book", "Cooking & music")),
+            SeedQuestion("What makes you fall in love with me?", listOf("Your laugh", "The way you listen", "How you're there for me", "Everything together")),
+            SeedQuestion("Your favorite romantic ritual?", listOf("Cuddling before sleep", "A good-morning message", "Date night", "Spontaneous hugs")),
+            SeedQuestion("When do you feel most loved?", listOf("Through words", "Through actions", "Through gifts", "Through physical closeness")),
+            SeedQuestion("What was your most beautiful moment together?", listOf("The first vacation", "A quiet evening at home", "A special celebration", "A completely ordinary day"))
+        )
+    ),
+    SeedPack(
+        title = "Everyday Life",
+        description = "Perfectly normal days, answered honestly.",
+        language = "en",
+        questions = listOf(
+            SeedQuestion("How stressed are you in everyday life right now?", listOf("Totally relaxed", "So-so", "Pretty stressed", "At my absolute limit")),
+            SeedQuestion("What do you need after a stressful day?", listOf("Peace & quiet", "Talking about it", "Distraction", "A hug")),
+            SeedQuestion("Your favorite weekend?", listOf("Relaxing at home", "Being active outdoors", "Going away", "Meeting friends")),
+            SeedQuestion("Who tidies up more often at your place?", listOf("Me", "You", "Both equally", "Actually nobody")),
+            SeedQuestion("How do you like to start the day?", listOf("Up early", "Sleeping in", "Coffee first", "Breakfast together")),
+            SeedQuestion("What annoys you most in everyday life?", listOf("Too little time", "Housework", "Phone distraction", "Traffic/commuting"))
+        )
+    ),
+    SeedPack(
+        title = "Fun & Humor",
+        description = "Don't take it so seriously - just laugh.",
+        language = "en",
+        questions = listOf(
+            SeedQuestion("If you were an animal, which one?", listOf("Dog", "Cat", "Owl", "Sloth")),
+            SeedQuestion("Your guilty pleasure?", listOf("Trash TV", "Fast food", "Scrolling for hours", "Afternoon nap")),
+            SeedQuestion("Which superpower would you like most?", listOf("Flying", "Reading minds", "Stopping time", "Invisibility")),
+            SeedQuestion("Your quirkiest habit?", listOf("Talking to myself", "Laughing too loud", "Planning everything", "Being chaotic")),
+            SeedQuestion("Pineapple on pizza?", listOf("Absolutely", "Never", "Depends", "I'll just watch")),
+            SeedQuestion("The talent you're proudest of?", listOf("Cooking", "Singing in the shower", "Parking perfectly", "Nothing special"))
+        )
+    ),
+    SeedPack(
+        title = "Deep Thoughts",
+        description = "For the quieter, more honest moments.",
+        language = "en",
+        questions = listOf(
+            SeedQuestion("What really makes you happy?", listOf("Small moments", "Big achievements", "People around me", "Peace & quiet")),
+            SeedQuestion("What are you most afraid of in life?", listOf("Loss", "Standstill", "Rejection", "Failure")),
+            SeedQuestion("What shaped you the most?", listOf("Family", "A friendship", "A setback", "A journey")),
+            SeedQuestion("How do you define success?", listOf("Contentment", "Career", "Relationships", "Freedom")),
+            SeedQuestion("What would you like to do more often?", listOf("Say no", "Let go", "Enjoy", "Be braver")),
+            SeedQuestion("What does home mean to you?", listOf("A place", "A person", "A feeling", "Wherever my things are"))
+        )
+    ),
+    SeedPack(
+        title = "Future & Dreams",
+        description = "Where the journey as a couple should lead.",
+        language = "en",
+        questions = listOf(
+            SeedQuestion("Where do you see yourselves in 5 years?", listOf("Same place", "New city", "Abroad", "No idea, as long as we're together")),
+            SeedQuestion("Your biggest dream?", listOf("Traveling", "My own business", "Family", "Inner peace")),
+            SeedQuestion("What's next on your bucket list?", listOf("A vacation together", "A new hobby", "Moving", "Something crazy")),
+            SeedQuestion("What does your perfect retirement look like?", listOf("By the sea", "In the countryside", "Traveling", "Near family")),
+            SeedQuestion("What do you still want to achieve this year?", listOf("Advance professionally", "Live healthier", "More time for us", "Learn something new")),
+            SeedQuestion("What are you looking forward to most?", listOf("The next vacation", "The weekend", "A special date", "Ordinary days with you"))
+        )
+    ),
+    SeedPack(
+        title = "Just for Us 😏",
+        description = "A little spicier - not for the family chat.",
+        language = "en",
+        questions = listOf(
+            SeedQuestion("What's your favorite place for a kiss?", listOf("Lips", "Neck", "Nape", "Surprise me")),
+            SeedQuestion("What drives you craziest about me?", listOf("The way I look at you", "The way I tease you", "The way I touch you", "Everything")),
+            SeedQuestion("Your dream of a seductive date night?", listOf("Candlelight dinner", "A weekend just for us", "Dancing until late", "Let yourself be surprised")),
+            SeedQuestion("How does the perfect, sparkling evening begin for you?", listOf("A glass of wine for two", "A massage", "Showering together", "Cuddling that turns into more")),
+            SeedQuestion("Your favorite flirt move of mine?", listOf("A wink", "An accidental touch", "A whispered compliment", "A kiss out of nowhere")),
+            SeedQuestion("What do you like to wear when only I'm watching?", listOf("Nothing special - just me", "Something fancy", "What you pick for me", "Better not ask"))
+        )
+    )
+)
+
 private const val LEGACY_PACK_TITLE = "Wie gut kennt ihr euch?"
 
 /**
@@ -250,7 +344,7 @@ fun seedQuizContentIfEmpty() {
         }
 
         val existingTitles = QuizPacks.selectAll().map { it[QuizPacks.title] }.toSet()
-        SEED_PACKS.forEachIndexed { index, pack ->
+        (SEED_PACKS + SEED_PACKS_EN).forEachIndexed { index, pack ->
             if (pack.title in existingTitles) return@forEachIndexed
             insertSeedPack(pack, position = index)
         }
@@ -261,6 +355,7 @@ private fun insertSeedPack(pack: SeedPack, position: Int) {
     val packId = QuizPacks.insert {
         it[title] = pack.title
         it[description] = pack.description
+        it[language] = pack.language
         it[QuizPacks.position] = position
     } get QuizPacks.id
 

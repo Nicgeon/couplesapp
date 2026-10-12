@@ -26,12 +26,16 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.BuildConfig
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
-private data class LicenseEntry(val asset: String, val pack: String, val author: String, val url: String)
+private data class LicenseEntry(@androidx.annotation.StringRes val assetRes: Int, val pack: String, val author: String, val url: String) {
+    val asset: String get() = t(assetRes)
+}
 
 private val licenses = listOf(
-    LicenseEntry("Schrift (Titel)", "Bricolage Grotesque (SIL OFL 1.1)", "Mathieu Triay", "https://fonts.google.com/specimen/Bricolage+Grotesque"),
-    LicenseEntry("Schrift (Text)", "Figtree (SIL OFL 1.1)", "The Figtree Project Authors", "https://fonts.google.com/specimen/Figtree")
+    LicenseEntry(R.string.about_schrift_titel, "Bricolage Grotesque (SIL OFL 1.1)", "Mathieu Triay", "https://fonts.google.com/specimen/Bricolage+Grotesque"),
+    LicenseEntry(R.string.about_schrift_text, "Figtree (SIL OFL 1.1)", "The Figtree Project Authors", "https://fonts.google.com/specimen/Figtree")
 )
 
 @Composable
@@ -46,10 +50,10 @@ fun AboutScreen(onBack: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck))
             }
             Spacer(Modifier.width(4.dp))
-            Text("Über", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(t(R.string.common_ueber), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(20.dp))
 
@@ -59,16 +63,16 @@ fun AboutScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
-                Text("Couples App", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(t(R.string.common_couples_app), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Version ${BuildConfig.VERSION_NAME}",
+                    t(R.string.about_version, BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Entwickelt von Nicgeon",
+                    t(R.string.about_entwickelt_von_nicgeon),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -83,10 +87,10 @@ fun AboutScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
-                Text("Lizenzen", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(t(R.string.about_lizenzen), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Icons und Illustrationen von Flaticon.com, kostenlos nutzbar mit Namensnennung.",
+                    t(R.string.about_icons_und_illustrationen_von_flatico),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -96,7 +100,7 @@ fun AboutScreen(onBack: () -> Unit) {
                     Text(entry.asset, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        "\"${entry.pack}\" von ${entry.author} – Flaticon.com",
+                        t(R.string.about_von_flaticon_com, entry.pack, entry.author),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

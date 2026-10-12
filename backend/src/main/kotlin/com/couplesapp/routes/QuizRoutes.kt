@@ -21,6 +21,7 @@ import io.ktor.server.routing.*
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
@@ -40,12 +41,15 @@ fun Route.quizRoutes() {
             val partnerInfo = findPartner(userId)
             val myCoupleId = partnerInfo?.coupleId
             val partnerId = findPartnerId(userId)
+            val language = com.couplesapp.i18n.Localization.languageOf(call)
 
             val response = transaction {
-                val visiblePacks = if (myCoupleId != null) {
-                    QuizPacks.select { QuizPacks.coupleId.isNull() or (QuizPacks.coupleId eq myCoupleId) }
-                } else {
-                    QuizPacks.select { QuizPacks.coupleId.isNull() }
+                // Globale Pakete gibt es je Sprache; ältere Pakete ohne Sprache sind deutsch.
+                val visiblePacks = QuizPacks.select {
+                    val globalInMyLanguage: Op<Boolean> = QuizPacks.coupleId.isNull() and (
+                        (QuizPacks.language eq language) or (if (language == "de") QuizPacks.language.isNull() else Op.FALSE)
+                    )
+                    if (myCoupleId != null) globalInMyLanguage or (QuizPacks.coupleId eq myCoupleId) else globalInMyLanguage
                 }
 
                 visiblePacks.orderBy(QuizPacks.position).map { packRow ->

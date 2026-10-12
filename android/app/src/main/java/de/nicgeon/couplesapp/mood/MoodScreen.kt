@@ -38,38 +38,42 @@ import de.nicgeon.couplesapp.core.theme.MoodColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import de.nicgeon.couplesapp.core.i18n.t
 
-internal data class MoodOption(val id: String, val label: String)
+internal data class MoodOption(val id: String, @androidx.annotation.StringRes val labelRes: Int) {
+    /** Text in der gewählten Sprache; bei einem unbekannten Stimmungs-Code (neuere Server-Version) der Code selbst. */
+    val label: String get() = if (labelRes == 0) id else t(labelRes)
+}
 
 // Muss zu den ALLOWED_MOODS im Backend (MoodRoutes.kt) passen. internal statt
 // private, damit das Mood-Widget (widget/MoodWidget.kt) dieselbe Liste nutzt
 // statt sie ein zweites Mal zu pflegen.
 internal val MOOD_OPTIONS = listOf(
-    MoodOption("HAPPY", "Happy"),
-    MoodOption("AMAZING", "Großartig"),
-    MoodOption("EXCITED", "Aufgeregt"),
-    MoodOption("PLAYFUL", "Verspielt"),
-    MoodOption("IN_LOVE", "Verliebt"),
-    MoodOption("FLIRTY", "Flirty"),
-    MoodOption("CUDDLY", "Kuschelig"),
-    MoodOption("CUTE", "Niedlich"),
-    MoodOption("GRATEFUL", "Dankbar"),
-    MoodOption("PROUD", "Stolz"),
-    MoodOption("RELAXED", "Relaxed"),
-    MoodOption("OKAY", "Okay"),
-    MoodOption("NEUTRAL", "Neutral"),
-    MoodOption("TIRED", "Müde"),
-    MoodOption("BORED", "Gelangweilt"),
-    MoodOption("STRESSED", "Gestresst"),
-    MoodOption("ANXIOUS", "Ängstlich"),
-    MoodOption("LONELY", "Einsam"),
-    MoodOption("SAD", "Traurig"),
-    MoodOption("ANGRY", "Wütend"),
-    MoodOption("SICK", "Krank")
+    MoodOption("HAPPY", R.string.mood_happy),
+    MoodOption("AMAZING", R.string.mood_grossartig),
+    MoodOption("EXCITED", R.string.mood_aufgeregt),
+    MoodOption("PLAYFUL", R.string.mood_verspielt),
+    MoodOption("IN_LOVE", R.string.mood_verliebt),
+    MoodOption("FLIRTY", R.string.mood_flirty),
+    MoodOption("CUDDLY", R.string.mood_kuschelig),
+    MoodOption("CUTE", R.string.mood_niedlich),
+    MoodOption("GRATEFUL", R.string.mood_dankbar),
+    MoodOption("PROUD", R.string.mood_stolz),
+    MoodOption("RELAXED", R.string.mood_relaxed),
+    MoodOption("OKAY", R.string.mood_okay),
+    MoodOption("NEUTRAL", R.string.mood_neutral),
+    MoodOption("TIRED", R.string.common_muede),
+    MoodOption("BORED", R.string.mood_gelangweilt),
+    MoodOption("STRESSED", R.string.mood_gestresst),
+    MoodOption("ANXIOUS", R.string.mood_aengstlich),
+    MoodOption("LONELY", R.string.mood_einsam),
+    MoodOption("SAD", R.string.mood_traurig),
+    MoodOption("ANGRY", R.string.mood_wuetend),
+    MoodOption("SICK", R.string.mood_krank)
 )
 
 private fun moodOptionFor(id: String): MoodOption =
-    MOOD_OPTIONS.firstOrNull { it.id == id } ?: MoodOption(id, id)
+    MOOD_OPTIONS.firstOrNull { it.id == id } ?: MoodOption(id, 0)
 
 private fun colorFor(id: String): Color = MoodColors[id] ?: Color.Gray
 
@@ -118,7 +122,7 @@ internal fun MoodPickerSheet(currentMood: String?, onDismiss: () -> Unit, onSele
                 .padding(horizontal = 24.dp, vertical = 8.dp)
         ) {
             Text(
-                "Wie fühlst du dich?",
+                t(R.string.mood_wie_fuehlst_du_dich),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )

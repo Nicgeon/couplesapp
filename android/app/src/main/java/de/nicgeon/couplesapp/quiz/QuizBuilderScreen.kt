@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.quiz
 
+import de.nicgeon.couplesapp.core.i18n.tPlural
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -67,6 +68,8 @@ import de.nicgeon.couplesapp.core.network.CreateQuizQuestionRequest
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import kotlinx.coroutines.launch
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 private const val MAX_OPTIONS = 6
 private const val MIN_OPTIONS = 2
@@ -83,10 +86,10 @@ private fun DraftQuestion.isBlank() = prompt.isBlank() && filledOptions() == 0
 /** Was an dieser Frage noch fehlt, in einfachen Worten (null, wenn sie bereit ist). */
 private fun DraftQuestion.missingText(): String? = when {
     isReady() -> null
-    isBlank() -> "Noch leer"
-    prompt.isBlank() -> "Der Fragetext fehlt noch"
-    MIN_OPTIONS - filledOptions() == 1 -> "Es fehlt noch eine Antwort"
-    else -> "Es fehlen noch ${MIN_OPTIONS - filledOptions()} Antworten"
+    isBlank() -> t(R.string.quiz_noch_leer)
+    prompt.isBlank() -> t(R.string.quiz_der_fragetext_fehlt_noch)
+    MIN_OPTIONS - filledOptions() == 1 -> t(R.string.quiz_es_fehlt_noch_eine_antwort)
+    else -> t(R.string.quiz_missing_answers, MIN_OPTIONS - filledOptions())
 }
 
 @Composable
@@ -111,7 +114,7 @@ fun QuizBuilderScreen(viewModel: AppViewModel, onDone: () -> Unit) {
         }.getOrNull()
 
         if (text == null) {
-            statusText = "Datei konnte nicht gelesen werden."
+            statusText = t(R.string.quiz_datei_konnte_nicht_gelesen_werden)
             return@rememberLauncherForActivityResult
         }
 
@@ -122,10 +125,10 @@ fun QuizBuilderScreen(viewModel: AppViewModel, onDone: () -> Unit) {
                     DraftQuestion(id = index.toLong(), prompt = question.prompt, options = question.options)
                 }
                 nextId = questions.size.toLong()
-                statusText = "${questions.size} Fragen aus der Datei übernommen - vor dem Speichern prüfen."
+                statusText = t(R.string.quiz_fragen_aus_der_datei_uebernommen, questions.size)
             }
             is QuizParseResult.Error -> {
-                statusText = "Fehler beim Einlesen: ${result.message}"
+                statusText = t(R.string.quiz_fehler_beim_einlesen, result.message)
             }
         }
     }
@@ -136,12 +139,12 @@ fun QuizBuilderScreen(viewModel: AppViewModel, onDone: () -> Unit) {
 
     fun save() {
         if (!isOnline) {
-            statusText = "Keine Verbindung"
+            statusText = t(R.string.common_keine_verbindung)
             return
         }
         val trimmedTitle = title.trim()
         if (trimmedTitle.isEmpty()) {
-            statusText = "Bitte einen Titel eingeben."
+            statusText = t(R.string.quiz_bitte_einen_titel_eingeben)
             return
         }
         val cleanedQuestions = questions.mapNotNull { question ->
@@ -150,7 +153,7 @@ fun QuizBuilderScreen(viewModel: AppViewModel, onDone: () -> Unit) {
             if (prompt.isEmpty() || options.size < MIN_OPTIONS) null else CreateQuizQuestionRequest(prompt, options)
         }
         if (cleanedQuestions.isEmpty()) {
-            statusText = "Mindestens eine vollständige Frage mit 2 Antworten wird gebraucht."
+            statusText = t(R.string.quiz_mindestens_eine_vollstaendige_frage_)
             return
         }
         isSaving = true
@@ -162,7 +165,7 @@ fun QuizBuilderScreen(viewModel: AppViewModel, onDone: () -> Unit) {
                 }
                 .onFailure {
                     isSaving = false
-                    statusText = "Fehler: ${it.message}"
+                    statusText = t(R.string.common_fehler, it.message)
                 }
         }
     }
@@ -178,23 +181,23 @@ fun QuizBuilderScreen(viewModel: AppViewModel, onDone: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück") }
-                Text("Eigenes Quiz", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck)) }
+                Text(t(R.string.quiz_eigenes_quiz), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(48.dp))
             }
 
             ImportCard { filePickerLauncher.launch("text/*") }
 
             BuilderCard {
-                BuilderField(title, { title = it }, "Titel", highlight = true, textSize = 17)
-                BuilderField(description, { description = it }, "Beschreibung (optional)")
+                BuilderField(title, { title = it }, t(R.string.quiz_titel), highlight = true, textSize = 17)
+                BuilderField(description, { description = it }, t(R.string.common_beschreibung_optional))
             }
 
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                Text("Fragen", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                Text(t(R.string.quiz_fragen), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
                     Text(
-                        if (questions.size == 1) "1 Frage" else "${questions.size} Fragen",
+                        tPlural(R.plurals.quiz_question_count, questions.size),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -215,7 +218,7 @@ fun QuizBuilderScreen(viewModel: AppViewModel, onDone: () -> Unit) {
                 )
             }
 
-            DashedButton("Frage hinzufügen", tall = true, fill = true) {
+            DashedButton(t(R.string.quiz_frage_hinzufuegen), tall = true, fill = true) {
                 questions = questions + DraftQuestion(id = nextId)
                 nextId += 1
             }
@@ -228,11 +231,11 @@ fun QuizBuilderScreen(viewModel: AppViewModel, onDone: () -> Unit) {
             Column(modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        "$readyCount von ${questions.size} ${if (questions.size == 1) "Frage" else "Fragen"} bereit",
+                        t(R.string.quiz_ready_count, readyCount, tPlural(R.plurals.quiz_question_count, questions.size)),
                         style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold
                     )
                     if (readyCount < questions.size) {
-                        Text("Unvollständige Fragen werden nicht gespeichert", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(t(R.string.quiz_unvollstaendige_fragen_werden_nicht_), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
@@ -249,7 +252,7 @@ fun QuizBuilderScreen(viewModel: AppViewModel, onDone: () -> Unit) {
                     onClick = { save() },
                     shape = CircleShape,
                     modifier = Modifier.fillMaxWidth().height(56.dp)
-                ) { Text(if (isSaving) "Speichere ..." else "Quiz speichern", fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+                ) { Text(if (isSaving) t(R.string.quiz_speichere) else t(R.string.quiz_quiz_speichern), fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
             }
         }
     }
@@ -269,9 +272,9 @@ private fun ImportCard(onClick: () -> Unit) {
             ) { Icon(Icons.Filled.UploadFile, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("Aus Textdatei laden", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(t(R.string.quiz_aus_textdatei_laden), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 Text(
-                    "Alles wird übernommen, du prüfst es vor dem Speichern.",
+                    t(R.string.quiz_alles_wird_uebernommen_du_pruefst),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
@@ -322,15 +325,15 @@ private fun QuestionCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Badge("$number", filled = true)
             Spacer(Modifier.width(10.dp))
-            Text("Frage", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(t(R.string.quiz_frage), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             if (canRemove) {
                 IconButton(onClick = onRemove) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Frage $number entfernen", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Filled.Delete, contentDescription = t(R.string.quiz_frage_entfernen, number), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
-        BuilderField(question.prompt, onPromptChange, "Frage $number")
-        Text("Antworten", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+        BuilderField(question.prompt, onPromptChange, t(R.string.quiz_frage_2, number))
+        Text(t(R.string.quiz_antworten), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
         question.options.forEachIndexed { i, value ->
             val letter = ('A' + i).toString()
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -338,22 +341,22 @@ private fun QuestionCard(
                 Spacer(Modifier.width(10.dp))
                 OutlinedTextField(
                     value = value, onValueChange = { onOptionChange(i, it) },
-                    placeholder = { Text("Antwort $letter") },
+                    placeholder = { Text(t(R.string.quiz_antwort, letter)) },
                     singleLine = true, shape = OPTION_SHAPE,
                     modifier = Modifier.weight(1f)
                 )
                 if (question.options.size > MIN_OPTIONS) {
                     IconButton(onClick = { onRemoveOption(i) }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Antwort $letter entfernen", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.Filled.Close, contentDescription = t(R.string.quiz_antwort_entfernen, letter), modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } else {
                     Spacer(Modifier.width(48.dp))
                 }
             }
         }
-        if (question.options.size < MAX_OPTIONS) DashedButton("Antwort hinzufügen · bis $MAX_OPTIONS", onClick = onAddOption)
+        if (question.options.size < MAX_OPTIONS) DashedButton(t(R.string.quiz_antwort_hinzufuegen_bis, MAX_OPTIONS), onClick = onAddOption)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) {
-            contentDescription = missing ?: "Bereit"
+            contentDescription = missing ?: t(R.string.quiz_bereit)
         }) {
             val color = when {
                 missing == null -> extras.sage
@@ -362,7 +365,7 @@ private fun QuestionCard(
             }
             Icon(if (missing == null) Icons.Filled.Check else Icons.Filled.ErrorOutline, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(8.dp))
-            Text(missing ?: "Bereit", style = MaterialTheme.typography.labelLarge, color = color)
+            Text(missing ?: t(R.string.quiz_bereit), style = MaterialTheme.typography.labelLarge, color = color)
         }
     }
 }

@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import de.nicgeon.couplesapp.MainActivity
 import de.nicgeon.couplesapp.R
+import de.nicgeon.couplesapp.core.i18n.t
 
 /** Merkt, ob die App gerade sichtbar ist - dann braucht es keine Mitteilung, man sieht es ja live. */
 object AppForeground {
@@ -20,11 +21,14 @@ object AppForeground {
     var visible: Boolean = false
 }
 
-enum class NotifChannel(val id: String, val label: String, val description: String) {
-    REMINDER("reminders", "Erinnerungen", "Streak, Haustier und Jahrestag"),
-    PARTNER("partner", "Von deinem Partner", "Stimmung, Quiz und Gutscheine"),
-    VOUCHERS("vouchers", "Gutscheine", "Live-Meldungen zu Gutscheinen")
+enum class NotifChannel(val id: String, @androidx.annotation.StringRes val labelRes: Int, @androidx.annotation.StringRes val descriptionRes: Int) {
+    REMINDER("reminders", R.string.notify_erinnerungen, R.string.notify_streak_haustier_und_jahrestag),
+    PARTNER("partner", R.string.notify_von_deinem_partner, R.string.notify_stimmung_quiz_und_gutscheine),
+    VOUCHERS("vouchers", R.string.common_gutscheine, R.string.notify_live_meldungen_zu_gutscheinen)
 }
+
+val NotifChannel.label: String get() = t(labelRes)
+val NotifChannel.description: String get() = t(descriptionRes)
 
 object Notifier {
     fun ensureChannels(context: Context) {

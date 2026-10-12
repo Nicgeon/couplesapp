@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.core.network.PartnerResponse
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import kotlinx.coroutines.launch
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 private const val MIN_PASSWORD = 10
 private const val MAX_PASSWORD = 200
@@ -54,8 +56,8 @@ fun WebAccountSection(viewModel: AppViewModel, partner: PartnerResponse) {
     }
 
     Text(
-        "Du kannst eure Gutscheine zusätzlich im Browser nutzen. Dafür brauchst du dort ein Login: " +
-            "E-Mail und Passwort, die du hier festlegst.",
+        t(R.string.voucher_du_kannst_eure_gutscheine_zusaetzlic) +
+            t(R.string.voucher_e_mail_und_passwort_die),
         style = MaterialTheme.typography.bodyMedium
     )
     Spacer(Modifier.height(12.dp))
@@ -64,28 +66,28 @@ fun WebAccountSection(viewModel: AppViewModel, partner: PartnerResponse) {
         null -> Row(verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
             Spacer(Modifier.width(12.dp))
-            Text("Lade …")
+            Text(t(R.string.voucher_lade))
         }
 
         WebAccountResult.NotConfigured ->
-            Text("Gutscheine sind auf diesem Server nicht eingerichtet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(t(R.string.voucher_gutscheine_sind_auf_diesem_server), color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         is WebAccountResult.Failed -> Column {
             Text(s.message, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = { reload++ }) { Text("Erneut versuchen") }
+            OutlinedButton(onClick = { reload++ }) { Text(t(R.string.common_erneut_versuchen)) }
         }
 
         is WebAccountResult.Loaded -> if (s.state.activated) {
-            Text("Aktiviert für ${s.state.email}.", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+            Text(t(R.string.voucher_aktiviert_fuer, s.state.email), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             Text(
-                "Anmelden kannst du dich unter ${s.state.baseUrl} mit dieser E-Mail und deinem Passwort.",
+                t(R.string.voucher_anmelden_kannst_du_dich_unter, s.state.baseUrl),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
-            Button(onClick = { showDialog = true }) { Text("Web-Zugang einrichten") }
+            Button(onClick = { showDialog = true }) { Text(t(R.string.voucher_web_zugang_einrichten)) }
         }
     }
 
@@ -117,13 +119,13 @@ private fun ClaimDialog(
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("Web-Zugang einrichten") },
+        title = { Text(t(R.string.voucher_web_zugang_einrichten)) },
         text = {
             Column {
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text("E-Mail") },
+                    label = { Text(t(R.string.common_e_mail)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     modifier = Modifier.fillMaxWidth()
@@ -132,7 +134,7 @@ private fun ClaimDialog(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text("Passwort (mind. $MIN_PASSWORD Zeichen)") },
+                    label = { Text(t(R.string.voucher_passwort_mind_zeichen, MIN_PASSWORD)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -140,7 +142,7 @@ private fun ClaimDialog(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "BonBon hat noch kein „Passwort vergessen“ – merk dir das Passwort gut.",
+                    t(R.string.voucher_bonbon_hat_noch_kein_passwort),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -166,8 +168,8 @@ private fun ClaimDialog(
                         }
                     }
                 }
-            ) { Text(if (busy) "Richte ein …" else "Einrichten") }
+            ) { Text(if (busy) t(R.string.voucher_richte_ein) else t(R.string.voucher_einrichten)) }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Abbrechen") } }
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(t(R.string.common_abbrechen)) } }
     )
 }

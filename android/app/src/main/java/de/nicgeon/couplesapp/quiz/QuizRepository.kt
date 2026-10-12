@@ -17,6 +17,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.time.Instant
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 internal const val ACTION_ANSWER_QUIZ_QUESTION = "ANSWER_QUIZ_QUESTION"
 
@@ -90,7 +92,7 @@ class QuizRepository(
 
         if (!isOnline()) {
             enqueueSync(questionId, selectedOptionIndex)
-            return Result.failure(Exception("Offline - wird automatisch nachgesendet"))
+            return Result.failure(Exception(t(R.string.common_offline_wird_automatisch_nachgesende)))
         }
 
         return apiClient.submitQuizAnswer(token, questionId, selectedOptionIndex)

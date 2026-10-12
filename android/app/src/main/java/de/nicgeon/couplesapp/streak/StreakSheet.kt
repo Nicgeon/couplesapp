@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.streak
 
+import de.nicgeon.couplesapp.core.i18n.tPlural
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,6 +39,8 @@ import androidx.compose.ui.unit.sp
 import de.nicgeon.couplesapp.core.network.ApiClient
 import de.nicgeon.couplesapp.core.network.StreakResponse
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 /** Lädt den Streak beim Öffnen der Startseite; null, solange unbekannt (offline, noch nicht geladen). */
 @Composable
@@ -63,9 +66,9 @@ fun StreakSheet(streak: StreakResponse?, partnerName: String, onDismiss: () -> U
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 PlantImage(0, Modifier.width(96.dp))
-                Text("Streak gerade nicht verfügbar", style = MaterialTheme.typography.titleMedium)
+                Text(t(R.string.streak_streak_gerade_nicht_verfuegbar), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Der Stand konnte nicht geladen werden. Prüfe die Verbindung oder versuche es später noch einmal.",
+                    t(R.string.streak_der_stand_konnte_nicht_geladen),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -80,21 +83,21 @@ fun StreakSheet(streak: StreakResponse?, partnerName: String, onDismiss: () -> U
                     modifier = Modifier.clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.background).padding(horizontal = 14.dp).padding(top = 8.dp)
                 ) { PlantImage(streak.current, Modifier.width(96.dp)) }
                 Column(modifier = Modifier.semantics(mergeDescendants = true) {
-                    contentDescription = "${streak.current} Tage in Folge, Bestwert ${streak.best} Tage"
+                    contentDescription = t(R.string.streak_a11y, tPlural(R.plurals.unit_days, streak.current), tPlural(R.plurals.unit_days, streak.best))
                 }) {
                     Text(streak.current.toString(), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.ExtraBold, fontSize = 44.sp)
-                    Text(if (streak.current == 1) "Tag in Folge" else "Tage in Folge", style = MaterialTheme.typography.titleMedium)
-                    Text("Bestwert: ${streak.best} ${if (streak.best == 1) "Tag" else "Tage"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tPlural(R.plurals.streak_in_a_row_label, streak.current), style = MaterialTheme.typography.titleMedium)
+                    Text(t(R.string.streak_best, tPlural(R.plurals.unit_days, streak.best)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                TodayCard("Du", streak.todayMine, Modifier.weight(1f))
+                TodayCard(t(R.string.common_du), streak.todayMine, Modifier.weight(1f))
                 TodayCard(partnerName, streak.todayPartner, Modifier.weight(1f))
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Letzte 14 Tage", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(t(R.string.streak_letzte_14_tage), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val days = streak.recentDays
                 val joint = days.map { it.mine && it.partner }
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
@@ -116,9 +119,9 @@ fun StreakSheet(streak: StreakResponse?, partnerName: String, onDismiss: () -> U
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Legend("Beide aktiv", MaterialTheme.colorScheme.primary)
-                    Legend("Pausentag", extras.honey)
-                    Legend("Heute offen", MaterialTheme.colorScheme.outline)
+                    Legend(t(R.string.streak_beide_aktiv), MaterialTheme.colorScheme.primary)
+                    Legend(t(R.string.streak_pausentag), extras.honey)
+                    Legend(t(R.string.streak_heute_offen), MaterialTheme.colorScheme.outline)
                 }
             }
 
@@ -126,12 +129,12 @@ fun StreakSheet(streak: StreakResponse?, partnerName: String, onDismiss: () -> U
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val next = daysToNextStage(streak.current)
                     Text(
-                        next?.let { (n, what) -> "Noch $n ${if (n == 1) "Tag" else "Tage"} bis $what." } ?: "Die Pflanze ist ausgewachsen.",
+                        next?.let { (n, what) -> t(R.string.streak_next, tPlural(R.plurals.unit_days, n), what) } ?: t(R.string.streak_fully_grown),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
-                        "Ein Tag zählt, wenn ihr beide eine Stimmung setzt, ein Quiz durchspielt oder das Haustier streichelt. " +
-                            if (streak.freezeAvailable) "Eine Pause pro Woche ist frei." else "Die Pause dieser Woche ist schon verbraucht.",
+                        t(R.string.streak_ein_tag_zaehlt_wenn_ihr) +
+                            if (streak.freezeAvailable) t(R.string.streak_eine_pause_pro_woche_ist) else t(R.string.streak_die_pause_dieser_woche_ist),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -150,7 +153,7 @@ private fun TodayCard(who: String, done: Boolean, modifier: Modifier) {
     ) {
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Text(who, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            Text(if (done) "Heute erledigt" else "Fehlt noch", style = MaterialTheme.typography.titleSmall)
+            Text(if (done) t(R.string.streak_heute_erledigt) else t(R.string.streak_fehlt_noch), style = MaterialTheme.typography.titleSmall)
         }
     }
 }

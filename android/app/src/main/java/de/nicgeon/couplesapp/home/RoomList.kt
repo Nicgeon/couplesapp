@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.home
 
+import de.nicgeon.couplesapp.core.i18n.tPlural
 import de.nicgeon.couplesapp.pet.poseDrawable
 import de.nicgeon.couplesapp.core.theme.MoodFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -44,6 +45,7 @@ import de.nicgeon.couplesapp.core.theme.moodFamilyOf
 import de.nicgeon.couplesapp.pet.poseLabel
 import de.nicgeon.couplesapp.streak.PlantImage
 import de.nicgeon.couplesapp.streak.plantDescription
+import de.nicgeon.couplesapp.core.i18n.t
 
 /**
  * Startseite als Liste (Konto > Darstellung > Startseite): dieselben Ziele wie in der Wohnzimmer-Szene,
@@ -63,21 +65,21 @@ fun RoomList(
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // Stimmung: zwei Lampen nebeneinander, die Farbe zeigt die Stimmungsfamilie
         ListCard(
-            description = "Stimmung. Du: ${state.myMoodLabel}. ${state.partnerName}: ${state.partnerMoodLabel}. Tippen zum Ändern.",
+            description = t(R.string.home_stimmung_du_tippen_zum_aendern, state.myMoodLabel, state.partnerName, state.partnerMoodLabel),
             onClick = onMood,
             showChevron = false
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("Stimmung", style = MaterialTheme.typography.titleMedium)
+                Text(t(R.string.home_stimmung), style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    MoodTile("Du", state.myMoodLabel, state.myMoodId, extras.isDark, Modifier.weight(1f))
+                    MoodTile(t(R.string.common_du), state.myMoodLabel, state.myMoodId, extras.isDark, Modifier.weight(1f))
                     MoodTile(state.partnerName.substringBefore('@'), state.partnerMoodLabel, state.partnerMoodId, extras.isDark, Modifier.weight(1f))
                 }
             }
         }
         // Haustier: das gezeichnete Tier in seiner aktuellen Pose
         ListCard(
-            description = "Haustier. ${state.petName?.let { "$it, ${poseLabel(state.petPose)}" } ?: "Lädt"}",
+            description = t(R.string.home_haustier_2, state.petName?.let { "$it, ${poseLabel(state.petPose)}" } ?: t(R.string.home_laedt)),
             onClick = onPet
         ) {
             Box(
@@ -90,16 +92,16 @@ fun RoomList(
             }
             Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(state.petName ?: "Haustier", style = MaterialTheme.typography.titleLarge)
+                Text(state.petName ?: t(R.string.common_haustier), style = MaterialTheme.typography.titleLarge)
                 Text(
-                    if (state.petName != null) poseLabel(state.petPose) else "Lädt …",
+                    if (state.petName != null) poseLabel(state.petPose) else t(R.string.home_laedt_2),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
         ListCard(
-            description = "Streak: ${state.streakDays} Tage in Folge, ${plantDescription(state.streakDays)}. Tippen für Details.",
+            description = t(R.string.home_streak_tage_in_folge_tippen, state.streakDays, plantDescription(state.streakDays)),
             onClick = onStreak
         ) {
             Box(
@@ -108,24 +110,24 @@ fun RoomList(
             ) { PlantImage(state.streakDays, Modifier.size(width = 40.dp, height = 50.dp)) }
             Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("Streak", style = MaterialTheme.typography.titleLarge)
+                Text(t(R.string.home_streak), style = MaterialTheme.typography.titleLarge)
                 Text(
-                    if (state.streakDays == 1) "1 Tag in Folge" else "${state.streakDays} Tage in Folge",
+                    tPlural(R.plurals.streak_in_a_row, state.streakDays),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
         ListLink(
-            title = "Quiz",
-            subtitle = "Beantwortet Fragen und vergleicht",
+            title = t(R.string.common_quiz),
+            subtitle = t(R.string.home_beantwortet_fragen_und_vergleicht),
             icon = Icons.AutoMirrored.Outlined.HelpOutline,
             family = MoodFamily.CALM,
             dark = extras.isDark,
             onClick = onQuiz
         )
         ListLink(
-            title = "Gutscheine",
-            subtitle = "Verschenken, einlösen, bestätigen",
+            title = t(R.string.common_gutscheine),
+            subtitle = t(R.string.home_verschenken_einloesen_bestaetigen),
             icon = Icons.Outlined.ConfirmationNumber,
             family = MoodFamily.JOY,
             dark = extras.isDark,

@@ -15,6 +15,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VoucherRepositoryTest {
+    @org.junit.Before fun strings() = de.nicgeon.couplesapp.TestStrings.install()
+
 
     private fun ready(o: SessionOutcome) = (o as SessionOutcome.Ready).session
 

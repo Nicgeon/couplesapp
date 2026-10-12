@@ -59,6 +59,8 @@ import de.nicgeon.couplesapp.streak.plantDescription
 import de.nicgeon.couplesapp.streak.plantStage
 import kotlin.math.min
 import kotlin.math.roundToInt
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 /** Tageszeit für das Fenster in der Szene (nach der Uhrzeit des Geräts, unabhängig vom Hell/Dunkel-Theme). */
 enum class TimeOfDay {
@@ -137,31 +139,31 @@ fun LivingRoomScene(
 
         // Pendelleuchten: links du, rechts der Partner
         RoomObject(6f, 104f, 112f, 110f, s, originX, originY,
-            description = "Stimmung: Du fühlst dich ${state.myMoodLabel}. Tippen zum Ändern.",
+            description = t(R.string.home_stimmung_du_fuehlst_dich_tippen, state.myMoodLabel),
             onClick = onMyLamp, pulseKey = state.myMoodId, lift = false
         ) { drawLamp(extras, myLamp.shade, myLamp.on) }
         RoomObject(272f, 104f, 112f, 110f, s, originX, originY,
-            description = "Stimmung von ${state.partnerName}: ${state.partnerMoodLabel}.",
+            description = t(R.string.home_stimmung_von, state.partnerName, state.partnerMoodLabel),
             onClick = onPartnerLamp, pulseKey = state.partnerMoodId, lift = false
         ) { drawLamp(extras, partnerLamp.shade, partnerLamp.on) }
 
         // Regal (Quiz), Sessel mit Haustier, Beistelltisch mit Geschenk (Gutscheine)
-        RoomObject(14f, 380f, 112f, 210f, s, originX, originY, description = "Quiz", onClick = onShelf) { drawShelf(extras) }
+        RoomObject(14f, 380f, 112f, 210f, s, originX, originY, description = t(R.string.common_quiz), onClick = onShelf) { drawShelf(extras) }
         RoomObject(125f, 430f, 140f, 200f, s, originX, originY,
-            description = state.petName?.let { "Haustier $it, ${petMoodWord(state.petPose)}" } ?: "Haustier",
+            description = state.petName?.let { t(R.string.home_haustier, it, petMoodWord(state.petPose)) } ?: t(R.string.common_haustier),
             onClick = onChair
         ) { drawChair(extras) }
         if (state.petSpecies != null) {
             PetOnChair(state, extras, s, originX, originY)
         }
-        RoomObject(276f, 470f, 108f, 170f, s, originX, originY, description = "Gutscheine", onClick = onGift) { drawTable(extras) }
+        RoomObject(276f, 470f, 108f, 170f, s, originX, originY, description = t(R.string.common_gutscheine), onClick = onGift) { drawTable(extras) }
 
         // Streak-Pflanze: der Topf steht auf dem Fensterbrett (Oberkante y = 300), nicht davor in der Luft
         val plantScale = 0.62f
         val plantStage = plantStage(state.streakDays)
         RoomObject(
             128f, 301f - PLANT_BASE_Y * plantScale, PLANT_W * plantScale, PLANT_H * plantScale, s, originX, originY,
-            description = "Streak: ${state.streakDays} Tage in Folge, ${plantDescription(state.streakDays)}. Tippen für Details.",
+            description = t(R.string.home_streak_tage_in_folge_tippen, state.streakDays, plantDescription(state.streakDays)),
             onClick = onPlant
         ) { scale(plantScale, plantScale, pivot = Offset.Zero) { drawPlant(plantStage, extras.isDark) } }
 
@@ -172,8 +174,8 @@ fun LivingRoomScene(
 }
 
 private fun petMoodWord(pose: PetPose): String = when (pose) {
-    PetPose.HAPPY -> "glücklich"
-    PetPose.SLEEPY -> "müde"
+    PetPose.HAPPY -> t(R.string.home_gluecklich)
+    PetPose.SLEEPY -> t(R.string.home_muede)
     else -> "zufrieden"
 }
 

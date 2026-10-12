@@ -54,19 +54,24 @@ import de.nicgeon.couplesapp.core.network.PartnerResponse
 import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.quiz.QuizBuilderScreen
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
-private enum class AccountPage(val label: String, val subtitle: String, val icon: ImageVector) {
-    PROFILE("Profil", "Name und E-Mail", Icons.Outlined.Person),
-    COUPLE("Paar", "Jahrestag, Verknüpfung", Icons.Outlined.Favorite),
-    APPEARANCE("Darstellung", "Theme und Startseite", Icons.Outlined.Brush),
-    NOTIFICATIONS("Mitteilungen", "Benachrichtigungen", Icons.Outlined.Notifications),
-    SECURITY("Sicherheit", "Passwort, Abmelden", Icons.Outlined.Lock),
-    QUIZZES("Eigene Quizzes", "Erstellen und löschen", Icons.Outlined.Quiz),
-    VOUCHERS("Gutscheine im Web", "Konto bei BonBon", Icons.Outlined.ConfirmationNumber),
-    DATA("Daten & Speicher", "Cache, Konto löschen", Icons.Outlined.Sd),
-    CONNECTION("Verbindung", "Server testen", Icons.Outlined.Wifi),
-    ABOUT("Über", "Version, Lizenzen", Icons.Outlined.Info)
+private enum class AccountPage(@androidx.annotation.StringRes val labelRes: Int, @androidx.annotation.StringRes val subtitleRes: Int, val icon: ImageVector) {
+    PROFILE(R.string.account_profil, R.string.account_name_und_e_mail, Icons.Outlined.Person),
+    COUPLE(R.string.account_paar, R.string.account_jahrestag_verknuepfung, Icons.Outlined.Favorite),
+    APPEARANCE(R.string.account_darstellung, R.string.account_theme_und_startseite, Icons.Outlined.Brush),
+    NOTIFICATIONS(R.string.account_mitteilungen, R.string.account_benachrichtigungen, Icons.Outlined.Notifications),
+    SECURITY(R.string.account_sicherheit, R.string.account_passwort_abmelden, Icons.Outlined.Lock),
+    QUIZZES(R.string.account_eigene_quizzes, R.string.account_erstellen_und_loeschen, Icons.Outlined.Quiz),
+    VOUCHERS(R.string.account_gutscheine_im_web, R.string.account_konto_bei_bonbon, Icons.Outlined.ConfirmationNumber),
+    DATA(R.string.account_daten_speicher, R.string.account_cache_konto_loeschen, Icons.Outlined.Sd),
+    CONNECTION(R.string.account_verbindung, R.string.account_server_testen, Icons.Outlined.Wifi),
+    ABOUT(R.string.common_ueber, R.string.account_version_lizenzen, Icons.Outlined.Info)
 }
+
+private val AccountPage.label: String get() = t(labelRes)
+private val AccountPage.subtitle: String get() = t(subtitleRes)
 
 /** Konto: Übersicht mit Kacheln, jede öffnet eine eigene Unterseite. */
 @Composable
@@ -112,7 +117,7 @@ private fun Overview(viewModel: AppViewModel, partner: PartnerResponse?, onOpen:
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Konto", style = MaterialTheme.typography.headlineMedium)
+        Text(t(R.string.common_konto), style = MaterialTheme.typography.headlineMedium)
         SettingsCard(containerColor = MaterialTheme.colorScheme.primaryContainer) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Initial(me.firstOrNull(), MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
@@ -130,7 +135,7 @@ private fun Overview(viewModel: AppViewModel, partner: PartnerResponse?, onOpen:
                 if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
-        OutlinedButton(onClick = { viewModel.logout() }, shape = CircleShape, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Abmelden") }
+        OutlinedButton(onClick = { viewModel.logout() }, shape = CircleShape, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(t(R.string.account_abmelden)) }
         Spacer(Modifier.height(8.dp))
     }
 }

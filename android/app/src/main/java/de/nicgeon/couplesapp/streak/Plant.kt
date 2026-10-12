@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 /** Zeichenfläche der Pflanze (Entwurfsmaße aus dem Designkonzept, siehe Baustein „Pflanze“). */
 const val PLANT_W = 120f
@@ -36,23 +38,23 @@ fun plantStage(days: Int): Int = when {
 
 /** Tage bis zur nächsten Stufe, oder null auf der letzten. */
 fun daysToNextStage(days: Int): Pair<Int, String>? = when {
-    days < 1 -> 1 - days to "der Keimling"
-    days < 3 -> 3 - days to "die junge Pflanze"
-    days < 7 -> 7 - days to "die Knospe"
-    days < 14 -> 14 - days to "die erste Blüte"
-    days < 30 -> 30 - days to "mehrere Blüten"
-    days < 100 -> 100 - days to "die funkelnde Fülle"
+    days < 1 -> 1 - days to t(R.string.streak_der_keimling)
+    days < 3 -> 3 - days to t(R.string.streak_die_junge_pflanze)
+    days < 7 -> 7 - days to t(R.string.streak_die_knospe)
+    days < 14 -> 14 - days to t(R.string.streak_die_erste_bluete)
+    days < 30 -> 30 - days to t(R.string.streak_mehrere_blueten)
+    days < 100 -> 100 - days to t(R.string.streak_die_funkelnde_fuelle)
     else -> null
 }
 
 fun plantDescription(days: Int): String = when (plantStage(days)) {
-    0 -> "leerer Topf"
-    1 -> "Keimling"
-    2 -> "junge Pflanze"
-    3 -> "Pflanze mit Knospe"
-    4 -> "Pflanze mit Blüte"
-    5 -> "Pflanze mit mehreren Blüten"
-    else -> "üppig blühende Pflanze mit Funkeln"
+    0 -> t(R.string.streak_leerer_topf)
+    1 -> t(R.string.streak_keimling)
+    2 -> t(R.string.streak_junge_pflanze)
+    3 -> t(R.string.streak_pflanze_mit_knospe)
+    4 -> t(R.string.streak_pflanze_mit_bluete)
+    5 -> t(R.string.streak_pflanze_mit_mehreren_blueten)
+    else -> t(R.string.streak_ueppig_bluehende_pflanze_mit_funkeln)
 }
 
 private class PlantColors(

@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.home
 
+import de.nicgeon.couplesapp.core.i18n.AppLocale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -64,6 +65,8 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 private val STREAK_MILESTONES = setOf(7, 30, 100)
 
@@ -119,8 +122,8 @@ fun LivingRoomScreen(
     val state = RoomState(
         myMoodId = myMoodId,
         partnerMoodId = partnerMoodId,
-        myMoodLabel = moodLabelFor(myMoodId).takeIf { myMoodId != null } ?: "noch keine Stimmung",
-        partnerMoodLabel = moodLabelFor(partnerMoodId).takeIf { partnerMoodId != null } ?: "noch keine Stimmung",
+        myMoodLabel = moodLabelFor(myMoodId).takeIf { myMoodId != null } ?: t(R.string.home_noch_keine_stimmung),
+        partnerMoodLabel = moodLabelFor(partnerMoodId).takeIf { partnerMoodId != null } ?: t(R.string.home_noch_keine_stimmung),
         partnerName = partnerName,
         petSpecies = pet?.species,
         petName = pet?.name,
@@ -237,7 +240,7 @@ private fun RoomHeader(
     modifier: Modifier = Modifier
 ) {
     val extras = CouplesTheme.extras
-    val date = remember { LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMAN)) }
+    val date = remember { LocalDate.now().format(DateTimeFormatter.ofPattern(if (AppLocale.language() == "de") "EEEE, d. MMMM" else "EEEE, MMMM d", AppLocale.locale())) }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -248,7 +251,7 @@ private fun RoomHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(date, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                "Hallo $name",
+                t(R.string.home_hallo, name),
                 style = MaterialTheme.typography.headlineMedium,
                 fontSize = 30.sp,
                 maxLines = 1
@@ -263,7 +266,7 @@ private fun RoomHeader(
                 .clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onOpenAccount)
                 .semantics {
-                    contentDescription = daysTogether?.let { "Konto, Tag $it zusammen" } ?: "Konto"
+                    contentDescription = daysTogether?.let { t(R.string.home_konto_tag_zusammen, it) } ?: t(R.string.common_konto)
                 }
         ) {
             Row(
@@ -275,7 +278,7 @@ private fun RoomHeader(
                 if (daysTogether != null) {
                     Spacer(Modifier.width(1.dp))
                     Text(
-                        "Tag ${daysTogether.coerceAtLeast(1)}",
+                        t(R.string.home_tag, daysTogether.coerceAtLeast(1)),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )

@@ -28,6 +28,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import kotlinx.coroutines.launch
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 private enum class AuthMode { LOGIN, REGISTER, FORGOT_PASSWORD }
 
@@ -41,7 +43,7 @@ fun AuthScreen(viewModel: AppViewModel) {
             .padding(24.dp),
         verticalArrangement = Arrangement.Top
     ) {
-        Text("Couples App", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(t(R.string.common_couples_app), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Spacer_(16)
 
         ServerAddressField(viewModel = viewModel)
@@ -61,7 +63,7 @@ fun AuthScreen(viewModel: AppViewModel) {
                         )
                     }
                     else -> {
-                        val tabs = listOf("Login", "Registrieren")
+                        val tabs = listOf(t(R.string.auth_login), t(R.string.auth_registrieren))
                         val selectedTab = if (mode == AuthMode.LOGIN) 0 else 1
                         TabRow(selectedTabIndex = selectedTab) {
                             tabs.forEachIndexed { index, title ->
@@ -95,7 +97,7 @@ private fun ServerAddressField(viewModel: AppViewModel) {
     var serverUrlInput by remember { mutableStateOf(viewModel.serverUrl) }
 
     Text(
-        text = if (expanded) "▾ Server-Adresse ausblenden" else "▸ Server-Adresse ändern",
+        text = if (expanded) t(R.string.auth_server_adresse_ausblenden) else t(R.string.auth_server_adresse_aendern),
         style = MaterialTheme.typography.labelMedium,
         modifier = Modifier.clickable { expanded = !expanded }
     )
@@ -108,7 +110,7 @@ private fun ServerAddressField(viewModel: AppViewModel) {
                 serverUrlInput = it
                 viewModel.changeServerUrl(it)
             },
-            label = { Text("Server-Adresse") },
+            label = { Text(t(R.string.common_server_adresse)) },
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -127,20 +129,20 @@ private fun LoginForm(
     OutlinedTextField(
         value = email,
         onValueChange = { email = it },
-        label = { Text("E-Mail") },
+        label = { Text(t(R.string.common_e_mail)) },
         modifier = Modifier.fillMaxWidth()
     )
     Spacer_(8)
     OutlinedTextField(
         value = password,
         onValueChange = { password = it },
-        label = { Text("Passwort") },
+        label = { Text(t(R.string.common_passwort)) },
         visualTransformation = PasswordVisualTransformation(),
         modifier = Modifier.fillMaxWidth()
     )
     Spacer_(8)
     Text(
-        text = "Passwort vergessen?",
+        text = t(R.string.auth_passwort_vergessen),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.clickable { onForgotPassword() }
@@ -148,13 +150,13 @@ private fun LoginForm(
     Spacer_(16)
     Button(onClick = {
         scope.launch {
-            statusText = "Logge ein ..."
+            statusText = t(R.string.auth_logge_ein)
             viewModel.apiClient.login(email, password)
                 .onSuccess { viewModel.onLoggedIn(it.token, it.email) }
-                .onFailure { statusText = "Fehler: ${it.message}" }
+                .onFailure { statusText = t(R.string.common_fehler, it.message) }
         }
     }) {
-        Text("Login")
+        Text(t(R.string.auth_login))
     }
 
     if (statusText.isNotEmpty()) {
@@ -174,14 +176,14 @@ private fun RegisterForm(viewModel: AppViewModel) {
     OutlinedTextField(
         value = email,
         onValueChange = { email = it },
-        label = { Text("E-Mail") },
+        label = { Text(t(R.string.common_e_mail)) },
         modifier = Modifier.fillMaxWidth()
     )
     Spacer_(8)
     OutlinedTextField(
         value = password,
         onValueChange = { password = it },
-        label = { Text("Passwort") },
+        label = { Text(t(R.string.common_passwort)) },
         visualTransformation = PasswordVisualTransformation(),
         modifier = Modifier.fillMaxWidth()
     )
@@ -189,24 +191,24 @@ private fun RegisterForm(viewModel: AppViewModel) {
     OutlinedTextField(
         value = passwordConfirm,
         onValueChange = { passwordConfirm = it },
-        label = { Text("Passwort bestätigen") },
+        label = { Text(t(R.string.auth_passwort_bestaetigen)) },
         visualTransformation = PasswordVisualTransformation(),
         modifier = Modifier.fillMaxWidth()
     )
     Spacer_(16)
     Button(onClick = {
         if (password != passwordConfirm) {
-            statusText = "Die Passwörter stimmen nicht überein"
+            statusText = t(R.string.auth_die_passwoerter_stimmen_nicht_uebere)
             return@Button
         }
         scope.launch {
-            statusText = "Registriere ..."
+            statusText = t(R.string.auth_registriere)
             viewModel.apiClient.register(email, password)
                 .onSuccess { viewModel.onLoggedIn(it.token, it.email) }
-                .onFailure { statusText = "Fehler: ${it.message}" }
+                .onFailure { statusText = t(R.string.common_fehler, it.message) }
         }
     }) {
-        Text("Registrieren")
+        Text(t(R.string.auth_registrieren))
     }
 
     if (statusText.isNotEmpty()) {
@@ -225,44 +227,44 @@ private fun ForgotPasswordForm(viewModel: AppViewModel, onBackToLogin: () -> Uni
     var statusText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
-    Text("Passwort zurücksetzen", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    Text(t(R.string.auth_passwort_zuruecksetzen), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     Spacer_(16)
 
     if (step == 1) {
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("E-Mail") },
+            label = { Text(t(R.string.common_e_mail)) },
             modifier = Modifier.fillMaxWidth()
         )
         Spacer_(16)
         Button(onClick = {
             scope.launch {
-                statusText = "Sende Code ..."
+                statusText = t(R.string.auth_sende_code)
                 viewModel.apiClient.forgotPassword(email)
                     .onSuccess {
                         statusText = ""
                         step = 2
                     }
-                    .onFailure { statusText = "Fehler: ${it.message}" }
+                    .onFailure { statusText = t(R.string.common_fehler, it.message) }
             }
         }) {
-            Text("Code anfordern")
+            Text(t(R.string.auth_code_anfordern))
         }
     } else {
-        Text("Falls für $email ein Account existiert, wurde ein Code per E-Mail geschickt.")
+        Text(t(R.string.auth_falls_fuer_ein_account_existiert, email))
         Spacer_(12)
         OutlinedTextField(
             value = code,
             onValueChange = { code = it },
-            label = { Text("Code aus der E-Mail") },
+            label = { Text(t(R.string.auth_code_aus_der_e_mail)) },
             modifier = Modifier.fillMaxWidth()
         )
         Spacer_(8)
         OutlinedTextField(
             value = newPassword,
             onValueChange = { newPassword = it },
-            label = { Text("Neues Passwort") },
+            label = { Text(t(R.string.auth_neues_passwort)) },
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
         )
@@ -270,27 +272,27 @@ private fun ForgotPasswordForm(viewModel: AppViewModel, onBackToLogin: () -> Uni
         OutlinedTextField(
             value = newPasswordConfirm,
             onValueChange = { newPasswordConfirm = it },
-            label = { Text("Neues Passwort bestätigen") },
+            label = { Text(t(R.string.common_neues_passwort_bestaetigen)) },
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
         )
         Spacer_(16)
         Button(onClick = {
             if (newPassword != newPasswordConfirm) {
-                statusText = "Die neuen Passwörter stimmen nicht überein"
+                statusText = t(R.string.common_die_neuen_passwoerter_stimmen_nicht)
                 return@Button
             }
             scope.launch {
-                statusText = "Setze Passwort zurück ..."
+                statusText = t(R.string.auth_setze_passwort_zurueck)
                 viewModel.apiClient.resetPassword(email, code, newPassword)
                     .onSuccess {
-                        statusText = "Passwort geändert - du kannst dich jetzt einloggen."
+                        statusText = t(R.string.auth_passwort_geaendert_du_kannst_dich)
                         onBackToLogin()
                     }
-                    .onFailure { statusText = "Fehler: ${it.message}" }
+                    .onFailure { statusText = t(R.string.common_fehler, it.message) }
             }
         }) {
-            Text("Passwort zurücksetzen")
+            Text(t(R.string.auth_passwort_zuruecksetzen))
         }
     }
 
@@ -301,7 +303,7 @@ private fun ForgotPasswordForm(viewModel: AppViewModel, onBackToLogin: () -> Uni
 
     Spacer_(20)
     Text(
-        text = "← Zurück zum Login",
+        text = t(R.string.auth_zurueck_zum_login),
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.clickable { onBackToLogin() }
     )

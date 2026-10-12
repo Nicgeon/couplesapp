@@ -46,13 +46,16 @@ Die großen Punkte kommen zuerst, damit die kleinen danach weniger Aufwand haben
 Grundlagen, auf denen alles Spätere aufbaut, und Fotos sowie Frage des Tages liefern die Daten für den Wochenrückblick.
 Die Sicherheit wird in zwei Teile geteilt, damit die persönlichen Daten von Anfang an gut geschützt sind.
 
-### 1. Andere Sprachen, zuerst Englisch (M bis L)
+### 1. Andere Sprachen, zuerst Englisch (M bis L) – ✅ umgesetzt
 - Alle festen Texte in der App nach `strings.xml` ziehen (Hunderte Stellen, mechanisch), dann `values-en`.
 - Datums-, Zahlen- und Pluralformen über Ressourcen und `java.time` mit Locale statt von Hand (z. B. „1 Tag / 2 Tage“).
 - Server: Quiz-Packs bekommen ein Sprachfeld, die App fragt in der Sprache der Person; Seeds auf Englisch ergänzen.
   Fehlertexte des Backends bleiben vorerst deutsch, werden aber als Codes ausgeliefert (App übersetzt) - Vorbereitung
   für weitere Sprachen.
 - Sprache wählbar unter Darstellung (System, Deutsch, Englisch). Beide Partner dürfen verschiedene Sprachen nutzen.
+- **Neue Sprache hinzufügen:** `res/values-<code>/strings.xml` anlegen (Vorlage: `values/strings.xml`), Code in `AppLocale.SUPPORTED`,
+  `res/xml/locales_config.xml` und Sprachwahl (AppearancePage) ergänzen; Backend: Code in `Localization.SUPPORTED`, Texte in
+  `i18n/Localization.kt` und Seed-Pakete in `db/QuizSeed.kt`. Standard bei unbekannter Systemsprache ist Englisch.
 - **Später bedenken:** Fragen des Tages („Frage des Tages“) und Minispiele (Wortlisten) brauchen pro Sprache eigene Inhalte.
   Künftige Sprachen: Übersetzungen als einfache Ressourcendatei, keine Codeänderung.
 

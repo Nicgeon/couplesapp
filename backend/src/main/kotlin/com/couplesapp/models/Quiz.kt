@@ -15,6 +15,8 @@ object QuizPacks : UUIDTable("quiz_packs") {
     val title = varchar("title", 200)
     val description = varchar("description", 500).nullable()
     val position = integer("position").default(0)
+    // Sprache eines globalen Seed-Pakets ("de"/"en"); null = ältere Pakete (deutsch) und eigene Pakete (sprachunabhängig).
+    val language = varchar("language", 8).nullable()
     // null = globales Seed-Paket (für alle sichtbar), gesetzt = von einem
     // Paar selbst erstelltes Paket (nur für dieses Paar sichtbar).
     val coupleId = reference("couple_id", Couples).nullable()

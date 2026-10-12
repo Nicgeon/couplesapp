@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.core.network
 
+import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
@@ -30,6 +31,8 @@ import io.ktor.websocket.readText
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 sealed class PartnerStatus {
     object Loading : PartnerStatus()
@@ -65,6 +68,7 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
 
     private val client = HttpClient(OkHttp) {
         expectSuccess = true
+        defaultRequest { header("Accept-Language", de.nicgeon.couplesapp.core.i18n.AppLocale.language()) }
 
         install(ContentNegotiation) {
             json(Json { ignoreUnknownKeys = true })
@@ -181,10 +185,10 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
             if (e.response.status == HttpStatusCode.NotFound) {
                 PartnerStatus.None
             } else {
-                PartnerStatus.Error(e.message ?: "Unbekannter Fehler")
+                PartnerStatus.Error(e.message ?: t(R.string.core_unbekannter_fehler))
             }
         } catch (e: Exception) {
-            PartnerStatus.Error(e.message ?: "Unbekannter Fehler")
+            PartnerStatus.Error(e.message ?: t(R.string.core_unbekannter_fehler))
         }
     }
 
@@ -208,10 +212,10 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
             if (e.response.status == HttpStatusCode.NotFound) {
                 MoodStatus.NotSet
             } else {
-                MoodStatus.Error(e.message ?: "Unbekannter Fehler")
+                MoodStatus.Error(e.message ?: t(R.string.core_unbekannter_fehler))
             }
         } catch (e: Exception) {
-            MoodStatus.Error(e.message ?: "Unbekannter Fehler")
+            MoodStatus.Error(e.message ?: t(R.string.core_unbekannter_fehler))
         }
     }
 
@@ -225,10 +229,10 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
             if (e.response.status == HttpStatusCode.NotFound) {
                 MoodStatus.NotSet
             } else {
-                MoodStatus.Error(e.message ?: "Unbekannter Fehler")
+                MoodStatus.Error(e.message ?: t(R.string.core_unbekannter_fehler))
             }
         } catch (e: Exception) {
-            MoodStatus.Error(e.message ?: "Unbekannter Fehler")
+            MoodStatus.Error(e.message ?: t(R.string.core_unbekannter_fehler))
         }
     }
 
@@ -303,7 +307,7 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
     suspend fun ping(): Result<Long> = runCatching {
         val started = System.nanoTime()
         val response = client.get("$baseUrl/ping")
-        if (!response.status.isSuccess()) throw IllegalStateException("Server antwortet mit ${response.status.value}")
+        if (!response.status.isSuccess()) throw IllegalStateException(t(R.string.core_server_antwortet_mit, response.status.value))
         (System.nanoTime() - started) / 1_000_000
     }
 
@@ -462,10 +466,10 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
         when (e.response.status) {
             HttpStatusCode.BadRequest -> BonBonAssertionResult.NoPartner
             HttpStatusCode.NotFound -> BonBonAssertionResult.NotConfigured
-            else -> BonBonAssertionResult.Error("Gutscheine sind gerade nicht erreichbar")
+            else -> BonBonAssertionResult.Error(t(R.string.core_gutscheine_sind_gerade_nicht_erreich))
         }
     } catch (e: Exception) {
-        BonBonAssertionResult.Error("Keine Verbindung zum Server")
+        BonBonAssertionResult.Error(t(R.string.core_keine_verbindung_zum_server))
     }
 
     suspend fun connectPetSocket(token: String, onPetEvent: (PetEvent) -> Unit) {

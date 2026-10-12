@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.voucher
 
+import de.nicgeon.couplesapp.core.i18n.AppLocale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,6 +62,8 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 private const val MAX_TITLE = 60
 private const val MAX_DESCRIPTION = 400
@@ -94,7 +97,7 @@ fun VoucherCreateScreen(
 
     val preview = Voucher(
         id = "preview",
-        title = title.trim().ifEmpty { "Dein Gutschein" },
+        title = title.trim().ifEmpty { t(R.string.voucher_dein_gutschein) },
         description = description.trim(),
         emoji = emoji,
         theme = theme,
@@ -116,9 +119,9 @@ fun VoucherCreateScreen(
             .padding(horizontal = 20.dp, vertical = 8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück") }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck)) }
             Text(
-                "Gutschein verschenken",
+                t(R.string.voucher_gutschein_verschenken),
                 style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f)
@@ -128,7 +131,7 @@ fun VoucherCreateScreen(
         Spacer(Modifier.height(12.dp))
 
         Text(
-            "So sieht es $partnerLabel",
+            t(R.string.voucher_so_sieht_es, partnerLabel),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -139,15 +142,16 @@ fun VoucherCreateScreen(
         OutlinedTextField(
             value = title,
             onValueChange = { if (it.codePointLength() <= MAX_TITLE) title = it },
-            label = { Text("Was verschenkst du an $partnerLabel?") },
+            label = { Text(t(R.string.voucher_was_verschenkst_du_an, partnerLabel)) },
             singleLine = true,
             shape = MaterialTheme.shapes.medium,
-            supportingText = { Text("${title.trim().codePointLength()}/$MAX_TITLE · mindestens 2 Zeichen") },
+            supportingText = { Text(t(R.string.voucher_mindestens_2_zeichen, title.trim().codePointLength(), MAX_TITLE)) },
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            VOUCHER_IDEAS.forEach { (text, ideaEmoji) ->
+            VOUCHER_IDEAS.forEach { (textRes, ideaEmoji) ->
+                val text = t(textRes)
                 SuggestionChip(
                     onClick = {
                         title = text
@@ -163,8 +167,8 @@ fun VoucherCreateScreen(
         OutlinedTextField(
             value = description,
             onValueChange = { if (it.length <= MAX_DESCRIPTION) description = it },
-            label = { Text("Beschreibung (optional)") },
-            placeholder = { Text("Details, Bedingungen, kleine Liebeserklärung …") },
+            label = { Text(t(R.string.common_beschreibung_optional)) },
+            placeholder = { Text(t(R.string.voucher_details_bedingungen_kleine_liebeserk)) },
             minLines = 2,
             maxLines = 5,
             shape = MaterialTheme.shapes.medium,
@@ -172,7 +176,7 @@ fun VoucherCreateScreen(
         )
         Spacer(Modifier.height(20.dp))
 
-        Text("Emoji", style = MaterialTheme.typography.labelLarge)
+        Text(t(R.string.voucher_emoji), style = MaterialTheme.typography.labelLarge)
         Spacer(Modifier.height(8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             VOUCHER_EMOJIS.forEach { option ->
@@ -194,7 +198,7 @@ fun VoucherCreateScreen(
         }
         Spacer(Modifier.height(20.dp))
 
-        Text("Farbe", style = MaterialTheme.typography.labelLarge)
+        Text(t(R.string.voucher_farbe), style = MaterialTheme.typography.labelLarge)
         Spacer(Modifier.height(8.dp))
         val isDark = CouplesTheme.extras.isDark
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -221,16 +225,16 @@ fun VoucherCreateScreen(
         }
         Spacer(Modifier.height(20.dp))
 
-        Text("Gültig bis (optional)", style = MaterialTheme.typography.labelLarge)
+        Text(t(R.string.voucher_gueltig_bis_optional), style = MaterialTheme.typography.labelLarge)
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = { showDatePicker = true }) {
                 Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(validUntil?.let { formatLongDay(it) } ?: "Datum festlegen")
+                Text(validUntil?.let { formatLongDay(it) } ?: t(R.string.voucher_datum_festlegen))
             }
             if (validUntil != null) {
-                TextButton(onClick = { validUntil = null }) { Text("Entfernen") }
+                TextButton(onClick = { validUntil = null }) { Text(t(R.string.voucher_entfernen)) }
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -252,7 +256,7 @@ fun VoucherCreateScreen(
                     }
                 }
             }
-        ) { Text(if (creating) "Verschenke …" else "Verschenken") }
+        ) { Text(if (creating) t(R.string.voucher_verschenke) else t(R.string.voucher_verschenken)) }
 
         error?.let {
             Spacer(Modifier.height(8.dp))
@@ -280,13 +284,13 @@ fun VoucherCreateScreen(
                         validUntil = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()
                     }
                     showDatePicker = false
-                }) { Text("Übernehmen") }
+                }) { Text(t(R.string.common_uebernehmen)) }
             },
-            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Abbrechen") } }
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(t(R.string.common_abbrechen)) } }
         ) { DatePicker(state = pickerState) }
     }
 }
 
-private val longDateFormat: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.GERMAN)
+private fun longDateFormat(): DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(AppLocale.locale())
 
-private fun formatLongDay(iso: String): String = runCatching { LocalDate.parse(iso).format(longDateFormat) }.getOrDefault(iso)
+private fun formatLongDay(iso: String): String = runCatching { LocalDate.parse(iso).format(longDateFormat()) }.getOrDefault(iso)

@@ -33,6 +33,8 @@ import de.nicgeon.couplesapp.pairing.PairingScreen
 import de.nicgeon.couplesapp.pet.PetDetailScreen
 import de.nicgeon.couplesapp.quiz.QuizScreen
 import de.nicgeon.couplesapp.voucher.VoucherScreen
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 private const val TAB_START = 0
 private const val TAB_QUIZ = 1
@@ -40,14 +42,16 @@ private const val TAB_PET = 2
 private const val TAB_VOUCHERS = 3
 private const val TAB_ACCOUNT = 4
 
-private data class HomeTab(val label: String, val icon: ImageVector)
+private data class HomeTab(@androidx.annotation.StringRes val labelRes: Int, val icon: ImageVector) {
+    val label: String get() = t(labelRes)
+}
 
 private val HOME_TABS = listOf(
-    HomeTab("Start", Icons.Outlined.Home),
-    HomeTab("Quiz", Icons.AutoMirrored.Outlined.HelpOutline),
-    HomeTab("Haustier", Icons.Outlined.Pets),
-    HomeTab("Gutscheine", Icons.Outlined.ConfirmationNumber),
-    HomeTab("Konto", Icons.Outlined.Person)
+    HomeTab(R.string.home_start, Icons.Outlined.Home),
+    HomeTab(R.string.common_quiz, Icons.AutoMirrored.Outlined.HelpOutline),
+    HomeTab(R.string.common_haustier, Icons.Outlined.Pets),
+    HomeTab(R.string.common_gutscheine, Icons.Outlined.ConfirmationNumber),
+    HomeTab(R.string.common_konto, Icons.Outlined.Person)
 )
 
 @Composable
@@ -87,7 +91,7 @@ fun HomeScreen(viewModel: AppViewModel) {
             if (!isOnline) {
                 Surface(color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        "Offline - zeige zuletzt bekannten Stand",
+                        t(R.string.home_offline_zeige_zuletzt_bekannten_stan),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.labelSmall,

@@ -4,6 +4,8 @@ import de.nicgeon.couplesapp.core.network.PartnerResponse
 import de.nicgeon.couplesapp.voucher.BonBonPushRegistration
 import de.nicgeon.couplesapp.voucher.BonBonResult
 import de.nicgeon.couplesapp.voucher.VoucherRepository
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.R
 
 /** Spricht das Couples-Backend an (Stimmung, Quiz, Haustier, Streak): gleicher Vertrag wie bei BonBon. */
 class CouplesPushBackend(
@@ -15,11 +17,11 @@ class CouplesPushBackend(
 
     private fun map(r: de.nicgeon.couplesapp.core.network.ApiClient.PushHttpResult): PushCall = when {
         r.ok -> PushCall.Ok
-        r.code == -1 -> PushCall.Transient("Keine Verbindung")
-        r.code == 401 || r.code == 429 || r.code >= 500 -> PushCall.Transient("Server nicht erreichbar")
+        r.code == -1 -> PushCall.Transient(t(R.string.common_keine_verbindung))
+        r.code == 401 || r.code == 429 || r.code >= 500 -> PushCall.Transient(t(R.string.push_server_nicht_erreichbar))
         // Ein Server ohne Live-Meldungen kennt die Route nicht (404 ohne Text)
-        r.code == 404 && r.error == null -> PushCall.Rejected("Der Server kennt Live-Meldungen noch nicht.")
-        else -> PushCall.Rejected(r.error ?: "Der Server hat die Anfrage abgelehnt.")
+        r.code == 404 && r.error == null -> PushCall.Rejected(t(R.string.push_der_server_kennt_live_meldungen))
+        else -> PushCall.Rejected(r.error ?: t(R.string.push_der_server_hat_die_anfrage))
     }
 }
 
@@ -33,9 +35,9 @@ class VoucherPushBackend(private val repo: VoucherRepository, private val partne
         is BonBonResult.Ok -> PushCall.Ok
         is BonBonResult.Rejected -> PushCall.Rejected(result.message)
         // 401 nach der einen automatischen Erneuerung, 429, Netz, 5xx: später erneut
-        BonBonResult.Unauthorized -> PushCall.Transient("BonBon hat die Sitzung abgelehnt")
-        is BonBonResult.RateLimited -> PushCall.Transient("Zu viele Anfragen")
+        BonBonResult.Unauthorized -> PushCall.Transient(t(R.string.common_bonbon_hat_die_sitzung_abgelehnt))
+        is BonBonResult.RateLimited -> PushCall.Transient(t(R.string.push_zu_viele_anfragen))
         is BonBonResult.Failure -> PushCall.Transient(result.message)
-        BonBonResult.NotModified -> PushCall.Transient("Unerwartete Antwort")
+        BonBonResult.NotModified -> PushCall.Transient(t(R.string.push_unerwartete_antwort))
     }
 }

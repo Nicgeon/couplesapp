@@ -19,7 +19,7 @@ object EmailSender {
     private val isConfigured: Boolean
         get() = !host.isNullOrBlank() && !username.isNullOrBlank() && !password.isNullOrBlank()
 
-    fun sendPasswordResetCode(to: String, code: String) {
+    fun sendPasswordResetCode(to: String, code: String, language: String = com.couplesapp.i18n.Localization.DEFAULT) {
         if (!isConfigured) {
             println("[EmailSender] SMTP nicht konfiguriert - Passwort-Reset-Code für $to lautet: $code")
             return
@@ -42,12 +42,9 @@ object EmailSender {
         val message = MimeMessage(session).apply {
             setFrom(InternetAddress(fromAddress))
             setRecipients(Message.RecipientType.TO, InternetAddress.parse(to))
-            subject = "Dein Code zum Zurücksetzen des Passworts"
-            setText(
-                "Dein Code zum Zurücksetzen deines Passworts in der Couples App: $code\n\n" +
-                    "Der Code ist 15 Minuten gültig. Falls du das nicht angefordert hast, " +
-                    "kannst du diese E-Mail einfach ignorieren."
-            )
+            val (mailSubject, mailBody) = com.couplesapp.i18n.Texts.passwordResetMail(language, code)
+            subject = mailSubject
+            setText(mailBody)
         }
 
         Transport.send(message)

@@ -154,6 +154,7 @@
     <string name="memories_immich_perms_steps">In Immich: Account settings > API keys > New key. Select only these permissions:</string>
     <string name="memories_immich_perms_list">• album.read: list and read albums\n• album.create: create a new album\n• albumAsset.create: add photos to the album\n• albumAsset.delete: remove photos from the album\n• asset.view: show thumbnails\n• asset.upload: upload photos</string>
     <string name="memories_immich_perms_note">If a permission is missing, the app reports \"The key is missing permissions\". Then add it to the key in Immich.</string>
+    <string name="memories_empty_immich">Connected to the Immich album \"%1$s\". It is still empty: add photos here or in Immich and they will show up here.</string>
 
     <string name="about_entwickelt_von_nicgeon">Developed by Nicgeon</string>
     <string name="about_icons_und_illustrationen_von_flatico">Icons and illustrations from Flaticon.com, free to use with attribution.</string>

@@ -197,7 +197,7 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
             }
 
             if (items.isEmpty() && !loading) {
-                EmptyState(canAdd = source?.canUpload != false, onAdd = ::onAdd)
+                EmptyState(canAdd = source?.canUpload != false, source = source, onAdd = ::onAdd)
             } else {
                 val entries = rows(items)
                 LazyColumn(
@@ -308,7 +308,7 @@ private fun mb(bytes: Long): String {
 }
 
 @Composable
-private fun EmptyState(canAdd: Boolean, onAdd: () -> Unit) {
+private fun EmptyState(canAdd: Boolean, source: PhotoSourceInfo?, onAdd: () -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(horizontal = 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
@@ -317,7 +317,10 @@ private fun EmptyState(canAdd: Boolean, onAdd: () -> Unit) {
             Icon(Icons.Filled.PhotoLibrary, contentDescription = null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
         }
         Text(t(R.string.memories_empty_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Text(t(R.string.memories_empty_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(
+            if (source?.type == "immich") t(R.string.memories_empty_immich, source.immichAlbum ?: "Immich") else t(R.string.memories_empty_text),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
+        )
         if (canAdd) Button(onClick = onAdd, shape = CircleShape, modifier = Modifier.height(52.dp)) {
             Icon(Icons.Filled.Add, contentDescription = null)
             Spacer(Modifier.width(8.dp))

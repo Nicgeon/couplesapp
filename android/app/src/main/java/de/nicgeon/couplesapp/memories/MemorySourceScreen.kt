@@ -74,6 +74,13 @@ fun MemorySourceScreen(viewModel: AppViewModel, token: String, onBack: () -> Uni
         }
         Text(t(R.string.memories_source_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
 
+        // Fehler stehen oben, nicht unter dem langen Formular, wo man sie übersieht
+        if (status.isNotEmpty()) {
+            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.errorContainer) {
+                Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.fillMaxWidth().padding(14.dp))
+            }
+        }
+
         SourceCard(
             selected = choice == "own", title = t(R.string.memories_source_own), tag = t(R.string.memories_source_own_tag),
             text = t(R.string.memories_source_own_text), onClick = { choice = "own" }
@@ -129,7 +136,7 @@ fun MemorySourceScreen(viewModel: AppViewModel, token: String, onBack: () -> Uni
                                     busy = true; status = ""
                                     scope.launch {
                                         api.setPhotoSource(token, SetPhotoSourceBody("immich", url.trim(), apiKey.trim(), albumId = album.id))
-                                            .onSuccess { status = t(R.string.memories_saved); api.photoSource(token).onSuccess { current = it } }
+                                            .onSuccess { onBack() }
                                             .onFailure { status = it.userMessage() }
                                         busy = false
                                     }
@@ -146,7 +153,7 @@ fun MemorySourceScreen(viewModel: AppViewModel, token: String, onBack: () -> Uni
                                 busy = true; status = ""
                                 scope.launch {
                                     api.setPhotoSource(token, SetPhotoSourceBody("immich", url.trim(), apiKey.trim(), newAlbumName = newAlbum.trim()))
-                                        .onSuccess { status = t(R.string.memories_saved); api.photoSource(token).onSuccess { current = it } }
+                                        .onSuccess { onBack() }
                                         .onFailure { status = it.userMessage() }
                                     busy = false
                                 }
@@ -162,14 +169,13 @@ fun MemorySourceScreen(viewModel: AppViewModel, token: String, onBack: () -> Uni
                 onClick = {
                     busy = true
                     scope.launch {
-                        api.setPhotoSource(token, SetPhotoSourceBody("own")).onSuccess { status = t(R.string.memories_saved); api.photoSource(token).onSuccess { current = it } }.onFailure { status = it.userMessage() }
+                        api.setPhotoSource(token, SetPhotoSourceBody("own")).onSuccess { onBack() }.onFailure { status = it.userMessage() }
                         busy = false
                     }
                 },
                 enabled = !busy, shape = CircleShape, modifier = Modifier.fillMaxWidth().height(52.dp)
             ) { Text(t(R.string.memories_use_own)) }
         }
-        if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
     }
 }
 

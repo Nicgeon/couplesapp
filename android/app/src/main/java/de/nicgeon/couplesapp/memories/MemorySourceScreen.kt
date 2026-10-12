@@ -90,6 +90,15 @@ fun MemorySourceScreen(viewModel: AppViewModel, token: String, onBack: () -> Uni
                     if (current?.type == "immich") {
                         Text(t(R.string.memories_immich_connected, current?.immichAlbum ?: "", current?.immichHost ?: ""), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                     }
+                    // Welche Rechte der Schlüssel braucht, steht direkt vor den Feldern
+                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(t(R.string.memories_immich_perms_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Text(t(R.string.memories_immich_perms_steps), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Text(t(R.string.memories_immich_perms_list), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Text(t(R.string.memories_immich_perms_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        }
+                    }
                     OutlinedTextField(
                         value = url, onValueChange = { url = it; albums = null }, singleLine = true,
                         label = { Text(t(R.string.account_adresse)) }, placeholder = { Text("https://fotos.example.org") },

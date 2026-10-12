@@ -202,7 +202,9 @@ wiederholt, ein dauerhaft verschwundenes Ziel (404/410, FCM „UNREGISTERED“) 
   (Nginx: `client_max_body_size 20m;`).
 - **Immich:** Das Paar gibt Adresse und API-Schlüssel an und wählt ein Album. Das Backend ruft Immich auf (der Schlüssel erreicht nie ein Gerät und
   liegt mit AES-GCM verschlüsselt in der Datenbank; `SECRETS_KEY` bestimmt den Schlüssel). Läuft Immich im selben Netz wie das Backend, brauchen
-  `IMMICH_ALLOW_HTTP=1` und `IMMICH_ALLOW_PRIVATE=1`. „Löschen“ nimmt das Foto nur aus dem Album, es bleibt in Immich.
+  `IMMICH_ALLOW_HTTP=1` und `IMMICH_ALLOW_PRIVATE=1`.
+  **Nötige Berechtigungen des API-Schlüssels** (Immich: Kontoeinstellungen > API-Schlüssel > Neuer Schlüssel): `album.read`, `album.create`,
+  `albumAsset.create`, `albumAsset.delete`, `asset.view`, `asset.upload`. Mehr nicht. Heißen sie in einer älteren Immich-Version anders, hilft „Alle“ als Notlösung. „Löschen“ nimmt das Foto nur aus dem Album, es bleibt in Immich.
 - Endpunkte: `GET/PUT /photos/source`, `POST /photos/immich/albums`, `GET /photos?before=&limit=`, `GET /photos/random`, `GET /photos/{id}/thumb|file`,
   `POST /photos` (multipart: `file`, optional `caption`, `takenAt`), `PATCH /photos/{id}`, `DELETE /photos/{id}`.
 

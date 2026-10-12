@@ -58,7 +58,9 @@ class ImmichClient(baseUrl: String, private val apiKey: String) {
     private fun bytes(request: HttpRequest): Pair<ByteArray, String?> {
         val response = send(request, HttpResponse.BodyHandlers.ofInputStream())
         response.body().use { input ->
-            if (response.statusCode() == 401 || response.statusCode() == 403) throw SourceUnavailableException("Immich lehnt den Schlüssel ab")
+            if (response.statusCode() == 401) throw SourceUnavailableException("Immich lehnt den Schlüssel ab")
+            // 403: Der Schlüssel ist gültig, darf aber das Gewünschte nicht (siehe Liste der nötigen Berechtigungen in der README)
+            if (response.statusCode() == 403) throw SourceUnavailableException("Dem Schlüssel fehlen Berechtigungen in Immich")
             if (response.statusCode() !in 200..299) throw SourceUnavailableException("Immich antwortet mit ${response.statusCode()}")
             val out = ByteArrayOutputStream()
             val buffer = ByteArray(16 * 1024)

@@ -54,7 +54,8 @@ fun PairingScreen(
     onOpenQuiz: () -> Unit,
     onOpenPet: () -> Unit,
     onOpenVouchers: () -> Unit,
-    onOpenAccount: () -> Unit
+    onOpenAccount: () -> Unit,
+    onOpenMemories: () -> Unit = {}
 ) {
     val token = viewModel.token ?: return // sollte auf diesem Screen nie null sein
 
@@ -93,7 +94,8 @@ fun PairingScreen(
             onOpenQuiz = onOpenQuiz,
             onOpenPet = onOpenPet,
             onOpenVouchers = onOpenVouchers,
-            onOpenAccount = onOpenAccount
+            onOpenAccount = onOpenAccount,
+            onOpenMemories = onOpenMemories
         )
         return
     }

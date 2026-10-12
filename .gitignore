@@ -27,3 +27,4 @@ backend/.env
 Thumbs.db
 backend/docker-compose.yml
 backend/secrets/
+backend/photos/

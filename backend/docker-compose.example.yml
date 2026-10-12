@@ -28,8 +28,15 @@ services:
       FCM_SERVICE_ACCOUNT_FILE: "${FCM_SERVICE_ACCOUNT_FILE:-}"
       PUSH_ALLOW_HTTP: "${PUSH_ALLOW_HTTP:-}"
       PUSH_ALLOW_PRIVATE: "${PUSH_ALLOW_PRIVATE:-}"
+      # Erinnerungen (Fotos): Speicherort, Platz je Paar und Immich im eigenen Netz
+      PHOTO_DIR: /data/photos
+      PHOTO_QUOTA_MB: "${PHOTO_QUOTA_MB:-2048}"
+      IMMICH_ALLOW_HTTP: "${IMMICH_ALLOW_HTTP:-}"
+      IMMICH_ALLOW_PRIVATE: "${IMMICH_ALLOW_PRIVATE:-}"
+      SECRETS_KEY: "${SECRETS_KEY:-}"
     volumes:
       - ./secrets:/run/secrets:ro
+      - ./photos:/data/photos
     depends_on:
       postgres:
         condition: service_healthy

@@ -1,0 +1,73 @@
+package com.couplesapp.photos
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class PhotoItem(
+    val id: String,
+    // Aufnahmezeit (sonst Hochladezeit), ISO-8601
+    val takenAt: String,
+    // "me" | "partner" | null (Immich kennt den Absender nicht)
+    val by: String? = null,
+    val caption: String? = null,
+    val width: Int = 0,
+    val height: Int = 0
+)
+
+@Serializable
+data class PhotoListResponse(val items: List<PhotoItem>, val hasMore: Boolean)
+
+@Serializable
+data class PhotoSourceResponse(
+    // "own" | "immich"
+    val type: String,
+    val canUpload: Boolean,
+    val usedBytes: Long? = null,
+    val limitBytes: Long? = null,
+    val immichHost: String? = null,
+    val immichAlbum: String? = null,
+    // Falls die Quelle gerade nicht erreichbar ist
+    val problem: String? = null
+)
+
+@Serializable
+data class SetPhotoSourceRequest(
+    val type: String,
+    val url: String? = null,
+    val apiKey: String? = null,
+    val albumId: String? = null,
+    // Statt eines vorhandenen Albums ein neues anlegen
+    val newAlbumName: String? = null
+)
+
+@Serializable
+data class ImmichAlbumsRequest(val url: String, val apiKey: String)
+
+@Serializable
+data class ImmichAlbum(val id: String, val name: String, val count: Int = 0)
+
+@Serializable
+data class ImmichAlbumsResponse(val albums: List<ImmichAlbum>)
+
+@Serializable
+data class PatchPhotoRequest(val caption: String? = null)
+
+class PhotoContent(val bytes: ByteArray, val contentType: String)
+
+class QuotaExceededException : Exception("Speicher voll")
+
+/** Die gewählte Quelle ist nicht erreichbar oder lehnt ab (z. B. Immich offline, Schlüssel ungültig). */
+class SourceUnavailableException(message: String) : Exception(message)
+
+/** Schnittstelle der Fotoquellen: eigener Speicher und Immich liefern dasselbe, die App merkt den Unterschied nicht. */
+interface PhotoSource {
+    val type: String
+    val canUpload: Boolean
+    fun list(before: java.time.Instant?, limit: Int): List<PhotoItem>
+    fun content(id: String, thumb: Boolean): PhotoContent?
+    fun add(bytes: ByteArray, caption: String?, takenAt: java.time.Instant?): PhotoItem
+    fun remove(id: String): Boolean
+    fun setCaption(id: String, caption: String?): Boolean
+    /** Ein zufälliges Foto, z. B. für den Bilderrahmen im Wohnzimmer. */
+    fun random(): PhotoItem? = list(null, 200).randomOrNull()
+}

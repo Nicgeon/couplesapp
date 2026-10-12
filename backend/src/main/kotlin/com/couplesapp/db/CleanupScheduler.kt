@@ -57,7 +57,11 @@ object CleanupScheduler {
             // dissolvedAt < threshold schließt nicht getrennte Paare (dissolvedAt
             // ist dort null) automatisch aus - SQL-Vergleiche mit NULL sind nie wahr.
             val expiredCouples = Couples.select { Couples.dissolvedAt less coupleRetentionThreshold }.map { it[Couples.id].value }
-            if (expiredCouples.isNotEmpty()) Events.deleteWhere { it.run { Events.coupleId inList expiredCouples } }
+            if (expiredCouples.isNotEmpty()) {
+                Events.deleteWhere { it.run { Events.coupleId inList expiredCouples } }
+                com.couplesapp.models.PhotoSources.deleteWhere { it.run { com.couplesapp.models.PhotoSources.coupleId inList expiredCouples } }
+                expiredCouples.forEach { com.couplesapp.photos.PhotoFiles.deleteAll(it) }
+            }
             Couples.deleteWhere { it.run { Couples.dissolvedAt less coupleRetentionThreshold } }
         }
     }

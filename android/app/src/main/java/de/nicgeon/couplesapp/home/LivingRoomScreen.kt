@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.home
 
+import androidx.compose.ui.graphics.asImageBitmap
 import de.nicgeon.couplesapp.core.i18n.AppLocale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -82,7 +83,8 @@ fun LivingRoomScreen(
     onOpenQuiz: () -> Unit,
     onOpenPet: () -> Unit,
     onOpenVouchers: () -> Unit,
-    onOpenAccount: () -> Unit
+    onOpenAccount: () -> Unit,
+    onOpenMemories: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val moodRepository = viewModel.moodRepository
@@ -99,6 +101,7 @@ fun LivingRoomScreen(
 
     val pet = rememberHomePet(viewModel, token)
     val streak = rememberStreak(viewModel.apiClient, token, myMoodId)
+    val frameImage = rememberFramePhoto(viewModel, token)
     var showStreak by remember { mutableStateOf(false) }
     val milestone = streak?.current?.takeIf { it in STREAK_MILESTONES }
 
@@ -132,7 +135,8 @@ fun LivingRoomScreen(
         timeOfDay = if (viewModel.ui.windowTime) remember { TimeOfDay.forHour(LocalTime.now().hour) }
         else if (CouplesTheme.extras.isDark) TimeOfDay.NIGHT else TimeOfDay.DAY,
         streakDays = streak?.current ?: 0,
-        plantWilt = streak?.let { if (it.crumbled) 3 else it.wilt } ?: 0
+        plantWilt = streak?.let { if (it.crumbled) 3 else it.wilt } ?: 0,
+        frameImage = frameImage
     )
 
     // Frei wählbares Jubiläumsdatum (einstellbar im Konto-Tab) hat Vorrang vor dem technischen Pairing-Zeitpunkt.
@@ -161,6 +165,7 @@ fun LivingRoomScreen(
                 onQuiz = onOpenQuiz,
                 onVouchers = onOpenVouchers,
                 onStreak = { showStreak = true },
+                onMemories = onOpenMemories,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
             Spacer(Modifier.height(16.dp))
@@ -175,6 +180,7 @@ fun LivingRoomScreen(
                 onChair = onOpenPet,
                 onGift = onOpenVouchers,
                 onPlant = { showStreak = true },
+                onFrame = onOpenMemories,
                 shootingStar = milestone != null && viewModel.shotMilestone != milestone &&
                     !viewModel.ui.reduceMotion && state.timeOfDay != TimeOfDay.DAY,
                 onShootingStarDone = { viewModel.shotMilestone = milestone ?: 0 }
@@ -310,4 +316,18 @@ private fun Avatar(
             fontSize = 14.sp
         )
     }
+}
+
+/** Lädt bei jedem Betreten der Startseite ein neues zufälliges Foto für den Bilderrahmen (null, solange es keins gibt). */
+@androidx.compose.runtime.Composable
+private fun rememberFramePhoto(viewModel: AppViewModel, token: String): androidx.compose.ui.graphics.ImageBitmap? {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var image by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(token) {
+        val api = viewModel.apiClient
+        api.randomPhoto(token).onSuccess { item ->
+            if (item != null) image = de.nicgeon.couplesapp.memories.PhotoLoader.load(context, api, token, item.id, thumb = true, maxSide = 480)?.asImageBitmap()
+        }
+    }
+    return image
 }

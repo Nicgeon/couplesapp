@@ -107,7 +107,11 @@ Vor allen Funktionen mit sehr persönlichen Daten (Fotos, Fragen des Tages) erle
   auf https zwingen (nur Debug darf http), Zertifikats-Pinning prüfen.
 - **App-Token:** `allowBackup` und das Sitzungstoken im DataStore (Keystore-Verschlüsselung).
 
-### 5. Fotos / Erinnerungen („Memories“) (L, Design)
+### 5. Fotos / Erinnerungen („Memories“) (L, Design) – ✅ umgesetzt (Fotos; Zeitleiste mit Fragen/Meilensteinen folgt)
+Umgesetzt: Schnittstelle `PhotoSource` mit zwei Anbietern (eigener Speicher und Immich-Album, Wahl unter Erinnerungen > Zahnrad), Upload mit Neu-Kodierung
+ohne Metadaten, Vorschaubilder, Platzgrenze je Paar, Zeitleiste nach Monaten, Vollbildansicht mit Beschriftung und Löschen, Datenschutzhinweis vor dem ersten Upload,
+Bilderrahmen im Wohnzimmer mit zufälligem Foto (öffnet die Erinnerungen), Kontolöschung räumt Dateien auf. Offen: Push bei neuem Foto, Videos, Verschlüsselung der Dateien
+auf dem Server, Meilensteine/Fragen in der Zeitleiste. Ursprüngliche Planung:
 Zuerst klären, **wo die Fotos liegen**:
 - **Eigenes System:** Upload ins Backend (Volume), Vorschaubilder, Größen- und Platzgrenzen je Paar, EXIF/Standort
   entfernen, Zugriff nur für beide, Löschen löscht wirklich. Einfach für alle, aber Speicher und Backups wachsen, und der

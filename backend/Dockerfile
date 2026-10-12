@@ -8,5 +8,7 @@ RUN gradle build --no-daemon -x test
 FROM eclipse-temurin:17-jre-jammy
 WORKDIR /app
 COPY --from=build /app/build/libs/*-all.jar app.jar
+RUN mkdir -p /data/photos
+VOLUME /data/photos
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-Djava.awt.headless=true", "-jar", "app.jar"]

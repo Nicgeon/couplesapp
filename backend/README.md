@@ -193,6 +193,19 @@ Zeitgesteuerte Erinnerungen (Streak am Abend, Haustier, Jahrestag) laufen weiter
 Zustellung geschieht im Hintergrund und blockiert nie die eigentliche Aktion. Bei vorübergehenden Fehlern wird zweimal
 wiederholt, ein dauerhaft verschwundenes Ziel (404/410, FCM „UNREGISTERED“) wird gelöscht.
 
+## Erinnerungen (Fotos)
+
+- **Eigener Speicher** (Standard): Die App lädt Fotos hoch (JPEG/PNG, höchstens 15 MB). Das Backend kodiert sie neu (dabei verschwinden EXIF und
+  Standort), skaliert auf höchstens 2560 px, erzeugt ein Vorschaubild und legt beides unter `PHOTO_DIR/<paar>/` ab. Zugriff haben nur die beiden
+  Personen des Paars. Pro Paar gilt eine Grenze (`PHOTO_QUOTA_MB`, Standard 2048). Konto oder Paar löschen entfernt Zeilen und Dateien.
+  **Wichtig:** Den Ordner `./photos` ins Backup aufnehmen. Steht ein Reverse-Proxy davor, muss er große Uploads erlauben
+  (Nginx: `client_max_body_size 20m;`).
+- **Immich:** Das Paar gibt Adresse und API-Schlüssel an und wählt ein Album. Das Backend ruft Immich auf (der Schlüssel erreicht nie ein Gerät und
+  liegt mit AES-GCM verschlüsselt in der Datenbank; `SECRETS_KEY` bestimmt den Schlüssel). Läuft Immich im selben Netz wie das Backend, brauchen
+  `IMMICH_ALLOW_HTTP=1` und `IMMICH_ALLOW_PRIVATE=1`. „Löschen“ nimmt das Foto nur aus dem Album, es bleibt in Immich.
+- Endpunkte: `GET/PUT /photos/source`, `POST /photos/immich/albums`, `GET /photos?before=&limit=`, `GET /photos/random`, `GET /photos/{id}/thumb|file`,
+  `POST /photos` (multipart: `file`, optional `caption`, `takenAt`), `PATCH /photos/{id}`, `DELETE /photos/{id}`.
+
 ## Gutscheine (BonBon-Anbindung)
 
 Die App nutzt [BonBon](https://github.com/Nicgeon/bonbon) (eigener Dienst, z. B.

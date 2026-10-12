@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.home
 
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -88,7 +89,9 @@ data class RoomState(
     val timeOfDay: TimeOfDay,
     val streakDays: Int = 0,
     // 0 gesund, 1 welkt, 2 welkt stark, 3 zerfallen
-    val plantWilt: Int = 0
+    val plantWilt: Int = 0,
+    // Zufälliges gemeinsames Foto für den Bilderrahmen (null = noch keins oder noch nicht geladen)
+    val frameImage: androidx.compose.ui.graphics.ImageBitmap? = null
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
@@ -113,6 +116,7 @@ fun LivingRoomScene(
     onChair: () -> Unit,
     onGift: () -> Unit,
     onPlant: () -> Unit = {},
+    onFrame: () -> Unit = {},
     shootingStar: Boolean = false,
     onShootingStarDone: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -168,6 +172,12 @@ fun LivingRoomScene(
             description = t(R.string.home_streak_tage_in_folge_tippen, state.streakDays, plantDescription(state.streakDays, state.plantWilt)),
             onClick = onPlant
         ) { scale(plantScale, plantScale, pivot = Offset.Zero) { drawPlant(plantStage, extras.isDark, state.plantWilt) } }
+
+        // Bilderrahmen an der Wand rechts: zeigt ein zufälliges gemeinsames Foto und öffnet die Erinnerungen
+        RoomObject(
+            290f, 236f, 82f, 102f, s, originX, originY,
+            description = t(R.string.memories_frame_description), onClick = onFrame
+        ) { drawFrame(extras, state.frameImage) }
 
         if (shootingStar) ShootingStar(s, originX, originY, onShootingStarDone)
 
@@ -447,5 +457,39 @@ private fun ShootingStar(s: Float, originX: Float, originY: Float, onDone: () ->
             drawLine(Color(0xFFF5E6B8).copy(alpha = alpha * 0.9f), tail, head, 2f, cap = StrokeCap.Round)
             drawCircle(Color.White.copy(alpha = alpha), 3f, head)
         }
+    }
+}
+
+
+/** Bilderrahmen: Holzrahmen, heller Passepartout und das Foto (mittig zugeschnitten); ohne Foto eine kleine Landschaft. */
+private fun DrawScope.drawFrame(e: CouplesExtras, image: androidx.compose.ui.graphics.ImageBitmap?) {
+    val wood = if (e.isDark) Color(0xFFC9A07E) else Color(0xFF9A6B47)
+    val woodDark = if (e.isDark) Color(0xFF8C6A4E) else Color(0xFF6E4A2E)
+    val mat = if (e.isDark) Color(0xFF3A2C6E) else Color(0xFFFBF7FF)
+    drawRoundRect(Color.Black.copy(alpha = if (e.isDark) 0.35f else 0.14f), Offset(3f, 5f), Size(80f, 98f), CornerRadius(5f))
+    drawRoundRect(wood, Offset(0f, 0f), Size(80f, 98f), CornerRadius(5f))
+    drawRoundRect(woodDark, Offset(4f, 4f), Size(72f, 90f), CornerRadius(3f))
+    drawRoundRect(mat, Offset(6f, 6f), Size(68f, 86f), CornerRadius(2f))
+    val ix = 13f; val iy = 13f; val iw = 54f; val ih = 72f
+    if (image != null) {
+        // mittig auf das Seitenverhältnis des Ausschnitts zuschneiden
+        val target = iw / ih
+        val srcRatio = image.width.toFloat() / image.height
+        val (sw, sh) = if (srcRatio > target) (image.height * target).toInt() to image.height else image.width to (image.width / target).toInt()
+        clipRect(ix, iy, ix + iw, iy + ih) {
+            drawImage(
+                image,
+                srcOffset = androidx.compose.ui.unit.IntOffset((image.width - sw) / 2, (image.height - sh) / 2),
+                srcSize = androidx.compose.ui.unit.IntSize(sw, sh),
+                dstOffset = androidx.compose.ui.unit.IntOffset(ix.toInt(), iy.toInt()),
+                dstSize = androidx.compose.ui.unit.IntSize(iw.toInt(), ih.toInt())
+            )
+        }
+    } else {
+        val sky = if (e.isDark) Color(0xFF4A3E7C) else Color(0xFFBBD6F4)
+        val hill = if (e.isDark) Color(0xFF6FAE86) else Color(0xFF6FB08B)
+        drawRect(sky, Offset(ix, iy), Size(iw, ih))
+        drawCircle(e.honey, 7f, Offset(ix + 38f, iy + 18f))
+        drawPath(Path().apply { moveTo(ix, iy + ih); lineTo(ix, iy + 52f); quadraticTo(ix + 18f, iy + 36f, ix + 34f, iy + 52f); quadraticTo(ix + 46f, iy + 44f, ix + iw, iy + 50f); lineTo(ix + iw, iy + ih); close() }, hill)
     }
 }

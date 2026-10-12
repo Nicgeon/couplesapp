@@ -204,3 +204,45 @@ data class SessionsDto(val sessions: List<SessionDto> = emptyList())
 
 @Serializable
 data class PushStatusDto(val fcm: Boolean = false, val unifiedpush: Boolean = true)
+
+// --- Erinnerungen (Fotos) ---
+
+@Serializable
+data class PhotoItem(
+    val id: String,
+    val takenAt: String,
+    // "me" | "partner" | null (Immich kennt den Absender nicht)
+    val by: String? = null,
+    val caption: String? = null,
+    val width: Int = 0,
+    val height: Int = 0
+)
+
+@Serializable
+data class PhotoListResponse(val items: List<PhotoItem> = emptyList(), val hasMore: Boolean = false)
+
+@Serializable
+data class PhotoSourceInfo(
+    // "own" | "immich"
+    val type: String = "own",
+    val canUpload: Boolean = true,
+    val usedBytes: Long? = null,
+    val limitBytes: Long? = null,
+    val immichHost: String? = null,
+    val immichAlbum: String? = null
+)
+
+@Serializable
+data class SetPhotoSourceBody(val type: String, val url: String? = null, val apiKey: String? = null, val albumId: String? = null, val newAlbumName: String? = null)
+
+@Serializable
+data class ImmichAlbumsBody(val url: String, val apiKey: String)
+
+@Serializable
+data class ImmichAlbumDto(val id: String, val name: String, val count: Int = 0)
+
+@Serializable
+data class ImmichAlbumsDto(val albums: List<ImmichAlbumDto> = emptyList())
+
+@Serializable
+data class PatchPhotoBody(val caption: String?)

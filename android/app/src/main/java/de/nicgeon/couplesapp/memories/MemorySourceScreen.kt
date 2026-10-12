@@ -1,0 +1,188 @@
+package de.nicgeon.couplesapp.memories
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import de.nicgeon.couplesapp.R
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.core.network.ImmichAlbumDto
+import de.nicgeon.couplesapp.core.network.PhotoSourceInfo
+import de.nicgeon.couplesapp.core.network.SetPhotoSourceBody
+import de.nicgeon.couplesapp.core.network.userMessage
+import de.nicgeon.couplesapp.core.session.AppViewModel
+import kotlinx.coroutines.launch
+
+/** Wo die gemeinsamen Fotos liegen: eigener Speicher (Standard) oder ein Album in Immich. Beide sehen dieselbe Quelle. */
+@Composable
+fun MemorySourceScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
+    val api = viewModel.apiClient
+    val scope = rememberCoroutineScope()
+    var current by remember { mutableStateOf<PhotoSourceInfo?>(null) }
+    var choice by remember { mutableStateOf("own") }
+    var url by remember { mutableStateOf("") }
+    var apiKey by remember { mutableStateOf("") }
+    var albums by remember { mutableStateOf<List<ImmichAlbumDto>?>(null) }
+    var newAlbum by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+
+    LaunchedEffect(token) {
+        api.photoSource(token).onSuccess { current = it; choice = it.type }
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck)) }
+            Text(t(R.string.memories_source_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(48.dp))
+        }
+        Text(t(R.string.memories_source_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+
+        SourceCard(
+            selected = choice == "own", title = t(R.string.memories_source_own), tag = t(R.string.memories_source_own_tag),
+            text = t(R.string.memories_source_own_text), onClick = { choice = "own" }
+        )
+        SourceCard(
+            selected = choice == "immich", title = "Immich", tag = t(R.string.memories_source_immich_tag),
+            text = t(R.string.memories_source_immich_text), onClick = { choice = "immich" }
+        )
+
+        if (choice == "immich") {
+            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(t(R.string.memories_immich_connect), style = MaterialTheme.typography.titleMedium)
+                    if (current?.type == "immich") {
+                        Text(t(R.string.memories_immich_connected, current?.immichAlbum ?: "", current?.immichHost ?: ""), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                    }
+                    OutlinedTextField(
+                        value = url, onValueChange = { url = it; albums = null }, singleLine = true,
+                        label = { Text(t(R.string.account_adresse)) }, placeholder = { Text("https://fotos.example.org") },
+                        shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = apiKey, onValueChange = { apiKey = it; albums = null }, singleLine = true,
+                        label = { Text(t(R.string.memories_immich_key)) }, visualTransformation = PasswordVisualTransformation(),
+                        shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
+                    )
+                    val list = albums
+                    if (list == null) {
+                        Button(
+                            onClick = {
+                                busy = true; status = ""
+                                scope.launch {
+                                    api.immichAlbums(token, url.trim(), apiKey.trim()).onSuccess { albums = it }.onFailure { status = it.userMessage() }
+                                    busy = false
+                                }
+                            },
+                            enabled = !busy && url.isNotBlank() && apiKey.isNotBlank(), shape = CircleShape, modifier = Modifier.fillMaxWidth().height(48.dp)
+                        ) { Text(t(R.string.memories_immich_find_albums)) }
+                    } else {
+                        Text(t(R.string.memories_immich_pick_album), style = MaterialTheme.typography.titleSmall)
+                        list.forEach { album ->
+                            OutlinedButton(
+                                onClick = {
+                                    busy = true; status = ""
+                                    scope.launch {
+                                        api.setPhotoSource(token, SetPhotoSourceBody("immich", url.trim(), apiKey.trim(), albumId = album.id))
+                                            .onSuccess { status = t(R.string.memories_saved); api.photoSource(token).onSuccess { current = it } }
+                                            .onFailure { status = it.userMessage() }
+                                        busy = false
+                                    }
+                                },
+                                enabled = !busy, shape = CircleShape, modifier = Modifier.fillMaxWidth().height(48.dp)
+                            ) { Text("${album.name} (${album.count})") }
+                        }
+                        OutlinedTextField(
+                            value = newAlbum, onValueChange = { newAlbum = it.take(100) }, singleLine = true,
+                            label = { Text(t(R.string.memories_immich_new_album)) }, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
+                        )
+                        Button(
+                            onClick = {
+                                busy = true; status = ""
+                                scope.launch {
+                                    api.setPhotoSource(token, SetPhotoSourceBody("immich", url.trim(), apiKey.trim(), newAlbumName = newAlbum.trim()))
+                                        .onSuccess { status = t(R.string.memories_saved); api.photoSource(token).onSuccess { current = it } }
+                                        .onFailure { status = it.userMessage() }
+                                    busy = false
+                                }
+                            },
+                            enabled = !busy && newAlbum.isNotBlank(), shape = CircleShape, modifier = Modifier.fillMaxWidth().height(48.dp)
+                        ) { Text(t(R.string.memories_immich_create)) }
+                    }
+                    Text(t(R.string.memories_immich_key_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        } else if (current?.type == "immich") {
+            Button(
+                onClick = {
+                    busy = true
+                    scope.launch {
+                        api.setPhotoSource(token, SetPhotoSourceBody("own")).onSuccess { status = t(R.string.memories_saved); api.photoSource(token).onSuccess { current = it } }.onFailure { status = it.userMessage() }
+                        busy = false
+                    }
+                },
+                enabled = !busy, shape = CircleShape, modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) { Text(t(R.string.memories_use_own)) }
+        }
+        if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+    }
+}
+
+@Composable
+private fun SourceCard(selected: Boolean, title: String, tag: String, text: String, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = if (selected) scheme.primaryContainer else scheme.surface,
+        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) scheme.primary else scheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
+            RadioButton(selected = selected, onClick = null, modifier = Modifier.padding(top = 4.dp))
+            Spacer(Modifier.width(10.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Surface(shape = CircleShape, color = scheme.surfaceVariant) { Text(tag, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) }
+                }
+                Text(text, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            }
+        }
+    }
+}

@@ -2,6 +2,8 @@ package com.couplesapp.db
 
 import com.couplesapp.models.AuthSessions
 import com.couplesapp.models.Couples
+import com.couplesapp.models.PhotoSources
+import com.couplesapp.models.Photos
 import com.couplesapp.models.Events
 import com.couplesapp.models.DailyActivities
 import com.couplesapp.models.CoupleMembers
@@ -30,7 +32,7 @@ object DatabaseFactory {
         transaction {
             SchemaUtils.createMissingTablesAndColumns(
                 Users, InviteCodes, Couples, CoupleMembers, Moods, PasswordResetTokens,
-                QuizPacks, QuizQuestions, QuizAnswers, Pets, DailyActivities, PushSubscriptions, Events, AuthSessions
+                QuizPacks, QuizQuestions, QuizAnswers, Pets, DailyActivities, PushSubscriptions, Events, AuthSessions, Photos, PhotoSources
             )
         }
         seedQuizContentIfEmpty()

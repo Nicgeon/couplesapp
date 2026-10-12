@@ -1,5 +1,8 @@
 package de.nicgeon.couplesapp.core.network
 
+import io.ktor.client.plugins.timeout
+import io.ktor.client.request.forms.submitFormWithBinaryData
+import io.ktor.client.request.put
 import io.ktor.client.plugins.plugin
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.HttpClient
@@ -545,6 +548,76 @@ class ApiClient(
             header(HttpHeaders.Authorization, "Bearer $token")
             contentType(ContentType.Application.Json)
             setBody(UpdatePetSpeciesRequest(species))
+        }.body()
+    }
+
+    // --- Erinnerungen (Fotos) ---
+
+    suspend fun photoSource(token: String): Result<PhotoSourceInfo> = runCatching {
+        client.get("$baseUrl/photos/source") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
+    }
+
+    suspend fun setPhotoSource(token: String, body: SetPhotoSourceBody): Result<StatusResponse> = runCatching {
+        client.put("$baseUrl/photos/source") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.body()
+    }
+
+    suspend fun immichAlbums(token: String, url: String, apiKey: String): Result<List<ImmichAlbumDto>> = runCatching {
+        client.post("$baseUrl/photos/immich/albums") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(ImmichAlbumsBody(url, apiKey))
+        }.body<ImmichAlbumsDto>().albums
+    }
+
+    suspend fun photos(token: String, before: String? = null, limit: Int = 100): Result<PhotoListResponse> = runCatching {
+        client.get("$baseUrl/photos") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            parameter("limit", limit)
+            if (before != null) parameter("before", before)
+        }.body()
+    }
+
+    /** Ein zufälliges Foto (Bilderrahmen); null, wenn es noch keins gibt. */
+    suspend fun randomPhoto(token: String): Result<PhotoItem?> = runCatching {
+        val response = client.get("$baseUrl/photos/random") { header(HttpHeaders.Authorization, "Bearer $token") }
+        if (response.status == HttpStatusCode.NoContent) null else response.body<PhotoItem>()
+    }
+
+    suspend fun photoBytes(token: String, id: String, thumb: Boolean): Result<ByteArray> = runCatching {
+        client.get("$baseUrl/photos/$id/${if (thumb) "thumb" else "file"}") { header(HttpHeaders.Authorization, "Bearer $token") }.body<ByteArray>()
+    }
+
+    suspend fun uploadPhoto(token: String, jpeg: ByteArray, caption: String?, takenAt: String?): Result<PhotoItem> = runCatching {
+        client.submitFormWithBinaryData(
+            url = "$baseUrl/photos",
+            formData = io.ktor.client.request.forms.formData {
+                if (!caption.isNullOrBlank()) append("caption", caption)
+                if (takenAt != null) append("takenAt", takenAt)
+                append("file", jpeg, io.ktor.http.Headers.build {
+                    append(HttpHeaders.ContentType, "image/jpeg")
+                    append(HttpHeaders.ContentDisposition, "filename=\"photo.jpg\"")
+                })
+            }
+        ) {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            // Hochladen darf auf langsamem Mobilfunk länger dauern als die übrigen Aufrufe
+            timeout { requestTimeoutMillis = 120_000; socketTimeoutMillis = 120_000 }
+        }.body()
+    }
+
+    suspend fun deletePhoto(token: String, id: String): Result<StatusResponse> = runCatching {
+        client.delete("$baseUrl/photos/$id") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
+    }
+
+    suspend fun setPhotoCaption(token: String, id: String, caption: String?): Result<StatusResponse> = runCatching {
+        client.patch("$baseUrl/photos/$id") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(PatchPhotoBody(caption))
         }.body()
     }
 

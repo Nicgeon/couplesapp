@@ -16,6 +16,7 @@ import com.couplesapp.routes.pushRoutes
 import com.couplesapp.routes.moodRoutes
 import com.couplesapp.routes.moodSocketRoutes
 import com.couplesapp.routes.pairingRoutes
+import com.couplesapp.routes.photoRoutes
 import com.couplesapp.routes.sessionRoutes
 import com.couplesapp.routes.petRoutes
 import com.couplesapp.routes.petSocketRoutes
@@ -131,6 +132,7 @@ fun Application.module() {
             }
 
             sessionRoutes()
+            photoRoutes()
             pairingRoutes()
             moodRoutes()
             accountRoutes()

@@ -17,7 +17,13 @@ object UrlGuard {
         data class Bad(val message: String) : Check
     }
 
-    fun check(url: String, resolve: (String) -> List<InetAddress> = { host -> InetAddress.getAllByName(host).toList() }): Check {
+    /** [allowHttp] und [allowPrivate] überschreiben die Voreinstellung (z. B. für Immich im eigenen Netz, siehe IMMICH_ALLOW_*). */
+    fun check(
+        url: String,
+        allowHttp: Boolean = this.allowHttp,
+        allowPrivate: Boolean = this.allowPrivate,
+        resolve: (String) -> List<InetAddress> = { host -> InetAddress.getAllByName(host).toList() }
+    ): Check {
         if (url.length > MAX_URL_LENGTH) return Check.Bad("Die Adresse ist zu lang.")
         val uri = try { URI(url) } catch (_: Exception) { return Check.Bad("Die Adresse ist ungültig.") }
         val scheme = uri.scheme?.lowercase()

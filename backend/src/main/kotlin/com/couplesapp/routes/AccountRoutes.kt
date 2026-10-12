@@ -152,6 +152,8 @@ fun Route.accountRoutes() {
                     }
                     Pets.deleteWhere { it.run { Pets.coupleId eq coupleId } }
                     Events.deleteWhere { it.run { Events.coupleId eq coupleId } }
+                    com.couplesapp.models.PhotoSources.deleteWhere { it.run { com.couplesapp.models.PhotoSources.coupleId eq coupleId } }
+                    com.couplesapp.photos.PhotoFiles.deleteAll(coupleId)
                     CoupleMembers.deleteWhere { it.run { CoupleMembers.coupleId eq coupleId } }
                     Couples.deleteWhere { it.run { Couples.id eq coupleId } }
                 }

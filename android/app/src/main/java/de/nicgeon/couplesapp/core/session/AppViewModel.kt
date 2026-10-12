@@ -336,6 +336,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 voucherRepository.onLoggedOut()
             } finally {
                 sessionStore.clearLogin()
+                // Keine Fotos des Paars auf dem Gerät zurücklassen
+                de.nicgeon.couplesapp.memories.PhotoLoader.clear(getApplication())
                 // Der Merkzettel der Mitteilungen gehört zur Sitzung (die Prüfung selbst tut ohne Login nichts)
                 de.nicgeon.couplesapp.notify.NotifStore(getApplication()).clearState()
             }

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Leeres Kissen: Das Tier ist weggelaufen (Entwurf: Baustein Kissen) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <path
+        android:fillColor="#000000"
+        android:fillAlpha="0.35"
+        android:pathData="M32,184a68,8 0 1,0 136,0a68,8 0 1,0 -136,0z" />
+    <path
+        android:fillColor="#8A5470"
+        android:pathData="M26,150C26,124 58,110 100,110C142,110 174,124 174,150C174,174 142,184 100,184C58,184 26,174 26,150Z" />
+    <path
+        android:fillColor="#A56E88"
+        android:pathData="M42,148C42,133 66,124 100,124C134,124 158,133 158,148C158,163 134,172 100,172C66,172 42,163 42,148Z" />
+    <path
+        android:fillColor="#6E3F57"
+        android:pathData="M66,148C66,141 80,137 100,137C120,137 134,141 134,148C134,155 120,159 100,159C80,159 66,155 66,148Z" />
+    <path
+        android:strokeColor="#D9B3C6"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M30,140C44,130 60,124 80,121" />
+    <path
+        android:strokeColor="#D9B3C6"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M170,140C156,130 140,124 120,121" />
+    <path
+        android:fillColor="#F2B75B"
+        android:pathData="M19,146a5,5 0 1,0 10,0a5,5 0 1,0 -10,0z" />
+    <path
+        android:fillColor="#F2B75B"
+        android:pathData="M171,146a5,5 0 1,0 10,0a5,5 0 1,0 -10,0z" />
+    <path
+        android:strokeColor="#F2B75B"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M24,150v12" />
+    <path
+        android:strokeColor="#F2B75B"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M176,150v12" />
+    <path
+        android:strokeColor="#D9B3C6"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M86,146c6,-5 12,-5 18,0" />
+    <path
+        android:fillColor="#F5E6B8"
+        android:pathData="M100,62L102.0,68.0L108,70L102.0,72.0L100,78L98.0,72.0L92,70L98.0,68.0zM142,83.5L143.375,87.625L147.5,89L143.375,90.375L142,94.5L140.625,90.375L136.5,89L140.625,87.625zM60,90.5L61.125,93.875L64.5,95L61.125,96.125L60,99.5L58.875,96.125L55.5,95L58.875,93.875z" />
+</vector>

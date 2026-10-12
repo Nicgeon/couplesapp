@@ -1,6 +1,7 @@
 package com.couplesapp.models
 
 import org.jetbrains.exposed.dao.id.UUIDTable
+import org.jetbrains.exposed.sql.javatime.date
 import org.jetbrains.exposed.sql.javatime.timestamp
 
 /** Ein Haustier pro Paar (nicht pro Nutzer) - uniqueIndex analog zu Moods.userId. */
@@ -29,4 +30,9 @@ object Pets : UUIDTable("pets") {
     val awaySince = timestamp("away_since").nullable()
     // Höchste schon gemeldete Stufe (0 = keine, 1 = hungrig, 2 = traurig, 3 = weg), damit jede Warnung nur einmal kommt
     val warnedStage = integer("warned_stage").default(0)
+
+    // Wie viele Streak-Tage durch das Locken mit einem Pflanzenstück abgezogen wurden, und an welchem Tag das zuletzt war.
+    // Gilt nur für die Streak-Serie, in der dieser Tag liegt (siehe effectiveStreak).
+    val streakSpent = integer("streak_spent").default(0)
+    val streakSpentDay = date("streak_spent_day").nullable()
 }

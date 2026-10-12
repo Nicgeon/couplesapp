@@ -36,6 +36,9 @@ fun plantStage(days: Int): Int = when {
     else -> 6
 }
 
+/** Erster Streak-Tag der Stufe (0 bis 6); die Stufe darunter endet einen Tag davor. */
+fun plantStageStart(stage: Int): Int = listOf(0, 1, 3, 7, 14, 30, 100)[stage.coerceIn(0, 6)]
+
 /** Tage bis zur nächsten Stufe, oder null auf der letzten. */
 fun daysToNextStage(days: Int): Pair<Int, String>? = when {
     days < 1 -> 1 - days to t(R.string.streak_der_keimling)

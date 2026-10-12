@@ -49,3 +49,27 @@ class PetRulesTest {
         assertNull(denialFor(PetAction.FEED, PetStatus.HUNGRY, null, now.minus(Duration.ofMinutes(31)), now))
     }
 }
+
+class LureStreakTest {
+    private val today = java.time.LocalDate.parse("2026-02-20")
+    private fun days(n: Int) = (0 until n).map { today.minusDays(it.toLong()) }.toSet()
+
+    @Test
+    fun `Stufen und ihr Beginn passen zusammen`() {
+        assertEquals(4, com.couplesapp.routes.plantStage(14))
+        assertEquals(3, com.couplesapp.routes.plantStage(13))
+        assertEquals(13, com.couplesapp.routes.plantStageStart(4) - 1)
+        assertEquals(0, com.couplesapp.routes.plantStageStart(1) - 1)
+    }
+
+    @Test
+    fun `Abzug gilt nur in der Serie, in der er passierte`() {
+        val run = com.couplesapp.routes.computeStreak(days(16), today)
+        assertEquals(16, run.current)
+        assertEquals(13, com.couplesapp.routes.effectiveStreak(run, 3, today).current)
+        // Neue, spaetere Serie: der alte Abzug ist hinfaellig
+        val newRun = com.couplesapp.routes.computeStreak(days(2), today)
+        assertEquals(2, com.couplesapp.routes.effectiveStreak(newRun, 3, today.minusDays(10)).current)
+        assertEquals(16, com.couplesapp.routes.effectiveStreak(run, 0, null).current)
+    }
+}

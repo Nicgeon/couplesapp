@@ -439,6 +439,8 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
         Result.failure(e)
     }
 
+    suspend fun lurePet(token: String): Result<PetResponse> = petAction("lure", token)
+
     suspend fun getPetHistory(token: String, limit: Int = 20): Result<PetHistoryResponse> = runCatching {
         client.get("$baseUrl/pet/history") {
             header(HttpHeaders.Authorization, "Bearer $token")

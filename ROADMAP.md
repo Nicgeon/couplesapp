@@ -62,9 +62,9 @@ Die Sicherheit wird in zwei Teile geteilt, damit die persönlichen Daten von Anf
 ### 2. Haustier realistischer (L, Design) – ✅ umgesetzt (Design-Feinschliff offen)
 Umgesetzt: Aktionen schließen sich aus (FEED/PLAY 30 s, PAT 5 s, danach 10 s Abklingen, `409 PET_BUSY` mit `retryAt`), Sichtbarkeit für
 beide (live per WebSocket, „Ben füttert gerade …“, Verlauf `GET /pet/history`), Vernachlässigung (24 h hungrig, 48 h traurig, 72 h weggelaufen,
-jede Stufe einmal per Push `pet_state`), Rückkehr durch einen gemeinsamen Tag (beide setzen Stimmung/Quiz), Ereignisprotokoll `events`
+jede Stufe einmal per Push `pet_state`), Rückkehr nur durch „Mit Stöckchen locken“ (`POST /pet/lure`): die oberste Stufe der Pflanze wird abgebrochen, der Streak fällt auf den letzten Tag der Stufe darunter (Bestwert bleibt), Ereignisprotokoll `events`
 (`pet_*`, `mood_set`, `quiz_finished`, `day_complete`). Entscheidung zu den offenen Fragen: Das Tier geht nie endgültig verloren und kommt
-nur durch einen gemeinsamen Tag zurück. Aktionen am Tier gehen nur online. Ursprüngliche Planung:
+nur durch das Locken mit einem Pflanzenstück zurück (ist die Pflanze leer, wächst sie erst durch einen gemeinsamen Tag). Aktionen am Tier gehen nur online. Ursprüngliche Planung:
 Heute: drei Aktionen mit eigener Abklingzeit (füttern/spielen 30 min, streicheln 10 min), Werte sinken stündlich.
 Ziele:
 1. **Aktionen schließen sich aus:** Das Tier ist während einer Aktion beschäftigt (Fressen/Spielen/Streicheln); neue

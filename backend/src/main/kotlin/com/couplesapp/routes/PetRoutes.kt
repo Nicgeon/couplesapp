@@ -1,6 +1,7 @@
 package com.couplesapp.routes
 
 import com.couplesapp.models.Couples
+import com.couplesapp.models.DailyActivities
 import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.Events
 import com.couplesapp.models.PetHistoryItem
@@ -171,23 +172,48 @@ fun petTick(coupleId: UUID, now: Instant = Instant.now()) {
     }
 }
 
-/** Ein gemeinsamer Tag (beide haben etwas getan) holt ein weggelaufenes Tier zurück. */
-fun petWelcomeBack(coupleId: UUID) {
-    val returned = transaction {
-        val row = Pets.select { Pets.coupleId eq coupleId }.forUpdate().singleOrNull() ?: return@transaction false
-        if (row[Pets.awaySince] == null) return@transaction false
-        Pets.update({ Pets.coupleId eq coupleId }) {
-            it[awaySince] = null
-            it[warnedStage] = 0
-            it[lastCareAt] = Instant.now()
-            it[hunger] = maxOf(row[Pets.hunger], RETURN_STAT)
-            it[happiness] = maxOf(row[Pets.happiness], RETURN_STAT)
-        }
-        true
+private sealed interface LureOutcome {
+    data object NotAway : LureOutcome
+    data object NoPlant : LureOutcome
+    data class Done(val state: PetState, val brokenStage: Int) : LureOutcome
+}
+
+/**
+ * Das Tier kommt zurück, wenn die Pflanze eine Stufe hergibt: Die oberste Stufe wird abgebrochen, der Streak fällt auf
+ * den letzten Tag der Stufe darunter (Bestwert bleibt) und wächst danach normal weiter.
+ */
+private fun lureBack(coupleId: UUID, now: Instant): LureOutcome = transaction {
+    val row = Pets.select { Pets.coupleId eq coupleId }.forUpdate().single()
+    if (row[Pets.awaySince] == null) return@transaction LureOutcome.NotAway
+
+    val today = streakToday()
+    val joint = membersOf(coupleId)
+        .map { id -> DailyActivities.select { DailyActivities.userId eq id }.map { it[DailyActivities.day] }.toSet() }
+        .reduceOrNull { a, b -> a.intersect(b) } ?: emptySet()
+    val raw = computeStreak(joint, today)
+    val spent = row[Pets.streakSpent]
+    val effective = effectiveStreak(raw, spent, row[Pets.streakSpentDay])
+    val stage = plantStage(effective.current)
+    if (stage < 1) return@transaction LureOutcome.NoPlant
+
+    val newCurrent = plantStageStart(stage) - 1
+    // Frühere Abzüge zählen nur weiter, wenn sie in dieser Serie wirkten (sonst war die Serie schon neu)
+    val activeSpent = raw.current - effective.current
+    Pets.update({ Pets.coupleId eq coupleId }) {
+        it[streakSpent] = activeSpent + (effective.current - newCurrent)
+        it[streakSpentDay] = today
+        it[awaySince] = null
+        it[warnedStage] = 0
+        it[lastCareAt] = now
+        it[hunger] = maxOf(row[Pets.hunger], RETURN_STAT)
+        it[happiness] = maxOf(row[Pets.happiness], RETURN_STAT)
     }
-    if (!returned) return
-    recordEvent(coupleId, null, "pet_returned")
-    membersOf(coupleId).forEach { PushDispatcher.notify(it, "pet_state", "action" to "returned") }
+    LureOutcome.Done(Pets.select { Pets.coupleId eq coupleId }.single().toPetState(), stage)
+}
+
+/** Bisheriger Abzug fürs Locken (Tage, Tag) oder null, wenn es noch kein Haustier gibt. */
+internal fun petStreakSpend(coupleId: UUID): Pair<Int, java.time.LocalDate?>? = transaction {
+    Pets.select { Pets.coupleId eq coupleId }.singleOrNull()?.let { it[Pets.streakSpent] to it[Pets.streakSpentDay] }
 }
 
 private sealed interface ActionOutcome {
@@ -220,7 +246,7 @@ private fun applyAction(coupleId: UUID, userId: UUID, action: PetAction, now: In
 
 private suspend fun ApplicationCall.respondDenied(denial: PetDenial, action: PetAction) {
     when (denial) {
-        PetDenial.Away -> respond(HttpStatusCode.Conflict, ErrorResponse("Dein Haustier ist weggelaufen. Holt es mit einem gemeinsamen Tag zurück.", code = "PET_AWAY"))
+        PetDenial.Away -> respond(HttpStatusCode.Conflict, ErrorResponse("Dein Haustier ist weggelaufen. Lockt es mit einem Stück eurer Pflanze zurück.", code = "PET_AWAY"))
         is PetDenial.Busy -> respond(HttpStatusCode.Conflict, ErrorResponse("Das Haustier ist gerade beschäftigt", code = "PET_BUSY", retryAt = denial.until.toString()))
         is PetDenial.Cooldown -> respond(
             HttpStatusCode.TooManyRequests,
@@ -297,6 +323,31 @@ fun Route.petRoutes() {
                     .map { PetHistoryItem(it[Events.kind], historyBy(it[Events.userId], userId), it[Events.createdAt].toString()) }
             }
             call.respond(PetHistoryResponse(items))
+        }
+
+        // Weggelaufenes Tier mit einem Stück der Pflanze zurücklocken: die oberste Stufe der Pflanze wird abgebrochen
+        post("/lure") {
+            val userId = call.currentUserId()
+            val partnerInfo = findPartner(userId)
+                ?: run {
+                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("Du brauchst einen verknüpften Partner für ein gemeinsames Haustier"))
+                    return@post
+                }
+            val coupleId = partnerInfo.coupleId
+            getOrCreatePet(coupleId)
+            petTick(coupleId)
+            val now = Instant.now()
+            when (val outcome = lureBack(coupleId, now)) {
+                is LureOutcome.NotAway -> call.respond(HttpStatusCode.Conflict, ErrorResponse("Das Haustier ist gar nicht weg", code = "PET_NOT_AWAY"))
+                is LureOutcome.NoPlant -> call.respond(HttpStatusCode.Conflict, ErrorResponse("Eure Pflanze ist noch leer. Es gibt nichts zum Locken.", code = "PLANT_EMPTY"))
+                is LureOutcome.Done -> {
+                    recordEvent(coupleId, userId, "pet_lure", "stage" to outcome.brokenStage.toString())
+                    recordEvent(coupleId, null, "pet_returned")
+                    PushDispatcher.notify(partnerInfo.partnerId, "pet_state", "action" to "returned")
+                    PetSocketRegistry.sendToUser(partnerInfo.partnerId, Json.encodeToString(PetEvent.serializer(), PetEvent("RETURN", outcome.state.toResponse(partnerInfo.partnerId, now))))
+                    call.respond(outcome.state.toResponse(userId, now))
+                }
+            }
         }
 
         post("/feed") { handleAction(PetAction.FEED) }

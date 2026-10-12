@@ -39,7 +39,6 @@ fun recordActivity(userId: UUID) {
                 PushDispatcher.notify(partnerId, "streak_complete")
                 findPartner(userId)?.coupleId?.let { coupleId ->
                     recordEvent(coupleId, null, "day_complete", "day" to today.toString())
-                    petWelcomeBack(coupleId)
                 }
             }
         }
@@ -50,7 +49,7 @@ private fun daysOf(userId: UUID): Set<LocalDate> = transaction {
     DailyActivities.select { DailyActivities.userId eq userId }.map { it[DailyActivities.day] }.toSet()
 }
 
-data class StreakResult(val current: Int, val best: Int, val freezeAvailable: Boolean, val lastFreezeDay: LocalDate?)
+data class StreakResult(val current: Int, val best: Int, val freezeAvailable: Boolean, val lastFreezeDay: LocalDate?, val runStart: LocalDate? = null)
 
 /**
  * Streak aus den gemeinsamen Tagen (beide haben etwas getan). Ein einzelner ausgefallener Tag reißt den Streak nicht,
@@ -63,10 +62,11 @@ fun computeStreak(jointDays: Set<LocalDate>, today: LocalDate): StreakResult {
     var best = 0
     var lastFreeze: LocalDate? = null
     var previous: LocalDate? = null
+    var runStart: LocalDate? = null
     for (d in sorted) {
         val gap = previous?.let { java.time.temporal.ChronoUnit.DAYS.between(it, d) }
         when {
-            gap == null -> run = 1
+            gap == null -> { run = 1; runStart = d }
             gap == 1L -> run++
             gap == 2L && canFreeze(lastFreeze, d.minusDays(1)) -> {
                 lastFreeze = d.minusDays(1)
@@ -74,6 +74,7 @@ fun computeStreak(jointDays: Set<LocalDate>, today: LocalDate): StreakResult {
             }
             else -> {
                 run = 1
+                runStart = d
                 lastFreeze = null
             }
         }
@@ -88,7 +89,32 @@ fun computeStreak(jointDays: Set<LocalDate>, today: LocalDate): StreakResult {
         else -> false
     }
     val freezeAvailable = lastFreeze == null || java.time.temporal.ChronoUnit.DAYS.between(lastFreeze, today) >= FREEZE_INTERVAL_DAYS
-    return StreakResult(if (alive) run else 0, best, freezeAvailable, lastFreeze)
+    return StreakResult(if (alive) run else 0, best, freezeAvailable, lastFreeze, runStart)
+}
+
+/** Pflanzenstufe (0 leerer Topf bis 6) zu einer Streak-Länge; gleiche Grenzen wie in der App. */
+fun plantStage(days: Int): Int = when {
+    days <= 0 -> 0
+    days <= 2 -> 1
+    days <= 6 -> 2
+    days <= 13 -> 3
+    days <= 29 -> 4
+    days <= 99 -> 5
+    else -> 6
+}
+
+/** Erster Streak-Tag der Stufe; die Stufe darunter endet einen Tag davor. */
+fun plantStageStart(stage: Int): Int = listOf(0, 1, 3, 7, 14, 30, 100)[stage.coerceIn(0, 6)]
+
+/**
+ * Streak nach Abzug der Tage, die fürs Locken des Haustiers "abgebrochen" wurden. Der Abzug gilt nur, solange die Serie
+ * läuft, in der er passiert ist (Beginn der Serie liegt nicht nach dem Abzugstag); danach ist er hinfällig.
+ */
+fun effectiveStreak(result: StreakResult, spent: Int, spentDay: LocalDate?): StreakResult {
+    if (spent <= 0 || spentDay == null || result.current <= 0) return result
+    val start = result.runStart ?: return result
+    if (spentDay.isBefore(start)) return result
+    return result.copy(current = (result.current - spent).coerceAtLeast(0))
 }
 
 private fun canFreeze(lastFreeze: LocalDate?, missed: LocalDate): Boolean =
@@ -102,7 +128,8 @@ fun Route.streakRoutes() {
             val today = streakToday()
             val mine = daysOf(userId)
             val theirs = partnerId?.let { daysOf(it) } ?: emptySet()
-            val result = computeStreak(mine.intersect(theirs), today)
+            val raw = computeStreak(mine.intersect(theirs), today)
+            val result = findPartner(userId)?.let { petStreakSpend(it.coupleId) }?.let { effectiveStreak(raw, it.first, it.second) } ?: raw
             call.respond(
                 StreakResponse(
                     current = result.current,

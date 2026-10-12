@@ -57,6 +57,8 @@ class PetRepository(
 
     suspend fun play(token: String): Result<PetResponse> = act(token) { apiClient.playWithPet(token) }
 
+    suspend fun lure(token: String): Result<PetResponse> = act(token) { apiClient.lurePet(token) }
+
     suspend fun pat(token: String): Result<PetResponse> = act(token) { apiClient.patPet(token) }
 
     /**
@@ -81,6 +83,8 @@ class PetRepository(
     private fun rejectionText(error: PetActionException): String = when (error.code) {
         "PET_BUSY" -> t(R.string.pet_busy)
         "PET_AWAY" -> t(R.string.pet_away_action)
+        "PLANT_EMPTY" -> t(R.string.pet_lure_empty)
+        "PET_NOT_AWAY" -> t(R.string.pet_not_away)
         else -> error.message ?: t(R.string.pet_busy)
     }
 

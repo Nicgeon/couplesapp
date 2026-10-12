@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Leeres Kissen: Das Tier ist weggelaufen -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <path
+        android:fillColor="#000000"
+        android:fillAlpha="0.18"
+        android:pathData="M24,184a76,9 0 1,0 152,0a76,9 0 1,0 -152,0z" />
+    <path
+        android:fillColor="#B9788F"
+        android:pathData="M30,150C30,128 60,116 100,116C140,116 170,128 170,150C170,172 140,182 100,182C60,182 30,172 30,150Z" />
+    <path
+        android:fillColor="#D79BB0"
+        android:pathData="M44,148C44,134 68,126 100,126C132,126 156,134 156,148C156,162 132,170 100,170C68,170 44,162 44,148Z" />
+    <path
+        android:fillColor="#B9788F"
+        android:fillAlpha="0.55"
+        android:pathData="M70,146C70,140 84,136 100,136C116,136 130,140 130,146C130,152 116,156 100,156C84,156 70,152 70,146Z" />
+</vector>

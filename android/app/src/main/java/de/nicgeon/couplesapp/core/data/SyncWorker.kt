@@ -15,9 +15,6 @@ import de.nicgeon.couplesapp.mood.ACTION_SET_MOOD
 import de.nicgeon.couplesapp.mood.MOOD_OWNER_SELF
 import de.nicgeon.couplesapp.mood.SetMoodPayload
 import de.nicgeon.couplesapp.mood.toEntity
-import de.nicgeon.couplesapp.pet.ACTION_FEED_PET
-import de.nicgeon.couplesapp.pet.ACTION_PAT_PET
-import de.nicgeon.couplesapp.pet.ACTION_PLAY_WITH_PET
 import de.nicgeon.couplesapp.pet.ACTION_UPDATE_PET_NAME
 import de.nicgeon.couplesapp.pet.ACTION_UPDATE_PET_SPECIES
 import de.nicgeon.couplesapp.pet.UpdatePetNamePayload
@@ -70,9 +67,6 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                         }
                         .isSuccess
                 }
-                ACTION_FEED_PET -> apiClient.feedPet(token).onSuccess { petDao.upsert(it.toEntity()) }.isSuccess
-                ACTION_PLAY_WITH_PET -> apiClient.playWithPet(token).onSuccess { petDao.upsert(it.toEntity()) }.isSuccess
-                ACTION_PAT_PET -> apiClient.patPet(token).onSuccess { petDao.upsert(it.toEntity()) }.isSuccess
                 ACTION_UPDATE_PET_NAME -> {
                     val payload = Json.decodeFromString<UpdatePetNamePayload>(action.payloadJson)
                     apiClient.updatePetName(token, payload.name)
@@ -85,6 +79,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                         .onSuccess { petDao.upsert(it.toEntity()) }
                         .isSuccess
                 }
+                // Haustier-Aktionen (FEED/PLAY/PAT) werden nicht mehr nachgesendet: sie hängen an Live-Zustand, den der Server entscheidet.
                 // Unbekannter Typ (z.B. von einer neueren App-Version angelegt): verwerfen statt endlos zu blockieren.
                 else -> true
             }

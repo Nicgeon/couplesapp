@@ -18,7 +18,13 @@ data class PetCacheEntity(
     val happiness: Int,
     val canFeedAgainAt: String?,
     val canPlayAgainAt: String?,
-    val canPetAgainAt: String?
+    val canPetAgainAt: String?,
+    val activity: String? = null,
+    val activityBy: String? = null,
+    val activityEndsAt: String? = null,
+    val busyUntil: String? = null,
+    val status: String = "OK",
+    val awaySince: String? = null
 )
 
 @Dao
@@ -40,7 +46,13 @@ internal fun PetResponse.toEntity() = PetCacheEntity(
     happiness = happiness,
     canFeedAgainAt = canFeedAgainAt,
     canPlayAgainAt = canPlayAgainAt,
-    canPetAgainAt = canPetAgainAt
+    canPetAgainAt = canPetAgainAt,
+    activity = activity,
+    activityBy = activityBy,
+    activityEndsAt = activityEndsAt,
+    busyUntil = busyUntil,
+    status = status,
+    awaySince = awaySince
 )
 
 internal fun PetCacheEntity.toResponse() = PetResponse(
@@ -50,5 +62,11 @@ internal fun PetCacheEntity.toResponse() = PetResponse(
     happiness = happiness,
     canFeedAgainAt = canFeedAgainAt,
     canPlayAgainAt = canPlayAgainAt,
-    canPetAgainAt = canPetAgainAt
+    canPetAgainAt = canPetAgainAt,
+    activity = activity,
+    activityBy = activityBy,
+    activityEndsAt = activityEndsAt,
+    busyUntil = busyUntil,
+    status = status,
+    awaySince = awaySince
 )

@@ -95,7 +95,7 @@ data class ChangePasswordRequest(
 data class StatusResponse(val status: String)
 
 @Serializable
-data class ErrorResponse(val error: String)
+data class ErrorResponse(val error: String, val code: String? = null, val retryAt: String? = null)
 
 @Serializable
 data class QuizPackResponse(
@@ -154,8 +154,30 @@ data class PetResponse(
     // null = kann sofort (wieder) gefüttert/bespielt werden
     val canFeedAgainAt: String?,
     val canPlayAgainAt: String?,
-    val canPetAgainAt: String?
+    val canPetAgainAt: String?,
+    // Laufende Aktion ("FEED" | "PLAY" | "PAT"), wer sie ausführt ("me" | "partner") und bis wann; sonst null
+    val activity: String? = null,
+    val activityBy: String? = null,
+    val activityEndsAt: String? = null,
+    // Bis dahin sind alle Aktionen gesperrt (laufende Aktion plus kurzes Abklingen)
+    val busyUntil: String? = null,
+    // "OK" | "HUNGRY" | "SAD" | "AWAY"
+    val status: String = "OK",
+    val awaySince: String? = null,
+    val lastCareAt: String? = null
 )
+
+@Serializable
+data class PetHistoryItem(
+    // "pet_feed" | "pet_play" | "pet_pat" | "pet_away" | "pet_returned"
+    val kind: String,
+    // "me" | "partner" | "system"
+    val by: String,
+    val at: String
+)
+
+@Serializable
+data class PetHistoryResponse(val items: List<PetHistoryItem>)
 
 // Antwort von POST /integrations/bonbon/assertion. partnerId + pairedAt dienen der App
 // dazu, eine neue Paarung zu erkennen (auch mit demselben Partner), ohne die Assertion zu öffnen.

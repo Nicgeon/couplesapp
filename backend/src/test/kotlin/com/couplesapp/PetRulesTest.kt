@@ -1,0 +1,51 @@
+package com.couplesapp
+
+import com.couplesapp.routes.PetAction
+import com.couplesapp.routes.PetDenial
+import com.couplesapp.routes.PetStatus
+import com.couplesapp.routes.denialFor
+import com.couplesapp.routes.petStatus
+import java.time.Duration
+import java.time.Instant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+
+class PetRulesTest {
+    private val now = Instant.parse("2026-01-10T12:00:00Z")
+
+    @Test
+    fun `Stufen folgen der Zeit seit der letzten Zuwendung`() {
+        assertEquals(PetStatus.OK, petStatus(now.minus(Duration.ofHours(23)), null, now))
+        assertEquals(PetStatus.HUNGRY, petStatus(now.minus(Duration.ofHours(24)), null, now))
+        assertEquals(PetStatus.SAD, petStatus(now.minus(Duration.ofHours(49)), null, now))
+        assertEquals(PetStatus.AWAY, petStatus(now.minus(Duration.ofHours(72)), null, now))
+    }
+
+    @Test
+    fun `weggelaufen bleibt weg bis es zurueckgeholt wird`() {
+        assertEquals(PetStatus.AWAY, petStatus(now, now.minusSeconds(5), now))
+    }
+
+    @Test
+    fun `ein weggelaufenes Tier nimmt keine Aktion an`() {
+        assertIs<PetDenial.Away>(denialFor(PetAction.FEED, PetStatus.AWAY, null, null, now))
+    }
+
+    @Test
+    fun `waehrend einer Aktion sind alle anderen gesperrt`() {
+        val until = now.plusSeconds(20)
+        val denial = denialFor(PetAction.PAT, PetStatus.OK, until, null, now)
+        assertEquals(PetDenial.Busy(until), denial)
+        assertNull(denialFor(PetAction.PAT, PetStatus.OK, now.minusSeconds(1), null, now))
+    }
+
+    @Test
+    fun `dieselbe Aktion hat eine eigene Wartezeit`() {
+        val fed = now.minus(Duration.ofMinutes(10))
+        assertEquals(PetDenial.Cooldown(fed.plus(PetAction.FEED.cooldown)), denialFor(PetAction.FEED, PetStatus.OK, null, fed, now))
+        assertNull(denialFor(PetAction.PLAY, PetStatus.OK, null, null, now))
+        assertNull(denialFor(PetAction.FEED, PetStatus.HUNGRY, null, now.minus(Duration.ofMinutes(31)), now))
+    }
+}

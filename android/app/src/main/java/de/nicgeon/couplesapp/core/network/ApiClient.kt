@@ -64,6 +64,9 @@ sealed class BonBonAssertionResult {
  * Aufrufe unten das ausgelöst hat. So landet man nie in einem Zustand, in dem
  * die App weiter "eingeloggt" aussieht, aber jeder Request fehlschlägt.
  */
+/** Der Server hat eine Aktion am Haustier abgelehnt: [code] ist PET_BUSY, PET_COOLDOWN oder PET_AWAY, [retryAt] der Zeitpunkt, ab dem es wieder geht. */
+class PetActionException(val status: Int, val code: String?, val retryAt: String?, message: String?) : Exception(message)
+
 class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> Unit = {}) {
 
     private val client = HttpClient(OkHttp) {
@@ -413,15 +416,33 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
         }.body()
     }
 
-    suspend fun feedPet(token: String): Result<PetResponse> = runCatching {
-        client.post("$baseUrl/pet/feed") {
+    suspend fun feedPet(token: String): Result<PetResponse> = petAction("feed", token)
+
+    suspend fun playWithPet(token: String): Result<PetResponse> = petAction("play", token)
+
+    /** Aktion am Haustier. Lehnt der Server ab (beschäftigt, Wartezeit, weggelaufen), kommt eine [PetActionException] mit Code und Restzeit. */
+    private suspend fun petAction(path: String, token: String): Result<PetResponse> = try {
+        val response = client.post("$baseUrl/pet/$path") {
             header(HttpHeaders.Authorization, "Bearer $token")
-        }.body()
+            // Wir werten die Ablehnung selbst aus, statt sie als Ausnahme mit Rohtext zu bekommen
+            expectSuccess = false
+        }
+        if (response.status.isSuccess()) {
+            Result.success(response.body<PetResponse>())
+        } else {
+            val error = runCatching { response.body<ErrorResponse>() }.getOrNull()
+            Result.failure(PetActionException(response.status.value, error?.code, error?.retryAt, error?.error))
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
     }
 
-    suspend fun playWithPet(token: String): Result<PetResponse> = runCatching {
-        client.post("$baseUrl/pet/play") {
+    suspend fun getPetHistory(token: String, limit: Int = 20): Result<PetHistoryResponse> = runCatching {
+        client.get("$baseUrl/pet/history") {
             header(HttpHeaders.Authorization, "Bearer $token")
+            parameter("limit", limit)
         }.body()
     }
 
@@ -433,11 +454,7 @@ class ApiClient(private val baseUrl: String, private val onUnauthorized: () -> U
         }.body()
     }
 
-    suspend fun patPet(token: String): Result<PetResponse> = runCatching {
-        client.post("$baseUrl/pet/pat") {
-            header(HttpHeaders.Authorization, "Bearer $token")
-        }.body()
-    }
+    suspend fun patPet(token: String): Result<PetResponse> = petAction("pat", token)
 
     suspend fun updatePetSpecies(token: String, species: String): Result<PetResponse> = runCatching {
         client.patch("$baseUrl/pet/species") {

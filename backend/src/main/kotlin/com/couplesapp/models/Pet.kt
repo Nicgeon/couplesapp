@@ -16,4 +16,17 @@ object Pets : UUIDTable("pets") {
     val lastFedAt = timestamp("last_fed_at").nullable()
     val lastPlayedAt = timestamp("last_played_at").nullable()
     val lastPetAt = timestamp("last_pet_at").nullable()
+
+    // Aktuelle Aktion: "FEED" | "PLAY" | "PAT", wer sie ausführt und bis wann sie dauert.
+    val activity = varchar("activity", 10).nullable()
+    val activityBy = uuid("activity_by").nullable()
+    val activityEndsAt = timestamp("activity_ends_at").nullable()
+    // Bis dahin sind alle Aktionen gesperrt (Dauer der Aktion plus kurzes Abklingen)
+    val busyUntil = timestamp("busy_until").nullable()
+    // Letzte Zuwendung durch eines der beiden; null = noch nie (gilt ab Anlegen)
+    val lastCareAt = timestamp("last_care_at").nullable()
+    // Gesetzt, solange das Tier weggelaufen ist
+    val awaySince = timestamp("away_since").nullable()
+    // Höchste schon gemeldete Stufe (0 = keine, 1 = hungrig, 2 = traurig, 3 = weg), damit jede Warnung nur einmal kommt
+    val warnedStage = integer("warned_stage").default(0)
 }

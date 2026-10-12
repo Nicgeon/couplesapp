@@ -1,13 +1,16 @@
 package com.couplesapp.db
 
 import com.couplesapp.models.Couples
+import com.couplesapp.models.Events
 import com.couplesapp.models.InviteCodes
 import com.couplesapp.models.PasswordResetTokens
 import com.couplesapp.models.Pets
 import org.jetbrains.exposed.sql.deleteWhere
+import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
+import com.couplesapp.routes.petTick
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.Executors
@@ -33,6 +36,7 @@ object CleanupScheduler {
             {
                 runCatching { cleanupExpiredCodes() }
                 runCatching { decayPetStats() }
+                runCatching { tickPets() }
             },
             1, 1, TimeUnit.HOURS
         )
@@ -50,8 +54,16 @@ object CleanupScheduler {
             PasswordResetTokens.deleteWhere { it.run { PasswordResetTokens.expiresAt less now } }
             // dissolvedAt < threshold schließt nicht getrennte Paare (dissolvedAt
             // ist dort null) automatisch aus - SQL-Vergleiche mit NULL sind nie wahr.
+            val expiredCouples = Couples.select { Couples.dissolvedAt less coupleRetentionThreshold }.map { it[Couples.id].value }
+            if (expiredCouples.isNotEmpty()) Events.deleteWhere { it.run { Events.coupleId inList expiredCouples } }
             Couples.deleteWhere { it.run { Couples.dissolvedAt less coupleRetentionThreshold } }
         }
+    }
+
+    /** Hungrig, traurig, weggelaufen: jede Stufe wird einmal gemeldet (siehe petTick). */
+    private fun tickPets() {
+        val coupleIds = transaction { Pets.selectAll().map { it[Pets.coupleId].value } }
+        coupleIds.forEach { runCatching { petTick(it) } }
     }
 
     /** Einfacher fester Abzug pro Lauf statt Zeitraum-Berechnung - der Job läuft ohnehin zuverlässig stündlich. */

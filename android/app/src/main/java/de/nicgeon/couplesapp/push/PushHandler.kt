@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.push
 
+import de.nicgeon.couplesapp.core.i18n.t
 import android.content.Context
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.notify.AppForeground
@@ -29,7 +30,7 @@ object PushHandler {
      * Zustellweg steht, deshalb immer eine kurze feste Meldung, auch bei offener App. Der Inhalt wird nicht angezeigt.
      */
     fun handleUnrecognized(context: Context) {
-        Notifier.post(context, NotifChannel.VOUCHERS, ID_PUSH + 1, context.getString(R.string.app_name), context.getString(R.string.push_test_received))
+        Notifier.post(context, NotifChannel.VOUCHERS, ID_PUSH + 1, t(R.string.app_name), t(R.string.push_test_received))
     }
 
     /**
@@ -46,7 +47,7 @@ object PushHandler {
         val wanted = when (event.type) {
             PushEventType.PARTNER_MOOD -> prefs.partnerMood
             PushEventType.PARTNER_QUIZ -> prefs.partnerQuiz
-            PushEventType.PARTNER_PET -> prefs.pet
+            PushEventType.PARTNER_PET, PushEventType.PET_STATE -> prefs.pet
             PushEventType.STREAK_COMPLETE -> prefs.streak
             else -> true // Gutscheine (inkl. unbekannter Typen) und Verknüpfung
         }
@@ -61,8 +62,8 @@ object PushHandler {
         // Eine eigene ID je Art: eine neue Stimmung ersetzt die alte Meldung, statt sie zu stapeln
         val id = ID_PUSH + 10 + (event.type?.ordinal ?: 99)
         Notifier.post(
-            context, channel, id, context.getString(R.string.app_name), context.getString(event.textRes),
-            publicText = context.getString(if (isVoucher) R.string.push_voucher_public else R.string.push_public),
+            context, channel, id, t(R.string.app_name), t(event.textRes),
+            publicText = t(if (isVoucher) R.string.push_voucher_public else R.string.push_public),
             openAction = if (isVoucher) ACTION_OPEN_VOUCHERS else null
         )
     }

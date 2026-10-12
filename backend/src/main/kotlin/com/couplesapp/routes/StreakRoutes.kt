@@ -35,7 +35,13 @@ fun recordActivity(userId: UUID) {
     // Hat damit der zweite des Paares den Tag erfüllt, bekommt der erste eine Meldung
     if (inserted) {
         findPartnerId(userId)?.let { partnerId ->
-            if (today in daysOf(partnerId)) PushDispatcher.notify(partnerId, "streak_complete")
+            if (today in daysOf(partnerId)) {
+                PushDispatcher.notify(partnerId, "streak_complete")
+                findPartner(userId)?.coupleId?.let { coupleId ->
+                    recordEvent(coupleId, null, "day_complete", "day" to today.toString())
+                    petWelcomeBack(coupleId)
+                }
+            }
         }
     }
 }

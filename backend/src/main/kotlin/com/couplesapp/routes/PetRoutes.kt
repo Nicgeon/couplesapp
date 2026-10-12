@@ -1,6 +1,10 @@
 package com.couplesapp.routes
 
+import com.couplesapp.models.Couples
 import com.couplesapp.models.ErrorResponse
+import com.couplesapp.models.Events
+import com.couplesapp.models.PetHistoryItem
+import com.couplesapp.models.PetHistoryResponse
 import com.couplesapp.models.PetEvent
 import com.couplesapp.models.PetResponse
 import com.couplesapp.models.Pets
@@ -14,9 +18,12 @@ import io.ktor.server.application.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import io.ktor.util.pipeline.PipelineContext
 import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.exceptions.ExposedSQLException
 import org.jetbrains.exposed.sql.ResultRow
+import org.jetbrains.exposed.sql.SortOrder
+import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -25,25 +32,26 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
-private const val FEED_AMOUNT = 30
-private const val PLAY_AMOUNT = 30
-private const val PAT_AMOUNT = 10
 private const val MAX_STAT = 100
-private val COOLDOWN: Duration = Duration.ofMinutes(30)
-// Kürzer als Füttern/Spielen - Streicheln soll sich nach einer schnellen,
-// häufigen Zuneigungsgeste anfühlen statt einer echten Spiel-Session.
-private val PAT_COOLDOWN: Duration = Duration.ofMinutes(10)
+/** Werte, mit denen ein zurückgekehrtes Tier wieder da ist: nicht voll, aber zufrieden genug. */
+private const val RETURN_STAT = 50
 
 private val VALID_SPECIES = setOf("cat", "dog")
 
-private data class PetState(
+internal data class PetState(
     val name: String,
     val species: String,
     val hunger: Int,
     val happiness: Int,
     val lastFedAt: Instant?,
     val lastPlayedAt: Instant?,
-    val lastPetAt: Instant?
+    val lastPetAt: Instant?,
+    val activity: String?,
+    val activityBy: UUID?,
+    val activityEndsAt: Instant?,
+    val busyUntil: Instant?,
+    val lastCareAt: Instant?,
+    val awaySince: Instant?
 )
 
 private fun ResultRow.toPetState() = PetState(
@@ -53,23 +61,46 @@ private fun ResultRow.toPetState() = PetState(
     happiness = this[Pets.happiness],
     lastFedAt = this[Pets.lastFedAt],
     lastPlayedAt = this[Pets.lastPlayedAt],
-    lastPetAt = this[Pets.lastPetAt]
+    lastPetAt = this[Pets.lastPetAt],
+    activity = this[Pets.activity],
+    activityBy = this[Pets.activityBy],
+    activityEndsAt = this[Pets.activityEndsAt],
+    busyUntil = this[Pets.busyUntil],
+    lastCareAt = this[Pets.lastCareAt],
+    awaySince = this[Pets.awaySince]
 )
 
-private fun PetState.toResponse(): PetResponse {
-    val now = Instant.now()
-    fun cooldownEndOrNull(lastAt: Instant?, cooldown: Duration): String? {
-        val availableAt = lastAt?.plus(cooldown) ?: return null
+private fun PetState.lastAt(action: PetAction): Instant? = when (action) {
+    PetAction.FEED -> lastFedAt
+    PetAction.PLAY -> lastPlayedAt
+    PetAction.PAT -> lastPetAt
+}
+
+internal fun PetState.status(now: Instant): PetStatus = petStatus(lastCareAt ?: now, awaySince, now)
+
+/** Antwort aus Sicht von [viewerId]: "me"/"partner" bei der laufenden Aktion. */
+internal fun PetState.toResponse(viewerId: UUID, now: Instant = Instant.now()): PetResponse {
+    fun cooldownEndOrNull(action: PetAction): String? {
+        val availableAt = lastAt(action)?.plus(action.cooldown) ?: return null
         return if (availableAt.isAfter(now)) availableAt.toString() else null
     }
+    val running = activityEndsAt?.isAfter(now) == true
+    val busy = busyUntil?.isAfter(now) == true
     return PetResponse(
         name = name,
         species = species,
         hunger = hunger,
         happiness = happiness,
-        canFeedAgainAt = cooldownEndOrNull(lastFedAt, COOLDOWN),
-        canPlayAgainAt = cooldownEndOrNull(lastPlayedAt, COOLDOWN),
-        canPetAgainAt = cooldownEndOrNull(lastPetAt, PAT_COOLDOWN)
+        canFeedAgainAt = cooldownEndOrNull(PetAction.FEED),
+        canPlayAgainAt = cooldownEndOrNull(PetAction.PLAY),
+        canPetAgainAt = cooldownEndOrNull(PetAction.PAT),
+        activity = if (running) activity else null,
+        activityBy = if (running) (if (activityBy == viewerId) "me" else "partner") else null,
+        activityEndsAt = if (running) activityEndsAt.toString() else null,
+        busyUntil = if (busy) busyUntil.toString() else null,
+        status = status(now).name,
+        awaySince = awaySince?.toString(),
+        lastCareAt = lastCareAt?.toString()
     )
 }
 
@@ -84,16 +115,156 @@ private fun isUniqueViolation(e: Throwable): Boolean {
 }
 
 /** Legt das Haustier fürs Paar bei Bedarf an ("Adoptieren" passiert implizit beim ersten Aufruf). */
-private fun getOrCreatePet(coupleId: UUID): PetState = transaction {
+internal fun getOrCreatePet(coupleId: UUID): PetState = transaction {
     Pets.select { Pets.coupleId eq coupleId }.singleOrNull()?.let { return@transaction it.toPetState() }
 
     try {
-        Pets.insert { it[Pets.coupleId] = coupleId }
+        Pets.insert {
+            it[Pets.coupleId] = coupleId
+            it[lastCareAt] = Instant.now()
+        }
     } catch (e: ExposedSQLException) {
         if (!isUniqueViolation(e)) throw e
         // Ein paralleler Request hat es gerade eben angelegt - einfach neu lesen.
     }
     Pets.select { Pets.coupleId eq coupleId }.single().toPetState()
+}
+
+private fun membersOf(coupleId: UUID): List<UUID> = transaction {
+    Couples.select { Couples.id eq coupleId }.singleOrNull()?.let { listOf(it[Couples.userAId].value, it[Couples.userBId].value) } ?: emptyList()
+}
+
+/**
+ * Prüft, ob das Tier inzwischen hungrig, traurig oder weggelaufen ist, und meldet jede Stufe genau einmal an beide.
+ * Läuft stündlich für alle Tiere und zusätzlich beim Abrufen. Zeitlogik gehört auf den Server (eine Wahrheit).
+ */
+fun petTick(coupleId: UUID, now: Instant = Instant.now()) {
+    val notice = transaction {
+        val row = Pets.select { Pets.coupleId eq coupleId }.forUpdate().singleOrNull() ?: return@transaction null
+        val last = row[Pets.lastCareAt]
+        if (last == null) {
+            Pets.update({ Pets.coupleId eq coupleId }) { it[lastCareAt] = now }
+            return@transaction null
+        }
+        val status = petStatus(last, row[Pets.awaySince], now)
+        if (status.level <= row[Pets.warnedStage]) return@transaction null
+        Pets.update({ Pets.coupleId eq coupleId }) {
+            it[warnedStage] = status.level
+            if (status == PetStatus.AWAY) {
+                it[awaySince] = now
+                it[activity] = null
+                it[activityEndsAt] = null
+                it[busyUntil] = null
+            }
+        }
+        status
+    } ?: return
+    val members = membersOf(coupleId)
+    when (notice) {
+        PetStatus.HUNGRY -> members.forEach { PushDispatcher.notify(it, "pet_state", "action" to "hungry") }
+        PetStatus.SAD -> members.forEach { PushDispatcher.notify(it, "pet_state", "action" to "sad") }
+        PetStatus.AWAY -> {
+            recordEvent(coupleId, null, "pet_away")
+            members.forEach { PushDispatcher.notify(it, "pet_state", "action" to "left") }
+        }
+        PetStatus.OK -> Unit
+    }
+}
+
+/** Ein gemeinsamer Tag (beide haben etwas getan) holt ein weggelaufenes Tier zurück. */
+fun petWelcomeBack(coupleId: UUID) {
+    val returned = transaction {
+        val row = Pets.select { Pets.coupleId eq coupleId }.forUpdate().singleOrNull() ?: return@transaction false
+        if (row[Pets.awaySince] == null) return@transaction false
+        Pets.update({ Pets.coupleId eq coupleId }) {
+            it[awaySince] = null
+            it[warnedStage] = 0
+            it[lastCareAt] = Instant.now()
+            it[hunger] = maxOf(row[Pets.hunger], RETURN_STAT)
+            it[happiness] = maxOf(row[Pets.happiness], RETURN_STAT)
+        }
+        true
+    }
+    if (!returned) return
+    recordEvent(coupleId, null, "pet_returned")
+    membersOf(coupleId).forEach { PushDispatcher.notify(it, "pet_state", "action" to "returned") }
+}
+
+private sealed interface ActionOutcome {
+    data class Done(val state: PetState) : ActionOutcome
+    data class Denied(val denial: PetDenial) : ActionOutcome
+}
+
+private fun applyAction(coupleId: UUID, userId: UUID, action: PetAction, now: Instant): ActionOutcome = transaction {
+    val row = Pets.select { Pets.coupleId eq coupleId }.forUpdate().single()
+    val state = row.toPetState()
+    denialFor(action, state.status(now), state.busyUntil, state.lastAt(action), now)?.let { return@transaction ActionOutcome.Denied(it) }
+    val endsAt = now.plus(action.duration)
+    Pets.update({ Pets.coupleId eq coupleId }) {
+        it[hunger] = (state.hunger + action.amountHunger).coerceAtMost(MAX_STAT)
+        it[happiness] = (state.happiness + action.amountHappiness).coerceAtMost(MAX_STAT)
+        when (action) {
+            PetAction.FEED -> it[lastFedAt] = now
+            PetAction.PLAY -> it[lastPlayedAt] = now
+            PetAction.PAT -> it[lastPetAt] = now
+        }
+        it[activity] = action.wire
+        it[activityBy] = userId
+        it[activityEndsAt] = endsAt
+        it[busyUntil] = endsAt.plus(PET_SETTLE)
+        it[lastCareAt] = now
+        it[warnedStage] = 0
+    }
+    ActionOutcome.Done(Pets.select { Pets.coupleId eq coupleId }.single().toPetState())
+}
+
+private suspend fun ApplicationCall.respondDenied(denial: PetDenial, action: PetAction) {
+    when (denial) {
+        PetDenial.Away -> respond(HttpStatusCode.Conflict, ErrorResponse("Dein Haustier ist weggelaufen. Holt es mit einem gemeinsamen Tag zurück.", code = "PET_AWAY"))
+        is PetDenial.Busy -> respond(HttpStatusCode.Conflict, ErrorResponse("Das Haustier ist gerade beschäftigt", code = "PET_BUSY", retryAt = denial.until.toString()))
+        is PetDenial.Cooldown -> respond(
+            HttpStatusCode.TooManyRequests,
+            ErrorResponse(
+                when (action) {
+                    PetAction.FEED -> "Noch nicht wieder hungrig - später nochmal versuchen"
+                    PetAction.PLAY -> "Noch nicht wieder spiellustig - später nochmal versuchen"
+                    PetAction.PAT -> "Noch nicht wieder kuschelbedürftig - später nochmal versuchen"
+                },
+                code = "PET_COOLDOWN", retryAt = denial.until.toString()
+            )
+        )
+    }
+}
+
+private suspend fun PipelineContext<Unit, ApplicationCall>.handleAction(action: PetAction) {
+    val userId = call.currentUserId()
+    val partnerInfo = findPartner(userId)
+        ?: run {
+            call.respond(HttpStatusCode.BadRequest, ErrorResponse("Du brauchst einen verknüpften Partner für ein gemeinsames Haustier"))
+            return
+        }
+    val coupleId = partnerInfo.coupleId
+    getOrCreatePet(coupleId)
+    petTick(coupleId)
+
+    val now = Instant.now()
+    when (val outcome = applyAction(coupleId, userId, action, now)) {
+        is ActionOutcome.Denied -> call.respondDenied(outcome.denial, action)
+        is ActionOutcome.Done -> {
+            recordEvent(coupleId, userId, action.eventKind)
+            if (action == PetAction.PAT) recordActivity(userId)
+            val partnerResponse = outcome.state.toResponse(partnerInfo.partnerId, now)
+            PushDispatcher.notify(partnerInfo.partnerId, "partner_pet", "action" to action.name.lowercase())
+            PetSocketRegistry.sendToUser(partnerInfo.partnerId, Json.encodeToString(PetEvent.serializer(), PetEvent(action.wire, partnerResponse)))
+            call.respond(outcome.state.toResponse(userId, now))
+        }
+    }
+}
+
+private fun historyBy(userId: UUID?, viewerId: UUID): String = when (userId) {
+    null -> "system"
+    viewerId -> "me"
+    else -> "partner"
 }
 
 fun Route.petRoutes() {
@@ -106,96 +277,31 @@ fun Route.petRoutes() {
                     call.respond(HttpStatusCode.BadRequest, ErrorResponse("Du brauchst einen verknüpften Partner für ein gemeinsames Haustier"))
                     return@get
                 }
-            call.respond(getOrCreatePet(coupleId).toResponse())
+            getOrCreatePet(coupleId)
+            petTick(coupleId)
+            call.respond(getOrCreatePet(coupleId).toResponse(userId))
         }
 
-        post("/feed") {
+        get("/history") {
             val userId = call.currentUserId()
-            val partnerInfo = findPartner(userId)
+            val coupleId = findPartner(userId)?.coupleId
                 ?: run {
                     call.respond(HttpStatusCode.BadRequest, ErrorResponse("Du brauchst einen verknüpften Partner für ein gemeinsames Haustier"))
-                    return@post
+                    return@get
                 }
-            val coupleId = partnerInfo.coupleId
-
-            val current = getOrCreatePet(coupleId)
-            val now = Instant.now()
-            if (current.lastFedAt != null && current.lastFedAt.plus(COOLDOWN).isAfter(now)) {
-                call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("Noch nicht wieder hungrig - später nochmal versuchen"))
-                return@post
+            val limit = (call.request.queryParameters["limit"]?.toIntOrNull() ?: 20).coerceIn(1, 50)
+            val items = transaction {
+                Events.select { (Events.coupleId eq coupleId) and (Events.kind like "pet\\_%") }
+                    .orderBy(Events.createdAt, SortOrder.DESC)
+                    .limit(limit)
+                    .map { PetHistoryItem(it[Events.kind], historyBy(it[Events.userId], userId), it[Events.createdAt].toString()) }
             }
-
-            val updated = transaction {
-                Pets.update({ Pets.coupleId eq coupleId }) {
-                    it[hunger] = (current.hunger + FEED_AMOUNT).coerceAtMost(MAX_STAT)
-                    it[lastFedAt] = now
-                }
-                Pets.select { Pets.coupleId eq coupleId }.single().toPetState()
-            }
-            val response = updated.toResponse()
-            PushDispatcher.notify(partnerInfo.partnerId, "partner_pet", "action" to "feed")
-            PetSocketRegistry.sendToUser(partnerInfo.partnerId, Json.encodeToString(PetEvent.serializer(), PetEvent("FEED", response)))
-            call.respond(response)
+            call.respond(PetHistoryResponse(items))
         }
 
-        post("/play") {
-            val userId = call.currentUserId()
-            val partnerInfo = findPartner(userId)
-                ?: run {
-                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("Du brauchst einen verknüpften Partner für ein gemeinsames Haustier"))
-                    return@post
-                }
-            val coupleId = partnerInfo.coupleId
-
-            val current = getOrCreatePet(coupleId)
-            val now = Instant.now()
-            if (current.lastPlayedAt != null && current.lastPlayedAt.plus(COOLDOWN).isAfter(now)) {
-                call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("Noch nicht wieder spiellustig - später nochmal versuchen"))
-                return@post
-            }
-
-            val updated = transaction {
-                Pets.update({ Pets.coupleId eq coupleId }) {
-                    it[happiness] = (current.happiness + PLAY_AMOUNT).coerceAtMost(MAX_STAT)
-                    it[lastPlayedAt] = now
-                }
-                Pets.select { Pets.coupleId eq coupleId }.single().toPetState()
-            }
-            val response = updated.toResponse()
-            PushDispatcher.notify(partnerInfo.partnerId, "partner_pet", "action" to "play")
-            PetSocketRegistry.sendToUser(partnerInfo.partnerId, Json.encodeToString(PetEvent.serializer(), PetEvent("PLAY", response)))
-            call.respond(response)
-        }
-
-        post("/pat") {
-            val userId = call.currentUserId()
-            val partnerInfo = findPartner(userId)
-                ?: run {
-                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("Du brauchst einen verknüpften Partner für ein gemeinsames Haustier"))
-                    return@post
-                }
-            val coupleId = partnerInfo.coupleId
-
-            val current = getOrCreatePet(coupleId)
-            val now = Instant.now()
-            if (current.lastPetAt != null && current.lastPetAt.plus(PAT_COOLDOWN).isAfter(now)) {
-                call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("Noch nicht wieder kuschelbedürftig - später nochmal versuchen"))
-                return@post
-            }
-
-            val updated = transaction {
-                Pets.update({ Pets.coupleId eq coupleId }) {
-                    it[happiness] = (current.happiness + PAT_AMOUNT).coerceAtMost(MAX_STAT)
-                    it[lastPetAt] = now
-                }
-                Pets.select { Pets.coupleId eq coupleId }.single().toPetState()
-            }
-            recordActivity(userId)
-            val response = updated.toResponse()
-            PushDispatcher.notify(partnerInfo.partnerId, "partner_pet", "action" to "pat")
-            PetSocketRegistry.sendToUser(partnerInfo.partnerId, Json.encodeToString(PetEvent.serializer(), PetEvent("PAT", response)))
-            call.respond(response)
-        }
+        post("/feed") { handleAction(PetAction.FEED) }
+        post("/play") { handleAction(PetAction.PLAY) }
+        post("/pat") { handleAction(PetAction.PAT) }
 
         patch("/name") {
             val userId = call.currentUserId()
@@ -216,7 +322,7 @@ fun Route.petRoutes() {
                 Pets.update({ Pets.coupleId eq coupleId }) { it[name] = trimmedName }
                 Pets.select { Pets.coupleId eq coupleId }.single().toPetState()
             }
-            call.respond(updated.toResponse())
+            call.respond(updated.toResponse(userId))
         }
 
         patch("/species") {
@@ -237,7 +343,7 @@ fun Route.petRoutes() {
                 Pets.update({ Pets.coupleId eq coupleId }) { it[species] = request.species }
                 Pets.select { Pets.coupleId eq coupleId }.single().toPetState()
             }
-            call.respond(updated.toResponse())
+            call.respond(updated.toResponse(userId))
         }
     }
 }

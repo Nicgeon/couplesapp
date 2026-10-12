@@ -70,6 +70,7 @@ fun Route.moodRoutes() {
             }
 
             recordActivity(userId)
+            findPartner(userId)?.let { recordEvent(it.coupleId, userId, "mood_set", "mood" to normalizedMood) }
             val response = moodResponseFor(userId)!!
 
             findPartnerId(userId)?.let { partnerId ->

@@ -199,7 +199,10 @@ fun Route.quizRoutes() {
             }
             if (finished) {
                 recordActivity(userId)
-                findPartnerId(userId)?.let { PushDispatcher.notify(it, "partner_quiz") }
+                findPartner(userId)?.let {
+                    recordEvent(it.coupleId, userId, "quiz_finished")
+                    PushDispatcher.notify(it.partnerId, "partner_quiz")
+                }
             }
 
             call.respond(HttpStatusCode.OK, QuizAnswerResponse(userId.toString(), request.selectedOptionIndex))

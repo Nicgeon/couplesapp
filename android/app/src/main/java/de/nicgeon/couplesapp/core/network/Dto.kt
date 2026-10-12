@@ -78,7 +78,7 @@ data class ChangePasswordRequest(
 data class StatusResponse(val status: String)
 
 @Serializable
-data class ErrorResponse(val error: String)
+data class ErrorResponse(val error: String, val code: String? = null, val retryAt: String? = null)
 
 @Serializable
 data class QuizPackResponse(
@@ -135,8 +135,23 @@ data class PetResponse(
     val happiness: Int,
     val canFeedAgainAt: String?,
     val canPlayAgainAt: String?,
-    val canPetAgainAt: String?
+    val canPetAgainAt: String?,
+    // Laufende Aktion ("FEED" | "PLAY" | "PAT"), wer sie ausführt ("me" | "partner") und bis wann
+    val activity: String? = null,
+    val activityBy: String? = null,
+    val activityEndsAt: String? = null,
+    // Bis dahin sind alle Aktionen gesperrt
+    val busyUntil: String? = null,
+    // "OK" | "HUNGRY" | "SAD" | "AWAY"
+    val status: String = "OK",
+    val awaySince: String? = null
 )
+
+@Serializable
+data class PetHistoryItem(val kind: String, val by: String, val at: String)
+
+@Serializable
+data class PetHistoryResponse(val items: List<PetHistoryItem>)
 
 // Spiegelt BonBonAssertionResponse aus dem Backend: Assertion für den Token-Austausch bei BonBon
 // (Gutscheine). partnerId + pairedAt erkennen eine neue Paarung, auch mit demselben Partner.

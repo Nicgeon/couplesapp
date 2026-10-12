@@ -80,6 +80,8 @@ object Texts {
             "Noch nicht wieder kuschelbedürftig - später nochmal versuchen" to "Not in need of cuddles again yet - try again later",
             "Name muss zwischen 1 und 50 Zeichen lang sein" to "Name must be between 1 and 50 characters",
             "Ungültige Tierart" to "Invalid species",
+            "Dein Haustier ist weggelaufen. Holt es mit einem gemeinsamen Tag zurück." to "Your pet has run away. Bring it back with a shared day.",
+            "Das Haustier ist gerade beschäftigt" to "The pet is busy right now",
             "Die Adresse ist zu lang." to "The address is too long.",
             "Die Adresse ist ungültig." to "The address is invalid.",
             "Nur https-Adressen sind erlaubt." to "Only https addresses are allowed.",
@@ -125,7 +127,7 @@ val ErrorLocalization = createApplicationPlugin("ErrorLocalization") {
             if (data is ErrorResponse) {
                 val language = Localization.languageOf(call)
                 val translated = Texts.translate(data.error, language)
-                if (translated == data.error) data else ErrorResponse(translated)
+                if (translated == data.error) data else data.copy(error = translated)
             } else data
         }
     }

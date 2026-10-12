@@ -7,6 +7,8 @@ import de.nicgeon.couplesapp.core.data.Resource
 import de.nicgeon.couplesapp.core.data.SyncWorker
 import de.nicgeon.couplesapp.core.data.networkBoundResource
 import de.nicgeon.couplesapp.core.network.ApiClient
+import de.nicgeon.couplesapp.core.network.PetActionException
+import de.nicgeon.couplesapp.core.network.PetHistoryItem
 import de.nicgeon.couplesapp.core.network.PetResponse
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -18,20 +20,8 @@ import java.time.Instant
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.R
 
-internal const val ACTION_FEED_PET = "FEED_PET"
-internal const val ACTION_PLAY_WITH_PET = "PLAY_WITH_PET"
-internal const val ACTION_PAT_PET = "PAT_PET"
 internal const val ACTION_UPDATE_PET_NAME = "UPDATE_PET_NAME"
 internal const val ACTION_UPDATE_PET_SPECIES = "UPDATE_PET_SPECIES"
-
-// Spiegelt die Konstanten aus PetRoutes.kt (Backend) fürs optimistische
-// lokale Update - bei Abweichung korrigiert der nächste Server-Fetch ohnehin.
-private const val FEED_AMOUNT = 30
-private const val PLAY_AMOUNT = 30
-private const val PAT_AMOUNT = 10
-private const val MAX_STAT = 100
-private val COOLDOWN: Duration = Duration.ofMinutes(30)
-private val PAT_COOLDOWN: Duration = Duration.ofMinutes(10)
 
 @Serializable
 internal data class UpdatePetNamePayload(val name: String)
@@ -63,65 +53,38 @@ class PetRepository(
         petDao.upsert(pet.toEntity())
     }
 
-    suspend fun feed(token: String): Result<PetResponse> {
-        petDao.get()?.let { current ->
-            petDao.upsert(
-                current.copy(
-                    hunger = (current.hunger + FEED_AMOUNT).coerceAtMost(MAX_STAT),
-                    canFeedAgainAt = Instant.now().plus(COOLDOWN).toString()
-                )
-            )
-        }
+    suspend fun feed(token: String): Result<PetResponse> = act(token) { apiClient.feedPet(token) }
 
-        if (!isOnline()) {
-            enqueueSync(ACTION_FEED_PET)
-            return Result.failure(Exception(t(R.string.common_offline_wird_automatisch_nachgesende)))
-        }
+    suspend fun play(token: String): Result<PetResponse> = act(token) { apiClient.playWithPet(token) }
 
-        return apiClient.feedPet(token)
+    suspend fun pat(token: String): Result<PetResponse> = act(token) { apiClient.patPet(token) }
+
+    /**
+     * Aktionen am Haustier gehen nur online: Der Server entscheidet live, ob das Tier gerade frei ist (es kann
+     * beschäftigt oder weggelaufen sein), ein späteres Nachsenden würde also meist abgelehnt. Bei Ablehnung
+     * wird der Stand neu geladen, damit die Anzeige stimmt.
+     */
+    private suspend fun act(token: String, call: suspend () -> Result<PetResponse>): Result<PetResponse> {
+        if (!isOnline()) return Result.failure(Exception(t(R.string.pet_offline_action)))
+        return call()
             .onSuccess { petDao.upsert(it.toEntity()) }
-            .onFailure { enqueueSync(ACTION_FEED_PET) }
+            .recoverCatching { error ->
+                if (error is PetActionException) {
+                    // Stand nachladen, damit Zustand und Sperren wieder zum Server passen
+                    apiClient.getPet(token).onSuccess { petDao.upsert(it.toEntity()) }
+                    throw Exception(rejectionText(error))
+                }
+                throw error
+            }
     }
 
-    suspend fun play(token: String): Result<PetResponse> {
-        petDao.get()?.let { current ->
-            petDao.upsert(
-                current.copy(
-                    happiness = (current.happiness + PLAY_AMOUNT).coerceAtMost(MAX_STAT),
-                    canPlayAgainAt = Instant.now().plus(COOLDOWN).toString()
-                )
-            )
-        }
-
-        if (!isOnline()) {
-            enqueueSync(ACTION_PLAY_WITH_PET)
-            return Result.failure(Exception(t(R.string.common_offline_wird_automatisch_nachgesende)))
-        }
-
-        return apiClient.playWithPet(token)
-            .onSuccess { petDao.upsert(it.toEntity()) }
-            .onFailure { enqueueSync(ACTION_PLAY_WITH_PET) }
+    private fun rejectionText(error: PetActionException): String = when (error.code) {
+        "PET_BUSY" -> t(R.string.pet_busy)
+        "PET_AWAY" -> t(R.string.pet_away_action)
+        else -> error.message ?: t(R.string.pet_busy)
     }
 
-    suspend fun pat(token: String): Result<PetResponse> {
-        petDao.get()?.let { current ->
-            petDao.upsert(
-                current.copy(
-                    happiness = (current.happiness + PAT_AMOUNT).coerceAtMost(MAX_STAT),
-                    canPetAgainAt = Instant.now().plus(PAT_COOLDOWN).toString()
-                )
-            )
-        }
-
-        if (!isOnline()) {
-            enqueueSync(ACTION_PAT_PET)
-            return Result.failure(Exception(t(R.string.common_offline_wird_automatisch_nachgesende)))
-        }
-
-        return apiClient.patPet(token)
-            .onSuccess { petDao.upsert(it.toEntity()) }
-            .onFailure { enqueueSync(ACTION_PAT_PET) }
-    }
+    suspend fun history(token: String): Result<List<PetHistoryItem>> = apiClient.getPetHistory(token).map { it.items }
 
     suspend fun updateName(token: String, name: String): Result<PetResponse> {
         petDao.get()?.let { current -> petDao.upsert(current.copy(name = name)) }

@@ -176,7 +176,7 @@ fun LivingRoomScene(
 private fun petMoodWord(pose: PetPose): String = when (pose) {
     PetPose.HAPPY -> t(R.string.home_gluecklich)
     PetPose.SLEEPY -> t(R.string.home_muede)
-    else -> "zufrieden"
+    else -> de.nicgeon.couplesapp.pet.poseLabel(pose)
 }
 
 /** Das Haustier sitzt im Sessel: dieselben Vektorgrafiken wie auf der Haustier-Seite (Farben stecken in den Grafiken). */

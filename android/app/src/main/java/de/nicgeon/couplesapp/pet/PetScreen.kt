@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.core.data.Resource
 import de.nicgeon.couplesapp.core.network.ApiClient
 import de.nicgeon.couplesapp.core.network.PetEvent
+import de.nicgeon.couplesapp.core.network.PetHistoryItem
 import de.nicgeon.couplesapp.core.network.PetResponse
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
@@ -120,6 +121,7 @@ fun rememberHomePet(viewModel: AppViewModel, token: String): PetResponse? {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
+    val pairingRepository = viewModel.pairingRepository
     val petRepository = viewModel.petRepository
     val apiClient = viewModel.apiClient
     val scope = rememberCoroutineScope()
@@ -138,33 +140,23 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
         }
     }
 
-    // Reaktions-Pose nach einer Aktion - mit Token statt nur dem Pose-Wert
-    // als LaunchedEffect-Key, damit ein zweiter Tap auf dieselbe Aktion den
-    // Timer neu startet statt den laufenden einfach weiterzählen zu lassen.
-    var transientPoseState by remember { mutableStateOf<TransientPoseState?>(null) }
-    var nextToken by remember { mutableIntStateOf(0) }
-    LaunchedEffect(transientPoseState?.token) {
-        val state = transientPoseState ?: return@LaunchedEffect
-        delay(state.durationMs)
-        if (transientPoseState?.token == state.token) transientPoseState = null
-    }
-    fun triggerTransientPose(pose: PetPose, durationMs: Long) {
-        transientPoseState = TransientPoseState(pose, durationMs, nextToken++)
-    }
-
-    // Live-Push vom Partner: Cache aktualisieren UND - anders als in
-    // rememberHomePet - die passende Reaktionspose zeigen, damit man sieht, dass
-    // der Partner gerade füttert/spielt/streichelt. Beides im selben
-    // scope.launch statt direkt im WebSocket-Callback, weil nicht sicher ist,
-    // auf welchem Dispatcher dort Frames ankommen - Compose-State darf nur
-    // vom Compose-Dispatcher aus geändert werden.
+    // Live-Push vom Partner: Cache aktualisieren. Aktion, Beschäftigt-Sperre und Pose kommen aus dem Zustand
+    // des Servers (activity/activityEndsAt), nicht aus lokalen Timern.
     LaunchedEffect(Unit) {
         connectPetSocketWithBackoff(apiClient, token) { event ->
-            scope.launch {
-                petRepository.cachePetUpdate(event.pet)
-                poseForPetEvent(event.action)?.let { (pose, durationMs) -> triggerTransientPose(pose, durationMs) }
-            }
+            scope.launch { petRepository.cachePetUpdate(event.pet) }
         }
+    }
+
+    val partnerStatusFlow = remember(pairingRepository, token) { pairingRepository.observePartnerStatus(token) }
+    val partnerStatusResource by partnerStatusFlow.collectAsState(initial = Resource.Loading(null))
+    val partnerName = (partnerStatusResource.data as? de.nicgeon.couplesapp.core.network.PartnerStatus.Found)?.partner
+        ?.let { it.displayName ?: it.email }?.substringBefore('@') ?: t(R.string.common_partner)
+
+    // Verlauf neu laden, sobald sich am Tier etwas getan hat
+    var history by remember { mutableStateOf<List<PetHistoryItem>>(emptyList()) }
+    LaunchedEffect(token, pet?.canFeedAgainAt, pet?.canPlayAgainAt, pet?.canPetAgainAt, pet?.status) {
+        petRepository.history(token).onSuccess { history = it }
     }
 
     var showSettings by remember { mutableStateOf(false) }
@@ -204,7 +196,9 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
                 modifier = Modifier.padding(8.dp)
             )
         } else {
-            val pose = transientPoseState?.pose ?: basePose(pet.hunger, pet.happiness)
+            val pose = displayPose(pet, now)
+            val away = pet.status == "AWAY"
+            val busyUntil = pet.busyUntil?.let { runCatching { Instant.parse(it) }.getOrNull() }?.takeIf { it.isAfter(now) }
 
             PetScene(pet = pet, pose = pose)
             Spacer(Modifier.height(16.dp))
@@ -232,6 +226,16 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
                     )
                 }
             }
+            activityText(pet, partnerName, now)?.let {
+                Spacer(Modifier.height(10.dp))
+                Text(it, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 4.dp))
+            }
+            statusNotice(pet, now)?.let { notice ->
+                Spacer(Modifier.height(12.dp))
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.tertiaryContainer, modifier = Modifier.fillMaxWidth()) {
+                    Text(notice, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.padding(16.dp))
+                }
+            }
             Spacer(Modifier.height(16.dp))
 
             Surface(
@@ -251,11 +255,10 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PetActionButton(
                     label = t(R.string.pet_fuettern),
-                    remaining = remainingCooldownText(pet.canFeedAgainAt, now),
+                    remaining = actionBlock(pet.canFeedAgainAt, busyUntil, away, now),
                     primary = true,
                     modifier = Modifier.weight(1f),
                     onClick = {
-                        triggerTransientPose(PetPose.EATING, EATING_POSE_DURATION_MS)
                         scope.launch {
                             actionStatusText = ""
                             petRepository.feed(token).onFailure { actionStatusText = it.message ?: "" }
@@ -264,11 +267,10 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
                 )
                 PetActionButton(
                     label = t(R.string.pet_spielen),
-                    remaining = remainingCooldownText(pet.canPlayAgainAt, now),
+                    remaining = actionBlock(pet.canPlayAgainAt, busyUntil, away, now),
                     primary = false,
                     modifier = Modifier.weight(1f),
                     onClick = {
-                        triggerTransientPose(PetPose.PLAYING, PLAYING_POSE_DURATION_MS)
                         scope.launch {
                             actionStatusText = ""
                             petRepository.play(token).onFailure { actionStatusText = it.message ?: "" }
@@ -277,11 +279,10 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
                 )
                 PetActionButton(
                     label = t(R.string.pet_streicheln),
-                    remaining = remainingCooldownText(pet.canPetAgainAt, now),
+                    remaining = actionBlock(pet.canPetAgainAt, busyUntil, away, now),
                     primary = false,
                     modifier = Modifier.weight(1f),
                     onClick = {
-                        triggerTransientPose(PetPose.HAPPY, PATTING_POSE_DURATION_MS)
                         scope.launch {
                             actionStatusText = ""
                             petRepository.pat(token).onFailure { actionStatusText = it.message ?: "" }
@@ -295,6 +296,28 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
                 Text(actionStatusText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(16.dp))
+
+            if (history.isNotEmpty()) {
+                Text(t(R.string.pet_history_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 4.dp))
+                Spacer(Modifier.height(8.dp))
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        history.take(8).forEach { item ->
+                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(historyText(item, partnerName, pet.name), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                Spacer(Modifier.width(12.dp))
+                                Text(agoText(item.at, now), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
 
             if (showSettings) {
                 PetSettingsDialog(
@@ -315,16 +338,6 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
             }
         }
     }
-}
-
-private data class TransientPoseState(val pose: PetPose, val durationMs: Long, val token: Int)
-
-/** Bildet die vom Server gemeldete Aktion auf dieselbe Pose+Dauer ab, die der Akteur lokal beim eigenen Button-Tap auslöst. Unbekannte Werte -> keine Pose statt Absturz (z.B. neuere Server-Version). */
-private fun poseForPetEvent(action: String): Pair<PetPose, Long>? = when (action) {
-    "FEED" -> PetPose.EATING to EATING_POSE_DURATION_MS
-    "PLAY" -> PetPose.PLAYING to PLAYING_POSE_DURATION_MS
-    "PAT" -> PetPose.HAPPY to PATTING_POSE_DURATION_MS
-    else -> null
 }
 
 /**
@@ -425,7 +438,7 @@ private fun PetActionButton(label: String, remaining: String?, primary: Boolean,
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            remaining ?: "bereit",
+            remaining ?: t(R.string.pet_ready),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -544,4 +557,56 @@ private fun remainingCooldownText(canAgainAt: String?, now: Instant): String? {
     val minutes = remaining.toMinutes()
     val seconds = remaining.minusMinutes(minutes).seconds
     return if (minutes > 0) t(R.string.pet_cooldown_min, minutes + 1) else t(R.string.pet_cooldown_sec, seconds)
+}
+
+
+/** Grund, warum eine Aktion gerade nicht geht (Text unter dem Knopf), sonst null. */
+private fun actionBlock(canAgainAt: String?, busyUntil: Instant?, away: Boolean, now: Instant): String? = when {
+    away -> t(R.string.pet_away_short)
+    busyUntil != null -> t(R.string.pet_busy_short)
+    else -> remainingCooldownText(canAgainAt, now)
+}
+
+/** "Ben füttert gerade …", solange die Aktion läuft. */
+private fun activityText(pet: PetResponse, partnerName: String, now: Instant): String? {
+    val ends = pet.activityEndsAt?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: return null
+    if (!ends.isAfter(now) || pet.status == "AWAY") return null
+    val mine = pet.activityBy == "me"
+    return when (pet.activity) {
+        "FEED" -> if (mine) t(R.string.pet_act_feed_me) else t(R.string.pet_act_feed_partner, partnerName)
+        "PLAY" -> if (mine) t(R.string.pet_act_play_me) else t(R.string.pet_act_play_partner, partnerName)
+        "PAT" -> if (mine) t(R.string.pet_act_pat_me) else t(R.string.pet_act_pat_partner, partnerName)
+        else -> null
+    }
+}
+
+/** Hinweis, wenn sich länger niemand gekümmert hat oder das Tier weg ist. */
+private fun statusNotice(pet: PetResponse, now: Instant): String? = when (pet.status) {
+    "HUNGRY" -> t(R.string.pet_notice_hungry, pet.name)
+    "SAD" -> t(R.string.pet_notice_sad, pet.name)
+    "AWAY" -> t(R.string.pet_notice_away, pet.name)
+    else -> null
+}
+
+private fun historyText(item: PetHistoryItem, partnerName: String, petName: String): String {
+    val mine = item.by == "me"
+    return when (item.kind) {
+        "pet_feed" -> if (mine) t(R.string.pet_hist_feed_me) else t(R.string.pet_hist_feed_partner, partnerName)
+        "pet_play" -> if (mine) t(R.string.pet_hist_play_me) else t(R.string.pet_hist_play_partner, partnerName)
+        "pet_pat" -> if (mine) t(R.string.pet_hist_pat_me) else t(R.string.pet_hist_pat_partner, partnerName)
+        "pet_away" -> t(R.string.pet_hist_away, petName)
+        "pet_returned" -> t(R.string.pet_hist_returned, petName)
+        else -> item.kind
+    }
+}
+
+private fun agoText(at: String, now: Instant): String {
+    val time = runCatching { Instant.parse(at) }.getOrNull() ?: return ""
+    val minutes = Duration.between(time, now).toMinutes().coerceAtLeast(0)
+    return when {
+        minutes < 1 -> t(R.string.pet_ago_now)
+        minutes < 60 -> t(R.string.pet_ago_minutes, minutes)
+        minutes < 60 * 24 -> t(R.string.pet_ago_hours, minutes / 60)
+        else -> t(R.string.pet_ago_days, minutes / (60 * 24))
+    }
 }

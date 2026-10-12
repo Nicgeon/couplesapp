@@ -10,6 +10,7 @@ import com.couplesapp.models.DeleteAccountRequest
 import com.couplesapp.models.InviteCodes
 import com.couplesapp.models.Moods
 import com.couplesapp.models.PasswordResetTokens
+import com.couplesapp.models.Events
 import com.couplesapp.models.Pets
 import com.couplesapp.models.QuizAnswers
 import com.couplesapp.models.QuizPacks
@@ -142,6 +143,7 @@ fun Route.accountRoutes() {
                         QuizPacks.deleteWhere { it.run { QuizPacks.id inList packIds } }
                     }
                     Pets.deleteWhere { it.run { Pets.coupleId eq coupleId } }
+                    Events.deleteWhere { it.run { Events.coupleId eq coupleId } }
                     CoupleMembers.deleteWhere { it.run { CoupleMembers.coupleId eq coupleId } }
                     Couples.deleteWhere { it.run { Couples.id eq coupleId } }
                 }

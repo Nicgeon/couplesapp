@@ -34,6 +34,11 @@ Sitzungen. „Design“ heißt: erst ein Entwurf mit Claude Design, dann die Ums
    Rate-Limits bei neuen Endpunkten. Der eigene Sicherheitsdurchgang (Punkt 7) ergänzt das, ersetzt es nicht.
 5. **Offline und Bedienhilfen:** Wie bisher offline-fähig, Bildschirmleser-Texte, 48-dp-Tippflächen, „Bewegung reduzieren“.
 6. **Tests und Doku:** Unit-Tests für Logik, README/Roadmap aktualisieren, direkt auf `main` arbeiten.
+7. **Exportierbar von Anfang an:** Jedes neue Feature legt seine Daten so ab, dass sie sich in den Daten-Export (Punkt 13)
+   aufnehmen lassen (ein Paar, klare Tabellen, Fotos als Dateien), und die Kontolöschung räumt sie mit auf.
+8. **Ereignisse früh mitschreiben:** Stimmung, Haustier, Quiz und Aktivität speichern heute nur den letzten Stand. Ein
+   gemeinsames Ereignisprotokoll (wer, was, wann) wird mit Punkt 3 angelegt und von da an befüllt, damit Wochenrückblick,
+   Stimmungsverlauf und Erinnerungen später echte Daten haben statt leerer Wochen.
 
 ## Reihenfolge
 
@@ -66,8 +71,9 @@ Ziele:
 4. **Zurückholen (Wiederbelebung):** Idee: Die Pflanze lockt es zurück (z. B. ein paar gemeinsame Streak-Tage in Folge,
    oder ein gemeinsames Ritual). Offene Entscheidungen: Soll das Tier endgültig verloren gehen können? Geht es nach
    einer Zeit von selbst zurück? Bekommen beide am Ende ein neues Tier mit Erinnerung an das alte?
-- **Datenmodell:** Zustand mit `activity`, `activity_ends_at`, `last_care_at`, `away_since` plus ein Ereignisprotokoll
-  `pet_events` (wer, was, wann). Das Protokoll liefert den Verlauf und später Einträge für Erinnerungen (Punkt 5).
+- **Datenmodell:** Zustand mit `activity`, `activity_ends_at`, `last_care_at`, `away_since` plus ein **gemeinsames Ereignisprotokoll**
+  `events` (Paar, Person, Art, Daten, Zeit) für Haustier, Stimmung, Quiz und Aktivität (Leitlinie 8). Es liefert den Verlauf, später
+  Einträge für Erinnerungen (Punkt 5), Stimmungsverlauf und Wochenrückblick (Punkt 12).
 - **Später bedenken:** mehrere Tiere oder Tierarten, Verknüpfung mit der Streak-Pflanze, Belohnungen (Punkt „Ideen von mir“).
   Zeitlogik gehört auf den Server (eine Wahrheit), die App rechnet nur die Anzeige.
 
@@ -124,23 +130,61 @@ Eigener Durchgang über Backend, App und Betrieb, mit Bericht und Behebung. Beka
 - **Empfehlung:** Wegen Fotos und Fragen des Tages (sehr persönliche Daten) die Punkte „Zugang“ und „Transport“ schon vor
   Punkt 5 und 6 erledigen, den Rest hier.
 
-### 8. Ideen von mir (nach Bedarf einsortieren)
-Alle klein genug, um zwischen die großen Punkte zu passen. Vorschlag zur Reihenfolge in Klammern.
-- **Berührung senden** („Kuss“, „Umarmung“, „Ich denk an dich“) per Tipp aufs Foto oder Widget, kommt als Push mit kleiner
-  Animation. Nutzt die vorhandene Live-Infrastruktur und passt zum Thema (S, gut nach Punkt 1).
-- **Countdown** zum Jahrestag, Urlaub oder Treffen im Wohnzimmer (Kalender an der Wand) und im Widget (S bis M).
-- **Wohnzimmer personalisieren:** Münzen oder Sterne aus Streak und Aktivitäten schalten Dekoration, Pflanzenarten und
-  Tierzubehör frei. Gibt dem Haustier und der Streak einen Sinn über die Zahl hinaus (M bis L, nach Punkt 3 und 4).
-- **Stimmungsverlauf:** Woche und Monat als Farbstreifen, „So war unsere Stimmung“ (M, braucht ein Ereignisprotokoll der Stimmungen).
-- **Widgets erweitern:** Streak mit Pflanze, Frage des Tages, Haustier (M).
-- **Gemeinsame Listen:** Wunschliste, Date-Ideen, Bucket List, „Wir wollten schauen“ (M, evtl. mit Zufallsauswahl).
-- **Gemeinsamer Kalender:** Termine, Jahrestag, Date-Planung (L).
-- **Wochenrückblick:** Zusammenfassung am Sonntag (Streak, Stimmungen, beantwortete Fragen) als Push und Seite (M).
-- **Daten-Export und Backup** der eigenen Inhalte (S bis M, passt zu Punkt 7).
-- **Release-Vorbereitung:** signierter Release-Build, Verkleinerung (R8), Firebase als eigene Variante (F-Droid ohne Google),
-  Store-Eintrag, Datenschutzerklärung, CI (Build und Tests bei jedem Push) (M, vor dem ersten Verteilen an andere).
+### 8. Berührung senden („Kuss“, „Umarmung“) (M, Design)
+Kleine Gesten per Tipp, die beim Partner live ankommen (Push wie bisher, mit kleiner Animation).
+- **Kuss:** einseitig, kommt als Meldung und als Animation, sobald die App offen ist.
+- **Umarmung mit gegenseitiger Interaktion:** Eine Person lädt zur Umarmung ein, die andere bekommt es live. **Halten beide
+  gleichzeitig** (innerhalb eines kurzen Zeitfensters) gedrückt, läuft bei beiden dieselbe Animation und ein Vibrationsmuster
+  gleichzeitig. Nicht rechtzeitig: die Einladung bleibt als „Umarmung wartet“ stehen und lässt sich später nachholen.
+- Denkbar danach: **Händchen halten** (beide halten, ein gemeinsamer Herzschlag-Rhythmus), **„Ich denk an dich“**.
+- **Technik:** kurzlebige „Berührungs-Sitzung“ im Backend (TTL, Zeitstempel beider Seiten) über die vorhandene WebSocket-
+  Verbindung und Push; Vibration über die Haptik-API; „Bewegung reduzieren“ beachten; Ratenbegrenzung gegen Spam.
+- **Später bedenken:** Schnellzugriff als Widget (Punkt 11), Ereignisse landen im Protokoll und im Wochenrückblick.
+
+### 9. Countdown (S bis M, Design)
+Countdown zum Jahrestag (Datum gibt es schon), Urlaub, Treffen oder eigenen Terminen, von beiden bearbeitbar.
+- Anzeige im Wohnzimmer (z. B. Kalender an der Wand), als Zeile in der Listenansicht, im Widget (Punkt 11) und als Push am Tag
+  selbst und davor („noch 7 Tage“).
+- **Datenmodell** `countdowns` (Titel, Datum, Symbol, wiederkehrend ja/nein) so, dass ein gemeinsamer Kalender
+  (Idee für später) darauf aufbauen kann.
+
+### 10. Gemeinsame Listen (M, Design)
+Wunschliste, Date-Ideen, Bucket List und freie Listen. Beide bearbeiten live, Punkte lassen sich abhaken.
+- **Wunschliste mit Geheimnis:** Wünsche einer Person sind für die andere eine Inspiration (ggf. „reserviert“, ohne dass die
+  Person es sieht).
+- **Date-Ideen:** Zufallsauswahl („Heute machen wir …“); erledigte Punkte können ein Foto oder eine Erinnerung bekommen
+  (Verbindung zu Punkt 5).
+- **Später bedenken:** Vorlagen je Sprache (Punkt 2), Export, Gutscheine einlösen aus einer Wunschliste.
+
+### 11. Mehr Widgets (M)
+Mehr Widgets sind erwünscht. Auf Glance-Basis, wie das Stimmungs-Widget: **Streak mit Pflanze**, **Haustier**,
+**Countdown** (Punkt 9), **Frage des Tages** (Punkt 6), **Berührung senden** (Punkt 8, zwei bis drei Schnelltasten) und eine
+kombinierte Wohnzimmer-Ansicht. Pro Widget eine einstellbare Größe, Hell/Dunkel, Antippen öffnet die richtige Seite.
+Daten kommen aus dem lokalen Cache, das Widget aktualisiert über WorkManager und bei Live-Meldungen.
+
+### 12. Wochenrückblick (M bis L, Design)
+Am Sonntag eine Zusammenfassung der Woche als Seite und Push: Streak, Stimmungsfarben, beantwortete Fragen des Tages (die
+schönsten Antworten), ein Foto der Woche, Haustier-Ereignisse, Countdown. Mit Texten, Fragen und Bildern, wie gewünscht.
+- **Braucht** Punkt 5 (Fotos/Erinnerungen), Punkt 6 (Frage des Tages) und das Ereignisprotokoll aus Punkt 3 (Leitlinie 8).
+- **Später bedenken:** Rückblick als geteilte Karte zum Aufbewahren, Monats- und Jahresrückblick mit denselben Bausteinen.
+
+### 13. Daten-Export (S bis M)
+Das Paar kann alle eigenen und gemeinsamen Daten herunterladen (ZIP mit JSON und Fotos): Konto, Stimmungen, Antworten,
+Fragen des Tages, Quizzes, Listen, Countdowns, Fotos. Wichtig für Datenschutz (Auskunft/Übertragbarkeit) und zum Mitnehmen.
+Der Export soll von Anfang an mitgedacht werden (Leitlinie 7), die Seite selbst entsteht, sobald die Daten da sind;
+Konto löschen gibt es schon.
+
+### 14. Release-Vorbereitung (M)
+Wenn alle nicht-zukünftigen Funktionen fertig sind: signierter Release-Build, Verkleinerung (R8), Firebase als eigene
+Variante (z. B. F-Droid ohne Google), Store-Eintrag, Datenschutzerklärung, CI (Build und Tests bei jedem Push),
+Update-Anleitung für Server.
 
 ## Zukünftig
+
+### Wohnzimmer personalisieren
+Sterne oder Münzen aus Streak und Aktivitäten schalten Dekoration, Pflanzenarten und Tierzubehör frei und geben der Streak
+einen Sinn über die Zahl hinaus. Setzt Haustier (Punkt 3) und Streak (Punkt 4) voraus. **Jetzt bedenken:** Aktivitäten
+im Ereignisprotokoll mit einem Wert versehen können, und die Szene so bauen, dass Gegenstände austauschbar sind.
 
 ### Minispiele
 Gemeinsame Spiele zu zweit. Vorab eine **gemeinsame Spielgrundlage** bauen (Lobby/Einladung, Zug- und Echtzeit-Nachrichten
@@ -151,8 +195,13 @@ Gemeinsame Spiele zu zweit. Vorab eine **gemeinsame Spielgrundlage** bauen (Lobb
   (baut auf dem Quiz auf), Wörter-Duell.
 - **Später bedenken:** Ergebnisse als Ereignisse in den Memories, Belohnungen für das Wohnzimmer, Sprache der Wortlisten.
 
+### Stimmungsverlauf (Reserve)
+Woche und Monat als Farbstreifen, „So war unsere Stimmung“. Wird gebaut, wenn keine bessere Idee ansteht. Die Daten dafür
+sammelt das Ereignisprotokoll (Leitlinie 8) schon jetzt; der Wochenrückblick (Punkt 12) nutzt sie ebenfalls.
+
 ## Ideen für später (unpriorisiert)
 
 - Weitere Quiz-Inhalte und Kategorien
 - Mehrere Haustiere oder Tierarten
+- Gemeinsamer Kalender (Termine, Date-Planung), baut auf den Countdowns (Punkt 9) auf
 - Wear-OS-Anzeige für Streak und Stimmung

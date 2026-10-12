@@ -152,7 +152,7 @@
     <string name="memories_saved">Gespeichert.</string>
     <string name="memories_immich_perms_title">So legst du den Schlüssel an</string>
     <string name="memories_immich_perms_steps">In Immich: Kontoeinstellungen > API-Schlüssel > Neuer Schlüssel. Wähle nur diese Berechtigungen:</string>
-    <string name="memories_immich_perms_list">• album.read: Alben auflisten und lesen\n• album.create: neues Album anlegen\n• albumAsset.create: Fotos ins Album legen\n• albumAsset.delete: Fotos aus dem Album nehmen\n• asset.view: Vorschaubilder anzeigen\n• asset.upload: Fotos hochladen</string>
+    <string name="memories_immich_perms_list">• album.read: Alben auflisten und lesen\n• album.create: neues Album anlegen\n• albumAsset.create: Fotos ins Album legen\n• albumAsset.delete: Fotos aus dem Album nehmen\n• asset.read: Bilder eines Albums finden\n• asset.view: Vorschaubilder anzeigen\n• asset.upload: Fotos hochladen</string>
     <string name="memories_immich_perms_note">Fehlt eine Berechtigung, meldet die App „Dem Schlüssel fehlen Berechtigungen“. Dann den Schlüssel in Immich ergänzen.</string>
     <string name="memories_empty_immich">Verbunden mit dem Immich-Album „%1$s“. Es ist noch leer: Fügt hier oder in Immich Fotos hinzu, sie erscheinen dann hier.</string>
 

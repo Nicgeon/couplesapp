@@ -89,13 +89,44 @@ class ImmichClient(baseUrl: String, private val apiKey: String) {
         return ImmichAlbum(o["id"]?.jsonPrimitive?.contentOrNull ?: throw SourceUnavailableException("Album konnte nicht angelegt werden"), name, 0)
     }
 
-    /** Alle Bilder des Albums, neueste zuerst. */
+    /**
+     * Alle Bilder des Albums, neueste zuerst. Liefert die Albumabfrage keine Bilder (neuere Immich-Versionen geben sie nicht
+     * immer mit), fragt der Ersatzweg die Suche nach den Bildern des Albums.
+     */
     fun albumAssets(albumId: String): List<PhotoItem> {
         require(isValidId(albumId))
-        val assets = jsonOf(request("/api/albums/$albumId").GET().build()).jsonObject["assets"]?.jsonArray ?: JsonArray(emptyList())
+        val fromAlbum = parseAssets(jsonOf(request("/api/albums/$albumId").GET().build()).jsonObject["assets"]?.jsonArray ?: JsonArray(emptyList()))
+        if (fromAlbum.isNotEmpty()) return fromAlbum
+        return searchAlbum(albumId)
+    }
+
+    /** Bilder eines Albums über die Metadaten-Suche (braucht die Berechtigung asset.read), seitenweise. */
+    private fun searchAlbum(albumId: String): List<PhotoItem> {
+        val out = mutableListOf<PhotoItem>()
+        var page = 1
+        while (page <= 20) {
+            val body = JsonObject(mapOf(
+                "albumIds" to JsonArray(listOf(JsonPrimitive(albumId))), "type" to JsonPrimitive("IMAGE"),
+                "size" to JsonPrimitive(250), "page" to JsonPrimitive(page), "order" to JsonPrimitive("desc"), "withExif" to JsonPrimitive(true)
+            )).toString()
+            val result = try {
+                jsonOf(request("/api/search/metadata").header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build()).jsonObject["assets"]?.jsonObject
+            } catch (e: SourceUnavailableException) {
+                // Ohne Berechtigung für die Suche bleibt die Albumabfrage das Ergebnis (leer)
+                return out
+            }
+            out += parseAssets(result?.get("items")?.jsonArray ?: JsonArray(emptyList()))
+            val next = result?.get("nextPage")?.jsonPrimitive?.contentOrNull
+            if (next.isNullOrEmpty() || next == "null") break
+            page++
+        }
+        return out.sortedByDescending { it.takenAt }
+    }
+
+    private fun parseAssets(assets: JsonArray): List<PhotoItem> {
         return assets.mapNotNull { a ->
             val o = a.jsonObject
-            if (o["type"]?.jsonPrimitive?.contentOrNull != "IMAGE") return@mapNotNull null
+            if (o["type"]?.jsonPrimitive?.contentOrNull?.uppercase() != "IMAGE") return@mapNotNull null
             val id = o["id"]?.jsonPrimitive?.contentOrNull?.takeIf { isValidId(it) } ?: return@mapNotNull null
             val taken = (o["fileCreatedAt"] ?: o["localDateTime"])?.jsonPrimitive?.contentOrNull
                 ?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() } ?: Instant.EPOCH
@@ -104,6 +135,9 @@ class ImmichClient(baseUrl: String, private val apiKey: String) {
                 exif?.get("exifImageWidth")?.jsonPrimitive?.intOrNull ?: 0, exif?.get("exifImageHeight")?.jsonPrimitive?.intOrNull ?: 0)
         }.sortedByDescending { it.takenAt }
     }
+
+    /** Anzahl der Einträge eines Albums laut Albumliste (für die Fehlersuche), oder null. */
+    fun albumCount(albumId: String): Int? = albums().firstOrNull { it.id == albumId }?.count
 
     fun thumbnail(assetId: String, preview: Boolean): PhotoContent {
         require(isValidId(assetId))
@@ -183,4 +217,23 @@ class ImmichPhotoSource(private val coupleId: UUID, private val client: ImmichCl
     }
 
     override fun setCaption(id: String, caption: String?) = false
+
+    /**
+     * Fehlersuche für die Einstellungen: Warum erscheinen keine Bilder? Gibt eine kurze Erklärung zurück oder null, wenn alles in
+     * Ordnung ist (Album lesbar, Bilder gefunden, Vorschau abrufbar).
+     */
+    fun diagnose(): String? = try {
+        forget(coupleId)
+        val photos = items()
+        if (photos.isEmpty()) {
+            val count = client.albumCount(albumId)
+            if (count != null && count > 0) "Das Album enthält $count Einträge, aber Immich liefert keine Bilder. Prüft die Berechtigungen asset.read und album.read." else null
+        } else {
+            try { client.thumbnail(photos.first().id, preview = false); null } catch (e: SourceUnavailableException) {
+                "Die Bilder sind aufgelistet, aber die Vorschau lässt sich nicht abrufen (${e.message}). Prüft die Berechtigung asset.view."
+            }
+        }
+    } catch (e: SourceUnavailableException) {
+        e.message
+    }
 }

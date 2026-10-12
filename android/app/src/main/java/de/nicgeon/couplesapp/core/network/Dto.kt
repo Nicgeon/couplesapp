@@ -229,7 +229,9 @@ data class PhotoSourceInfo(
     val usedBytes: Long? = null,
     val limitBytes: Long? = null,
     val immichHost: String? = null,
-    val immichAlbum: String? = null
+    val immichAlbum: String? = null,
+    // Warum nichts angezeigt wird (z. B. fehlende Berechtigung bei Immich)
+    val problem: String? = null
 )
 
 @Serializable

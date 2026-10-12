@@ -83,6 +83,7 @@ object Texts {
             "Immich lehnt den Schlüssel ab" to "Immich rejects the key",
             "Dem Schlüssel fehlen Berechtigungen in Immich" to "The key is missing permissions in Immich",
             "Immich ist nicht erreichbar" to "Immich is not reachable",
+            "Unerwartete Antwort von Immich" to "Unexpected response from Immich",
             "Ungültige E-Mail-Adresse" to "Invalid email address",
             "Passwort muss mindestens 8 Zeichen lang sein" to "Password must be at least 8 characters",
             "Passwort darf höchstens 72 Bytes lang sein" to "Password may be at most 72 bytes",

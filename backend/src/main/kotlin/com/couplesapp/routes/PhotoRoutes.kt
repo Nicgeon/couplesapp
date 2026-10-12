@@ -103,7 +103,8 @@ fun Route.photoRoutes() {
                     usedBytes = own?.usedBytes(),
                     limitBytes = if (own != null) PhotoFiles.quotaBytes else null,
                     immichHost = if (own == null) row?.get(PhotoSources.immichUrl)?.let { runCatching { java.net.URI(it).host }.getOrNull() } else null,
-                    immichAlbum = if (own == null) row?.get(PhotoSources.immichAlbumName) else null
+                    immichAlbum = if (own == null) row?.get(PhotoSources.immichAlbumName) else null,
+                    problem = (resolved.source as? ImmichPhotoSource)?.diagnose()
                 )
             )
         }

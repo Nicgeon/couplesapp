@@ -192,6 +192,12 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
                 }
                 Spacer(Modifier.height(8.dp))
             }
+            source?.problem?.let { why ->
+                Text(
+                    why, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.errorContainer).padding(14.dp)
+                )
+            }
             if (problem.isNotEmpty()) {
                 Text(problem, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
             }

@@ -33,6 +33,7 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
     PARTNER_QUIZ("partner_quiz", R.string.push_partner_quiz),
     PARTNER_PET("partner_pet", R.string.push_partner_pet_pat), // der Text hängt zusätzlich an der Aktion, siehe PushEvent.textRes
     PET_STATE("pet_state", R.string.push_pet_returned), // der Text hängt an der Aktion (hungry, sad, left, returned)
+    STREAK_STATE("streak_state", R.string.push_streak_wilt1), // der Text hängt an der Aktion (wilt1, wilt2, crumbled)
     STREAK_COMPLETE("streak_complete", R.string.push_streak_complete),
     PARTNER_JOINED("partner_joined", R.string.push_partner_joined);
 
@@ -60,6 +61,11 @@ data class PushEvent(val type: PushEventType?, val voucherId: String?, val group
                 "feed" -> R.string.push_partner_pet_feed
                 "play" -> R.string.push_partner_pet_play
                 else -> R.string.push_partner_pet_pat
+            }
+            PushEventType.STREAK_STATE -> when (action) {
+                "wilt2" -> R.string.push_streak_wilt2
+                "crumbled" -> R.string.push_streak_crumbled
+                else -> R.string.push_streak_wilt1
             }
             PushEventType.PET_STATE -> when (action) {
                 "hungry" -> R.string.push_pet_hungry

@@ -83,7 +83,10 @@ Ziele:
 - **Später bedenken:** mehrere Tiere oder Tierarten, Verknüpfung mit der Streak-Pflanze, Belohnungen (Wohnzimmer personalisieren).
   Zeitlogik gehört auf den Server (eine Wahrheit), die App rechnet nur die Anzeige.
 
-### 3. Streak: Reset nach zwei ignorierten Tagen (S bis M)
+### 3. Streak: Reset nach zwei ignorierten Tagen (S bis M) – ✅ umgesetzt (Variante c)
+Umgesetzt: Fehlt ein gemeinsamer Tag, welkt die Pflanze (erster ausgefallener Tag welk, zweiter stark welk), am dritten zerfällt sie und der Streak
+beginnt bei 0 (Bestwert bleibt). Ein gemeinsamer Tag vor dem Zerfall erholt sie; die ausgefallenen Tage zählen nicht mit. Die Wochen-Pause
+entfällt. Push je Stufe ab 9 Uhr (`streak_state`). Ursprüngliche Planung:
 Heute: Ein einzelner ausgefallener Tag wird überbrückt, höchstens einmal pro Woche; zwei Tage in Folge ohne gemeinsame
 Aktivität setzen die Streak auf null. Zu klären, was genau gewünscht ist: **(a)** wie jetzt, aber ohne die
 Wochen-Obergrenze, **(b)** erst am dritten Tag, **(c)** mit einem Zwischenzustand „Pflanze welkt“.

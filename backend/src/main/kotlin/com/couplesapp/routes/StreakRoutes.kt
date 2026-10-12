@@ -10,6 +10,7 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import org.jetbrains.exposed.sql.insertIgnore
 import org.jetbrains.exposed.sql.select
+import org.jetbrains.exposed.sql.update
 import org.jetbrains.exposed.sql.transactions.transaction
 import java.time.LocalDate
 import java.time.ZoneId
@@ -17,9 +18,6 @@ import java.util.UUID
 
 /** Tagesgrenze der Streak-Zählung; per Umgebungsvariable änderbar. */
 private val STREAK_ZONE: ZoneId = ZoneId.of(System.getenv("STREAK_ZONE") ?: "Europe/Berlin")
-
-/** Ein ausgefallener Tag wird überbrückt, wenn die letzte Überbrückung mindestens so viele Tage zurückliegt. */
-private const val FREEZE_INTERVAL_DAYS = 7L
 
 fun streakToday(): LocalDate = LocalDate.now(STREAK_ZONE)
 
@@ -49,18 +47,36 @@ private fun daysOf(userId: UUID): Set<LocalDate> = transaction {
     DailyActivities.select { DailyActivities.userId eq userId }.map { it[DailyActivities.day] }.toSet()
 }
 
-data class StreakResult(val current: Int, val best: Int, val freezeAvailable: Boolean, val lastFreezeDay: LocalDate?, val runStart: LocalDate? = null)
+/**
+ * [wilt]: 0 gesund, 1 welkt (ein Tag fehlt), 2 welkt stark (zwei Tage fehlen). Fehlt ein dritter Tag, ist die Pflanze
+ * [crumbled]: der Streak ist 0, [lostDays] war die Länge der Serie davor. [freezeAvailable] bleibt nur für ältere
+ * Apps im Antwortformat und ist immer wahr (die Wochen-Pause gibt es nicht mehr).
+ */
+data class StreakResult(
+    val current: Int,
+    val best: Int,
+    val freezeAvailable: Boolean = true,
+    val lastFreezeDay: LocalDate? = null,
+    val runStart: LocalDate? = null,
+    val wilt: Int = 0,
+    val crumbled: Boolean = false,
+    val lostDays: Int = 0,
+    val lastJointDay: LocalDate? = null
+)
+
+/** Mehr als so viele Tage ohne gemeinsamen Tag in Folge zerfällt die Pflanze (2 welke Tage, am dritten zerfällt sie). */
+private const val WILT_DAYS = 2L
 
 /**
- * Streak aus den gemeinsamen Tagen (beide haben etwas getan). Ein einzelner ausgefallener Tag reißt den Streak nicht,
- * solange die letzte Überbrückung mindestens eine Woche zurückliegt; der überbrückte Tag zählt aber nicht mit.
+ * Streak aus den gemeinsamen Tagen (beide haben etwas getan). Fällt ein Tag aus, welkt die Pflanze: erster ausgefallener
+ * Tag welk, zweiter stark welk, am dritten zerfällt sie und der Streak beginnt bei 0. Ein gemeinsamer Tag vor dem Zerfall
+ * erholt sie; die ausgefallenen Tage zählen nicht mit.
  */
 fun computeStreak(jointDays: Set<LocalDate>, today: LocalDate): StreakResult {
     val sorted = jointDays.sorted()
-    if (sorted.isEmpty()) return StreakResult(0, 0, true, null)
+    if (sorted.isEmpty()) return StreakResult(0, 0)
     var run = 0
     var best = 0
-    var lastFreeze: LocalDate? = null
     var previous: LocalDate? = null
     var runStart: LocalDate? = null
     for (d in sorted) {
@@ -68,28 +84,33 @@ fun computeStreak(jointDays: Set<LocalDate>, today: LocalDate): StreakResult {
         when {
             gap == null -> { run = 1; runStart = d }
             gap == 1L -> run++
-            gap == 2L && canFreeze(lastFreeze, d.minusDays(1)) -> {
-                lastFreeze = d.minusDays(1)
-                run++
-            }
-            else -> {
-                run = 1
-                runStart = d
-                lastFreeze = null
-            }
+            gap <= WILT_DAYS + 1 -> run++ // ausgefallene Tage dazwischen zählen nicht mit
+            else -> { run = 1; runStart = d }
         }
         best = maxOf(best, run)
         previous = d
     }
     val last = sorted.last()
     val sinceLast = java.time.temporal.ChronoUnit.DAYS.between(last, today)
-    val alive = when {
-        sinceLast <= 1L -> true
-        sinceLast == 2L -> canFreeze(lastFreeze, today.minusDays(1))
-        else -> false
+    return when {
+        sinceLast <= 1L -> StreakResult(run, best, runStart = runStart, lastJointDay = last)
+        sinceLast <= WILT_DAYS + 1 -> StreakResult(run, best, runStart = runStart, wilt = (sinceLast - 1).toInt(), lastJointDay = last)
+        else -> StreakResult(0, best, runStart = runStart, crumbled = true, lostDays = run, lastJointDay = last)
     }
-    val freezeAvailable = lastFreeze == null || java.time.temporal.ChronoUnit.DAYS.between(lastFreeze, today) >= FREEZE_INTERVAL_DAYS
-    return StreakResult(if (alive) run else 0, best, freezeAvailable, lastFreeze, runStart)
+}
+
+/** Tage, die in der laufenden Serie ausgefallen sind (zwischen zwei gemeinsamen Tagen und nach dem letzten, ohne heute). */
+fun wiltedDays(jointDays: Set<LocalDate>, today: LocalDate): Set<LocalDate> {
+    val sorted = jointDays.sorted()
+    val out = mutableSetOf<LocalDate>()
+    sorted.zipWithNext().forEach { (a, b) ->
+        val gap = java.time.temporal.ChronoUnit.DAYS.between(a, b)
+        if (gap in 2..(WILT_DAYS + 1)) generateSequence(a.plusDays(1)) { it.plusDays(1) }.takeWhile { it.isBefore(b) }.forEach { out.add(it) }
+    }
+    sorted.lastOrNull()?.let { last ->
+        generateSequence(last.plusDays(1)) { it.plusDays(1) }.takeWhile { it.isBefore(today) }.forEach { out.add(it) }
+    }
+    return out
 }
 
 /** Pflanzenstufe (0 leerer Topf bis 6) zu einer Streak-Länge; gleiche Grenzen wie in der App. */
@@ -117,9 +138,6 @@ fun effectiveStreak(result: StreakResult, spent: Int, spentDay: LocalDate?): Str
     return result.copy(current = (result.current - spent).coerceAtLeast(0))
 }
 
-private fun canFreeze(lastFreeze: LocalDate?, missed: LocalDate): Boolean =
-    lastFreeze == null || java.time.temporal.ChronoUnit.DAYS.between(lastFreeze, missed) >= FREEZE_INTERVAL_DAYS
-
 fun Route.streakRoutes() {
     route("/streak") {
         get {
@@ -128,7 +146,9 @@ fun Route.streakRoutes() {
             val today = streakToday()
             val mine = daysOf(userId)
             val theirs = partnerId?.let { daysOf(it) } ?: emptySet()
-            val raw = computeStreak(mine.intersect(theirs), today)
+            val joint = mine.intersect(theirs)
+            val raw = computeStreak(joint, today)
+            val wilted = wiltedDays(joint, today)
             val result = findPartner(userId)?.let { petStreakSpend(it.coupleId) }?.let { effectiveStreak(raw, it.first, it.second) } ?: raw
             call.respond(
                 StreakResponse(
@@ -136,12 +156,41 @@ fun Route.streakRoutes() {
                     best = result.best,
                     todayMine = today in mine,
                     todayPartner = today in theirs,
-                    freezeAvailable = result.freezeAvailable,
+                    freezeAvailable = true,
+                    wilt = result.wilt,
+                    crumbled = result.crumbled,
+                    lostDays = result.lostDays,
                     recentDays = (0L..13L).map { today.minusDays(13 - it) }.map { d ->
-                        StreakDay(d.toString(), d in mine, d in theirs)
+                        StreakDay(d.toString(), d in mine, d in theirs, d in wilted)
                     }
                 )
             )
         }
     }
+}
+
+/**
+ * Meldet einmal je Stufe (welkt, welkt stark, zerfallen) an beide, ab 9 Uhr Ortszeit der Tagesgrenze, damit niemand
+ * nachts geweckt wird. Läuft stündlich aus dem CleanupScheduler.
+ */
+fun streakTick(coupleId: UUID) {
+    if (java.time.LocalTime.now(STREAK_ZONE).hour < 9) return
+    val couple = transaction {
+        com.couplesapp.models.Couples.select { com.couplesapp.models.Couples.id eq coupleId }.singleOrNull()
+            ?.takeIf { it[com.couplesapp.models.Couples.dissolvedAt] == null }
+            ?.let { listOf(it[com.couplesapp.models.Couples.userAId].value, it[com.couplesapp.models.Couples.userBId].value) }
+    } ?: return
+    val joint = couple.map { daysOf(it) }.reduce { a, b -> a.intersect(b) }
+    val result = computeStreak(joint, streakToday())
+    val level = if (result.crumbled) 3 else result.wilt
+    val key = if (level == 0 || result.lastJointDay == null || (result.crumbled && result.lostDays == 0)) null else "${result.lastJointDay}:$level"
+    val changed = transaction {
+        val row = com.couplesapp.models.Pets.select { com.couplesapp.models.Pets.coupleId eq coupleId }.forUpdate().singleOrNull() ?: return@transaction false
+        if (row[com.couplesapp.models.Pets.streakNotice] == key) return@transaction false
+        com.couplesapp.models.Pets.update({ com.couplesapp.models.Pets.coupleId eq coupleId }) { it[streakNotice] = key }
+        key != null
+    }
+    if (!changed) return
+    val action = when (level) { 1 -> "wilt1"; 2 -> "wilt2"; else -> "crumbled" }
+    couple.forEach { PushDispatcher.notify(it, "streak_state", "action" to action) }
 }

@@ -16,23 +16,44 @@ class StreakTest {
 
     @Test fun todayStillOpenKeepsStreakAlive() = assertEquals(2, computeStreak(days(1, 2), today).current)
 
-    @Test fun twoMissedDaysBreak() = assertEquals(0, computeStreak(days(3, 4), today).current)
-
-    @Test fun yesterdayMissedIsBridgedButNotCounted() {
+    @Test fun firstMissedDayWilts() {
         val r = computeStreak(days(2, 3, 4), today)
         assertEquals(3, r.current)
+        assertEquals(1, r.wilt)
     }
 
-    @Test fun singleGapInsideIsBridged() {
-        val r = computeStreak(days(0, 1, 3, 4), today)
-        assertEquals(4, r.current)
-        assertTrue(!r.freezeAvailable)
-    }
-
-    @Test fun secondGapWithinAWeekBreaks() {
-        // Lücken bei 2 und 5: die zweite liegt keine 7 Tage nach der ersten
-        val r = computeStreak(days(0, 1, 3, 4, 6, 7), today)
+    @Test fun secondMissedDayWiltsHard() {
+        val r = computeStreak(days(3, 4), today)
         assertEquals(2, r.current)
+        assertEquals(2, r.wilt)
+        assertTrue(!r.crumbled)
+    }
+
+    @Test fun thirdDayCrumbles() {
+        val r = computeStreak(days(4, 5, 6), today)
+        assertEquals(0, r.current)
+        assertTrue(r.crumbled)
+        assertEquals(3, r.lostDays)
+    }
+
+    @Test fun recoveryInTimeKeepsTheRun() {
+        // 5,4,3 gemeinsam, 2 und 1 ausgefallen (zwei welke Tage), heute wieder: die Serie lebt
+        val r = computeStreak(days(0, 3, 4, 5), today)
+        assertEquals(4, r.current)
+        assertEquals(0, r.wilt)
+    }
+
+    @Test fun tooLateStartsOver() {
+        // drei ausgefallene Tage: zerfallen, heute beginnt eine neue Serie
+        val r = computeStreak(days(0, 4, 5), today)
+        assertEquals(1, r.current)
+        assertEquals(2, r.best)
+    }
+
+    @Test fun wiltedDaysAreMarked() {
+        val joint = days(0, 1, 4, 5)
+        assertEquals(days(2, 3), com.couplesapp.routes.wiltedDays(joint, today))
+        assertEquals(days(1), com.couplesapp.routes.wiltedDays(days(2, 3), today))
     }
 
     @Test fun bestIsKept() {

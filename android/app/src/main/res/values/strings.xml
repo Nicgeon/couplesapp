@@ -82,6 +82,23 @@
     <string name="pet_stick_description">Stick with a piece of the plant: %1$s</string>
     <string name="pet_hist_lure_me">You lured %1$s back</string>
     <string name="pet_hist_lure_partner">%1$s lured %2$s back</string>
+    <string name="streak_zerfallen">Crumbled plant, only dust in the pot</string>
+    <string name="streak_welkt">Wilting %1$s</string>
+    <string name="streak_welkt_stark">Badly wilted %1$s</string>
+    <string name="streak_welkt_short">%1$s, wilting</string>
+    <string name="streak_zerfallen_short">Plant crumbled</string>
+    <string name="streak_welktag">Wilted day</string>
+    <string name="streak_welk_rule">If a day is missing, the plant wilts. After two days it crumbles; your best stays.</string>
+    <string name="streak_wilt1_title">Your plant is wilting</string>
+    <string name="streak_wilt1_text">Yesterday the shared day was missing. If you both set a mood or play through a quiz today, it recovers. The day after tomorrow it crumbles.</string>
+    <string name="streak_wilt2_title">Your plant is almost gone</string>
+    <string name="streak_wilt2_text">A shared day has been missing for two days. Today is the last chance: if nothing happens today, it crumbles tomorrow.</string>
+    <string name="streak_crumbled_title">Your plant has crumbled</string>
+    <string name="streak_crumbled_text">Three days without a shared day have passed. A seedling can grow from the soil again. Do something together today and you start over.</string>
+    <string name="push_streak_wilt1">Your plant is drooping. A shared day helps it back up.</string>
+    <string name="push_streak_wilt2">Your plant needs you today. Tomorrow would be too late.</string>
+    <string name="push_streak_crumbled">Your plant has crumbled. A new seedling can grow from the soil.</string>
+    <string name="notify_eure_pflanze_welkt">Your plant is wilting</string>
 
     <string name="about_entwickelt_von_nicgeon">Developed by Nicgeon</string>
     <string name="about_icons_und_illustrationen_von_flatico">Icons and illustrations from Flaticon.com, free to use with attribution.</string>

@@ -131,7 +131,8 @@ fun LivingRoomScreen(
         // Fenster: Uhrzeit des Geräts, oder (abgeschaltet) fest Tag im hellen und Nacht im dunklen Theme
         timeOfDay = if (viewModel.ui.windowTime) remember { TimeOfDay.forHour(LocalTime.now().hour) }
         else if (CouplesTheme.extras.isDark) TimeOfDay.NIGHT else TimeOfDay.DAY,
-        streakDays = streak?.current ?: 0
+        streakDays = streak?.current ?: 0,
+        plantWilt = streak?.let { if (it.crumbled) 3 else it.wilt } ?: 0
     )
 
     // Frei wählbares Jubiläumsdatum (einstellbar im Konto-Tab) hat Vorrang vor dem technischen Pairing-Zeitpunkt.

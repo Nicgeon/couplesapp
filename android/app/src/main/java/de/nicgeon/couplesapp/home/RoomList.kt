@@ -101,18 +101,22 @@ fun RoomList(
             }
         }
         ListCard(
-            description = t(R.string.home_streak_tage_in_folge_tippen, state.streakDays, plantDescription(state.streakDays)),
+            description = t(R.string.home_streak_tage_in_folge_tippen, state.streakDays, plantDescription(state.streakDays, state.plantWilt)),
             onClick = onStreak
         ) {
             Box(
                 modifier = Modifier.size(56.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.BottomCenter
-            ) { PlantImage(state.streakDays, Modifier.size(width = 40.dp, height = 50.dp)) }
+            ) { PlantImage(state.streakDays, Modifier.size(width = 40.dp, height = 50.dp), state.plantWilt) }
             Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(t(R.string.home_streak), style = MaterialTheme.typography.titleLarge)
                 Text(
-                    tPlural(R.plurals.streak_in_a_row, state.streakDays),
+                    when (state.plantWilt) {
+                        3 -> t(R.string.streak_zerfallen_short)
+                        1, 2 -> t(R.string.streak_welkt_short, tPlural(R.plurals.streak_in_a_row, state.streakDays))
+                        else -> tPlural(R.plurals.streak_in_a_row, state.streakDays)
+                    },
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

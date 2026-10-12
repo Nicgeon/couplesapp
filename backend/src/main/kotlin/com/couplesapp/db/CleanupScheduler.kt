@@ -63,7 +63,10 @@ object CleanupScheduler {
     /** Hungrig, traurig, weggelaufen: jede Stufe wird einmal gemeldet (siehe petTick). */
     private fun tickPets() {
         val coupleIds = transaction { Pets.selectAll().map { it[Pets.coupleId].value } }
-        coupleIds.forEach { runCatching { petTick(it) } }
+        coupleIds.forEach {
+            runCatching { petTick(it) }
+            runCatching { com.couplesapp.routes.streakTick(it) }
+        }
     }
 
     /** Einfacher fester Abzug pro Lauf statt Zeitraum-Berechnung - der Job läuft ohnehin zuverlässig stündlich. */

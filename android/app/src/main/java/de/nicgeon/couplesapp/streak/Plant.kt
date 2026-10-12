@@ -13,6 +13,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
@@ -50,7 +53,13 @@ fun daysToNextStage(days: Int): Pair<Int, String>? = when {
     else -> null
 }
 
-fun plantDescription(days: Int): String = when (plantStage(days)) {
+fun plantDescription(days: Int, wilt: Int = 0): String = when {
+    wilt == 3 -> t(R.string.streak_zerfallen)
+    wilt in 1..2 -> t(if (wilt == 1) R.string.streak_welkt else R.string.streak_welkt_stark, basePlantDescription(days))
+    else -> basePlantDescription(days)
+}
+
+private fun basePlantDescription(days: Int): String = when (plantStage(days)) {
     0 -> t(R.string.streak_leerer_topf)
     1 -> t(R.string.streak_keimling)
     2 -> t(R.string.streak_junge_pflanze)
@@ -100,41 +109,99 @@ private fun DrawScope.leaf(c: Color, vararg pts: Float) {
     drawPath(p, c)
 }
 
-/** Zeichnet die Pflanze in der 120 x 150-Fläche; (0|0) ist die linke obere Ecke. */
-fun DrawScope.drawPlant(stage: Int, dark: Boolean) {
-    val c = if (dark) DarkPlant else LightPlant
-    val stroke = { w: Float -> Stroke(w, cap = StrokeCap.Round) }
+/** Welk: Grün wird olivbraun, Blüten blassen aus (Entwurf: Baustein Pflanze, Welken). */
+private fun PlantColors.wilted(dark: Boolean, wilt: Int): PlantColors {
+    if (wilt <= 0 || wilt > 2) return this
+    val t = if (wilt == 1) 0.35f else 0.7f
+    val brown = if (dark) Color(0xFFA68B5B) else Color(0xFF8A6A3A)
+    val dry = if (dark) Color(0xFFB59A78) else Color(0xFF9C7C58)
+    return PlantColors(
+        lerp(stem, brown, t), lerp(leaf, brown, t), lerp(leafDark, brown, t), lerp(petal, dry, t), lerp(petal2, dry, t),
+        lerp(petalDark, brown, t), lerp(center, brown, t * 0.6f), spark, pot, potDark, potRim, soil, shadow
+    )
+}
+
+/**
+ * Zeichnet die Pflanze in der 120 x 150-Fläche; (0|0) ist die linke obere Ecke. [wilt]: 0 gesund, 1 welkt, 2 welkt stark,
+ * 3 zerfallen (nur Staub im Topf).
+ */
+fun DrawScope.drawPlant(stage: Int, dark: Boolean, wilt: Int = 0) {
+    val base = if (dark) DarkPlant else LightPlant
+    val c = base.wilted(dark, wilt)
+    val w = if (wilt in 1..2) wilt else 0
+    val stroke = { width: Float -> Stroke(width, cap = StrokeCap.Round) }
     drawOval(Color.Black.copy(alpha = c.shadow), Offset(26f, 142f), Size(68f, 8f))
 
-    if (stage >= 5) {
-        drawPath(Path().apply { moveTo(58f, 100f); cubicTo(50f, 86f, 42f, 76f, 36f, 66f) }, c.stem, style = stroke(3f))
-        drawPath(Path().apply { moveTo(62f, 98f); cubicTo(72f, 84f, 80f, 72f, 86f, 62f) }, c.stem, style = stroke(3f))
-        flower(c.petal, c.center, 36f, 64f, 6f, 4.5f)
-        flower(c.petal2, c.center, 86f, 60f, 6f, 4.5f)
-    }
-    if (stage == 1) {
-        drawPath(Path().apply { moveTo(60f, 108f); cubicTo(60f, 100f, 60f, 94f, 60f, 88f) }, c.stem, style = stroke(4f))
-        leaf(c.leaf, 60f, 90f, 48f, 90f, 42f, 82f, 42f, 74f, 52f, 74f, 59f, 80f)
-        leaf(c.leafDark, 60f, 88f, 72f, 88f, 78f, 80f, 78f, 72f, 68f, 72f, 61f, 78f)
-    }
-    if (stage >= 2) {
-        drawPath(Path().apply { moveTo(60f, 108f); cubicTo(58f, 90f, 62f, 70f, 60f, 52f) }, c.stem, style = stroke(4f))
-        leaf(c.leaf, 60f, 100f, 46f, 102f, 36f, 96f, 34f, 86f, 46f, 84f, 58f, 90f)
-        leaf(c.leafDark, 60f, 86f, 74f, 88f, 84f, 82f, 86f, 72f, 74f, 70f, 62f, 76f)
-        leaf(c.leaf, 60f, 72f, 48f, 72f, 40f, 66f, 40f, 56f, 50f, 56f, 59f, 62f)
-    }
-    if (stage == 3) {
-        drawPath(Path().apply { moveTo(60f, 54f); cubicTo(50f, 48f, 52f, 34f, 60f, 28f); cubicTo(68f, 34f, 70f, 48f, 60f, 54f) }, c.petal)
-        drawPath(Path().apply { moveTo(60f, 54f); cubicTo(56f, 46f, 56f, 38f, 60f, 32f) }, c.petalDark, style = Stroke(1.6f, cap = StrokeCap.Round))
-        drawPath(
-            Path().apply { moveTo(52f, 56f); cubicTo(54f, 50f, 58f, 52f, 60f, 56f); cubicTo(62f, 52f, 66f, 50f, 68f, 56f); cubicTo(64f, 58f, 56f, 58f, 52f, 56f) },
-            c.leafDark
-        )
-    }
-    if (stage >= 4) flower(c.petal, c.center, 60f, 40f, 9f, 6.5f)
-    if (stage >= 6) {
-        sparkle(c.spark, 22f, 36f, 6f); sparkle(c.spark, 100f, 30f, 5f)
-        sparkle(c.spark, 94f, 92f, 4f); sparkle(c.spark, 60f, 8f, 4.5f)
+    if (wilt < 3) {
+        rotate(7f * w, Offset(60f, 108f)) {
+            // Droop eines Blattes um seinen Ansatzpunkt
+            fun droop(deg: Float, x: Float, y: Float, block: DrawScope.() -> Unit) = rotate(deg * w, Offset(x, y)) { block() }
+
+            if (stage >= 5) {
+                drawPath(Path().apply { moveTo(58f, 100f); cubicTo(50f, 86f, 42f, 76f, 36f, 66f) }, c.stem, style = stroke(3f))
+                drawPath(Path().apply { moveTo(62f, 98f); cubicTo(72f, 84f, 80f, 72f, 86f, 62f) }, c.stem, style = stroke(3f))
+                translate(0f, 6f * w) { flower(c.petal, c.center, 36f, 64f, 6f * (1f - 0.1f * w), 4.5f * (1f - 0.1f * w)) }
+                translate(0f, 6f * w) { flower(c.petal2, c.center, 86f, 60f, 6f * (1f - 0.1f * w), 4.5f * (1f - 0.1f * w)) }
+            }
+            if (stage == 1) {
+                drawPath(Path().apply { moveTo(60f, 108f); cubicTo(60f, 100f, 60f, 94f, 60f, 88f) }, c.stem, style = stroke(4f))
+                droop(-20f, 60f, 90f) { leaf(c.leaf, 60f, 90f, 48f, 90f, 42f, 82f, 42f, 74f, 52f, 74f, 59f, 80f) }
+                droop(22f, 60f, 88f) { leaf(c.leafDark, 60f, 88f, 72f, 88f, 78f, 80f, 78f, 72f, 68f, 72f, 61f, 78f) }
+            }
+            if (stage >= 2) {
+                drawPath(Path().apply { moveTo(60f, 108f); cubicTo(58f, 90f, 62f, 70f, 60f, 52f) }, c.stem, style = stroke(4f))
+                droop(-22f, 60f, 100f) { leaf(c.leaf, 60f, 100f, 46f, 102f, 36f, 96f, 34f, 86f, 46f, 84f, 58f, 90f) }
+                droop(26f, 60f, 86f) { leaf(c.leafDark, 60f, 86f, 74f, 88f, 84f, 82f, 86f, 72f, 74f, 70f, 62f, 76f) }
+                droop(-20f, 60f, 72f) { leaf(c.leaf, 60f, 72f, 48f, 72f, 40f, 66f, 40f, 56f, 50f, 56f, 59f, 62f) }
+            }
+            if (stage == 3) {
+                droop(34f, 60f, 54f) {
+                    drawPath(Path().apply { moveTo(60f, 54f); cubicTo(50f, 48f, 52f, 34f, 60f, 28f); cubicTo(68f, 34f, 70f, 48f, 60f, 54f) }, c.petal)
+                    drawPath(Path().apply { moveTo(60f, 54f); cubicTo(56f, 46f, 56f, 38f, 60f, 32f) }, c.petalDark, style = Stroke(1.6f, cap = StrokeCap.Round))
+                    drawPath(
+                        Path().apply { moveTo(52f, 56f); cubicTo(54f, 50f, 58f, 52f, 60f, 56f); cubicTo(62f, 52f, 66f, 50f, 68f, 56f); cubicTo(64f, 58f, 56f, 58f, 52f, 56f) },
+                        c.leafDark
+                    )
+                }
+            }
+            if (stage >= 4) {
+                // Der Kopf kippt zur Seite und sinkt
+                translate(5f * w, 8f * w) {
+                    rotate(34f * w, Offset(60f, 40f)) {
+                        val k = 1f - 0.08f * w
+                        flower(c.petal, c.center, 60f, 40f, 9f * k, 6.5f * k)
+                    }
+                }
+            }
+            if (stage >= 6 && wilt == 0) {
+                sparkle(c.spark, 22f, 36f, 6f); sparkle(c.spark, 100f, 30f, 5f)
+                sparkle(c.spark, 94f, 92f, 4f); sparkle(c.spark, 60f, 8f, 4.5f)
+            }
+        }
+        // Abgefallene Blütenblätter (stark welk)
+        if (wilt == 2 && stage >= 3) {
+            rotate(-18f, Offset(38f, 104f)) { drawOval(c.petal, Offset(33f, 101.6f), Size(10f, 4.8f)) }
+            rotate(14f, Offset(82f, 103.5f)) { drawOval(c.petal, Offset(77.4f, 101.3f), Size(9.2f, 4.4f)) }
+            drawOval(c.petal2, Offset(54.4f, 104.2f), Size(7.2f, 3.6f))
+        }
+    } else {
+        // Zerfallen: Häufchen Staub und ein paar Reste
+        val dust = if (dark) Color(0xFF8C7A62) else Color(0xFF9A8468)
+        val dustDark = if (dark) Color(0xFF6E5E4B) else Color(0xFF7A6650)
+        val dry = if (dark) Color(0xFFB59A78) else Color(0xFF9C7C58)
+        drawPath(Path().apply { moveTo(40f, 104f); cubicTo(46f, 94f, 54f, 90f, 60f, 90f); cubicTo(66f, 90f, 74f, 94f, 80f, 104f); cubicTo(70f, 108f, 50f, 108f, 40f, 104f); close() }, dust)
+        drawPath(Path().apply { moveTo(48f, 104f); cubicTo(52f, 98f, 57f, 96f, 60f, 96f); cubicTo(64f, 96f, 68f, 98f, 72f, 104f); close() }, dustDark)
+        listOf(
+            floatArrayOf(30f, 100f, 33f, 98f, 36f, 101f, 33f, 103f), floatArrayOf(86f, 98f, 89f, 100f, 88f, 103f, 85f, 102f),
+            floatArrayOf(52f, 88f, 55f, 86f, 57f, 89f, 54f, 90f), floatArrayOf(70f, 86f, 72f, 84f, 75f, 86f, 73f, 88f)
+        ).forEach { p ->
+            drawPath(Path().apply { moveTo(p[0], p[1]); lineTo(p[2], p[3]); lineTo(p[4], p[5]); lineTo(p[6], p[7]); close() }, dust)
+        }
+        drawCircle(dust.copy(alpha = 0.7f), 1.6f, Offset(44f, 80f)); drawCircle(dust.copy(alpha = 0.6f), 1.3f, Offset(76f, 74f))
+        drawCircle(dust.copy(alpha = 0.5f), 1.1f, Offset(60f, 68f)); drawCircle(dust.copy(alpha = 0.5f), 1f, Offset(34f, 90f))
+        drawCircle(dust.copy(alpha = 0.5f), 1.2f, Offset(88f, 86f))
+        rotate(-20f, Offset(38f, 105f)) { drawOval(dry, Offset(34.6f, 103.3f), Size(6.8f, 3.4f)) }
+        rotate(12f, Offset(83f, 104f)) { drawOval(dry, Offset(80f, 102.5f), Size(6f, 3f)) }
     }
 
     // Topf
@@ -149,13 +216,13 @@ fun DrawScope.drawPlant(stage: Int, dark: Boolean) {
 
 /** Die Pflanze als eigenständiges Bild (Streak-Blatt, Liste). */
 @Composable
-fun PlantImage(days: Int, modifier: Modifier = Modifier) {
+fun PlantImage(days: Int, modifier: Modifier = Modifier, wilt: Int = 0) {
     val dark = CouplesTheme.extras.isDark
     val stage = plantStage(days)
     androidx.compose.foundation.Canvas(
-        modifier.aspectRatio(PLANT_W / PLANT_H).semantics { contentDescription = plantDescription(days) }
+        modifier.aspectRatio(PLANT_W / PLANT_H).semantics { contentDescription = plantDescription(days, wilt) }
     ) {
         val k = size.width / PLANT_W
-        scale(k, k, pivot = Offset.Zero) { drawPlant(stage, dark) }
+        scale(k, k, pivot = Offset.Zero) { drawPlant(stage, dark, wilt) }
     }
 }

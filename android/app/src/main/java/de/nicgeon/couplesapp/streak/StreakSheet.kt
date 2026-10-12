@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.streak
 
+import androidx.compose.ui.graphics.Color
 import de.nicgeon.couplesapp.core.i18n.tPlural
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -78,10 +79,11 @@ fun StreakSheet(streak: StreakResponse?, partnerName: String, onDismiss: () -> U
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
+            val plantWilt = if (streak.crumbled) 3 else streak.wilt
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(
                     modifier = Modifier.clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.background).padding(horizontal = 14.dp).padding(top = 8.dp)
-                ) { PlantImage(streak.current, Modifier.width(96.dp)) }
+                ) { PlantImage(streak.current, Modifier.width(96.dp), plantWilt) }
                 Column(modifier = Modifier.semantics(mergeDescendants = true) {
                     contentDescription = t(R.string.streak_a11y, tPlural(R.plurals.unit_days, streak.current), tPlural(R.plurals.unit_days, streak.best))
                 }) {
@@ -90,6 +92,8 @@ fun StreakSheet(streak: StreakResponse?, partnerName: String, onDismiss: () -> U
                     Text(t(R.string.streak_best, tPlural(R.plurals.unit_days, streak.best)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+
+            if (plantWilt > 0) WiltNotice(plantWilt, streak.lostDays)
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 TodayCard(t(R.string.common_du), streak.todayMine, Modifier.weight(1f))
@@ -104,10 +108,10 @@ fun StreakSheet(streak: StreakResponse?, partnerName: String, onDismiss: () -> U
                     days.forEachIndexed { i, d ->
                         val both = joint[i]
                         val isToday = i == days.lastIndex
-                        val pause = !both && !isToday && i > 0 && joint[i - 1] && joint.getOrNull(i + 1) == true
+                        val welk = !both && d.wilted
                         val color = when {
                             both -> MaterialTheme.colorScheme.primary
-                            pause -> extras.honey.copy(alpha = 0.6f)
+                            welk -> welkColor(extras.isDark).copy(alpha = 0.75f)
                             d.mine || d.partner -> MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
                             else -> MaterialTheme.colorScheme.surfaceVariant
                         }
@@ -120,7 +124,7 @@ fun StreakSheet(streak: StreakResponse?, partnerName: String, onDismiss: () -> U
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Legend(t(R.string.streak_beide_aktiv), MaterialTheme.colorScheme.primary)
-                    Legend(t(R.string.streak_pausentag), extras.honey)
+                    Legend(t(R.string.streak_welktag), welkColor(extras.isDark))
                     Legend(t(R.string.streak_heute_offen), MaterialTheme.colorScheme.outline)
                 }
             }
@@ -133,8 +137,7 @@ fun StreakSheet(streak: StreakResponse?, partnerName: String, onDismiss: () -> U
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
-                        t(R.string.streak_ein_tag_zaehlt_wenn_ihr) +
-                            if (streak.freezeAvailable) t(R.string.streak_eine_pause_pro_woche_ist) else t(R.string.streak_die_pause_dieser_woche_ist),
+                        t(R.string.streak_ein_tag_zaehlt_wenn_ihr) + t(R.string.streak_welk_rule),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -164,5 +167,33 @@ private fun Legend(label: String, color: androidx.compose.ui.graphics.Color) {
         Box(Modifier.width(10.dp).height(10.dp).clip(RoundedCornerShape(3.dp)).background(color))
         Spacer(Modifier.width(5.dp))
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+private fun welkColor(dark: Boolean): Color = if (dark) Color(0xFFA68B5B) else Color(0xFFC9A76B)
+
+/** Hinweis im Streak-Blatt, solange die Pflanze welkt oder zerfallen ist (Entwurf: Streak welkt und zerfällt). */
+@Composable
+private fun WiltNotice(wilt: Int, lostDays: Int) {
+    val dark = CouplesTheme.extras.isDark
+    val (bg, line, title, text) = when (wilt) {
+        3 -> if (dark) listOf(Color(0xFF2E2A33), Color(0xFF4E4658), Color(0xFFE6DCCB), Color(0xFFB8AC9A))
+        else listOf(Color(0xFFF1ECE6), Color(0xFFD8CDBF), Color(0xFF4A3C2C), Color(0xFF6A5A47))
+        else -> if (dark) listOf(Color(0xFF3A2F2A), Color(0xFF6B5338), Color(0xFFFBE3B8), Color(0xFFE3CBA4))
+        else listOf(Color(0xFFFFF3DD), Color(0xFFF0D3A0), Color(0xFF6B4310), Color(0xFF7A5826))
+    }
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(shape).background(bg).border(1.5.dp, line, shape).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text(
+            when (wilt) { 1 -> t(R.string.streak_wilt1_title); 2 -> t(R.string.streak_wilt2_title); else -> t(R.string.streak_crumbled_title) },
+            style = MaterialTheme.typography.titleMedium, color = title
+        )
+        Text(
+            when (wilt) { 1 -> t(R.string.streak_wilt1_text); 2 -> t(R.string.streak_wilt2_text); else -> t(R.string.streak_crumbled_text) },
+            style = MaterialTheme.typography.bodyMedium, color = text
+        )
     }
 }

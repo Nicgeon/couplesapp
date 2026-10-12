@@ -48,7 +48,7 @@ object PushHandler {
             PushEventType.PARTNER_MOOD -> prefs.partnerMood
             PushEventType.PARTNER_QUIZ -> prefs.partnerQuiz
             PushEventType.PARTNER_PET, PushEventType.PET_STATE -> prefs.pet
-            PushEventType.STREAK_COMPLETE -> prefs.streak
+            PushEventType.STREAK_COMPLETE, PushEventType.STREAK_STATE -> prefs.streak
             else -> true // Gutscheine (inkl. unbekannter Typen) und Verknüpfung
         }
         if (!wanted || AppForeground.visible) return
@@ -56,7 +56,7 @@ object PushHandler {
         val isVoucher = event.type?.isVoucher != false
         val channel = when {
             isVoucher -> NotifChannel.VOUCHERS
-            event.type == PushEventType.STREAK_COMPLETE -> NotifChannel.REMINDER
+            event.type == PushEventType.STREAK_COMPLETE || event.type == PushEventType.STREAK_STATE -> NotifChannel.REMINDER
             else -> NotifChannel.PARTNER
         }
         // Eine eigene ID je Art: eine neue Stimmung ersetzt die alte Meldung, statt sie zu stapeln

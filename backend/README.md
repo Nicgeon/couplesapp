@@ -169,7 +169,7 @@ Pro Person höchstens 5 Zustellwege, 20 Registrierungen pro 15 Minuten. UnifiedP
 Nur für lokale Tests lassen `PUSH_ALLOW_HTTP=1` und `PUSH_ALLOW_PRIVATE=1` das zu.
 
 Ereignisse (Nutzlast ist bewusst minimal, ohne Inhalt, Namen oder Stimmung; die App formuliert den Text selbst):
-`partner_mood`, `partner_quiz` (Partner hat ein Quiz fertig beantwortet), `partner_pet` (+ `action`: `feed`, `play`, `pat`), `pet_state` (+ `action`: `hungry`, `sad`, `left`, `returned`),
+`partner_mood`, `partner_quiz` (Partner hat ein Quiz fertig beantwortet), `partner_pet` (+ `action`: `feed`, `play`, `pat`), `streak_state` (+ `action`: `wilt1`, `wilt2`, `crumbled`), `pet_state` (+ `action`: `hungry`, `sad`, `left`, `returned`),
 `streak_complete` (der Tag ist für euch beide erfüllt), `partner_joined`. Meldungen gehen immer an die **andere** Seite.
 Zeitgesteuerte Erinnerungen (Streak am Abend, Haustier, Jahrestag) laufen weiter lokal auf dem Gerät.
 

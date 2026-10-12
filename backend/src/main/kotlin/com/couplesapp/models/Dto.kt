@@ -203,7 +203,7 @@ data class UpdatePetNameRequest(val name: String)
 data class UpdatePetSpeciesRequest(val species: String)
 
 @Serializable
-data class StreakDay(val date: String, val mine: Boolean, val partner: Boolean)
+data class StreakDay(val date: String, val mine: Boolean, val partner: Boolean, val wilted: Boolean = false)
 
 @Serializable
 data class StreakResponse(
@@ -212,5 +212,9 @@ data class StreakResponse(
     val todayMine: Boolean,
     val todayPartner: Boolean,
     val freezeAvailable: Boolean,
+    // 0 gesund, 1 welkt, 2 welkt stark; zerfallen: crumbled mit der Länge der verlorenen Serie
+    val wilt: Int = 0,
+    val crumbled: Boolean = false,
+    val lostDays: Int = 0,
     val recentDays: List<StreakDay>
 )

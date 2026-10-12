@@ -118,7 +118,8 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                         !s.todayMine -> t(R.string.notify_dir_fehlt_heute_noch_etwas)
                         else -> t(R.string.notify_fuer_den_streak_fehlt_heute, name)
                     }
-                    emit(NotifChannel.REMINDER, ID_STREAK, t(R.string.notify_eure_pflanze_wartet), text)
+                    val title = if (s.wilt > 0) t(R.string.notify_eure_pflanze_welkt) else t(R.string.notify_eure_pflanze_wartet)
+                    emit(NotifChannel.REMINDER, ID_STREAK, title, text)
                     if (!silent) state = state.copy(lastStreakReminder = today)
                 } else {
                     state = state.copy(lastStreakReminder = today)

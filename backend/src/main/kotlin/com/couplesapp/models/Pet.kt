@@ -35,4 +35,7 @@ object Pets : UUIDTable("pets") {
     // Gilt nur für die Streak-Serie, in der dieser Tag liegt (siehe effectiveStreak).
     val streakSpent = integer("streak_spent").default(0)
     val streakSpentDay = date("streak_spent_day").nullable()
+
+    // Zuletzt gemeldeter Zustand der Streak-Pflanze ("<letzter gemeinsamer Tag>:<Stufe>"), damit jede Warnung nur einmal kommt
+    val streakNotice = varchar("streak_notice", 40).nullable()
 }

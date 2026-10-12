@@ -82,6 +82,23 @@
     <string name="pet_stick_description">Stöckchen mit Pflanzenstück: %1$s</string>
     <string name="pet_hist_lure_me">Du hast %1$s zurückgelockt</string>
     <string name="pet_hist_lure_partner">%1$s hat %2$s zurückgelockt</string>
+    <string name="streak_zerfallen">Zerfallene Pflanze, nur Staub im Topf</string>
+    <string name="streak_welkt">Welkende %1$s</string>
+    <string name="streak_welkt_stark">Stark verwelkte %1$s</string>
+    <string name="streak_welkt_short">%1$s, welkt</string>
+    <string name="streak_zerfallen_short">Pflanze zerfallen</string>
+    <string name="streak_welktag">Welktag</string>
+    <string name="streak_welk_rule">Fehlt ein Tag, welkt die Pflanze. Nach zwei Tagen zerfällt sie; der Bestwert bleibt.</string>
+    <string name="streak_wilt1_title">Eure Pflanze welkt</string>
+    <string name="streak_wilt1_text">Gestern hat der gemeinsame Tag gefehlt. Setzt heute beide eine Stimmung oder spielt ein Quiz durch, dann erholt sie sich. Übermorgen zerfällt sie.</string>
+    <string name="streak_wilt2_title">Eure Pflanze ist kurz davor</string>
+    <string name="streak_wilt2_text">Seit zwei Tagen fehlt ein gemeinsamer Tag. Heute ist die letzte Gelegenheit: Wenn heute nichts passiert, zerfällt sie morgen.</string>
+    <string name="streak_crumbled_title">Eure Pflanze ist zerfallen</string>
+    <string name="streak_crumbled_text">Drei Tage ohne gemeinsamen Tag sind vorbei. Aus der Erde kann wieder ein Keimling wachsen. Setzt heute zusammen etwas, dann beginnt ihr von vorn.</string>
+    <string name="push_streak_wilt1">Eure Pflanze lässt die Blätter hängen. Ein gemeinsamer Tag hilft ihr wieder auf.</string>
+    <string name="push_streak_wilt2">Eure Pflanze braucht euch heute. Morgen wäre es zu spät.</string>
+    <string name="push_streak_crumbled">Eure Pflanze ist zerfallen. Aus der Erde kann ein neuer Keimling wachsen.</string>
+    <string name="notify_eure_pflanze_welkt">Eure Pflanze welkt</string>
 
     <string name="about_entwickelt_von_nicgeon">Entwickelt von Nicgeon</string>
     <string name="about_icons_und_illustrationen_von_flatico">Icons und Illustrationen von Flaticon.com, kostenlos nutzbar mit Namensnennung.</string>

@@ -86,7 +86,9 @@ data class RoomState(
     val petName: String?,
     val petPose: PetPose,
     val timeOfDay: TimeOfDay,
-    val streakDays: Int = 0
+    val streakDays: Int = 0,
+    // 0 gesund, 1 welkt, 2 welkt stark, 3 zerfallen
+    val plantWilt: Int = 0
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
@@ -163,9 +165,9 @@ fun LivingRoomScene(
         val plantStage = plantStage(state.streakDays)
         RoomObject(
             128f, 301f - PLANT_BASE_Y * plantScale, PLANT_W * plantScale, PLANT_H * plantScale, s, originX, originY,
-            description = t(R.string.home_streak_tage_in_folge_tippen, state.streakDays, plantDescription(state.streakDays)),
+            description = t(R.string.home_streak_tage_in_folge_tippen, state.streakDays, plantDescription(state.streakDays, state.plantWilt)),
             onClick = onPlant
-        ) { scale(plantScale, plantScale, pivot = Offset.Zero) { drawPlant(plantStage, extras.isDark) } }
+        ) { scale(plantScale, plantScale, pivot = Offset.Zero) { drawPlant(plantStage, extras.isDark, state.plantWilt) } }
 
         if (shootingStar) ShootingStar(s, originX, originY, onShootingStarDone)
 

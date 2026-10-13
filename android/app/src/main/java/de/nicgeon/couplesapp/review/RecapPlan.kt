@@ -1,0 +1,30 @@
+package de.nicgeon.couplesapp.review
+
+import de.nicgeon.couplesapp.core.network.ReviewWeek
+import de.nicgeon.couplesapp.core.theme.MoodFamily
+import de.nicgeon.couplesapp.core.theme.moodFamilyOf
+
+/** Folien der Story in ihrer Reihenfolge (Entwurf „Wochenrückblick als Story“). */
+enum class RecapSlide { INTRO, PLANT, MOODS, DAILY, PHOTO, PET, QUIZ, STARTER, OUTRO }
+
+/** Welche Folien eine Woche bekommt: Folien ohne Inhalt entfallen. */
+object RecapPlan {
+    fun petTotal(w: ReviewWeek) = w.pet.fed + w.pet.played + w.pet.patted
+
+    fun slides(w: ReviewWeek): List<RecapSlide> = buildList {
+        add(RecapSlide.INTRO)
+        add(RecapSlide.PLANT)
+        if (w.days.any { it.moodMine != null || it.moodPartner != null }) add(RecapSlide.MOODS)
+        if (w.daily.highlight != null) add(RecapSlide.DAILY)
+        if (w.photos.featured != null) add(RecapSlide.PHOTO)
+        if (w.pet.name != null && (petTotal(w) > 0 || w.pet.away > 0)) add(RecapSlide.PET)
+        if (w.quizzesFinished > 0) add(RecapSlide.QUIZ)
+        if (w.starter.isNotBlank()) add(RecapSlide.STARTER)
+        add(RecapSlide.OUTRO)
+    }
+
+    /** Die Stimmungsfamilie, die diese Woche am häufigsten vorkam (beide zusammen); null ohne Stimmungen. */
+    fun topFamily(w: ReviewWeek): MoodFamily? =
+        w.days.flatMap { listOf(it.moodMine, it.moodPartner) }.mapNotNull { moodFamilyOf(it) }
+            .groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+}

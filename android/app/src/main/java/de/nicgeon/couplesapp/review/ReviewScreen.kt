@@ -93,7 +93,7 @@ private fun rangeLabel(w: ReviewWeek): String = runCatching {
 
 /** Wochenrückblick: eine Seite mit Streak, Stimmungen, Fragen, Foto, Haustier und einer Frage fürs Wochenende; die Woche lässt sich wechseln. */
 @Composable
-fun ReviewScreen(viewModel: AppViewModel, token: String, initialWeek: String?, onBack: () -> Unit) {
+fun ReviewScreen(viewModel: AppViewModel, token: String, initialWeek: String?, onBack: () -> Unit, onStory: (String) -> Unit = {}) {
     val api = viewModel.apiClient
     val pairing = viewModel.pairingRepository
     val partnerStatus by remember(pairing, token) { pairing.observePartnerStatus(token) }.collectAsState(initial = Resource.Loading(null))
@@ -123,6 +123,10 @@ fun ReviewScreen(viewModel: AppViewModel, token: String, initialWeek: String?, o
             Text(error.ifEmpty { t(R.string.voucher_lade) }, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp))
             return@Column
         }
+        androidx.compose.material3.FilledTonalButton(
+            onClick = { onStory(d.weekStart) }, shape = CircleShape,
+            modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(48.dp)
+        ) { Text(t(R.string.review_story_open), fontWeight = FontWeight.Bold) }
         WeekSwitcher(d, onPrev = { week = LocalDate.parse(d.weekStart).minusWeeks(1).toString() }, onNext = { week = LocalDate.parse(d.weekStart).plusWeeks(1).toString() })
         Hero(d, myName, partnerName)
         PlantCard(d)

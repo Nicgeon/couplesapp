@@ -240,6 +240,35 @@
     <string name="push_weekly_review">Your weekly review is ready</string>
     <string name="account_review_switch_hint">Sunday evening: your week in review</string>
     <string name="review_week_label">WEEK</string>
+    <string name="recap_tap_start">Tap to start</string>
+    <string name="recap_tap_next">Tap to continue</string>
+    <string name="recap_close">Close</string>
+    <string name="recap_intro_title">Your week\nin review</string>
+    <string name="recap_plant_lead">You were</string>
+    <string name="recap_plant_unit">of 7\ndays</string>
+    <string name="recap_plant_tail">there together.</string>
+    <string name="recap_plant_grew">The plant grew a little this week.</string>
+    <string name="recap_plant_wilt">The plant wilted. A day together brings it back.</string>
+    <string name="recap_moods_title">Your week\nin colors</string>
+    <string name="recap_moods_top">top: %1$s</string>
+    <string name="recap_moods_bottom">bottom: %1$s</string>
+    <string name="recap_moods_top_family">Most often: %1$s</string>
+    <string name="recap_daily_lead">Questions you answered together</string>
+    <string name="recap_daily_of">of %1$d</string>
+    <string name="recap_pet_lead">And with</string>
+    <string name="recap_pet_tail">a lot was going on.</string>
+    <string name="recap_quiz_lead">How well you know each other</string>
+    <string name="recap_quiz_unit">quizzes\ncompleted</string>
+    <string name="recap_quiz_text">You finished quizzes this week. Do you know each other even better now?</string>
+    <string name="recap_outro_title">That was your week</string>
+    <string name="recap_row_days">days together</string>
+    <string name="recap_row_streak">days in a row</string>
+    <string name="recap_row_questions">questions answered</string>
+    <string name="recap_row_photos">new photos</string>
+    <string name="recap_row_pet">%1$s spoiled</string>
+    <string name="recap_details">See all details</string>
+    <string name="recap_done">Done</string>
+    <string name="review_story_open">Watch as story</string>
 
     <string name="about_entwickelt_von_nicgeon">Developed by Nicgeon</string>
     <string name="about_icons_und_illustrationen_von_flatico">Icons and illustrations from Flaticon.com, free to use with attribution.</string>
@@ -740,5 +769,9 @@
     <plurals name="review_quiz_count">
         <item quantity="one">%1$d quiz completed</item>
         <item quantity="other">%1$d quizzes completed</item>
+    </plurals>
+    <plurals name="review_photo_count_short">
+        <item quantity="one">%1$d new photo</item>
+        <item quantity="other">%1$d new photos</item>
     </plurals>
 </resources>

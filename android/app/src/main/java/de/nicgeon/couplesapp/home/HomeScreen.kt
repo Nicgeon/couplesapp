@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -46,6 +47,7 @@ private const val TAB_ACCOUNT = 4
 private const val TAB_MEMORIES = 5
 private const val TAB_DAILY = 6
 private const val TAB_REVIEW = 7
+private const val TAB_RECAP = 8
 
 private data class HomeTab(@androidx.annotation.StringRes val labelRes: Int, val icon: ImageVector) {
     val label: String get() = t(labelRes)
@@ -62,6 +64,8 @@ private val HOME_TABS = listOf(
 @Composable
 fun HomeScreen(viewModel: AppViewModel) {
     var selectedTab by remember { mutableIntStateOf(0) }
+    // Woche, die Story und Detailseite zeigen (null = laufende bzw. die gerade bereitliegende)
+    var recapWeek by remember { mutableStateOf<String?>(null) }
     val isOnline by viewModel.networkMonitor.isOnline.collectAsState()
 
     // Widget-Tap auf die eigene Mood-Kachel soll auf den Start-Tab
@@ -74,6 +78,18 @@ fun HomeScreen(viewModel: AppViewModel) {
     // Tippen auf eine Gutschein-Meldung öffnet den Gutschein-Tab
     LaunchedEffect(viewModel.pendingVouchersOpen) {
         if (viewModel.consumeVouchersOpenRequest()) selectedTab = TAB_VOUCHERS
+    }
+
+    // Die Story füllt den ganzen Bildschirm, ohne Navigationsleiste
+    if (selectedTab == TAB_RECAP) {
+        viewModel.token?.let { token ->
+            de.nicgeon.couplesapp.review.RecapScreen(
+                viewModel = viewModel, token = token, week = recapWeek,
+                onClose = { recapWeek = null; selectedTab = TAB_START },
+                onDetails = { selectedTab = TAB_REVIEW }
+            )
+        }
+        return
     }
 
     Scaffold(
@@ -113,12 +129,15 @@ fun HomeScreen(viewModel: AppViewModel) {
                     onOpenAccount = { selectedTab = TAB_ACCOUNT },
                     onOpenMemories = { selectedTab = TAB_MEMORIES },
                     onOpenDaily = { selectedTab = TAB_DAILY },
-                    onOpenReview = { selectedTab = TAB_REVIEW }
+                    onOpenReview = { recapWeek = de.nicgeon.couplesapp.review.ReviewTiming.badgeWeek(java.time.LocalDateTime.now())?.toString(); selectedTab = TAB_RECAP }
                 )
                 TAB_REVIEW -> viewModel.token?.let { token ->
                     // Liegt ein Rückblick bereit (Sonntagabend/Montag), öffnet er genau diese Woche, sonst die laufende
                     val week = de.nicgeon.couplesapp.review.ReviewTiming.badgeWeek(java.time.LocalDateTime.now())?.toString()
-                    de.nicgeon.couplesapp.review.ReviewScreen(viewModel = viewModel, token = token, initialWeek = week, onBack = { selectedTab = TAB_START })
+                    de.nicgeon.couplesapp.review.ReviewScreen(
+                        viewModel = viewModel, token = token, initialWeek = recapWeek ?: week, onBack = { selectedTab = TAB_START },
+                        onStory = { w -> recapWeek = w; selectedTab = TAB_RECAP }
+                    )
                 }
                 TAB_DAILY -> viewModel.token?.let { token ->
                     de.nicgeon.couplesapp.daily.DailyScreen(viewModel = viewModel, token = token, onBack = { selectedTab = TAB_START })

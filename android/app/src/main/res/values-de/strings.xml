@@ -240,6 +240,35 @@
     <string name="push_weekly_review">Euer Wochenrückblick ist da</string>
     <string name="account_review_switch_hint">Sonntagabend: Eure Woche im Rückblick</string>
     <string name="review_week_label">WOCHE</string>
+    <string name="recap_tap_start">Tippen, um zu starten</string>
+    <string name="recap_tap_next">Tippen für weiter</string>
+    <string name="recap_close">Schließen</string>
+    <string name="recap_intro_title">Eure Woche\nim Rückblick</string>
+    <string name="recap_plant_lead">Ihr wart</string>
+    <string name="recap_plant_unit">von 7\nTagen</string>
+    <string name="recap_plant_tail">gemeinsam dabei.</string>
+    <string name="recap_plant_grew">Die Pflanze ist diese Woche ein Stück gewachsen.</string>
+    <string name="recap_plant_wilt">Die Pflanze hat gewelkt. Ein gemeinsamer Tag bringt sie zurück.</string>
+    <string name="recap_moods_title">Eure Woche\nin Farben</string>
+    <string name="recap_moods_top">oben: %1$s</string>
+    <string name="recap_moods_bottom">unten: %1$s</string>
+    <string name="recap_moods_top_family">Am häufigsten: %1$s</string>
+    <string name="recap_daily_lead">Fragen, die ihr gemeinsam beantwortet habt</string>
+    <string name="recap_daily_of">von %1$d</string>
+    <string name="recap_pet_lead">Und bei</string>
+    <string name="recap_pet_tail">war richtig was los.</string>
+    <string name="recap_quiz_lead">Wie gut ihr euch kennt</string>
+    <string name="recap_quiz_unit">Quizze\ngeschafft</string>
+    <string name="recap_quiz_text">Ihr habt diese Woche Quizze zu Ende gespielt. Kennt ihr euch jetzt noch besser?</string>
+    <string name="recap_outro_title">Das war eure Woche</string>
+    <string name="recap_row_days">gemeinsame Tage</string>
+    <string name="recap_row_streak">Tage in Folge</string>
+    <string name="recap_row_questions">Fragen beantwortet</string>
+    <string name="recap_row_photos">neue Fotos</string>
+    <string name="recap_row_pet">%1$s verwöhnt</string>
+    <string name="recap_details">Alle Details ansehen</string>
+    <string name="recap_done">Fertig</string>
+    <string name="review_story_open">Als Story ansehen</string>
 
     <string name="about_entwickelt_von_nicgeon">Entwickelt von Nicgeon</string>
     <string name="about_icons_und_illustrationen_von_flatico">Icons und Illustrationen von Flaticon.com, kostenlos nutzbar mit Namensnennung.</string>
@@ -740,5 +769,9 @@
     <plurals name="review_quiz_count">
         <item quantity="one">%1$d Quiz fertig beantwortet</item>
         <item quantity="other">%1$d Quizze fertig beantwortet</item>
+    </plurals>
+    <plurals name="review_photo_count_short">
+        <item quantity="one">%1$d neues Foto</item>
+        <item quantity="other">%1$d neue Fotos</item>
     </plurals>
 </resources>

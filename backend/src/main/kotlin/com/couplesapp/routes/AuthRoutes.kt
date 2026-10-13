@@ -159,7 +159,8 @@ fun Route.authRoutes() {
                     }
                 }
 
-                EmailSender.sendPasswordResetCode(normalizedEmail, code, com.couplesapp.i18n.Localization.languageOf(call))
+                // Ein Mailfehler darf nicht verraten, dass es das Konto gibt (sonst 500 nur bei bestehenden Adressen)
+                runCatching { EmailSender.sendPasswordResetCode(normalizedEmail, code, com.couplesapp.i18n.Localization.languageOf(call)) }
             }
 
             // Immer dieselbe Antwort, egal ob die E-Mail existiert - so lässt

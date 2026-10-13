@@ -70,6 +70,8 @@ fun Application.module() {
     install(WebSockets) {
         pingPeriod = Duration.ofSeconds(15)
         timeout = Duration.ofSeconds(30)
+        // Der Client sendet nichts Sinnvolles; kleine Frames verhindern, dass einer den Speicher füllt
+        maxFrameSize = 4096
     }
 
     // Fängt unerwartete Exceptions ab, damit der Client immer eine saubere

@@ -10,6 +10,13 @@ import java.util.concurrent.ConcurrentHashMap
 class RateLimiter(private val max: Int, private val window: Duration, private val clock: () -> Long = System::currentTimeMillis) {
     private val events = ConcurrentHashMap<String, ArrayDeque<Long>>()
 
+    init { all.add(this) }
+
+    companion object {
+        /** Alle Begrenzungen, damit der Aufräumer auch die in den Routen (je Adresse, Upload, Antworten) erreicht. */
+        val all = java.util.concurrent.CopyOnWriteArrayList<RateLimiter>()
+    }
+
     private fun prune(queue: ArrayDeque<Long>, now: Long) {
         val cutoff = now - window.toMillis()
         while (queue.isNotEmpty() && queue.first() <= cutoff) queue.removeFirst()
@@ -62,5 +69,5 @@ object AuthLimits {
     /** Falsche Einladungscodes je Nutzer: verhindert das Durchprobieren der Codes. */
     val joinFailures = RateLimiter(8, Duration.ofMinutes(30))
 
-    fun sweep() = listOf(loginFailuresPerEmail, loginPerIp, registerPerIp, forgotPerIp, forgotPerEmail, resetPerIp, resetFailuresPerEmail, refreshPerIp, passwordChangeFailures, joinFailures).forEach { it.sweep() }
+    fun sweep() = RateLimiter.all.forEach { it.sweep() }
 }

@@ -50,6 +50,12 @@ fun Application.installHardening() {
                 return@intercept
             }
         }
+        // Ohne Content-Length (chunked) ließe sich die Größe nicht vorab prüfen; nur der Foto-Upload darf so ankommen (er zählt selbst mit)
+        if (path != "/photos" && call.request.headers[HttpHeaders.TransferEncoding]?.contains("chunked", ignoreCase = true) == true) {
+            call.respond(HttpStatusCode.PayloadTooLarge, ErrorResponse("Anfrage ist zu groß"))
+            finish()
+            return@intercept
+        }
         val length = call.request.contentLength()
         if (length != null && length > Hardening.maxBodyFor(path)) {
             call.respond(HttpStatusCode.PayloadTooLarge, ErrorResponse("Anfrage ist zu groß"))

@@ -130,7 +130,9 @@ fun Route.accountRoutes() {
                 call.respond(HttpStatusCode.NotFound, ErrorResponse("Konto nicht gefunden"))
                 return@post
             }
-            if (!PasswordHasher.verify(request.password, currentHash)) {
+            AuthLimits.passwordChangeFailures.blockedFor(userId.toString())?.let { call.respondRateLimited(it); return@post }
+            if (!PasswordHasher.verify(request.password.take(200), currentHash)) {
+                AuthLimits.passwordChangeFailures.hit(userId.toString())
                 call.respond(HttpStatusCode.Unauthorized, ErrorResponse("Passwort ist falsch"))
                 return@post
             }

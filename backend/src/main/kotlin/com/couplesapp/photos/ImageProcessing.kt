@@ -22,9 +22,17 @@ object ImageProcessing {
     const val MAX_LONG_EDGE = 2560
     const val THUMB_LONG_EDGE = 480
     /** Schutz vor „Dekompressionsbomben“: kleine Datei, riesige Pixelzahl */
-    const val MAX_PIXELS = 50_000_000L
+    const val MAX_PIXELS = 24_000_000L
+
+    /** Höchstens zwei Bilder gleichzeitig dekodieren (jedes belegt bis ~100 MB Arbeitsspeicher). */
+    private val decodeSlots = java.util.concurrent.Semaphore(2)
 
     fun process(data: ByteArray): ProcessedImage {
+        decodeSlots.acquire()
+        try { return processLocked(data) } finally { decodeSlots.release() }
+    }
+
+    private fun processLocked(data: ByteArray): ProcessedImage {
         val image = readChecked(data)
         val full = scaleDown(image, MAX_LONG_EDGE)
         val thumb = scaleDown(image, THUMB_LONG_EDGE)
@@ -40,7 +48,8 @@ object ImageProcessing {
             try {
                 val format = reader.formatName.lowercase()
                 if (format != "jpeg" && format != "png") throw InvalidImageException("Nur JPEG und PNG")
-                reader.input = it
+                // Metadaten-Blöcke (z. B. komprimierte PNG-Textchunks) werden gar nicht erst gelesen
+                reader.setInput(it, true, true)
                 val w = reader.getWidth(0)
                 val h = reader.getHeight(0)
                 if (w <= 0 || h <= 0 || w.toLong() * h > MAX_PIXELS) throw InvalidImageException("Bild zu groß")

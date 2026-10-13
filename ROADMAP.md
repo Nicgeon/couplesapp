@@ -147,6 +147,8 @@ Eigener Durchgang über Backend, App und Betrieb mit Bericht und Behebung. Ergeb
   Quizfragen eines fremden Paars, 500 bei leerer Profiländerung.
 - **Betrieb:** verschlüsseltes Backup (`backup.sh`), Dependabot, Container ohne Zusatzrechte, Checkliste in `backend/README.md`; **Fotos liegen jetzt verschlüsselt auf der Platte**.
 - **Prüfung:** `backend/e2e/security_e2e.py` (Anmeldung überall Pflicht, Paare getrennt, Fuzzing aller Eingaben, WebSocket, Begrenzungen) und Einheitstests; unabhängiger Review durch einen zweiten Durchgang.
+- **Unabhängiger Review** (zweiter Durchgang, nur lesend): keine Zugriffsfehler zwischen Paaren, keine Injektion. Behoben: Anfragen ohne Längenangabe (chunked), WebSocket-Frames und -Verbindungen begrenzt, Bild-Dekodierung begrenzt (24 Mio. Pixel, zwei gleichzeitig, keine Metadaten), alle Begrenzungen werden aufgeräumt, Konto-Löschen und Reset-Mail ohne Hinweis auf bestehende Konten.
+  **Bewusst offen:** DNS-Rebinding bei Immich/UnifiedPush-Adressen (erst auflösen, dann verbinden), zusätzliche IPv6-Bereiche in der Adressprüfung, WebSockets bleiben nach Abmelden bis zum Verbindungsende offen, `TRUST_PROXY` nur mit Proxy und gebundenem Port verwenden.
 - **Noch manuell:** Firebase-API-Schlüssel auf Paket und SHA-1 beschränken (Google-Cloud-Konsole), `SECRETS_KEY` auf dem Server setzen, Backup-Schlüssel anlegen und cron einrichten,
   Dependabot im GitHub-Repository aktivieren. Datenexport und Auskunft (DSGVO) folgen mit Punkt 13.
 

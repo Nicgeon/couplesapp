@@ -828,29 +828,62 @@ private fun DrawScope.drawBird(e: CouplesExtras, rotationDeg: Float, facingRight
     }
 }
 
-/** Notizbuch mit Gummiband, Herz, Lesezeichen und Stift (Entwurf „Notizbuch auf dem Teppich“, ca. 100 x 66). */
+/** Notizbuch mit Seitenblock, Naht, Gummiband, Etikett mit Herz, Lesezeichen und Stift (Entwurf „Notizbuch auf dem Teppich“, ca. 100 x 66). */
 private fun DrawScope.drawNotebook(e: CouplesExtras) {
     val dark = e.isDark
     val cover = if (dark) Color(0xFF5FA3B8) else Color(0xFF4F8A9E)
-    val coverDark = if (dark) Color(0xFF437C8F) else Color(0xFF3A6B7D)
+    val cover2 = if (dark) Color(0xFF4A8397) else Color(0xFF3F7587)
+    val coverHi = if (dark) Color(0xFF7DBBCE) else Color(0xFF6AA3B5)
     val spine = Color(0xFF2F5666)
+    val page = if (dark) Color(0xFFF1E8D6) else Color(0xFFFFF8EA)
+    val pageEdge = if (dark) Color(0xFFD7C7A3) else Color(0xFFE8D9B8)
+    val pageLine = if (dark) Color(0xFFB5A483) else Color(0xFFCDBB94)
     val band = if (dark) Color(0xFFF28BA8) else Color(0xFFB8325F)
+    val bandHi = if (dark) Color(0xFFF7A9BF) else Color(0xFFD4527E)
     val ribbon = if (dark) Color(0xFFF2B75B) else Color(0xFFE9A23B)
-    val shadow = Color.Black.copy(alpha = if (dark) 0.35f else 0.18f)
-    withTransform({ rotate(-7f, Offset(48f, 32f)) }) {
-        drawOval(shadow, Offset(4f, 55f), Size(92f, 10f))
-        drawRoundRect(coverDark, Offset(8f, 9f), Size(82f, 54f), CornerRadius(5f))
-        drawRoundRect(cover, Offset(2f, 2f), Size(82f, 54f), CornerRadius(5f))
-        drawRoundRect(spine.copy(alpha = 0.55f), Offset(2f, 2f), Size(12f, 54f), CornerRadius(5f))
-        drawLine(Color.White.copy(alpha = 0.28f), Offset(8f, 8f), Offset(78f, 8f), 3f, StrokeCap.Round)
-        drawRect(band, Offset(58f, 2f), Size(8f, 54f)); drawRect(Color.White.copy(alpha = 0.12f), Offset(58f, 2f), Size(8f, 54f))
-        drawPath(Path().apply { heart(32f, 20f, 1.0f) }, Color.White.copy(alpha = 0.92f))
-        drawPath(Path().apply { moveTo(44f, 56f); lineTo(44f, 66f); lineTo(48f, 63f); lineTo(52f, 66f); lineTo(52f, 56f); close() }, ribbon)
-        withTransform({ rotate(28f, Offset(78f, 40f)) }) {
-            drawRoundRect(ribbon, Offset(66f, 36f), Size(34f, 6f), CornerRadius(1.5f))
-            drawPath(Path().apply { moveTo(100f, 36f); lineTo(107f, 39f); lineTo(100f, 42f); close() }, Color(0xFFF3D9B1))
-            drawPath(Path().apply { moveTo(104f, 38f); lineTo(107f, 39f); lineTo(104f, 40f); close() }, if (dark) Color(0xFF1A1230) else Color(0xFF3A2A1A))
-            drawRect(Color(0xFFD9547E), Offset(66f, 36f), Size(5f, 6f))
+    val label = if (dark) Color(0xFFF3E6C4) else Color(0xFFFFF3D6)
+    val labelInk = if (dark) Color(0xFF5A3A10) else Color(0xFF7A4A10)
+    val stitch = if (dark) Color(0xFFE9DDB9) else Color(0xFFF3E6C4)
+    val shadow = Color.Black.copy(alpha = if (dark) 0.38f else 0.20f)
+    withTransform({ rotate(-6f, Offset(50f, 34f)) }) {
+        drawOval(shadow, Offset(4f, 56f), Size(96f, 12f))
+        // Seitenblock, unten und rechts sichtbar
+        drawRoundRect(pageEdge, Offset(6f, 9f), Size(84f, 53f), CornerRadius(4f))
+        drawRoundRect(page, Offset(5f, 8f), Size(84f, 53f), CornerRadius(4f))
+        for (y in listOf(57.5f, 59.5f)) drawLine(pageLine.copy(alpha = 0.9f), Offset(if (y < 58f) 7f else 8f, y), Offset(if (y < 58f) 88f else 87f, y), 0.7f)
+        for (x in listOf(86.5f, 88.2f)) drawLine(pageLine.copy(alpha = 0.9f), Offset(x, if (x < 87f) 12f else 13f), Offset(x, if (x < 87f) 57f else 58f), 0.7f)
+        // Deckel
+        drawRoundRect(cover2, Offset(2f, 2f), Size(82f, 54f), CornerRadius(5f))
+        drawRoundRect(cover, Offset(2f, 2f), Size(82f, 52f), CornerRadius(5f))
+        drawPath(Path().apply { moveTo(7f, 3.2f); lineTo(79f, 3.2f); quadraticBezierTo(81.5f, 3.2f, 82.6f, 5.2f) }, coverHi.copy(alpha = 0.8f), style = Stroke(1.6f, cap = StrokeCap.Round))
+        // Rücken mit Naht
+        drawPath(Path().apply {
+            moveTo(2f, 7f); quadraticBezierTo(2f, 2f, 7f, 2f); lineTo(15f, 2f); lineTo(15f, 54f); lineTo(7f, 54f); quadraticBezierTo(2f, 54f, 2f, 49f); close()
+        }, spine.copy(alpha = 0.6f))
+        drawLine(Color.Black.copy(alpha = 0.25f), Offset(15f, 3f), Offset(15f, 53f), 0.8f)
+        drawPath(Path().apply {
+            moveTo(18.5f, 6f); lineTo(79f, 6f); quadraticBezierTo(81.5f, 6f, 81.5f, 8.5f); lineTo(81.5f, 47.5f)
+            quadraticBezierTo(81.5f, 50f, 79f, 50f); lineTo(18.5f, 50f)
+        }, stitch.copy(alpha = 0.7f), style = Stroke(1f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.6f, 2f))))
+        // Gummiband
+        drawRect(band, Offset(62f, 2f), Size(7f, 52f))
+        drawRect(bandHi.copy(alpha = 0.7f), Offset(62f, 2f), Size(2.2f, 52f))
+        // Etikett mit Herz
+        drawRoundRect(Color.Black.copy(alpha = 0.15f), Offset(25f, 15.6f), Size(30f, 26f), CornerRadius(3f))
+        drawRoundRect(label, Offset(24f, 14f), Size(30f, 26f), CornerRadius(3f))
+        drawRoundRect(labelInk.copy(alpha = 0.4f), Offset(26f, 16f), Size(26f, 22f), CornerRadius(2f), style = Stroke(0.7f))
+        drawPath(Path().apply { heart(39f, 28.5f, 0.95f) }, band)
+        drawPath(Path().apply { moveTo(30f, 37f); quadraticBezierTo(39f, 35.4f, 48f, 37f) }, labelInk.copy(alpha = 0.35f), style = Stroke(0.7f, cap = StrokeCap.Round))
+        // Lesezeichen
+        drawPath(Path().apply { moveTo(44f, 55f); lineTo(44f, 66f); lineTo(48f, 62.8f); lineTo(52f, 66f); lineTo(52f, 55f); close() }, ribbon)
+        drawPath(Path().apply { moveTo(44f, 55f); lineTo(46f, 55f); lineTo(46f, 65.5f); lineTo(44f, 63.9f); close() }, Color.Black.copy(alpha = 0.12f))
+        // Stift
+        withTransform({ rotate(26f, Offset(80f, 42f)) }) {
+            drawRoundRect(ribbon, Offset(66f, 38f), Size(33f, 5.6f), CornerRadius(1.6f))
+            drawRoundRect(Color.White.copy(alpha = 0.35f), Offset(66f, 38f), Size(33f, 1.8f), CornerRadius(0.9f))
+            drawRoundRect(Color(0xFFD9547E), Offset(66f, 38f), Size(5f, 5.6f), CornerRadius(1.6f))
+            drawPath(Path().apply { moveTo(99f, 38f); lineTo(106f, 40.8f); lineTo(99f, 43.6f); close() }, Color(0xFFF3D9B1))
+            drawPath(Path().apply { moveTo(103f, 39.8f); lineTo(106f, 40.8f); lineTo(103f, 41.8f); close() }, if (dark) Color(0xFF1A1230) else Color(0xFF3A2A1A))
         }
     }
 }

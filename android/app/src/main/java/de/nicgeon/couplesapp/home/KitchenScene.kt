@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -51,7 +52,8 @@ fun KitchenScene(
     val livingLabel = t(R.string.room_living)
     val jarLabel = t(R.string.lists_jar_label)
     val reduce = LocalCouplesUi.current.reduceMotion
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    // Zuschneiden: Wand, Kacheln und Dielen sind größer als der Bildschirm gezeichnet und würden sonst beim Wischen ins Wohnzimmer ragen
+    BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
         val density = LocalDensity.current
         val widthPx = with(density) { maxWidth.toPx() }
         val heightPx = with(density) { maxHeight.toPx() }

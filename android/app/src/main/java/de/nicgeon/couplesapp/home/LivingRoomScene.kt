@@ -22,6 +22,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.StrokeJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -101,9 +109,7 @@ data class RoomState(
     val frameImage: androidx.compose.ui.graphics.ImageBitmap? = null,
     // Heutige Frage des Tages noch unbeantwortet: Punkt auf dem Zettel
     val dailyOpen: Boolean = false,
-    // Wandkalender: Wochennummer, welche Tage der Woche ihr beide dabei wart (Mo bis So) und ob ein neuer Rückblick bereitliegt
-    val weekNumber: Int = 1,
-    val weekDots: List<Boolean> = List(7) { false },
+    // Ein neuer Wochenrückblick liegt bereit: der Vogel auf dem Bilderrahmen bringt einen Brief
     val reviewNew: Boolean = false
 )
 
@@ -138,7 +144,13 @@ fun LivingRoomScene(
     overlay: @Composable () -> Unit = {}
 ) {
     val extras = CouplesTheme.extras
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+    // Letzte Berührung irgendwo in der Szene (nur beobachtet, nichts wird abgefangen): nach einer Minute Ruhe spielt der Vogel
+    var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize().pointerInput(Unit) {
+            awaitPointerEventScope { while (true) { awaitPointerEvent(PointerEventPass.Initial); lastTouch = System.currentTimeMillis() } }
+        }
+    ) {
         val density = LocalDensity.current
         val widthPx = with(density) { maxWidth.toPx() }
         val heightPx = with(density) { maxHeight.toPx() }
@@ -188,16 +200,93 @@ fun LivingRoomScene(
             onClick = onPlant
         ) { scale(plantScale, plantScale, pivot = Offset.Zero) { drawPlant(plantStage, extras.isDark, state.plantWilt) } }
 
-        // Bilderrahmen an der Wand rechts: nimmt das Format des Fotos an (16:9 oder 1:1), Tippen öffnet die Erinnerungen
+        // Bilderrahmen an der Wand rechts: nimmt das Format des Fotos an (16:9 oder 1:1), Tippen öffnet die Erinnerungen.
+        // Oben auf dem Rahmen sitzt der Vogel des Wochenrückblicks und zieht ihn schief; nach einer Minute Ruhe hüpft er hin und her.
         val frameWide = state.frameImage?.let { it.width.toFloat() / it.height >= 1.4f } ?: true
+        val reduce = LocalCouplesUi.current.reduceMotion
+        val baseTilt = if (state.reviewNew) 6f else 3f
+        val tilt = remember { Animatable(baseTilt) }
+        val hopFrom = remember { mutableFloatStateOf(0f) }      // 0 = rechte Ecke, 1 = linke Seite
+        val hopTo = remember { mutableFloatStateOf(0f) }
+        val jump = remember { Animatable(0f) }
+        var facingRight by remember { mutableStateOf(false) }
+        var awake by remember { mutableStateOf(state.reviewNew) }
+        // Der Rahmen hängt am Nagel; Maße des gezeichneten Rahmens (Objektkoordinaten)
+        val nailX = 54f
+        val nailY = if (frameWide) 7f else 1f
+        val edgeY = if (frameWide) 18f else 9f
+        val feetRight = if (frameWide) 82f else 76f
+        val feetLeft = if (frameWide) 26f else 38f
+        fun birdPos() = hopFrom.floatValue + (hopTo.floatValue - hopFrom.floatValue) * jump.value
+        fun airHeight() = kotlin.math.sin(Math.PI * jump.value).toFloat() * 18f
+
+        LaunchedEffect(state.reviewNew, reduce) {
+            awake = state.reviewNew
+            hopFrom.floatValue = 0f; hopTo.floatValue = 0f; jump.snapTo(0f); facingRight = false
+            tilt.snapTo(baseTilt)
+            if (reduce) return@LaunchedEffect
+            val scope = this
+            suspend fun hop(to: Float) {
+                facingRight = to < hopFrom.floatValue
+                hopTo.floatValue = to
+                scope.launch { tilt.animateTo(0f, spring(stiffness = Spring.StiffnessMedium)) }
+                jump.snapTo(0f)
+                jump.animateTo(1f, tween(520, easing = LinearEasing))
+                hopFrom.floatValue = to; jump.snapTo(0f)
+                facingRight = to >= 0.5f
+                // Der Rahmen schaukelt nach der Landung aus und kommt auf der Seite des Vogels zur Ruhe
+                scope.launch { tilt.animateTo(baseTilt * (1f - 2f * to), spring(dampingRatio = 0.2f, stiffness = Spring.StiffnessVeryLow)) }
+            }
+            var nextSmallHop = System.currentTimeMillis() + 12_000
+            while (true) {
+                val now = System.currentTimeMillis()
+                if (now - lastTouch >= IDLE_BEFORE_PLAY_MS) {
+                    // Nach einer Minute Ruhe: wach werden und hin und her springen, bis wieder jemand tippt
+                    awake = true
+                    hop(1f)
+                    delay(2200)
+                    if (System.currentTimeMillis() - lastTouch < IDLE_BEFORE_PLAY_MS) { hop(0f); awake = state.reviewNew; delay(1000); continue }
+                    hop(0f)
+                    delay((5000..9000).random().toLong())
+                } else if (state.reviewNew && now >= nextSmallHop) {
+                    // Brief da: ab und zu ein kleiner Hüpfer auf der Stelle
+                    scope.launch { tilt.animateTo(baseTilt - 3f, spring(stiffness = Spring.StiffnessHigh)); tilt.animateTo(baseTilt, spring(dampingRatio = 0.25f, stiffness = Spring.StiffnessVeryLow)) }
+                    jump.animateTo(1f, tween(380, easing = LinearEasing)); jump.snapTo(0f)
+                    nextSmallHop = System.currentTimeMillis() + (9_000..16_000).random()
+                } else delay(500)
+            }
+        }
         RoomObject(
             276f, 224f, 108f, 104f, s, originX, originY,
             description = t(R.string.memories_frame_description), onClick = onFrame
         ) {
-            // Mittelpunkt bleibt gleich, nur Breite und Höhe wechseln
-            if (frameWide) drawPhotoFrame(extras, 0f, 18f, 108f, 66f, state.frameImage, wide = true)
-            else drawPhotoFrame(extras, 12f, 9f, 84f, 84f, state.frameImage, wide = false)
+            // Mittelpunkt bleibt gleich, nur Breite und Höhe wechseln; der ganze Rahmen dreht sich um den Nagel
+            withTransform({ rotate(tilt.value, pivot = Offset(nailX, nailY)) }) {
+                if (frameWide) drawPhotoFrame(extras, 0f, 18f, 108f, 66f, state.frameImage, wide = true)
+                else drawPhotoFrame(extras, 12f, 9f, 84f, 84f, state.frameImage, wide = false)
+            }
         }
+        // Der Vogel: sitzt mit den Füßen auf der Oberkante und dreht sich mit dem Rahmen mit
+        BirdObject(
+            anchorX = {
+                val fx = feetRight + (feetLeft - feetRight) * birdPos()
+                val rad = Math.toRadians(tilt.value.toDouble())
+                val dx = fx - nailX; val dy = edgeY - nailY
+                276f + nailX + (dx * kotlin.math.cos(rad) - dy * kotlin.math.sin(rad)).toFloat()
+            },
+            anchorY = {
+                val fx = feetRight + (feetLeft - feetRight) * birdPos()
+                val rad = Math.toRadians(tilt.value.toDouble())
+                val dx = fx - nailX; val dy = edgeY - nailY
+                224f + nailY + (dx * kotlin.math.sin(rad) + dy * kotlin.math.cos(rad)).toFloat() - airHeight()
+            },
+            rotation = { tilt.value + (if (jump.value > 0f) (if (facingRight) 14f else -14f) * kotlin.math.sin(Math.PI * jump.value).toFloat() else 0f) },
+            airborne = { jump.value > 0f },
+            facingRight = facingRight, awake = awake, hasLetter = state.reviewNew,
+            s = s, originX = originX, originY = originY,
+            description = if (state.reviewNew) t(R.string.review_note_new) else t(R.string.review_title),
+            onClick = onReview
+        )
 
         // Zettel an der Wand links: Frage des Tages
         val notePulse = if (state.dailyOpen && !LocalCouplesUi.current.reduceMotion) {
@@ -209,17 +298,6 @@ fun LivingRoomScene(
             24f, 230f, 96f, 104f, s, originX, originY,
             description = if (state.dailyOpen) t(R.string.daily_note_open) else t(R.string.daily_title), onClick = onDaily
         ) { drawDailyNote(extras, state.dailyOpen, notePulse) }
-
-        // Abreißkalender an der Wand rechts: Wochenrückblick (Herz = neuer Rückblick liegt bereit)
-        val calPulse = if (state.reviewNew && !LocalCouplesUi.current.reduceMotion) {
-            rememberInfiniteTransition(label = "calPulse").animateFloat(
-                0f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Restart), label = "calPulse"
-            ).value
-        } else 0f
-        RoomObject(
-            296f, 344f, 92f, 104f, s, originX, originY,
-            description = if (state.reviewNew) t(R.string.review_note_new) else t(R.string.review_title), onClick = onReview
-        ) { drawWallCalendar(extras, state.weekNumber, state.weekDots, state.reviewNew, calPulse) }
 
         if (shootingStar) ShootingStar(s, originX, originY, onShootingStarDone)
 
@@ -650,56 +728,95 @@ private fun DrawScope.drawDailyNote(e: CouplesExtras, open: Boolean, pulse: Floa
     }
 }
 
+/** Nach so viel Ruhe in der Szene fängt der Vogel an, auf dem Rahmen hin und her zu springen. */
+private const val IDLE_BEFORE_PLAY_MS = 60_000L
+
 /**
- * Abreißkalender (Entwurf „Wochenrückblick“, 80 x 96): Wochennummer, darunter sieben Punkte für die Tage, an denen ihr beide dabei wart.
- * Ein Herz-Aufkleber (pulsiert mit [pulse]) zeigt, dass der Rückblick bereitliegt.
+ * Der Vogel des Wochenrückblicks (Entwurf „Vogel auf dem Bilderrahmen“). Position, Drehung und Sprunghöhe kommen als Funktionen, damit
+ * die Animation nur Layout und Zeichnen auslöst. Der Anker ist der Punkt zwischen den Füßen in Entwurfskoordinaten der Szene.
  */
-private fun DrawScope.drawWallCalendar(e: CouplesExtras, week: Int, dots: List<Boolean>, isNew: Boolean, pulse: Float) {
-    val dark = e.isDark
-    val sheet = if (dark) Color(0xFFF1ECFF) else Color.White
-    val stack = if (dark) Color(0xFF3A2C6E) else Color(0xFFC9B6E6)
-    val stack2 = if (dark) Color(0xFF4A3A86) else Color(0xFFDBCBF0)
-    val band = if (dark) Color(0xFFB79CFF) else Color(0xFF7A52D6)
-    val ring = if (dark) Color(0xFF1A1230) else Color(0xFF2A1F4A)
-    val ringBar = if (dark) Color(0xFF6B5BA8) else Color(0xFFCFC3EA)
-    val ink = Color(0xFF4B2F94)
-    val sage = if (dark) Color(0xFF8CC4A0) else Color(0xFF5FA77C)
-    val track = if (dark) Color(0xFF4A3F7A) else Color(0xFFE4DAF3)
-    val rose = if (dark) Color(0xFFF28BA8) else Color(0xFFB8325F)
-    val wall = if (dark) Color(0xFF2A2050) else Color(0xFFEADFF7)
-    val shadow = Color.Black.copy(alpha = if (dark) 0.35f else 0.18f)
-    withTransform({ rotate(3f, Offset(40f, 50f)) }) {
-        drawRoundRect(shadow, Offset(11f, 17.5f), Size(64f, 76f), CornerRadius(5f))
-        drawRoundRect(stack, Offset(11f, 12f), Size(64f, 76f), CornerRadius(5f))
-        drawRoundRect(stack2, Offset(7f, 10f), Size(64f, 76f), CornerRadius(5f))
-        drawRoundRect(sheet, Offset(4f, 8f), Size(64f, 76f), CornerRadius(5f))
-        drawPath(Path().apply {
-            moveTo(4f, 13f); quadraticBezierTo(4f, 8f, 9f, 8f); lineTo(63f, 8f); quadraticBezierTo(68f, 8f, 68f, 13f); lineTo(68f, 26f); lineTo(4f, 26f); close()
-        }, band)
-        drawRoundRect(Color.White.copy(alpha = 0.16f), Offset(4f, 8f), Size(64f, 9f), CornerRadius(5f))
-        for (rx in listOf(22f, 50f)) {
-            drawCircle(ring, 3.6f, Offset(rx, 8f))
-            drawRoundRect(ringBar, Offset(rx - 1.6f, 1f), Size(3.2f, 8f), CornerRadius(1.6f))
+@Composable
+private fun BirdObject(
+    anchorX: () -> Float, anchorY: () -> Float, rotation: () -> Float, airborne: () -> Boolean,
+    facingRight: Boolean, awake: Boolean, hasLetter: Boolean,
+    s: Float, originX: Float, originY: Float, description: String, onClick: () -> Unit
+) {
+    val density = LocalDensity.current
+    val extras = CouplesTheme.extras
+    val pulse = if (hasLetter && !LocalCouplesUi.current.reduceMotion) {
+        rememberInfiniteTransition(label = "birdSparkle").animateFloat(
+            0f, 1f, infiniteRepeatable(tween(1600), RepeatMode.Reverse), label = "birdSparkle"
+        ).value
+    } else 0.5f
+    Box(
+        modifier = Modifier
+            .offset { IntOffset((originX + (anchorX() - 30f) * s).roundToInt(), (originY + (anchorY() - 50f) * s).roundToInt()) }
+            .size(with(density) { (60f * s).toDp() }, with(density) { (56f * s).toDp() })
+            .semantics { contentDescription = description }
+            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, role = Role.Button, onClick = onClick)
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            scale(s, s, pivot = Offset.Zero) { drawBird(extras, rotation(), facingRight, awake, hasLetter, airborne(), pulse) }
         }
-        // Wochennummer: Ziffern als Pfade wären übertrieben, hier genügt Text über das Android-Canvas
-        drawIntoCanvas { canvas ->
-            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                textAlign = android.graphics.Paint.Align.CENTER
-                typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
-            }
-            paint.color = android.graphics.Color.WHITE; paint.alpha = 230; paint.textSize = 7.5f
-            canvas.nativeCanvas.drawText(t(R.string.review_week_label), 36f, 22f, paint)
-            paint.color = ink.toArgb(); paint.alpha = 255; paint.textSize = 30f
-            canvas.nativeCanvas.drawText("$week", 36f, 58f, paint)
-        }
-        drawLine(ink.copy(alpha = 0.18f), Offset(17f, 66f), Offset(55f, 66f), 1.4f, StrokeCap.Round)
-        dots.take(7).forEachIndexed { i, on -> drawCircle(if (on) sage else track, 2.7f, Offset(13f + i * 8f, 76f)) }
-        drawPath(Path().apply { moveTo(68f, 70f); lineTo(56f, 84f); lineTo(65f, 84f); quadraticBezierTo(68f, 84f, 68f, 81f); close() }, stack2)
     }
-    if (isNew) {
-        drawCircle(rose.copy(alpha = 0.22f * (1f - pulse)), 7.5f + 5.5f * pulse + 2f, Offset(70f, 22f))
-        drawCircle(wall, 9.5f, Offset(70f, 22f))
-        drawCircle(rose, 7.5f, Offset(70f, 22f))
-        drawPath(Path().apply { heart(70f, 22f, 0.5f) }, Color.White)
+}
+
+/** Singvogel, Füße bei (30, 47) im Entwurf; schaut nach links, [facingRight] spiegelt ihn. Mit Brief im Schnabel, wenn [hasLetter]. */
+private fun DrawScope.drawBird(e: CouplesExtras, rotationDeg: Float, facingRight: Boolean, awake: Boolean, hasLetter: Boolean, airborne: Boolean, sparkle: Float) {
+    val dark = e.isDark
+    val bird = if (dark) Color(0xFFB79CFF) else Color(0xFF7A52D6)
+    val birdDark = if (dark) Color(0xFF8F78E0) else Color(0xFF5E3DB0)
+    val belly = Color(0xFFFFF1DC)
+    val wing = if (dark) Color(0xFF7A5FD0) else Color(0xFF5436A8)
+    val beak = if (dark) Color(0xFFF2B75B) else Color(0xFFE9A23B)
+    val cheek = if (dark) Color(0xFFF28BA8) else Color(0xFFF29BB5)
+    val eye = if (dark) Color(0xFF1A1230) else Color(0xFF251B3A)
+    val leg = if (dark) Color(0xFFC98A2E) else Color(0xFFC9852A)
+    val paper = if (dark) Color(0xFFF7F0E2) else Color(0xFFFFFBF2)
+    val paperEdge = if (dark) Color(0xFFCDBA94) else Color(0xFFE4D3B3)
+    val seal = if (dark) Color(0xFFF28BA8) else Color(0xFFB8325F)
+    val spark = if (dark) Color(0xFFFFE9B0) else Color.White
+    // Anker (Füße) in die Mitte der Zeichenfläche legen, drehen und ggf. spiegeln
+    withTransform({
+        translate(30f, 50f)
+        rotate(rotationDeg, pivot = Offset.Zero)
+        scale(0.9f * (if (facingRight) -1f else 1f), 0.9f, pivot = Offset.Zero)
+        translate(-30f, -47f)
+    }) {
+        if (!airborne) drawOval(Color.Black.copy(alpha = if (dark) 0.25f else 0.12f), Offset(13f, 46f), Size(34f, 5f))
+        val legStroke = Stroke(1.8f, cap = StrokeCap.Round)
+        drawPath(Path().apply { moveTo(27f, 40f); lineTo(27f, 47f); moveTo(33f, 40f); lineTo(33f, 47f); moveTo(25f, 47f); lineTo(30f, 47f); moveTo(31f, 47f); lineTo(36f, 47f) }, leg, style = legStroke)
+        drawPath(Path().apply { moveTo(44f, 30f); quadraticBezierTo(56f, 36f, 54f, 48f); quadraticBezierTo(47f, 44f, 40f, 38f); close() }, wing)
+        drawPath(Path().apply {
+            moveTo(18f, 28f); quadraticBezierTo(18f, 12f, 32f, 12f); quadraticBezierTo(46f, 12f, 46f, 28f); quadraticBezierTo(46f, 42f, 32f, 42f); quadraticBezierTo(18f, 42f, 18f, 28f); close()
+        }, bird)
+        drawPath(Path().apply { moveTo(20f, 31f); quadraticBezierTo(22f, 42f, 33f, 42f); quadraticBezierTo(42f, 41f, 44f, 32f); quadraticBezierTo(36f, 36f, 28f, 34f); quadraticBezierTo(22f, 33f, 20f, 31f); close() }, belly)
+        drawPath(Path().apply { moveTo(33f, 24f); quadraticBezierTo(44f, 24f, 44f, 33f); quadraticBezierTo(44f, 40f, 36f, 40f); quadraticBezierTo(38f, 32f, 33f, 24f); close() }, wing)
+        drawPath(Path().apply { moveTo(26f, 12f); quadraticBezierTo(27f, 6f, 31f, 8f); quadraticBezierTo(31f, 11f, 34f, 11f); close() }, birdDark)
+        drawPath(Path().apply { moveTo(31f, 9f); quadraticBezierTo(32f, 4f, 36f, 6f) }, birdDark, style = Stroke(2f, cap = StrokeCap.Round))
+        if (awake) {
+            drawCircle(eye, 2.9f, Offset(24f, 22f)); drawCircle(Color.White, 1f, Offset(23.2f, 21.1f))
+        } else {
+            drawPath(Path().apply { moveTo(21.2f, 22f); quadraticBezierTo(24f, 25f, 26.8f, 22f) }, eye, style = Stroke(1.8f, cap = StrokeCap.Round))
+        }
+        drawOval(cheek.copy(alpha = 0.75f), Offset(18.8f, 24.9f), Size(6.4f, 4.2f))
+        drawPath(Path().apply { moveTo(16f, 24f); lineTo(9f, 27f); lineTo(16f, 29.5f); close() }, beak)
+        if (hasLetter) {
+            withTransform({ rotate(-14f, Offset(9f, 36f)) }) {
+                drawRoundRect(paper, Offset(-5f, 29f), Size(22f, 15f), CornerRadius(2f))
+                drawRoundRect(paperEdge, Offset(-5f, 29f), Size(22f, 15f), CornerRadius(2f), style = Stroke(1f))
+                drawPath(Path().apply { moveTo(-5f, 30f); lineTo(6f, 38f); lineTo(17f, 30f) }, paperEdge, style = Stroke(1.2f, join = StrokeJoin.Round))
+                drawPath(Path().apply { heart(6f, 38.4f, 0.5f) }, seal)
+            }
+            sparkle(52f, 10f, 4f + 2f * sparkle, spark.copy(alpha = 0.95f))
+            sparkle(44f, 2f, 2.2f + 1.2f * (1f - sparkle), spark.copy(alpha = 0.8f))
+        } else if (!awake) {
+            drawIntoCanvas { c ->
+                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = spark.toArgb(); alpha = 230; textSize = 8f; typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+                }
+                c.nativeCanvas.drawText("z", 38f, 9f, paint)
+            }
+        }
     }
 }

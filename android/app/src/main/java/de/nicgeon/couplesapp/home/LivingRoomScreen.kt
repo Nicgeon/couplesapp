@@ -141,8 +141,6 @@ fun LivingRoomScreen(
         plantWilt = streak?.let { if (it.crumbled) 3 else it.wilt } ?: 0,
         frameImage = frameImage,
         dailyOpen = dailyOpen,
-        weekNumber = weekIndexSince(partner.pairedAt),
-        weekDots = weekDots(streak?.recentDays),
         reviewNew = de.nicgeon.couplesapp.review.ReviewTiming.isNew(java.time.LocalDateTime.now(), viewModel.ui.reviewSeenWeek)
     )
 
@@ -354,16 +352,3 @@ private fun rememberDailyOpen(viewModel: AppViewModel, token: String): Boolean {
     }
     return open
 }
-
-/** Montag bis Sonntag der laufenden Woche: an welchen Tagen wart ihr beide dabei (nach den letzten Tagen der Streak). */
-private fun weekDots(days: List<de.nicgeon.couplesapp.core.network.StreakDay>?): List<Boolean> {
-    val monday = de.nicgeon.couplesapp.review.ReviewTiming.mondayOf(java.time.LocalDate.now())
-    val joint = days.orEmpty().filter { it.mine && it.partner }.map { it.date }.toSet()
-    return (0L..6L).map { monday.plusDays(it).toString() in joint }
-}
-
-/** Wievielte Woche seit der Verbindung des Paars (die Woche der Verbindung ist die erste); entspricht `weekIndex` des Backends. */
-private fun weekIndexSince(pairedAt: String): Int = runCatching {
-    val paired = de.nicgeon.couplesapp.review.ReviewTiming.mondayOf(java.time.Instant.parse(pairedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate())
-    (java.time.temporal.ChronoUnit.WEEKS.between(paired, de.nicgeon.couplesapp.review.ReviewTiming.mondayOf(java.time.LocalDate.now())) + 1).toInt().coerceAtLeast(1)
-}.getOrDefault(1)

@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,8 +50,25 @@ import de.nicgeon.couplesapp.core.session.AppViewModel
 import kotlinx.coroutines.launch
 
 /** Wo die gemeinsamen Fotos liegen: eigener Speicher (Standard) oder ein Album in Immich. Beide sehen dieselbe Quelle. */
+/**
+ * Fotoquelle als eigenständiger Bildschirm (Zahnrad in den Erinnerungen). Dieselbe Auswahl gibt es unter Konto > Erinnerungen
+ * ([MemorySourceContent]); beide Wege bearbeiten dieselben Einstellungen.
+ */
 @Composable
 fun MemorySourceScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck)) }
+            Text(t(R.string.memories_source_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(48.dp))
+        }
+        MemorySourceContent(viewModel, token, onDone = onBack)
+    }
+}
+
+/** Auswahl der Fotoquelle ohne eigene Kopfzeile, für Konto > Erinnerungen und für [MemorySourceScreen]. [onDone] folgt nach dem Speichern. */
+@Composable
+fun ColumnScope.MemorySourceContent(viewModel: AppViewModel, token: String, onDone: () -> Unit) {
     val api = viewModel.apiClient
     val scope = rememberCoroutineScope()
     var current by remember { mutableStateOf<PhotoSourceInfo?>(null) }
@@ -66,12 +84,6 @@ fun MemorySourceScreen(viewModel: AppViewModel, token: String, onBack: () -> Uni
         api.photoSource(token).onSuccess { current = it; choice = it.type }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck)) }
-            Text(t(R.string.memories_source_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(48.dp))
-        }
         Text(t(R.string.memories_source_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
 
         // Fehler stehen oben, nicht unter dem langen Formular, wo man sie übersieht
@@ -136,7 +148,7 @@ fun MemorySourceScreen(viewModel: AppViewModel, token: String, onBack: () -> Uni
                                     busy = true; status = ""
                                     scope.launch {
                                         api.setPhotoSource(token, SetPhotoSourceBody("immich", url.trim(), apiKey.trim(), albumId = album.id))
-                                            .onSuccess { onBack() }
+                                            .onSuccess { onDone() }
                                             .onFailure { status = it.userMessage() }
                                         busy = false
                                     }
@@ -153,7 +165,7 @@ fun MemorySourceScreen(viewModel: AppViewModel, token: String, onBack: () -> Uni
                                 busy = true; status = ""
                                 scope.launch {
                                     api.setPhotoSource(token, SetPhotoSourceBody("immich", url.trim(), apiKey.trim(), newAlbumName = newAlbum.trim()))
-                                        .onSuccess { onBack() }
+                                        .onSuccess { onDone() }
                                         .onFailure { status = it.userMessage() }
                                     busy = false
                                 }
@@ -169,14 +181,13 @@ fun MemorySourceScreen(viewModel: AppViewModel, token: String, onBack: () -> Uni
                 onClick = {
                     busy = true
                     scope.launch {
-                        api.setPhotoSource(token, SetPhotoSourceBody("own")).onSuccess { onBack() }.onFailure { status = it.userMessage() }
+                        api.setPhotoSource(token, SetPhotoSourceBody("own")).onSuccess { onDone() }.onFailure { status = it.userMessage() }
                         busy = false
                     }
                 },
                 enabled = !busy, shape = CircleShape, modifier = Modifier.fillMaxWidth().height(52.dp)
             ) { Text(t(R.string.memories_use_own)) }
         }
-    }
 }
 
 @Composable

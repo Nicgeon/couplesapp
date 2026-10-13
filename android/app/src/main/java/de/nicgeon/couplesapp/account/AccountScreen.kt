@@ -1,5 +1,7 @@
 package de.nicgeon.couplesapp.account
 
+import de.nicgeon.couplesapp.memories.MemorySourceContent
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -65,6 +67,7 @@ private enum class AccountPage(@androidx.annotation.StringRes val labelRes: Int,
     SECURITY(R.string.account_sicherheit, R.string.account_passwort_abmelden, Icons.Outlined.Lock),
     QUIZZES(R.string.account_eigene_quizzes, R.string.account_erstellen_und_loeschen, Icons.Outlined.Quiz),
     VOUCHERS(R.string.account_gutscheine_im_web, R.string.account_konto_bei_bonbon, Icons.Outlined.ConfirmationNumber),
+    MEMORIES(R.string.memories_title, R.string.memories_settings_subtitle, Icons.Outlined.PhotoLibrary),
     DATA(R.string.account_daten_speicher, R.string.account_cache_konto_loeschen, Icons.Outlined.Sd),
     CONNECTION(R.string.account_verbindung, R.string.account_server_testen, Icons.Outlined.Wifi),
     ABOUT(R.string.common_ueber, R.string.account_version_lizenzen, Icons.Outlined.Info)
@@ -103,6 +106,9 @@ fun AccountScreen(viewModel: AppViewModel) {
         AccountPage.SECURITY -> SecurityPage(viewModel, back)
         AccountPage.QUIZZES -> QuizzesPage(viewModel, onCreate = { building = true }, onBack = back)
         AccountPage.VOUCHERS -> WebVouchersPage(viewModel, partner, back)
+        AccountPage.MEMORIES -> SettingsPage(t(R.string.memories_title), back) {
+            MemorySourceContent(viewModel, token, onDone = back)
+        }
         AccountPage.DATA -> DataPage(viewModel, back)
         AccountPage.CONNECTION -> ConnectionPage(viewModel, back)
         AccountPage.ABOUT -> AboutScreen(onBack = back)

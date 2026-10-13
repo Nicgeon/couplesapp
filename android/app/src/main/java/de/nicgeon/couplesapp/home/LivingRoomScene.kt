@@ -110,7 +110,9 @@ data class RoomState(
     // Heutige Frage des Tages noch unbeantwortet: Punkt auf dem Zettel
     val dailyOpen: Boolean = false,
     // Ein neuer Wochenrückblick liegt bereit: der Vogel auf dem Bilderrahmen bringt einen Brief
-    val reviewNew: Boolean = false
+    val reviewNew: Boolean = false,
+    // Der Partner hat neue Wünsche auf die Wunschliste gesetzt: Herz am rosa Post-it
+    val wishNew: Boolean = false
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
@@ -139,12 +141,14 @@ fun LivingRoomScene(
     onDaily: () -> Unit = {},
     onReview: () -> Unit = {},
     onLists: () -> Unit = {},
+    onWishlist: () -> Unit = {},
     shootingStar: Boolean = false,
     onShootingStarDone: () -> Unit = {},
     modifier: Modifier = Modifier,
     overlay: @Composable () -> Unit = {}
 ) {
     val extras = CouplesTheme.extras
+    val context = androidx.compose.ui.platform.LocalContext.current
     // Letzte Berührung irgendwo in der Szene (nur beobachtet, nichts wird abgefangen): nach 20 Sekunden Ruhe spielt der Vogel
     var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
     BoxWithConstraints(
@@ -305,6 +309,13 @@ fun LivingRoomScene(
             64f, 664f, 118f, 84f, s, originX, originY,
             description = t(R.string.lists_home_desc), onClick = onLists
         ) { withTransform({ translate(14f, 12f); scale(1.1f, 1.1f, pivot = Offset.Zero) }) { drawNotebook(extras) } }
+
+        // Rosa Post-it an der rechten Wand: Wunschliste
+        val caveat = remember(context) { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.caveat_bold) }
+        RoomObject(
+            296f, 344f, 84f, 90f, s, originX, originY,
+            description = if (state.wishNew) t(R.string.wish_note_new, state.partnerName) else t(R.string.wish_note_desc), onClick = onWishlist
+        ) { withTransform({ translate(4f, 6f) }) { drawWishNote(extras, state.wishNew, caveat, t(R.string.wish_note_label)) } }
 
         if (shootingStar) ShootingStar(s, originX, originY, onShootingStarDone)
 
@@ -732,6 +743,52 @@ private fun DrawScope.drawDailyNote(e: CouplesExtras, open: Boolean, pulse: Floa
         drawCircle(sage, 8f, Offset(82f, 26f))
         drawPath(Path().apply { moveTo(78.3f, 26.2f); lineTo(81f, 28.8f); lineTo(86f, 23.4f) }, Color.White,
             style = Stroke(2.2f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+    }
+}
+
+/** Rosa Post-it mit Geschenk und „Wünsche“ (Entwurf „Notizbuch + Wünsche-Zettel“, 76 x 84); Herz-Punkt bei neuen Wünschen des Partners. */
+private fun DrawScope.drawWishNote(e: CouplesExtras, new: Boolean, font: android.graphics.Typeface?, label: String) {
+    val dark = e.isDark
+    val paper = if (dark) Color(0xFFEBA3BA) else Color(0xFFF9B4C8)
+    val paper2 = if (dark) Color(0xFFE58BA6) else Color(0xFFF29BB5)
+    val fold = if (dark) Color(0xFFB8628A) else Color(0xFFD9769A)
+    val ink = if (dark) Color(0xFF5A1F38) else Color(0xFF7A2B4A)
+    val tape = if (dark) Color(0xFFF2B75B) else Color(0xFFE9A23B)
+    val badge = if (dark) Color(0xFFF28BA8) else Color(0xFFB8325F)
+    val wall = if (dark) Color(0xFF2A2050) else Color(0xFFEADFF7)
+    withTransform({ rotate(5f, Offset(38f, 42f)) }) {
+        drawRoundRect(Color.Black.copy(alpha = 0.18f), Offset(8f, 12f), Size(62f, 68f), CornerRadius(3f))
+        val body = Path().apply {
+            moveTo(4f, 8f); lineTo(66f, 8f); quadraticBezierTo(69f, 8f, 69f, 11f); lineTo(69f, 61f); lineTo(55f, 75f)
+            lineTo(4f, 75f); quadraticBezierTo(1f, 75f, 1f, 72f); lineTo(1f, 11f); quadraticBezierTo(1f, 8f, 4f, 8f); close()
+        }
+        drawPath(body, paper2)
+        drawRoundRect(paper, Offset(1f, 8f), Size(68f, 25f), CornerRadius(3f))
+        drawPath(Path().apply { moveTo(69f, 61f); lineTo(55f, 75f); lineTo(52f, 73.6f); lineTo(52f, 64f); quadraticBezierTo(52f, 61f, 55f, 61f); close() }, fold)
+        withTransform({ rotate(-3f, Offset(37f, 8f)) }) { drawRoundRect(tape.copy(alpha = 0.85f), Offset(22f, 2f), Size(30f, 12f), CornerRadius(1.5f)) }
+        // Geschenk
+        withTransform({ translate(21f, 17f); scale(1.05f, 1.05f, pivot = Offset.Zero) }) {
+            val st = Stroke(2f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+            drawRoundRect(ink, Offset(2f, 9f), Size(20f, 12f), CornerRadius(2f), style = st)
+            drawLine(ink, Offset(12f, 9f), Offset(12f, 21f), 2f, StrokeCap.Round)
+            drawLine(ink, Offset(2f, 13f), Offset(22f, 13f), 2f, StrokeCap.Round)
+            drawPath(Path().apply { moveTo(12f, 9f); cubicTo(10f, 4f, 6f, 6f, 8f, 9f); moveTo(12f, 9f); cubicTo(14f, 4f, 18f, 6f, 16f, 9f) }, ink, style = st)
+        }
+        drawIntoCanvas { c ->
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = ink.toArgb(); textSize = 17f; textAlign = android.graphics.Paint.Align.CENTER
+                typeface = font ?: android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+            }
+            c.nativeCanvas.drawText(label, 37f, 53f, paint)
+        }
+        drawLine(ink.copy(alpha = 0.35f), Offset(14f, 59f), Offset(36f, 59f), 1.6f, StrokeCap.Round)
+        drawLine(ink.copy(alpha = 0.35f), Offset(14f, 65f), Offset(44f, 65f), 1.6f, StrokeCap.Round)
+    }
+    if (new) {
+        drawCircle(badge.copy(alpha = 0.22f), 11f, Offset(68f, 12f))
+        drawCircle(wall, 9.5f, Offset(68f, 12f))
+        drawCircle(badge, 7.5f, Offset(68f, 12f))
+        drawPath(Path().apply { heart(68f, 12f, 0.5f) }, Color.White)
     }
 }
 

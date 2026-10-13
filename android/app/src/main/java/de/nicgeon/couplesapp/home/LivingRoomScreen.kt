@@ -87,7 +87,8 @@ fun LivingRoomScreen(
     onOpenMemories: () -> Unit = {},
     onOpenDaily: () -> Unit = {},
     onOpenReview: () -> Unit = {},
-    onOpenLists: () -> Unit = {}
+    onOpenLists: () -> Unit = {},
+    onOpenWishlist: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val moodRepository = viewModel.moodRepository
@@ -106,6 +107,7 @@ fun LivingRoomScreen(
     val streak = rememberStreak(viewModel.apiClient, token, myMoodId)
     val frameImage = rememberFramePhoto(viewModel, token)
     val dailyOpen = rememberDailyOpen(viewModel, token)
+    val wishNew = rememberWishNew(viewModel, token)
     var showStreak by remember { mutableStateOf(false) }
     val milestone = streak?.current?.takeIf { it in STREAK_MILESTONES }
 
@@ -142,6 +144,7 @@ fun LivingRoomScreen(
         plantWilt = streak?.let { if (it.crumbled) 3 else it.wilt } ?: 0,
         frameImage = frameImage,
         dailyOpen = dailyOpen,
+        wishNew = wishNew,
         reviewNew = de.nicgeon.couplesapp.review.ReviewTiming.isNew(java.time.LocalDateTime.now(), viewModel.ui.reviewSeenWeek)
     )
 
@@ -193,6 +196,7 @@ fun LivingRoomScreen(
                 onDaily = onOpenDaily,
                 onReview = onOpenReview,
                 onLists = onOpenLists,
+                onWishlist = onOpenWishlist,
                 shootingStar = milestone != null && viewModel.shotMilestone != milestone &&
                     !viewModel.ui.reduceMotion && state.timeOfDay != TimeOfDay.DAY,
                 onShootingStarDone = { viewModel.shotMilestone = milestone ?: 0 }
@@ -354,4 +358,14 @@ private fun rememberDailyOpen(viewModel: AppViewModel, token: String): Boolean {
         viewModel.apiClient.dailyQuestion(token).onSuccess { open = it.myAnswer == null }
     }
     return open
+}
+
+/** Ob der Partner neue Wünsche auf die Wunschliste gesetzt hat (bei jedem Betreten der Startseite neu geprüft). */
+@androidx.compose.runtime.Composable
+private fun rememberWishNew(viewModel: AppViewModel, token: String): Boolean {
+    var new by remember { mutableStateOf(false) }
+    LaunchedEffect(token) {
+        viewModel.apiClient.sharedLists(token).onSuccess { r -> new = r.lists.any { it.kind == "wish" && it.partnerNew } }
+    }
+    return new
 }

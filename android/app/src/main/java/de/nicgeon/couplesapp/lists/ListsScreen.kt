@@ -119,7 +119,7 @@ private fun dateLabel(iso: String?): String = runCatching {
 
 /** Gemeinsame Listen: Übersicht und einzelne Liste (Wunschliste mit Geheimnis, Date-Ideen mit Zufallsidee, Bucket List, freie Liste). Änderungen des Partners erscheinen live. */
 @Composable
-fun ListsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
+fun ListsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit, initialKind: String? = null) {
     val api = viewModel.apiClient
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
     var tick by remember { mutableIntStateOf(0) }
@@ -138,9 +138,18 @@ fun ListsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
             delay(backoff); backoff = (backoff * 2).coerceAtMost(8000L)
         }
     }
+    // Direkt in die erste Liste dieser Art (Wunschliste vom Post-it); gibt es noch keine, bleibt es bei der Übersicht mit dem Neu-Dialog
+    var startNew by remember { mutableStateOf(false) }
+    LaunchedEffect(initialKind, token) {
+        if (initialKind == null) return@LaunchedEffect
+        api.sharedLists(token).onSuccess { r ->
+            val l = r.lists.firstOrNull { it.kind == initialKind }
+            if (l != null) openId = l.id else startNew = true
+        }
+    }
     BackHandler(onBack = { if (openId != null) openId = null else onBack() })
     val id = openId
-    if (id == null) Overview(viewModel, token, partnerName, tick, onBack = onBack, onOpen = { openId = it })
+    if (id == null) Overview(viewModel, token, partnerName, tick, startNew, onBack = onBack, onOpen = { openId = it })
     else ListDetail(viewModel, token, id, partnerName, tick, onBack = { openId = null })
 }
 
@@ -165,11 +174,11 @@ private fun KindTile(kind: String, size: Int = 48) {
 // Übersicht
 // ----------------------------------------------------------------------------------------------------------------------------
 @Composable
-private fun Overview(viewModel: AppViewModel, token: String, partnerName: String, tick: Int, onBack: () -> Unit, onOpen: (String) -> Unit) {
+private fun Overview(viewModel: AppViewModel, token: String, partnerName: String, tick: Int, startNew: Boolean, onBack: () -> Unit, onOpen: (String) -> Unit) {
     val api = viewModel.apiClient
     var lists by remember { mutableStateOf<List<SharedListSummary>?>(null) }
     var error by remember { mutableStateOf("") }
-    var showNew by remember { mutableStateOf(false) }
+    var showNew by remember(startNew) { mutableStateOf(startNew) }
     LaunchedEffect(tick, token) { api.sharedLists(token).onSuccess { lists = it.lists; error = "" }.onFailure { error = it.userMessage() } }
     Column(Modifier.fillMaxSize()) {
         TopBar(t(R.string.lists_title), onBack)

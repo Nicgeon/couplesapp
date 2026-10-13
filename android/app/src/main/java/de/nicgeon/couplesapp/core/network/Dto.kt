@@ -362,3 +362,16 @@ data class PatchItemBody(val text: String? = null, val note: String? = null, val
 
 @Serializable
 data class ReserveBody(val reserved: Boolean)
+
+@Serializable
+data class TouchBody(val kind: String)
+
+/** Umarmung aus meiner Sicht: none | sent | invited | holding | both | done */
+@Serializable
+data class HugState(
+    val state: String = "none", val meHolding: Boolean = false, val partnerHolding: Boolean = false,
+    val bothMs: Long = 0, val expiresInSec: Long = 0
+)
+
+@Serializable
+data class TouchSendResult(val ok: Boolean = true, val hug: HugState? = null)

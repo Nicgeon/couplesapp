@@ -33,6 +33,7 @@ import io.ktor.serialization.kotlinx.json.json
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import de.nicgeon.couplesapp.core.i18n.t
@@ -739,6 +740,24 @@ class ApiClient(
             request = { header(HttpHeaders.Authorization, "Bearer $token"); timeout { requestTimeoutMillis = null } }
         ) {
             for (frame in incoming) if (frame is Frame.Text) onChange()
+        }
+    }
+
+    suspend fun sendTouch(token: String, kind: String): Result<TouchSendResult> = runCatching {
+        client.post("$baseUrl/touch/send") { auth(token); contentType(ContentType.Application.Json); setBody(TouchBody(kind)) }.body()
+    }
+
+    /**
+     * Live-Verbindung für Berührungen. Eingehende Textframes gehen an [onText]; was in [outbox] liegt
+     * („hold“ jede Sekunde, „release“ beim Loslassen), geht an den Server.
+     */
+    suspend fun connectTouchSocket(token: String, outbox: kotlinx.coroutines.channels.ReceiveChannel<String>, onText: (String) -> Unit) {
+        client.webSocket(
+            urlString = "$wsBaseUrl/ws/touch",
+            request = { header(HttpHeaders.Authorization, "Bearer $token"); timeout { requestTimeoutMillis = null } }
+        ) {
+            val sender = launch { for (m in outbox) send(Frame.Text(m)) }
+            try { for (frame in incoming) if (frame is Frame.Text) onText(frame.readText()) } finally { sender.cancel() }
         }
     }
 }

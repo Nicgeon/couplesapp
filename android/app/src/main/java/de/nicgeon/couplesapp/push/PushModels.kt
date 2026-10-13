@@ -38,7 +38,8 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
     PARTNER_DAILY("partner_daily", R.string.push_partner_daily),
     WEEKLY_REVIEW("weekly_review", R.string.push_weekly_review),
     STREAK_COMPLETE("streak_complete", R.string.push_streak_complete),
-    PARTNER_JOINED("partner_joined", R.string.push_partner_joined);
+    PARTNER_JOINED("partner_joined", R.string.push_partner_joined),
+    TOUCH("touch", R.string.push_touch_kiss); // der Text hängt an der Art (kiss, nudge, think, hug)
 
     val isVoucher: Boolean get() = wire.startsWith("voucher_")
 
@@ -69,6 +70,12 @@ data class PushEvent(val type: PushEventType?, val voucherId: String?, val group
                 "wilt2" -> R.string.push_streak_wilt2
                 "crumbled" -> R.string.push_streak_crumbled
                 else -> R.string.push_streak_wilt1
+            }
+            PushEventType.TOUCH -> when (action) {
+                "nudge" -> R.string.push_touch_nudge
+                "think" -> R.string.push_touch_think
+                "hug" -> R.string.push_touch_hug
+                else -> R.string.push_touch_kiss
             }
             PushEventType.PET_STATE -> when (action) {
                 "hungry" -> R.string.push_pet_hungry

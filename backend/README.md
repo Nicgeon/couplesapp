@@ -174,6 +174,19 @@ Kontopassworts.
 - Erledigte Punkte können ein Foto aus den Erinnerungen bekommen (`photoId`, nur als UUID gespeichert; der Zugriff aufs Bild bleibt über die Foto-Routen geprüft).
 - Prüfung: `BASE_URL=... python3 e2e/lists_e2e.py`.
 
+## Berührungen
+
+Kleine Gesten zwischen den beiden: `POST /touch/send` mit `{"kind": "kiss" | "nudge" | "think" | "hug"}`. Kuss, Anstupsen und
+„Ich denk an dich“ gehen sofort live an den Partner (WebSocket `/ws/touch`, Nutzlast nur `{"type":"touch","kind":...}`) und als
+Push (`type=touch`, `action=<kind>`), nie mit Text. Pro Person und Art gilt ein Stundenlimit (Kuss 20, Anstupsen 30,
+Gedanke 20, Umarmung 10) und zwischen zwei Berührungen mindestens drei Sekunden.
+
+**Umarmung:** Die Einladung ist eine kurzlebige Sitzung im Speicher (ein Paar, eine Sitzung, 30 Minuten, nach einem Neustart
+weg). Beide Apps melden über denselben WebSocket jede Sekunde `hold` und beim Loslassen `release`. Halten beide gleichzeitig
+drei Sekunden am Stück, endet die Sitzung mit `{"type":"hug","state":"done"}` an beide und einem Eintrag `hug_done` im
+Ereignisprotokoll. Zustände aus Sicht einer Person: `none`, `sent`, `invited`, `holding`, `both`, `done`.
+`GET /touch/hug` liefert den aktuellen Zustand. Test: `python3 e2e/touch_e2e.py`.
+
 ## Betrieb und Sicherheit (Checkliste)
 
 **Beim Start geprüft:** Fehlt `JWT_SECRET` (oder ist es der Entwicklungswert), startet das Backend nicht (nur zum Entwickeln: `ALLOW_INSECURE_DEV=true`).

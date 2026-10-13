@@ -1,6 +1,8 @@
 package de.nicgeon.couplesapp.home
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -93,6 +95,16 @@ fun HomeScreen(viewModel: AppViewModel) {
         return
     }
 
+    val tokenForTouch = viewModel.token
+    val touch = remember(tokenForTouch) { tokenForTouch?.let { de.nicgeon.couplesapp.touch.TouchController(viewModel.apiClient, it) } }
+    val touchPartner by remember(tokenForTouch) { tokenForTouch?.let { viewModel.pairingRepository.observePartnerStatus(it) } ?: kotlinx.coroutines.flow.flowOf(null) }.collectAsState(initial = null)
+    val touchPartnerInfo = ((touchPartner as? de.nicgeon.couplesapp.core.data.Resource<*>)?.data as? de.nicgeon.couplesapp.core.network.PartnerStatus.Found)?.partner
+    val touchPartnerName = touchPartnerInfo?.displayName ?: touchPartnerInfo?.email?.substringBefore('@') ?: t(R.string.common_partner)
+    // Nur mit Partner halten wir die Live-Verbindung für Berührungen offen
+    LaunchedEffect(touch, touchPartnerInfo != null) { if (touch != null && touchPartnerInfo != null) touch.run() }
+
+    androidx.compose.runtime.CompositionLocalProvider(de.nicgeon.couplesapp.touch.LocalTouchController provides (if (touchPartnerInfo != null) touch else null)) {
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -158,5 +170,10 @@ fun HomeScreen(viewModel: AppViewModel) {
                 TAB_ACCOUNT -> AccountScreen(viewModel = viewModel)
             }
         }
+    }
+    if (touch != null && touchPartnerInfo != null) {
+        viewModel.token?.let { de.nicgeon.couplesapp.touch.TouchOverlays(touch, viewModel, it, touchPartnerName) }
+    }
+    }
     }
 }

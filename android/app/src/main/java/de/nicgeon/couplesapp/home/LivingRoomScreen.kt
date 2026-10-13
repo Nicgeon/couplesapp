@@ -156,6 +156,7 @@ fun LivingRoomScreen(
     val displayName = viewModel.displayName ?: viewModel.email?.substringBefore('@') ?: "du"
     if (viewModel.ui.homeLayout == "list") {
         // Liste statt Szene: dieselben Ziele als ruhige Zeilen, gut für Bildschirmleser und kleine Geräte
+        Box(Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             RoomHeader(
                 name = displayName,
@@ -177,7 +178,9 @@ fun LivingRoomScreen(
                 onLists = onOpenLists,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(88.dp))
+        }
+        de.nicgeon.couplesapp.touch.TouchFab(Modifier.align(Alignment.BottomCenter))
         }
     } else {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -197,6 +200,7 @@ fun LivingRoomScreen(
                     !viewModel.ui.reduceMotion && state.timeOfDay != TimeOfDay.DAY,
                 onShootingStarDone = { viewModel.shotMilestone = milestone ?: 0 }
             )
+            de.nicgeon.couplesapp.touch.TouchFab(Modifier.align(Alignment.BottomCenter))
 
             RoomHeader(
                 name = displayName,

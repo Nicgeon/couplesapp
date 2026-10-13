@@ -171,7 +171,7 @@ Wunschliste, Date-Ideen, Bucket List und freie Listen. Beide bearbeiten live, Pu
 - **Umgesetzt:** Übersicht, vier Arten, Live-Abgleich per WebSocket, Wunschliste mit Reservierung (die wünschende Person sieht sie nie), Zufallsidee „Heute machen wir …“, Foto aus den Erinnerungen an erledigten Punkten, Vorschläge in Deutsch und Englisch; Ideenglas neben dem Teppich in der Szene.
 - **Später bedenken:** Export, Gutscheine einlösen aus einer Wunschliste, Meldung bei neuen Punkten (gedrosselt), erledigte Date-Ideen im Wochenrückblick.
 
-### 10. Berührung senden („Kuss“, „Umarmung“) (M, Design)
+### 10. Berührung senden („Kuss“, „Umarmung“) (M, Design) – ✅ umgesetzt
 Kleine Gesten per Tipp, die beim Partner live ankommen (Push wie bisher, mit kleiner Animation).
 - **Kuss:** einseitig, kommt als Meldung und als Animation, sobald die App offen ist.
 - **Umarmung mit gegenseitiger Interaktion:** Eine Person lädt zur Umarmung ein, die andere bekommt es live. **Halten beide
@@ -180,6 +180,7 @@ Kleine Gesten per Tipp, die beim Partner live ankommen (Push wie bisher, mit kle
 - Denkbar danach: **Händchen halten** (beide halten, ein gemeinsamer Herzschlag-Rhythmus), **„Ich denk an dich“**.
 - **Technik:** kurzlebige „Berührungs-Sitzung“ im Backend (TTL, Zeitstempel beider Seiten) über die vorhandene WebSocket-
   Verbindung und Push; Vibration über die Haptik-API; „Bewegung reduzieren“ beachten; Ratenbegrenzung gegen Spam.
+- **Umgesetzt:** runder Knopf zwischen Teppich und Navigation, Auswahl mit Kuss, Umarmung, Anstupsen und „Ich denk an dich“, Live per WebSocket plus Push (eigener Schalter unter Mitteilungen), Umarmung mit gemeinsamem Halten (3 Sekunden, Herzschlag-Vibration bei beiden), Ratenbegrenzung.
 - **Später bedenken:** Schnellzugriff als Widget („Mehr Widgets“), Ereignisse landen im Protokoll und im Wochenrückblick.
 
 ### 11. Countdown (S bis M, Design)

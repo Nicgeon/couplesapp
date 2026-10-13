@@ -17,6 +17,15 @@ class ReviewMathTest {
     }
 
     @Test
+    fun `Wochenzaehlung beginnt mit der Woche der Verbindung`() {
+        val paired = LocalDate.of(2026, 9, 28)
+        assertEquals(1, ReviewMath.weekIndex(paired, LocalDate.of(2026, 9, 28)))
+        assertEquals(2, ReviewMath.weekIndex(paired, LocalDate.of(2026, 10, 5)))
+        assertEquals(3, ReviewMath.weekIndex(paired, LocalDate.of(2026, 10, 12)))
+        assertEquals(1, ReviewMath.weekIndex(paired, LocalDate.of(2026, 9, 21)))
+    }
+
+    @Test
     fun `Pflanze welkt nur kurz nach einem gemeinsamen Tag`() {
         val joint = setOf(LocalDate.of(2026, 10, 5), LocalDate.of(2026, 10, 6))
         val today = LocalDate.of(2026, 10, 12)

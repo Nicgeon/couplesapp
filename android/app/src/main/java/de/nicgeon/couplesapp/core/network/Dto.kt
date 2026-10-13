@@ -315,6 +315,7 @@ data class ReviewWeek(
     val weekStart: String,
     val weekEnd: String,
     val weekNumber: Int,
+    val weekIndex: Int = 1,
     val isCurrent: Boolean = false,
     val hasPrev: Boolean = false,
     val hasNext: Boolean = false,

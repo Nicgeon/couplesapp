@@ -153,7 +153,7 @@ private fun WeekSwitcher(d: ReviewWeek, onPrev: () -> Unit, onNext: () -> Unit) 
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(rangeLabel(d), style = MaterialTheme.typography.titleMedium)
             Text(
-                if (d.isCurrent) t(R.string.review_week_this) else t(R.string.review_week_number, d.weekNumber),
+                if (d.isCurrent) t(R.string.review_week_this) else t(R.string.review_week_number, d.weekIndex),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -180,7 +180,7 @@ private fun Hero(d: ReviewWeek, myName: String, partnerName: String) {
             .padding(horizontal = 22.dp, vertical = 24.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(t(R.string.review_hero_names, myName, partnerName, d.weekNumber), color = Color.White.copy(alpha = 0.95f), style = MaterialTheme.typography.labelLarge)
+            Text(t(R.string.review_hero_names, myName, partnerName, d.weekIndex), color = Color.White.copy(alpha = 0.95f), style = MaterialTheme.typography.labelLarge)
             Text(t(title), color = Color.White, fontSize = 31.sp, lineHeight = 33.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.widthIn(max = 300.dp))
             Text(t(sub), color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.bodyMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {

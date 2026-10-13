@@ -82,6 +82,8 @@ data class ReviewResponse(
     val weekStart: String,
     val weekEnd: String,
     val weekNumber: Int,
+    /** Wievielte Woche des Paars (1 = die Woche, in der ihr euch verbunden habt) */
+    val weekIndex: Int,
     val isCurrent: Boolean,
     val hasPrev: Boolean,
     val hasNext: Boolean,
@@ -102,6 +104,9 @@ object ReviewMath {
     fun weekStartOf(day: LocalDate): LocalDate = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
     fun weekNumber(weekStart: LocalDate): Int = weekStart.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)
+
+    /** Wievielte Woche seit der Verbindung des Paars (die Woche der Verbindung ist die erste). */
+    fun weekIndex(pairedWeek: LocalDate, weekStart: LocalDate): Int = (java.time.temporal.ChronoUnit.WEEKS.between(pairedWeek, weekStart) + 1).toInt().coerceAtLeast(1)
 
     /** Pflanze welkt an Tagen ohne gemeinsamen Tag, die höchstens zwei Tage auf einen gemeinsamen folgen (siehe Streak-Regeln). */
     fun wiltLevel(day: LocalDate, joint: Set<LocalDate>, today: LocalDate): Int {
@@ -142,7 +147,7 @@ private fun starterFor(coupleId: UUID, weekStart: LocalDate, language: String): 
     return textFor(key, language)
 }
 
-private fun buildReview(coupleId: UUID, viewerId: UUID, partnerId: UUID, weekStart: LocalDate, language: String): ReviewResponse {
+private fun buildReview(coupleId: UUID, viewerId: UUID, partnerId: UUID, pairedWeek: LocalDate, weekStart: LocalDate, language: String): ReviewResponse {
     val today = streakToday()
     val weekEnd = weekStart.plusDays(6)
     val dayList = (0L..6L).map { weekStart.plusDays(it) }
@@ -216,9 +221,9 @@ private fun buildReview(coupleId: UUID, viewerId: UUID, partnerId: UUID, weekSta
     )
 
     return ReviewResponse(
-        weekStart = weekStart.toString(), weekEnd = weekEnd.toString(), weekNumber = ReviewMath.weekNumber(weekStart),
+        weekStart = weekStart.toString(), weekEnd = weekEnd.toString(), weekNumber = ReviewMath.weekNumber(weekStart), weekIndex = ReviewMath.weekIndex(pairedWeek, weekStart),
         isCurrent = weekStart == currentWeekStart,
-        hasPrev = jointAll.any { it < weekStart } || transaction { Events.select { (Events.coupleId eq coupleId) and (Events.createdAt less from) }.limit(1).any() },
+        hasPrev = weekStart > pairedWeek,
         hasNext = weekStart < currentWeekStart,
         days = days, daysComplete = days.count { it.complete }, streak = streak, daily = daily, photos = photos, pet = pet,
         quizzesFinished = ev("quiz_finished").size, starter = starterFor(coupleId, weekStart, language)
@@ -266,11 +271,12 @@ fun Route.reviewRoutes() {
                 }
                 ReviewMath.weekStartOf(parsed)
             }
-            if (weekStart > current || weekStart < current.minusWeeks(ReviewMath.MAX_WEEKS_BACK)) {
+            val pairedWeek = ReviewMath.weekStartOf(partner.pairedAt.atZone(ZONE).toLocalDate())
+            if (weekStart > current || weekStart < current.minusWeeks(ReviewMath.MAX_WEEKS_BACK) || weekStart < pairedWeek) {
                 call.respond(HttpStatusCode.BadRequest, ErrorResponse("Ungültige Woche"))
                 return@get
             }
-            call.respond(buildReview(partner.coupleId, userId, partner.partnerId, weekStart, Localization.languageOf(call)))
+            call.respond(buildReview(partner.coupleId, userId, partner.partnerId, pairedWeek, weekStart, Localization.languageOf(call)))
         }
     }
 }

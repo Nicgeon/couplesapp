@@ -82,7 +82,7 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import kotlin.math.roundToInt
 
-private const val SLIDE_MS = 6500
+private const val SLIDE_MS = 9000
 private const val FAMILY_NONE = 0
 
 private fun slideBrush(slide: RecapSlide, w: ReviewWeek): Brush = when (slide) {
@@ -186,7 +186,7 @@ fun RecapScreen(viewModel: AppViewModel, token: String, week: String?, onClose: 
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t(R.string.review_week_number, d.weekNumber).uppercase(), color = fg, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(t(R.string.review_week_number, d.weekIndex).uppercase(), color = fg, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = t(R.string.recap_close), tint = fg) }
             }
         }
@@ -264,7 +264,7 @@ private fun Intro(d: ReviewWeek, myName: String, partnerName: String, reduce: Bo
             ))
         }
         Box(Modifier.size(184.dp).clip(CircleShape).background(fg.copy(alpha = 0.16f)))
-        Big("${(d.weekNumber * spin).roundToInt()}", 110, fg)
+        Big("${(d.weekIndex * spin).roundToInt()}", 110, fg)
     }
     Spacer(Modifier.height(18.dp))
     Text(t(R.string.recap_intro_title), color = fg, fontSize = 40.sp, lineHeight = 42.sp, fontWeight = FontWeight.ExtraBold)

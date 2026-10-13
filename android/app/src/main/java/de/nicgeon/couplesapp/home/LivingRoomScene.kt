@@ -845,13 +845,15 @@ private fun DrawScope.drawNotebook(e: CouplesExtras) {
     val labelInk = if (dark) Color(0xFF5A3A10) else Color(0xFF7A4A10)
     val stitch = if (dark) Color(0xFFE9DDB9) else Color(0xFFF3E6C4)
     val shadow = Color.Black.copy(alpha = if (dark) 0.38f else 0.20f)
-    withTransform({ rotate(-6f, Offset(50f, 34f)) }) {
-        drawOval(shadow, Offset(4f, 56f), Size(96f, 12f))
+    // Flach auf dem Boden: Draufsicht, senkrecht gestaucht, mit sichtbarer Buchdicke
+    withTransform({ rotate(-4f, Offset(50f, 34f)); translate(0f, 14f); scale(1f, 0.62f, pivot = Offset.Zero) }) {
+        drawOval(shadow, Offset(0f, 57f), Size(104f, 18f))
         // Seitenblock, unten und rechts sichtbar
-        drawRoundRect(pageEdge, Offset(6f, 9f), Size(84f, 53f), CornerRadius(4f))
-        drawRoundRect(page, Offset(5f, 8f), Size(84f, 53f), CornerRadius(4f))
-        for (y in listOf(57.5f, 59.5f)) drawLine(pageLine.copy(alpha = 0.9f), Offset(if (y < 58f) 7f else 8f, y), Offset(if (y < 58f) 88f else 87f, y), 0.7f)
-        for (x in listOf(86.5f, 88.2f)) drawLine(pageLine.copy(alpha = 0.9f), Offset(x, if (x < 87f) 12f else 13f), Offset(x, if (x < 87f) 57f else 58f), 0.7f)
+        drawRoundRect(spine.copy(alpha = 0.9f), Offset(6f, 19f), Size(84f, 53f), CornerRadius(4f))
+        drawRoundRect(pageEdge, Offset(6f, 15f), Size(84f, 53f), CornerRadius(4f))
+        drawRoundRect(page, Offset(5f, 12f), Size(84f, 53f), CornerRadius(4f))
+        for ((y, x0) in listOf(62f to 7f, 64.4f to 8f, 66.8f to 8f)) drawLine(pageLine.copy(alpha = 0.9f), Offset(x0, y), Offset(if (x0 < 7.5f) 88f else 87f, y), 0.7f)
+        for ((x, y0) in listOf(86.5f to 16f, 88.2f to 17f)) drawLine(pageLine.copy(alpha = 0.9f), Offset(x, y0), Offset(x, y0 + 46f), 0.7f)
         // Deckel
         drawRoundRect(cover2, Offset(2f, 2f), Size(82f, 54f), CornerRadius(5f))
         drawRoundRect(cover, Offset(2f, 2f), Size(82f, 52f), CornerRadius(5f))
@@ -875,8 +877,7 @@ private fun DrawScope.drawNotebook(e: CouplesExtras) {
         drawPath(Path().apply { heart(39f, 28.5f, 0.95f) }, band)
         drawPath(Path().apply { moveTo(30f, 37f); quadraticBezierTo(39f, 35.4f, 48f, 37f) }, labelInk.copy(alpha = 0.35f), style = Stroke(0.7f, cap = StrokeCap.Round))
         // Lesezeichen
-        drawPath(Path().apply { moveTo(44f, 55f); lineTo(44f, 66f); lineTo(48f, 62.8f); lineTo(52f, 66f); lineTo(52f, 55f); close() }, ribbon)
-        drawPath(Path().apply { moveTo(44f, 55f); lineTo(46f, 55f); lineTo(46f, 65.5f); lineTo(44f, 63.9f); close() }, Color.Black.copy(alpha = 0.12f))
+        drawPath(Path().apply { moveTo(44f, 54f); lineTo(44f, 76f); lineTo(48f, 71f); lineTo(52f, 76f); lineTo(52f, 54f); close() }, ribbon)
         // Stift
         withTransform({ rotate(26f, Offset(80f, 42f)) }) {
             drawRoundRect(ribbon, Offset(66f, 38f), Size(33f, 5.6f), CornerRadius(1.6f))

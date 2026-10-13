@@ -168,7 +168,7 @@ Wunschliste, Date-Ideen, Bucket List und freie Listen. Beide bearbeiten live, Pu
   Person es sieht).
 - **Date-Ideen:** Zufallsauswahl („Heute machen wir …“); erledigte Punkte können ein Foto oder eine Erinnerung bekommen
   (Verbindung zu „Fotos und Erinnerungen“).
-- **Umgesetzt:** Übersicht, vier Arten, Live-Abgleich per WebSocket, Wunschliste mit Reservierung (die wünschende Person sieht sie nie), Zufallsidee „Heute machen wir …“, Foto aus den Erinnerungen an erledigten Punkten, Vorschläge in Deutsch und Englisch; Notizbuch auf dem Teppich in der Szene.
+- **Umgesetzt:** Übersicht, vier Arten, Live-Abgleich per WebSocket, Wunschliste mit Reservierung (die wünschende Person sieht sie nie), Zufallsidee „Heute machen wir …“, Foto aus den Erinnerungen an erledigten Punkten, Vorschläge in Deutsch und Englisch; Ideenglas neben dem Teppich in der Szene.
 - **Später bedenken:** Export, Gutscheine einlösen aus einer Wunschliste, Meldung bei neuen Punkten (gedrosselt), erledigte Date-Ideen im Wochenrückblick.
 
 ### 10. Berührung senden („Kuss“, „Umarmung“) (M, Design)

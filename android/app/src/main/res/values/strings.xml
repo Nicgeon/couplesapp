@@ -357,7 +357,8 @@
     <string name="wish_reserved_other">Already taken</string>
     <string name="wish_received">Received on %1$s</string>
     <string name="wish_empty_partner">%1$s has not added any wishes yet.</string>
-    <string name="lists_home_desc">Lists, shared notebook on the rug</string>
+    <string name="lists_home_desc">Lists, idea jar next to the rug</string>
+    <string name="lists_jar_label">Ideas</string>
     <string name="lists_home_subtitle">Wishes, date ideas, bucket list</string>
 
     <string name="about_entwickelt_von_nicgeon">Developed by Nicgeon</string>

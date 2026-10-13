@@ -357,7 +357,8 @@
     <string name="wish_reserved_other">Schon vergeben</string>
     <string name="wish_received">Erhalten am %1$s</string>
     <string name="wish_empty_partner">%1$s hat noch keine Wünsche eingetragen.</string>
-    <string name="lists_home_desc">Listen, gemeinsames Notizbuch auf dem Teppich</string>
+    <string name="lists_home_desc">Listen, Ideenglas neben dem Teppich</string>
+    <string name="lists_jar_label">Ideen</string>
     <string name="lists_home_subtitle">Wünsche, Date-Ideen, Bucket List</string>
 
     <string name="about_entwickelt_von_nicgeon">Entwickelt von Nicgeon</string>

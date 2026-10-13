@@ -145,6 +145,7 @@ fun LivingRoomScene(
     overlay: @Composable () -> Unit = {}
 ) {
     val extras = CouplesTheme.extras
+    val context = androidx.compose.ui.platform.LocalContext.current
     // Letzte Berührung irgendwo in der Szene (nur beobachtet, nichts wird abgefangen): nach 20 Sekunden Ruhe spielt der Vogel
     var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
     BoxWithConstraints(
@@ -300,11 +301,13 @@ fun LivingRoomScene(
             description = if (state.dailyOpen) t(R.string.daily_note_open) else t(R.string.daily_title), onClick = onDaily
         ) { drawDailyNote(extras, state.dailyOpen, notePulse) }
 
-        // Notizbuch auf dem Teppich: gemeinsame Listen
+        // Ideenglas neben dem Teppich: gemeinsame Listen
+        val caveat = remember(context) { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.caveat_bold) }
+        val jarLabel = t(R.string.lists_jar_label)
         RoomObject(
-            64f, 664f, 118f, 84f, s, originX, originY,
+            12f, 706f, 64f, 58f, s, originX, originY,
             description = t(R.string.lists_home_desc), onClick = onLists
-        ) { withTransform({ translate(14f, 12f); scale(1.1f, 1.1f, pivot = Offset.Zero) }) { drawNotebook(extras) } }
+        ) { withTransform({ translate(-23f, -8.8f); scale(0.9f, 0.9f, pivot = Offset.Zero) }) { drawIdeaJar(extras, caveat, jarLabel) } }
 
         if (shootingStar) ShootingStar(s, originX, originY, onShootingStarDone)
 
@@ -828,63 +831,49 @@ private fun DrawScope.drawBird(e: CouplesExtras, rotationDeg: Float, facingRight
     }
 }
 
-/** Notizbuch mit Seitenblock, Naht, Gummiband, Etikett mit Herz, Lesezeichen und Stift (Entwurf „Notizbuch auf dem Teppich“, ca. 100 x 66). */
-private fun DrawScope.drawNotebook(e: CouplesExtras) {
+/** Ideenglas mit bunten Zetteln und Herz (Entwurf „Listen-Objekt“, Variante C, ca. 60 x 56); steht neben dem Teppich. */
+private fun DrawScope.drawIdeaJar(e: CouplesExtras, font: android.graphics.Typeface?, label: String) {
     val dark = e.isDark
-    val cover = if (dark) Color(0xFF5FA3B8) else Color(0xFF4F8A9E)
-    val cover2 = if (dark) Color(0xFF4A8397) else Color(0xFF3F7587)
-    val coverHi = if (dark) Color(0xFF7DBBCE) else Color(0xFF6AA3B5)
-    val spine = Color(0xFF2F5666)
-    val page = if (dark) Color(0xFFF1E8D6) else Color(0xFFFFF8EA)
-    val pageEdge = if (dark) Color(0xFFD7C7A3) else Color(0xFFE8D9B8)
-    val pageLine = if (dark) Color(0xFFB5A483) else Color(0xFFCDBB94)
-    val band = if (dark) Color(0xFFF28BA8) else Color(0xFFB8325F)
-    val bandHi = if (dark) Color(0xFFF7A9BF) else Color(0xFFD4527E)
-    val ribbon = if (dark) Color(0xFFF2B75B) else Color(0xFFE9A23B)
-    val label = if (dark) Color(0xFFF3E6C4) else Color(0xFFFFF3D6)
-    val labelInk = if (dark) Color(0xFF5A3A10) else Color(0xFF7A4A10)
-    val stitch = if (dark) Color(0xFFE9DDB9) else Color(0xFFF3E6C4)
-    val shadow = Color.Black.copy(alpha = if (dark) 0.38f else 0.20f)
-    // Flach auf dem Boden: Draufsicht, senkrecht gestaucht, mit sichtbarer Buchdicke
-    withTransform({ rotate(-4f, Offset(50f, 34f)); translate(0f, 14f); scale(1f, 0.62f, pivot = Offset.Zero) }) {
-        drawOval(shadow, Offset(0f, 57f), Size(104f, 18f))
-        // Seitenblock, unten und rechts sichtbar
-        drawRoundRect(spine.copy(alpha = 0.9f), Offset(6f, 19f), Size(84f, 53f), CornerRadius(4f))
-        drawRoundRect(pageEdge, Offset(6f, 15f), Size(84f, 53f), CornerRadius(4f))
-        drawRoundRect(page, Offset(5f, 12f), Size(84f, 53f), CornerRadius(4f))
-        for ((y, x0) in listOf(62f to 7f, 64.4f to 8f, 66.8f to 8f)) drawLine(pageLine.copy(alpha = 0.9f), Offset(x0, y), Offset(if (x0 < 7.5f) 88f else 87f, y), 0.7f)
-        for ((x, y0) in listOf(86.5f to 16f, 88.2f to 17f)) drawLine(pageLine.copy(alpha = 0.9f), Offset(x, y0), Offset(x, y0 + 46f), 0.7f)
-        // Deckel
-        drawRoundRect(cover2, Offset(2f, 2f), Size(82f, 54f), CornerRadius(5f))
-        drawRoundRect(cover, Offset(2f, 2f), Size(82f, 52f), CornerRadius(5f))
-        drawPath(Path().apply { moveTo(7f, 3.2f); lineTo(79f, 3.2f); quadraticBezierTo(81.5f, 3.2f, 82.6f, 5.2f) }, coverHi.copy(alpha = 0.8f), style = Stroke(1.6f, cap = StrokeCap.Round))
-        // Rücken mit Naht
-        drawPath(Path().apply {
-            moveTo(2f, 7f); quadraticBezierTo(2f, 2f, 7f, 2f); lineTo(15f, 2f); lineTo(15f, 54f); lineTo(7f, 54f); quadraticBezierTo(2f, 54f, 2f, 49f); close()
-        }, spine.copy(alpha = 0.6f))
-        drawLine(Color.Black.copy(alpha = 0.25f), Offset(15f, 3f), Offset(15f, 53f), 0.8f)
-        drawPath(Path().apply {
-            moveTo(18.5f, 6f); lineTo(79f, 6f); quadraticBezierTo(81.5f, 6f, 81.5f, 8.5f); lineTo(81.5f, 47.5f)
-            quadraticBezierTo(81.5f, 50f, 79f, 50f); lineTo(18.5f, 50f)
-        }, stitch.copy(alpha = 0.7f), style = Stroke(1f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.6f, 2f))))
-        // Gummiband
-        drawRect(band, Offset(62f, 2f), Size(7f, 52f))
-        drawRect(bandHi.copy(alpha = 0.7f), Offset(62f, 2f), Size(2.2f, 52f))
-        // Etikett mit Herz
-        drawRoundRect(Color.Black.copy(alpha = 0.15f), Offset(25f, 15.6f), Size(30f, 26f), CornerRadius(3f))
-        drawRoundRect(label, Offset(24f, 14f), Size(30f, 26f), CornerRadius(3f))
-        drawRoundRect(labelInk.copy(alpha = 0.4f), Offset(26f, 16f), Size(26f, 22f), CornerRadius(2f), style = Stroke(0.7f))
-        drawPath(Path().apply { heart(39f, 28.5f, 0.95f) }, band)
-        drawPath(Path().apply { moveTo(30f, 37f); quadraticBezierTo(39f, 35.4f, 48f, 37f) }, labelInk.copy(alpha = 0.35f), style = Stroke(0.7f, cap = StrokeCap.Round))
-        // Lesezeichen
-        drawPath(Path().apply { moveTo(44f, 54f); lineTo(44f, 76f); lineTo(48f, 71f); lineTo(52f, 76f); lineTo(52f, 54f); close() }, ribbon)
-        // Stift
-        withTransform({ rotate(26f, Offset(80f, 42f)) }) {
-            drawRoundRect(ribbon, Offset(66f, 38f), Size(33f, 5.6f), CornerRadius(1.6f))
-            drawRoundRect(Color.White.copy(alpha = 0.35f), Offset(66f, 38f), Size(33f, 1.8f), CornerRadius(0.9f))
-            drawRoundRect(Color(0xFFD9547E), Offset(66f, 38f), Size(5f, 5.6f), CornerRadius(1.6f))
-            drawPath(Path().apply { moveTo(99f, 38f); lineTo(106f, 40.8f); lineTo(99f, 43.6f); close() }, Color(0xFFF3D9B1))
-            drawPath(Path().apply { moveTo(103f, 39.8f); lineTo(106f, 40.8f); lineTo(103f, 41.8f); close() }, if (dark) Color(0xFF1A1230) else Color(0xFF3A2A1A))
+    val glass = (if (dark) Color(0xFF6F8FB5) else Color(0xFFDDEFF5)).copy(alpha = 0.55f)
+    val glassEdge = if (dark) Color(0xFF9DBBDD) else Color(0xFF9CC9D8)
+    val lid = if (dark) Color(0xFFF2B75B) else Color(0xFFE9A23B)
+    val lidDark = Color(0xFFC98A2E)
+    val ink = if (dark) Color(0xFF5A3A10) else Color(0xFF7A4A10)
+    val paper = if (dark) Color(0xFFF1E8D6) else Color(0xFFFFFBF1)
+    val rose = if (dark) Color(0xFFF28BA8) else Color(0xFFB8325F)
+    val notes = if (dark) listOf(Color(0xFFEBA3BA), Color(0xFFF2C979), Color(0xFF9FD1B5), Color(0xFFAEB9EE))
+    else listOf(Color(0xFFF9B4C8), Color(0xFFFFD98A), Color(0xFFBFE3CF), Color(0xFFC9D2F5))
+    drawOval(Color.Black.copy(alpha = if (dark) 0.38f else 0.20f), Offset(30f, 62.5f), Size(60f, 11f))
+    val body = Path().apply {
+        moveTo(34f, 22f); quadraticBezierTo(30f, 28f, 30f, 40f); lineTo(30f, 62f); quadraticBezierTo(30f, 68f, 38f, 68f)
+        lineTo(82f, 68f); quadraticBezierTo(90f, 68f, 90f, 62f); lineTo(90f, 40f); quadraticBezierTo(90f, 28f, 86f, 22f); close()
+    }
+    drawPath(body, glass)
+    // Zettel im Glas: (Farbe, dx, y, Drehung)
+    listOf(Triple(0, -18f, 36f), Triple(1, 8f, 30f), Triple(2, -6f, 46f), Triple(3, 12f, 50f), Triple(0, -14f, 56f)).forEachIndexed { i, (c, dx, y) ->
+        val rot = listOf(-18f, 14f, -6f, 22f, 10f)[i]
+        withTransform({ translate(60f + dx, y); rotate(rot, Offset.Zero) }) {
+            drawRoundRect(notes[c], Offset(-8f, -6f), Size(16f, 12f), CornerRadius(1.5f))
+            drawLine(ink.copy(alpha = 0.35f), Offset(-5f, -2f), Offset(5f, -2f), 1f, StrokeCap.Round)
+            drawLine(ink.copy(alpha = 0.35f), Offset(-5f, 2f), Offset(2f, 2f), 1f, StrokeCap.Round)
+        }
+    }
+    drawPath(Path().apply { heart(60f, 40f, 1.5f) }, rose)
+    drawPath(body, glassEdge, style = Stroke(2f))
+    drawPath(Path().apply { moveTo(36f, 30f); quadraticBezierTo(34f, 44f, 35f, 60f) }, Color.White.copy(alpha = 0.6f), style = Stroke(3f, cap = StrokeCap.Round))
+    // Deckel
+    drawRoundRect(lid, Offset(33f, 12f), Size(54f, 11f), CornerRadius(3.5f))
+    drawRoundRect(Color.White.copy(alpha = 0.3f), Offset(33f, 12f), Size(54f, 3.5f), CornerRadius(1.7f))
+    drawRoundRect(lidDark.copy(alpha = 0.6f), Offset(33f, 19.5f), Size(54f, 3.5f), CornerRadius(1.7f))
+    // Etikett
+    withTransform({ rotate(-3f, Offset(60f, 55f)) }) {
+        drawRoundRect(paper, Offset(46f, 49f), Size(28f, 13f), CornerRadius(2f))
+        drawIntoCanvas { c ->
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = ink.toArgb(); textSize = 11f; textAlign = android.graphics.Paint.Align.CENTER
+                typeface = font ?: android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+            }
+            c.nativeCanvas.drawText(label, 60f, 58.8f, paint)
         }
     }
 }

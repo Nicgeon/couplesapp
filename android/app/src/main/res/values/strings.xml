@@ -864,7 +864,4 @@
         <item quantity="one">%1$d new photo</item>
         <item quantity="other">%1$d new photos</item>
     </plurals>
-    <string name="wish_note_desc">Wishlist, pink post-it on the wall</string>
-    <string name="wish_note_new">%1$s added new wishes, pink post-it on the wall</string>
-    <string name="wish_note_label">Wishes</string>
 </resources>

@@ -67,8 +67,6 @@ fun HomeScreen(viewModel: AppViewModel) {
     var selectedTab by remember { mutableIntStateOf(0) }
     // Woche, die Story und Detailseite zeigen (null = laufende bzw. die gerade bereitliegende)
     var recapWeek by remember { mutableStateOf<String?>(null) }
-    // Der Wünsche-Zettel an der Wand öffnet die Listen direkt bei der Wunschliste
-    var listsKind by remember { mutableStateOf<String?>(null) }
     val isOnline by viewModel.networkMonitor.isOnline.collectAsState()
 
     // Widget-Tap auf die eigene Mood-Kachel soll auf den Start-Tab
@@ -132,8 +130,7 @@ fun HomeScreen(viewModel: AppViewModel) {
                     onOpenAccount = { selectedTab = TAB_ACCOUNT },
                     onOpenMemories = { selectedTab = TAB_MEMORIES },
                     onOpenDaily = { selectedTab = TAB_DAILY },
-                    onOpenLists = { listsKind = null; selectedTab = TAB_LISTS },
-                    onOpenWishlist = { listsKind = "wish"; selectedTab = TAB_LISTS },
+                    onOpenLists = { selectedTab = TAB_LISTS },
                     onOpenReview = { recapWeek = de.nicgeon.couplesapp.review.ReviewTiming.badgeWeek(java.time.LocalDateTime.now())?.toString(); selectedTab = TAB_RECAP }
                 )
                 TAB_REVIEW -> viewModel.token?.let { token ->
@@ -151,7 +148,7 @@ fun HomeScreen(viewModel: AppViewModel) {
                     de.nicgeon.couplesapp.memories.MemoriesScreen(viewModel = viewModel, token = token, onBack = { selectedTab = TAB_START })
                 }
                 TAB_LISTS -> viewModel.token?.let { token ->
-                    de.nicgeon.couplesapp.lists.ListsScreen(viewModel = viewModel, token = token, initialKind = listsKind, onBack = { selectedTab = TAB_START })
+                    de.nicgeon.couplesapp.lists.ListsScreen(viewModel = viewModel, token = token, onBack = { selectedTab = TAB_START })
                 }
                 TAB_QUIZ -> QuizScreen(viewModel = viewModel)
                 TAB_PET -> viewModel.token?.let { token ->

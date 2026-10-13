@@ -11,7 +11,9 @@ import com.couplesapp.models.StatusResponse
 import com.couplesapp.models.UpdateAnniversaryRequest
 import com.couplesapp.models.Users
 import com.couplesapp.push.PushDispatcher
+import com.couplesapp.security.AuthLimits
 import com.couplesapp.security.currentUserId
+import com.couplesapp.security.respondRateLimited
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.request.*
@@ -90,7 +92,8 @@ fun Route.pairingRoutes() {
         post("/join") {
             val userId = call.currentUserId()
             val request = call.receive<JoinRequest>()
-            val normalizedCode = request.code.trim().uppercase()
+            AuthLimits.joinFailures.blockedFor(userId.toString())?.let { call.respondRateLimited(it); return@post }
+            val normalizedCode = request.code.trim().uppercase().take(32)
 
             if (findPartnerId(userId) != null) {
                 call.respond(HttpStatusCode.Conflict, ErrorResponse("Du hast bereits einen verknüpften Partner"))
@@ -105,6 +108,7 @@ fun Route.pairingRoutes() {
                 inviteRow[InviteCodes.usedAt] != null ||
                 inviteRow[InviteCodes.expiresAt].isBefore(Instant.now())
             ) {
+                AuthLimits.joinFailures.hit(userId.toString())
                 call.respond(HttpStatusCode.BadRequest, ErrorResponse("Code ungültig oder abgelaufen"))
                 return@post
             }

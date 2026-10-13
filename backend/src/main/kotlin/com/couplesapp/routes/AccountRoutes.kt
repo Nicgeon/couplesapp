@@ -69,7 +69,8 @@ fun Route.accountRoutes() {
                 return@patch
             }
 
-            transaction {
+            // Ohne Änderung gibt es nichts zu schreiben (ein leeres UPDATE ist ein SQL-Fehler)
+            if (trimmedName != null || request.notificationsEnabled != null) transaction {
                 Users.update({ Users.id eq userId }) { statement ->
                     if (trimmedName != null) statement[displayName] = trimmedName
                     if (request.notificationsEnabled != null) {

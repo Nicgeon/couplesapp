@@ -158,6 +158,46 @@ Kontopassworts.
 - Die App spricht nur https (Debug-Builds dürfen http), speichert die Tokens mit einem Schlüssel im Android Keystore verschlüsselt und
   nimmt nichts in Backups auf. Zertifikats-Pinning gibt es bewusst nicht: Bei eigenen Servern mit wechselnden Zertifikaten würde es aussperren.
 
+## Betrieb und Sicherheit (Checkliste)
+
+**Beim Start geprüft:** Fehlt `JWT_SECRET` (oder ist es der Entwicklungswert), startet das Backend nicht (nur zum Entwickeln: `ALLOW_INSECURE_DEV=true`).
+Ein Geheimnis unter 32 Zeichen und das Standard-Datenbankpasswort `change_me` erzeugen eine Warnung im Log.
+
+**Was das Backend von selbst tut:** Sicherheits-Header an jeder Antwort (`nosniff`, CSP `default-src 'none'`, kein Referrer, `no-store`), JSON-Anfragen
+über 256 KB werden mit `413` abgewiesen (Foto-Upload bis 16 MB), höchstens 900 Anfragen je Minute und Adresse, falsche Einladungscodes
+werden begrenzt (8 je 30 Minuten), kaputtes JSON ergibt `400` ohne Interna. CORS ist nicht eingerichtet: Die App ist kein Browser, andere Ursprünge bekommen also keinen Zugriff.
+WebSockets verlangen dasselbe Token wie alle anderen Routen. Logs enthalten keine Inhalte (Antworten, Fotos, Stimmung, Push-Ziele).
+Ausnahme: **Ohne SMTP landet der Passwort-Reset-Code samt E-Mail im Log**; das ist für den Eigenbetrieb gedacht, bei mehreren Nutzern bitte SMTP einrichten.
+
+**Netz:** Nur den Reverse-Proxy (443) ins Internet stellen. Postgres hat keinen Port nach außen; das soll so bleiben. Den Backend-Port (`BACKEND_PORT`)
+nur an `127.0.0.1` oder das Proxy-Netz binden (`"127.0.0.1:8080:8080"`), wenn der Proxy auf demselben Rechner läuft. Der Container läuft ohne zusätzliche Rechte
+(`no-new-privileges`, `cap_drop: ALL`).
+
+**Geheimnisse** gehören nur in `.env` und `secrets/` (beides in `.gitignore`, Rechte `chmod 600`). Nie in Compose-Datei, Issues oder Logs einfügen.
+
+**Backups verschlüsseln:** `./backup.sh` sichert Datenbank und Fotos in eine mit AES-256 verschlüsselte Datei (`backups/`) und räumt nach 14 Tagen auf.
+Einmalig `openssl rand -base64 32 > secrets/backup.key` anlegen und den Schlüssel getrennt aufbewahren (Passwortmanager). Täglich per cron:
+`30 3 * * * cd /pfad/zu/backend && ./backup.sh`. Zum Einspielen: `./backup.sh restore backups/DATEI.enc` entschlüsselt nach `restore-tmp/`
+(`db.sql`, `photos/`); dann `docker compose exec -T postgres psql -U couples -d couples_app < restore-tmp/db.sql` (bei leerer Datenbank) und die Fotos
+nach `./photos` kopieren. Backups auch extern ablegen (anderer Rechner, Cloud-Speicher); die Datei ist verschlüsselt. Probe-Wiederherstellung einmal im Quartal.
+
+**Updates:** `git pull`, dann `docker compose up -d --build`. Vorher ein Backup. Das Schema wird beim Start automatisch ergänzt (nur Tabellen und Spalten kommen hinzu).
+Dependabot (`.github/dependabot.yml`) schlägt wöchentlich Aktualisierungen vor; Pull-Requests mit `gradle test` und `python3 e2e/security_e2e.py` prüfen.
+Das Basis-Image (`eclipse-temurin`, `postgres:16`) regelmäßig neu ziehen (`docker compose pull && docker compose up -d --build`).
+
+**Firebase (optional):** Den Android-API-Schlüssel in der Google-Cloud-Konsole (APIs & Dienste > Anmeldedaten) auf das Paket `de.nicgeon.couplesapp` und den SHA-1-Fingerabdruck
+des Release-Zertifikats beschränken; die Dienstkonto-Datei bekommt nur die Rolle „Firebase Cloud Messaging API Admin“.
+
+**Datenschutz (DSGVO):** Konto löschen entfernt alle Daten des Kontos (Stimmungen, Antworten, Fotos, Sitzungen, Push-Ziele; ein Paar ohne Mitglieder wird gelöscht).
+Auskunft und Export folgen als Daten-Export in der App; bis dahin liefert der Betreiber sie auf Anfrage aus der Datenbank. Fotos liegen verschlüsselt auf dem Server
+(AES-256-GCM, pro Paar ein Schlüssel; ältere Fotos werden beim Start verschlüsselt), Immich-Zugangsdaten ebenfalls.
+**Den Schlüssel nie verlieren:** Er stammt aus `PHOTO_KEY`, sonst `SECRETS_KEY`, sonst `JWT_SECRET`. Setze am besten einmalig `SECRETS_KEY` (`openssl rand -hex 32`),
+**bevor** du `JWT_SECRET` je wechselst, und trage dafür den bisherigen Wert von `JWT_SECRET` ein (sonst sind die Fotos mit dem neuen Schlüssel unlesbar).
+Ändert sich der Schlüssel, startet das Backend mit einer klaren Meldung nicht, statt Fotos unlesbar zu machen; den alten Wert wieder eintragen. Die App nutzt keine Analyse- und keine Werbe-SDKs.
+
+**Prüfen:** `gradle test` (Einheitstests) und, gegen eine Testinstanz, `BASE_URL=http://localhost:8080 python3 e2e/security_e2e.py`: Anmeldung überall Pflicht, Paare sehen
+nichts voneinander, kaputte Eingaben ergeben nie 5xx, Header, Größe, Begrenzungen und WebSocket. Das Skript legt Wegwerf-Konten an, also nicht gegen die Produktion richten.
+
 ## Live-Meldungen (Push)
 
 Das Backend meldet Ereignisse des Partners sofort an dessen Gerät, auch bei geschlossener App. Es ist **kein Anbieter fest

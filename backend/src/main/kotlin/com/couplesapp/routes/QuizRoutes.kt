@@ -33,6 +33,8 @@ import java.util.UUID
 
 private fun parseUuidOrNull(value: String?): UUID? = value?.let { runCatching { UUID.fromString(it) }.getOrNull() }
 
+private const val MAX_CUSTOM_PACKS = 50
+
 fun Route.quizRoutes() {
     route("/quiz") {
 
@@ -165,9 +167,21 @@ fun Route.quizRoutes() {
                 }
             val request = call.receive<SubmitQuizAnswerRequest>()
 
-            val questionExists = transaction { !QuizQuestions.select { QuizQuestions.id eq questionId }.empty() }
-            if (!questionExists) {
+            // Fremde Pakete (eines anderen Paars) verhalten sich wie nicht vorhanden
+            val myCoupleId = findPartner(userId)?.coupleId
+            val question = transaction {
+                QuizQuestions.select { QuizQuestions.id eq questionId }.singleOrNull()?.let { q ->
+                    val owner = QuizPacks.select { QuizPacks.id eq q[QuizQuestions.packId].value }.singleOrNull()?.get(QuizPacks.coupleId)?.value
+                    if (owner == null || owner == myCoupleId) q else null
+                }
+            }
+            if (question == null) {
                 call.respond(HttpStatusCode.NotFound, ErrorResponse("Frage nicht gefunden"))
+                return@post
+            }
+            val optionCount = question[QuizQuestions.optionsJson]?.let { runCatching { Json.decodeFromString<List<String>>(it).size }.getOrNull() }
+            if (optionCount != null && request.selectedOptionIndex !in 0 until optionCount) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("Ungültige Antwort"))
                 return@post
             }
 
@@ -242,11 +256,20 @@ fun Route.quizRoutes() {
                     call.respond(HttpStatusCode.BadRequest, ErrorResponse("Jede Frage braucht einen Text (max. 500 Zeichen)"))
                     return@post
                 }
+                if (options.any { it.length > 200 }) {
+                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("Jede Antwortmöglichkeit darf höchstens 200 Zeichen lang sein"))
+                    return@post
+                }
                 if (options.size < 2 || options.size > 6) {
                     call.respond(HttpStatusCode.BadRequest, ErrorResponse("Jede Frage braucht 2 bis 6 Antwortmöglichkeiten"))
                     return@post
                 }
                 prompt to options
+            }
+
+            if (transaction { QuizPacks.select { QuizPacks.coupleId eq coupleId }.count() } >= MAX_CUSTOM_PACKS) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("Ihr habt schon $MAX_CUSTOM_PACKS eigene Quizze. Löscht zuerst eins."))
+                return@post
             }
 
             val newPackId = transaction {
@@ -293,7 +316,11 @@ fun Route.quizRoutes() {
                 }
             val partnerId = findPartnerId(userId)
 
-            val packExists = transaction { !QuizPacks.select { QuizPacks.id eq packId }.empty() }
+            val myCoupleId = findPartner(userId)?.coupleId
+            val packExists = transaction {
+                QuizPacks.select { QuizPacks.id eq packId }.singleOrNull()
+                    ?.let { it[QuizPacks.coupleId]?.value == null || it[QuizPacks.coupleId]?.value == myCoupleId } == true
+            }
             if (!packExists) {
                 call.respond(HttpStatusCode.NotFound, ErrorResponse("Paket nicht gefunden"))
                 return@post

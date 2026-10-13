@@ -59,6 +59,8 @@ object AuthLimits {
     val resetFailuresPerEmail = RateLimiter(5, Duration.ofMinutes(15))
     val refreshPerIp = RateLimiter(120, Duration.ofMinutes(10))
     val passwordChangeFailures = RateLimiter(8, Duration.ofMinutes(15))
+    /** Falsche Einladungscodes je Nutzer: verhindert das Durchprobieren der Codes. */
+    val joinFailures = RateLimiter(8, Duration.ofMinutes(30))
 
-    fun sweep() = listOf(loginFailuresPerEmail, loginPerIp, registerPerIp, forgotPerIp, forgotPerEmail, resetPerIp, resetFailuresPerEmail, refreshPerIp, passwordChangeFailures).forEach { it.sweep() }
+    fun sweep() = listOf(loginFailuresPerEmail, loginPerIp, registerPerIp, forgotPerIp, forgotPerEmail, resetPerIp, resetFailuresPerEmail, refreshPerIp, passwordChangeFailures, joinFailures).forEach { it.sweep() }
 }

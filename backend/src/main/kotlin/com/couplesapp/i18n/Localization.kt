@@ -38,6 +38,11 @@ object Texts {
     private val exact: Map<String, Map<String, String>> = mapOf(
         "en" to mapOf(
             "Interner Serverfehler" to "Internal server error",
+            "Ungültige Anfrage" to "Invalid request",
+            "Ungültige Antwort" to "Invalid answer",
+            "Ihr habt schon 50 eigene Quizze. Löscht zuerst eins." to "You already have 50 custom quizzes. Delete one first.",
+            "Jede Antwortmöglichkeit darf höchstens 200 Zeichen lang sein" to "Each answer option can be at most 200 characters long",
+            "Anfrage ist zu groß" to "Request is too large",
             "Noch keine Stimmung gesetzt" to "No mood set yet",
             "Kein Partner verknüpft" to "No partner linked",
             "Partner hat noch keine Stimmung gesetzt" to "Your partner hasn't set a mood yet",

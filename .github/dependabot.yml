@@ -1,0 +1,18 @@
+# Dependabot hält Bibliotheken, Docker-Images und Build-Werkzeuge aktuell (Sicherheitsupdates kommen auch ohne diese Datei als Hinweis).
+# Die Pull-Requests wöchentlich prüfen, bauen lassen und mit den Tests (backend: gradle test, e2e/security_e2e.py) mergen.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /backend
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+  - package-ecosystem: gradle
+    directory: /android
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+  - package-ecosystem: docker
+    directory: /backend
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

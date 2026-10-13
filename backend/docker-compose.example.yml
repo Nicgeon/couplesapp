@@ -40,6 +40,11 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    # Härtung: keine zusätzlichen Rechte im Container (das Backend braucht keine)
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     restart: unless-stopped
 
   postgres:

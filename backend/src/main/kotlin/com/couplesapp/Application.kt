@@ -24,6 +24,8 @@ import com.couplesapp.routes.petSocketRoutes
 import com.couplesapp.routes.quizRoutes
 import com.couplesapp.security.BonBonSso
 import com.couplesapp.security.JwtConfig
+import com.couplesapp.security.StartupChecks
+import com.couplesapp.security.installHardening
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
@@ -47,7 +49,9 @@ fun main() {
 }
 
 fun Application.module() {
+    StartupChecks.run().forEach { environment.log.warn(it) }
     install(CallLogging)
+    installHardening()
 
     // Muss vor ContentNegotiation installiert werden, damit die Texte übersetzt sind, bevor sie zu JSON werden.
     install(com.couplesapp.i18n.ErrorLocalization)
@@ -72,6 +76,13 @@ fun Application.module() {
     // JSON-Antwort bekommt statt einer leeren/kaputten Response oder eines
     // rohen Stacktraces.
     install(StatusPages) {
+        // Kaputtes oder unpassendes JSON ist ein Fehler des Aufrufers (400), kein Serverfehler; die Meldung nennt keine Interna
+        exception<io.ktor.server.plugins.BadRequestException> { call, _ ->
+            call.respond(HttpStatusCode.BadRequest, ErrorResponse("Ungültige Anfrage"))
+        }
+        exception<io.ktor.server.plugins.CannotTransformContentToTypeException> { call, _ ->
+            call.respond(HttpStatusCode.BadRequest, ErrorResponse("Ungültige Anfrage"))
+        }
         exception<Throwable> { call, cause ->
             call.application.environment.log.error("Unbehandelter Fehler", cause)
             call.respond(HttpStatusCode.InternalServerError, ErrorResponse("Interner Serverfehler"))
@@ -79,6 +90,8 @@ fun Application.module() {
     }
 
     DatabaseFactory.init()
+    // Prüft den Foto-Schlüssel und verschlüsselt ältere, unverschlüsselte Fotos
+    com.couplesapp.photos.PhotoFiles.startup().takeIf { it > 0 }?.let { environment.log.info("$it Foto-Dateien verschlüsselt.") }
 
     environment.log.info(
         if (BonBonSso.enabled) "BonBon-Anbindung aktiv (${BonBonSso.baseUrl})"

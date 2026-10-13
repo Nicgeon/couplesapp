@@ -158,6 +158,13 @@ Kontopassworts.
 - Die App spricht nur https (Debug-Builds dürfen http), speichert die Tokens mit einem Schlüssel im Android Keystore verschlüsselt und
   nimmt nichts in Backups auf. Zertifikats-Pinning gibt es bewusst nicht: Bei eigenen Servern mit wechselnden Zertifikaten würde es aussperren.
 
+## Wochenrückblick
+- `GET /review/week?week=JJJJ-MM-TT` (Montag der Woche, ohne Angabe die laufende; höchstens 52 Wochen zurück): Tage mit gemeinsamer Aktivität, zuletzt gesetzte Stimmung je Tag und Person,
+  Fragen des Tages (beide beantwortet, „Antwort der Woche“), Foto der Woche aus der gewählten Quelle, Haustier-Zähler, fertige Quizze, Streak und eine Frage fürs Wochenende (in der Sprache der Anfrage).
+- Alles wird bei Abruf aus vorhandenen Daten berechnet (Ereignisprotokoll, `daily_activities`, Fragen, Fotos); es gibt keine eigene Tabelle. Wochengrenze und Tageszeit richten sich nach `STREAK_ZONE`.
+- Push `weekly_review` (ohne Inhalt) einmal je Woche ab Sonntag 18 Uhr; der Versand wird im Ereignisprotokoll (`review_notified`) vermerkt.
+- Prüfung: `BASE_URL=... python3 e2e/review_e2e.py`.
+
 ## Betrieb und Sicherheit (Checkliste)
 
 **Beim Start geprüft:** Fehlt `JWT_SECRET` (oder ist es der Entwicklungswert), startet das Backend nicht (nur zum Entwickeln: `ALLOW_INSECURE_DEV=true`).
@@ -227,7 +234,7 @@ Nur für lokale Tests lassen `PUSH_ALLOW_HTTP=1` und `PUSH_ALLOW_PRIVATE=1` das 
 
 Ereignisse (Nutzlast ist bewusst minimal, ohne Inhalt, Namen oder Stimmung; die App formuliert den Text selbst):
 `partner_mood`, `partner_quiz` (Partner hat ein Quiz fertig beantwortet), `partner_pet` (+ `action`: `feed`, `play`, `pat`), `streak_state` (+ `action`: `wilt1`, `wilt2`, `crumbled`), `pet_state` (+ `action`: `hungry`, `sad`, `left`, `returned`),
-`streak_complete` (der Tag ist für euch beide erfüllt), `partner_joined`, `daily_new` (neue Frage des Tages am Morgen), `partner_daily` (Partner hat die Frage beantwortet, ohne Inhalt). Meldungen gehen immer an die **andere** Seite.
+`streak_complete` (der Tag ist für euch beide erfüllt), `partner_joined`, `daily_new` (neue Frage des Tages am Morgen), `partner_daily` (Partner hat die Frage beantwortet, ohne Inhalt), `weekly_review` (Sonntag ab 18 Uhr, einmal je Woche). Meldungen gehen immer an die **andere** Seite.
 Zeitgesteuerte Erinnerungen (Streak am Abend, Haustier, Jahrestag) laufen weiter lokal auf dem Gerät.
 
 Zustellung geschieht im Hintergrund und blockiert nie die eigentliche Aktion. Bei vorübergehenden Fehlern wird zweimal

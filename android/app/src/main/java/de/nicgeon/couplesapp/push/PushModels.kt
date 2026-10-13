@@ -36,6 +36,7 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
     STREAK_STATE("streak_state", R.string.push_streak_wilt1), // der Text hängt an der Aktion (wilt1, wilt2, crumbled)
     DAILY_NEW("daily_new", R.string.push_daily_new),
     PARTNER_DAILY("partner_daily", R.string.push_partner_daily),
+    WEEKLY_REVIEW("weekly_review", R.string.push_weekly_review),
     STREAK_COMPLETE("streak_complete", R.string.push_streak_complete),
     PARTNER_JOINED("partner_joined", R.string.push_partner_joined);
 

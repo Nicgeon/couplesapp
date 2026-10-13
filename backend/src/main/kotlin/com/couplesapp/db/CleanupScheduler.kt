@@ -40,6 +40,7 @@ object CleanupScheduler {
                 runCatching { com.couplesapp.security.AuthLimits.sweep() }
                 runCatching { tickPets() }
                 runCatching { com.couplesapp.routes.dailyTickAll() }
+                runCatching { com.couplesapp.routes.weeklyReviewTickAll() }
             },
             1, 1, TimeUnit.HOURS
         )

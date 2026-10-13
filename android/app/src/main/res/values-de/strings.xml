@@ -186,6 +186,60 @@
     <string name="daily_list_subtitle">Eine Frage am Tag, zwei Antworten</string>
     <string name="account_screen_protect">Bildschirmschutz</string>
     <string name="account_screen_protect_hint">Keine Screenshots, und die App ist in der Übersicht der letzten Apps verdeckt</string>
+    <string name="review_title">Wochenrückblick</string>
+    <string name="review_week_this">Diese Woche</string>
+    <string name="review_week_last">Letzte Woche</string>
+    <string name="review_week_number">Woche %1$d</string>
+    <string name="review_prev">Vorherige Woche</string>
+    <string name="review_next">Nächste Woche</string>
+    <string name="review_hero_names">%1$s &amp; %2$s · Woche %3$d</string>
+    <string name="review_hero_full_title">Eine Woche voller Nähe</string>
+    <string name="review_hero_full_sub">Ihr habt jeden Tag aneinander gedacht, und die Pflanze ist ein Stück gewachsen.</string>
+    <string name="review_hero_good_title">Eine schöne Woche</string>
+    <string name="review_hero_good_sub">Ihr wart an den meisten Tagen füreinander da.</string>
+    <string name="review_hero_quiet_title">Eine ruhige Woche</string>
+    <string name="review_hero_quiet_sub">Diese Woche war wenig los. Das ist okay, die nächste kommt bestimmt.</string>
+    <string name="review_hero_still_title">Eine stille Woche</string>
+    <string name="review_hero_still_sub">Diese Woche habt ihr euch kaum gemeldet. Ein kleiner Gruß reicht für den Anfang.</string>
+    <string name="review_chip_days">%1$d von 7 Tagen</string>
+    <string name="review_plant_title">Eure Pflanze</string>
+    <string name="review_plant_sub">Tage, an denen ihr beide dabei wart</string>
+    <string name="review_plant_full">Jeder Tag zählte für euch beide.</string>
+    <string name="review_plant_some">An %1$d von 7 Tagen wart ihr beide dabei.</string>
+    <string name="review_plant_wilt">Zwischendurch hat die Pflanze gewelkt. Ein gemeinsamer Tag bringt sie zurück.</string>
+    <string name="review_mood_title">Stimmungen</string>
+    <string name="review_mood_sub">Wie ihr euch jeden Tag gefühlt habt</string>
+    <string name="review_fam_affection">Nähe</string>
+    <string name="review_fam_joy">Freude</string>
+    <string name="review_fam_calm">Ruhe</string>
+    <string name="review_fam_quiet">Still</string>
+    <string name="review_fam_tension">Anspannung</string>
+    <string name="review_mood_same">Am %1$s hattet ihr beide dieselbe Stimmung.</string>
+    <string name="review_mood_none">Diese Woche hat niemand eine Stimmung gesetzt.</string>
+    <string name="review_daily_sub">Eure schönsten Antworten</string>
+    <string name="review_daily_count">%1$d von %2$d gemeinsam beantwortet</string>
+    <string name="review_daily_highlight">Antwort der Woche · %1$s</string>
+    <string name="review_daily_empty">Keine Frage gemeinsam beantwortet. Die nächste wartet jeden Morgen auf euch.</string>
+    <string name="review_photo_title">Foto der Woche</string>
+    <string name="review_photo_sub">Ein Moment, den ihr festgehalten habt</string>
+    <string name="review_photo_empty">Kein neues Foto. Wie wäre es mit einem Spaziergang zu zweit?</string>
+    <string name="review_pet_sub">Was bei eurem Haustier los war</string>
+    <string name="review_pet_fed">gefüttert</string>
+    <string name="review_pet_played">gespielt</string>
+    <string name="review_pet_patted">gestreichelt</string>
+    <string name="review_pet_lured_me">Das Tier war kurz weg. Du hast es mit einem Stöckchen zurückgelockt.</string>
+    <string name="review_pet_lured_partner">Das Tier war kurz weg. %1$s hat es mit einem Stöckchen zurückgelockt.</string>
+    <string name="review_pet_returned">Das Tier war kurz weg und ist wieder da.</string>
+    <string name="review_pet_spoiled">%1$s wurde richtig verwöhnt.</string>
+    <string name="review_pet_missed">%1$s hat euch vermisst. Ein bisschen Zeit zusammen tut euch beiden gut.</string>
+    <string name="review_quiz_sub">Wie gut ihr euch kennt</string>
+    <string name="review_starter_label">Frage fürs Wochenende</string>
+    <string name="review_starter_hint">Nehmt euch heute Abend zehn Minuten dafür.</string>
+    <string name="review_note_new">Wochenrückblick – neu</string>
+    <string name="review_list_subtitle">Eure Woche auf einen Blick</string>
+    <string name="push_weekly_review">Euer Wochenrückblick ist da</string>
+    <string name="account_review_switch_hint">Sonntagabend: Eure Woche im Rückblick</string>
+    <string name="review_week_label">WOCHE</string>
 
     <string name="about_entwickelt_von_nicgeon">Entwickelt von Nicgeon</string>
     <string name="about_icons_und_illustrationen_von_flatico">Icons und Illustrationen von Flaticon.com, kostenlos nutzbar mit Namensnennung.</string>
@@ -678,5 +732,13 @@
     <plurals name="notify_anniversary_body">
         <item quantity="one">Heute seid ihr %1$d Jahr zusammen.</item>
         <item quantity="other">Heute seid ihr %1$d Jahre zusammen.</item>
+    </plurals>
+    <plurals name="review_photo_count">
+        <item quantity="one">Ihr habt diese Woche %1$d Foto hinzugefügt.</item>
+        <item quantity="other">Ihr habt diese Woche %1$d Fotos hinzugefügt.</item>
+    </plurals>
+    <plurals name="review_quiz_count">
+        <item quantity="one">%1$d Quiz fertig beantwortet</item>
+        <item quantity="other">%1$d Quizze fertig beantwortet</item>
     </plurals>
 </resources>

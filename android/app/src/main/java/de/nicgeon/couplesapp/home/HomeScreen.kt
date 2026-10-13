@@ -45,6 +45,7 @@ private const val TAB_ACCOUNT = 4
 // Kein Eintrag in der Leiste: Erinnerungen öffnet man über den Bilderrahmen oder die Liste auf der Startseite
 private const val TAB_MEMORIES = 5
 private const val TAB_DAILY = 6
+private const val TAB_REVIEW = 7
 
 private data class HomeTab(@androidx.annotation.StringRes val labelRes: Int, val icon: ImageVector) {
     val label: String get() = t(labelRes)
@@ -111,8 +112,14 @@ fun HomeScreen(viewModel: AppViewModel) {
                     onOpenVouchers = { selectedTab = TAB_VOUCHERS },
                     onOpenAccount = { selectedTab = TAB_ACCOUNT },
                     onOpenMemories = { selectedTab = TAB_MEMORIES },
-                    onOpenDaily = { selectedTab = TAB_DAILY }
+                    onOpenDaily = { selectedTab = TAB_DAILY },
+                    onOpenReview = { selectedTab = TAB_REVIEW }
                 )
+                TAB_REVIEW -> viewModel.token?.let { token ->
+                    // Liegt ein Rückblick bereit (Sonntagabend/Montag), öffnet er genau diese Woche, sonst die laufende
+                    val week = de.nicgeon.couplesapp.review.ReviewTiming.badgeWeek(java.time.LocalDateTime.now())?.toString()
+                    de.nicgeon.couplesapp.review.ReviewScreen(viewModel = viewModel, token = token, initialWeek = week, onBack = { selectedTab = TAB_START })
+                }
                 TAB_DAILY -> viewModel.token?.let { token ->
                     de.nicgeon.couplesapp.daily.DailyScreen(viewModel = viewModel, token = token, onBack = { selectedTab = TAB_START })
                 }

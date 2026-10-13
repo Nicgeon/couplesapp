@@ -78,7 +78,7 @@ def multipart(fields, fname="a.png", fbytes=None):
 
 # ---- 1. Anmeldung ist überall Pflicht --------------------------------------------------------------------------------------------
 PROTECTED = [
-    ("GET", "/me"), ("GET", "/daily"), ("PUT", "/daily/answer"), ("GET", "/daily/history"), ("GET", "/mood/me"), ("GET", "/mood/partner"),
+    ("GET", "/me"), ("GET", "/daily"), ("PUT", "/daily/answer"), ("GET", "/daily/history"), ("GET", "/review/week"), ("GET", "/mood/me"), ("GET", "/mood/partner"),
     ("POST", "/mood"), ("GET", "/pairing/me"), ("POST", "/pairing/invite"), ("POST", "/pairing/join"), ("PATCH", "/pairing/anniversary"),
     ("POST", "/pairing/unpair"), ("GET", "/pet/history"), ("POST", "/pet/feed"), ("POST", "/pet/lure"), ("PATCH", "/pet/name"),
     ("GET", "/photos"), ("POST", "/photos"), ("GET", "/photos/source"), ("PUT", "/photos/source"), ("GET", "/photos/random"),

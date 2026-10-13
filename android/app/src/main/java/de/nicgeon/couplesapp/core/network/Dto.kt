@@ -279,3 +279,51 @@ data class DailyHistoryItem(
 
 @Serializable
 data class DailyHistory(val items: List<DailyHistoryItem> = emptyList(), val hasMore: Boolean = false)
+
+@Serializable
+data class ReviewDay(
+    val day: String,
+    val complete: Boolean = false,
+    val wilt: Int = 0,
+    val moodMine: String? = null,
+    val moodPartner: String? = null
+)
+
+@Serializable
+data class ReviewHighlight(val day: String, val question: String, val myAnswer: String, val partnerAnswer: String)
+
+@Serializable
+data class ReviewDaily(val answered: Int = 0, val total: Int = 0, val highlight: ReviewHighlight? = null)
+
+@Serializable
+data class ReviewPhotos(val count: Int = 0, val featured: PhotoItem? = null)
+
+@Serializable
+data class ReviewPet(
+    val name: String? = null,
+    val species: String? = null,
+    val fed: Int = 0,
+    val played: Int = 0,
+    val patted: Int = 0,
+    val away: Int = 0,
+    val returned: Int = 0,
+    val luredBy: String? = null
+)
+
+@Serializable
+data class ReviewWeek(
+    val weekStart: String,
+    val weekEnd: String,
+    val weekNumber: Int,
+    val isCurrent: Boolean = false,
+    val hasPrev: Boolean = false,
+    val hasNext: Boolean = false,
+    val days: List<ReviewDay> = emptyList(),
+    val daysComplete: Int = 0,
+    val streak: Int = 0,
+    val daily: ReviewDaily = ReviewDaily(),
+    val photos: ReviewPhotos = ReviewPhotos(),
+    val pet: ReviewPet = ReviewPet(),
+    val quizzesFinished: Int = 0,
+    val starter: String = ""
+)

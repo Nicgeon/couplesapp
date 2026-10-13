@@ -38,6 +38,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -97,7 +100,11 @@ data class RoomState(
     // Zufälliges gemeinsames Foto für den Bilderrahmen (null = noch keins oder noch nicht geladen)
     val frameImage: androidx.compose.ui.graphics.ImageBitmap? = null,
     // Heutige Frage des Tages noch unbeantwortet: Punkt auf dem Zettel
-    val dailyOpen: Boolean = false
+    val dailyOpen: Boolean = false,
+    // Wandkalender: Wochennummer, welche Tage der Woche ihr beide dabei wart (Mo bis So) und ob ein neuer Rückblick bereitliegt
+    val weekNumber: Int = 1,
+    val weekDots: List<Boolean> = List(7) { false },
+    val reviewNew: Boolean = false
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
@@ -124,6 +131,7 @@ fun LivingRoomScene(
     onPlant: () -> Unit = {},
     onFrame: () -> Unit = {},
     onDaily: () -> Unit = {},
+    onReview: () -> Unit = {},
     shootingStar: Boolean = false,
     onShootingStarDone: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -201,6 +209,17 @@ fun LivingRoomScene(
             24f, 230f, 96f, 104f, s, originX, originY,
             description = if (state.dailyOpen) t(R.string.daily_note_open) else t(R.string.daily_title), onClick = onDaily
         ) { drawDailyNote(extras, state.dailyOpen, notePulse) }
+
+        // Abreißkalender an der Wand rechts: Wochenrückblick (Herz = neuer Rückblick liegt bereit)
+        val calPulse = if (state.reviewNew && !LocalCouplesUi.current.reduceMotion) {
+            rememberInfiniteTransition(label = "calPulse").animateFloat(
+                0f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Restart), label = "calPulse"
+            ).value
+        } else 0f
+        RoomObject(
+            296f, 344f, 92f, 104f, s, originX, originY,
+            description = if (state.reviewNew) t(R.string.review_note_new) else t(R.string.review_title), onClick = onReview
+        ) { drawWallCalendar(extras, state.weekNumber, state.weekDots, state.reviewNew, calPulse) }
 
         if (shootingStar) ShootingStar(s, originX, originY, onShootingStarDone)
 
@@ -628,5 +647,59 @@ private fun DrawScope.drawDailyNote(e: CouplesExtras, open: Boolean, pulse: Floa
         drawCircle(sage, 8f, Offset(82f, 26f))
         drawPath(Path().apply { moveTo(78.3f, 26.2f); lineTo(81f, 28.8f); lineTo(86f, 23.4f) }, Color.White,
             style = Stroke(2.2f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+    }
+}
+
+/**
+ * Abreißkalender (Entwurf „Wochenrückblick“, 80 x 96): Wochennummer, darunter sieben Punkte für die Tage, an denen ihr beide dabei wart.
+ * Ein Herz-Aufkleber (pulsiert mit [pulse]) zeigt, dass der Rückblick bereitliegt.
+ */
+private fun DrawScope.drawWallCalendar(e: CouplesExtras, week: Int, dots: List<Boolean>, isNew: Boolean, pulse: Float) {
+    val dark = e.isDark
+    val sheet = if (dark) Color(0xFFF1ECFF) else Color.White
+    val stack = if (dark) Color(0xFF3A2C6E) else Color(0xFFC9B6E6)
+    val stack2 = if (dark) Color(0xFF4A3A86) else Color(0xFFDBCBF0)
+    val band = if (dark) Color(0xFFB79CFF) else Color(0xFF7A52D6)
+    val ring = if (dark) Color(0xFF1A1230) else Color(0xFF2A1F4A)
+    val ringBar = if (dark) Color(0xFF6B5BA8) else Color(0xFFCFC3EA)
+    val ink = Color(0xFF4B2F94)
+    val sage = if (dark) Color(0xFF8CC4A0) else Color(0xFF5FA77C)
+    val track = if (dark) Color(0xFF4A3F7A) else Color(0xFFE4DAF3)
+    val rose = if (dark) Color(0xFFF28BA8) else Color(0xFFB8325F)
+    val wall = if (dark) Color(0xFF2A2050) else Color(0xFFEADFF7)
+    val shadow = Color.Black.copy(alpha = if (dark) 0.35f else 0.18f)
+    withTransform({ rotate(3f, Offset(40f, 50f)) }) {
+        drawRoundRect(shadow, Offset(11f, 17.5f), Size(64f, 76f), CornerRadius(5f))
+        drawRoundRect(stack, Offset(11f, 12f), Size(64f, 76f), CornerRadius(5f))
+        drawRoundRect(stack2, Offset(7f, 10f), Size(64f, 76f), CornerRadius(5f))
+        drawRoundRect(sheet, Offset(4f, 8f), Size(64f, 76f), CornerRadius(5f))
+        drawPath(Path().apply {
+            moveTo(4f, 13f); quadraticBezierTo(4f, 8f, 9f, 8f); lineTo(63f, 8f); quadraticBezierTo(68f, 8f, 68f, 13f); lineTo(68f, 26f); lineTo(4f, 26f); close()
+        }, band)
+        drawRoundRect(Color.White.copy(alpha = 0.16f), Offset(4f, 8f), Size(64f, 9f), CornerRadius(5f))
+        for (rx in listOf(22f, 50f)) {
+            drawCircle(ring, 3.6f, Offset(rx, 8f))
+            drawRoundRect(ringBar, Offset(rx - 1.6f, 1f), Size(3.2f, 8f), CornerRadius(1.6f))
+        }
+        // Wochennummer: Ziffern als Pfade wären übertrieben, hier genügt Text über das Android-Canvas
+        drawIntoCanvas { canvas ->
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                textAlign = android.graphics.Paint.Align.CENTER
+                typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+            }
+            paint.color = android.graphics.Color.WHITE; paint.alpha = 230; paint.textSize = 7.5f
+            canvas.nativeCanvas.drawText(t(R.string.review_week_label), 36f, 22f, paint)
+            paint.color = ink.toArgb(); paint.alpha = 255; paint.textSize = 30f
+            canvas.nativeCanvas.drawText("$week", 36f, 58f, paint)
+        }
+        drawLine(ink.copy(alpha = 0.18f), Offset(17f, 66f), Offset(55f, 66f), 1.4f, StrokeCap.Round)
+        dots.take(7).forEachIndexed { i, on -> drawCircle(if (on) sage else track, 2.7f, Offset(13f + i * 8f, 76f)) }
+        drawPath(Path().apply { moveTo(68f, 70f); lineTo(56f, 84f); lineTo(65f, 84f); quadraticBezierTo(68f, 84f, 68f, 81f); close() }, stack2)
+    }
+    if (isNew) {
+        drawCircle(rose.copy(alpha = 0.22f * (1f - pulse)), 7.5f + 5.5f * pulse + 2f, Offset(70f, 22f))
+        drawCircle(wall, 9.5f, Offset(70f, 22f))
+        drawCircle(rose, 7.5f, Offset(70f, 22f))
+        drawPath(Path().apply { heart(70f, 22f, 0.5f) }, Color.White)
     }
 }

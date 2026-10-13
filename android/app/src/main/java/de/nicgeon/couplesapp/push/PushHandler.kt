@@ -49,6 +49,7 @@ object PushHandler {
             PushEventType.PARTNER_QUIZ -> prefs.partnerQuiz
             PushEventType.PARTNER_PET, PushEventType.PET_STATE -> prefs.pet
             PushEventType.DAILY_NEW, PushEventType.PARTNER_DAILY -> prefs.daily
+            PushEventType.WEEKLY_REVIEW -> prefs.review
             PushEventType.STREAK_COMPLETE, PushEventType.STREAK_STATE -> prefs.streak
             else -> true // Gutscheine (inkl. unbekannter Typen) und Verknüpfung
         }

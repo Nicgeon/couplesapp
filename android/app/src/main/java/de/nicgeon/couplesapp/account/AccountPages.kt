@@ -271,6 +271,7 @@ internal fun NotificationsPage(viewModel: AppViewModel, partner: PartnerResponse
                 SwitchRow(t(R.string.common_gutscheine), t(R.string.account_geschenkt_oder_zum_einloesen_angefra), prefs.vouchers) { update(prefs.copy(vouchers = it)) }
                 SwitchRow(t(R.string.common_haustier), t(R.string.account_wenn_es_hunger_hat_oder), prefs.pet) { update(prefs.copy(pet = it)) }
                 SwitchRow(t(R.string.daily_title), t(R.string.account_daily_switch_hint), prefs.daily) { update(prefs.copy(daily = it)) }
+                SwitchRow(t(R.string.review_title), t(R.string.account_review_switch_hint), prefs.review) { update(prefs.copy(review = it)) }
                 SwitchRow(t(R.string.account_jahrestag), t(R.string.account_am_jahrestag_den_ihr_im), prefs.anniversary) { update(prefs.copy(anniversary = it)) }
             }
             PillButton(t(R.string.account_test_mitteilung_senden), tonal = true) {

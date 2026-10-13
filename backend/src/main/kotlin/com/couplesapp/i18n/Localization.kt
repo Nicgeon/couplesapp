@@ -40,6 +40,8 @@ object Texts {
             "Interner Serverfehler" to "Internal server error",
             "Ungültige Anfrage" to "Invalid request",
             "Ungültige Antwort" to "Invalid answer",
+            "Ungültige Woche" to "Invalid week",
+            "Du brauchst einen verknüpften Partner für den Wochenrückblick" to "You need a linked partner for the weekly review",
             "Ihr habt schon 50 eigene Quizze. Löscht zuerst eins." to "You already have 50 custom quizzes. Delete one first.",
             "Jede Antwortmöglichkeit darf höchstens 200 Zeichen lang sein" to "Each answer option can be at most 200 characters long",
             "Anfrage ist zu groß" to "Request is too large",

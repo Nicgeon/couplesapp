@@ -85,7 +85,8 @@ fun LivingRoomScreen(
     onOpenVouchers: () -> Unit,
     onOpenAccount: () -> Unit,
     onOpenMemories: () -> Unit = {},
-    onOpenDaily: () -> Unit = {}
+    onOpenDaily: () -> Unit = {},
+    onOpenReview: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val moodRepository = viewModel.moodRepository
@@ -139,7 +140,10 @@ fun LivingRoomScreen(
         streakDays = streak?.current ?: 0,
         plantWilt = streak?.let { if (it.crumbled) 3 else it.wilt } ?: 0,
         frameImage = frameImage,
-        dailyOpen = dailyOpen
+        dailyOpen = dailyOpen,
+        weekNumber = java.time.LocalDate.now().get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR),
+        weekDots = weekDots(streak?.recentDays),
+        reviewNew = de.nicgeon.couplesapp.review.ReviewTiming.isNew(java.time.LocalDateTime.now(), viewModel.ui.reviewSeenWeek)
     )
 
     // Frei wählbares Jubiläumsdatum (einstellbar im Konto-Tab) hat Vorrang vor dem technischen Pairing-Zeitpunkt.
@@ -170,6 +174,7 @@ fun LivingRoomScreen(
                 onStreak = { showStreak = true },
                 onMemories = onOpenMemories,
                 onDaily = onOpenDaily,
+                onReview = onOpenReview,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
             Spacer(Modifier.height(16.dp))
@@ -186,6 +191,7 @@ fun LivingRoomScreen(
                 onPlant = { showStreak = true },
                 onFrame = onOpenMemories,
                 onDaily = onOpenDaily,
+                onReview = onOpenReview,
                 shootingStar = milestone != null && viewModel.shotMilestone != milestone &&
                     !viewModel.ui.reduceMotion && state.timeOfDay != TimeOfDay.DAY,
                 onShootingStarDone = { viewModel.shotMilestone = milestone ?: 0 }
@@ -347,4 +353,11 @@ private fun rememberDailyOpen(viewModel: AppViewModel, token: String): Boolean {
         viewModel.apiClient.dailyQuestion(token).onSuccess { open = it.myAnswer == null }
     }
     return open
+}
+
+/** Montag bis Sonntag der laufenden Woche: an welchen Tagen wart ihr beide dabei (nach den letzten Tagen der Streak). */
+private fun weekDots(days: List<de.nicgeon.couplesapp.core.network.StreakDay>?): List<Boolean> {
+    val monday = de.nicgeon.couplesapp.review.ReviewTiming.mondayOf(java.time.LocalDate.now())
+    val joint = days.orEmpty().filter { it.mine && it.partner }.map { it.date }.toSet()
+    return (0L..6L).map { monday.plusDays(it).toString() in joint }
 }

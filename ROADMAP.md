@@ -152,11 +152,13 @@ Eigener Durchgang über Backend, App und Betrieb mit Bericht und Behebung. Ergeb
 - **Noch manuell:** Firebase-API-Schlüssel auf Paket und SHA-1 beschränken (Google-Cloud-Konsole), `SECRETS_KEY` auf dem Server setzen, Backup-Schlüssel anlegen und cron einrichten,
   Dependabot im GitHub-Repository aktivieren. Datenexport und Auskunft (DSGVO) folgen mit Punkt 13.
 
-### 8. Wochenrückblick (M bis L, Design)
+### 8. Wochenrückblick (M bis L, Design) – ✅ umgesetzt (Countdown folgt mit Punkt 11)
 Am Sonntag eine Zusammenfassung der Woche als Seite und Push: Streak, Stimmungsfarben, beantwortete Fragen des Tages (die
 schönsten Antworten), ein Foto der Woche, Haustier-Ereignisse, Countdown. Mit Texten, Fragen und Bildern, wie gewünscht.
 - **Braucht** Fotos und Erinnerungen, Frage des Tages und das Ereignisprotokoll aus „Haustier realistischer“ (Leitlinie 8).
-- **Später bedenken:** Rückblick als geteilte Karte zum Aufbewahren, Monats- und Jahresrückblick mit denselben Bausteinen.
+- **Umgesetzt:** `GET /review/week` rechnet den Rückblick aus Ereignisprotokoll, gemeinsamen Tagen, Fragen des Tages und der Fotoquelle (nichts wird extra gespeichert). Seite mit Wochenwechsel, Pflanze, Stimmungsfarben,
+  Antwort der Woche, Foto der Woche, Haustier, Quiz und einer Frage fürs Wochenende; Wandkalender auf der Startseite (Herz ab Sonntag 18 Uhr), Push `weekly_review` einmal je Woche.
+- **Später bedenken:** Rückblick als geteilte Karte zum Aufbewahren, Monats- und Jahresrückblick mit denselben Bausteinen, Countdown im Rückblick (Punkt 11), Stimmungsverlauf.
 
 ### 9. Gemeinsame Listen (M, Design)
 Wunschliste, Date-Ideen, Bucket List und freie Listen. Beide bearbeiten live, Punkte lassen sich abhaken.

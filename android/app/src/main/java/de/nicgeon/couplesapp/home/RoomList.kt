@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.home
 
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.QuestionAnswer
 import de.nicgeon.couplesapp.core.i18n.tPlural
@@ -63,6 +64,7 @@ fun RoomList(
     onStreak: () -> Unit = {},
     onMemories: () -> Unit = {},
     onDaily: () -> Unit = {},
+    onReview: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val extras = CouplesTheme.extras
@@ -140,6 +142,14 @@ fun RoomList(
             family = MoodFamily.JOY,
             dark = extras.isDark,
             onClick = onDaily
+        )
+        ListLink(
+            title = t(R.string.review_title),
+            subtitle = if (state.reviewNew) t(R.string.review_note_new) else t(R.string.review_list_subtitle),
+            icon = Icons.Outlined.CalendarMonth,
+            family = MoodFamily.QUIET,
+            dark = extras.isDark,
+            onClick = onReview
         )
         ListLink(
             title = t(R.string.memories_title),

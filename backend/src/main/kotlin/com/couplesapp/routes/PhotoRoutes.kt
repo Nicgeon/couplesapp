@@ -47,10 +47,10 @@ private const val MAX_CAPTION = 200
 
 private val uploadLimiter = RateLimiter(60, Duration.ofHours(1))
 
-private data class Resolved(val coupleId: UUID, val source: PhotoSource, val problem: String? = null)
+internal data class Resolved(val coupleId: UUID, val source: PhotoSource, val problem: String? = null)
 
 /** Quelle des Paars: eigener Speicher, solange nichts anderes gewählt ist. */
-private fun resolveSource(userId: UUID): Resolved? {
+internal fun resolveSource(userId: UUID): Resolved? {
     val coupleId = findPartner(userId)?.coupleId ?: return null
     val row = transaction { PhotoSources.select { PhotoSources.coupleId eq coupleId }.singleOrNull() }
     if (row != null && row[PhotoSources.type] == "immich") {

@@ -553,6 +553,13 @@ class ApiClient(
 
     // --- Frage des Tages ---
 
+    suspend fun reviewWeek(token: String, week: String? = null): Result<ReviewWeek> = runCatching {
+        client.get("$baseUrl/review/week") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            if (week != null) parameter("week", week)
+        }.body()
+    }
+
     suspend fun dailyQuestion(token: String): Result<DailyQuestion> = runCatching {
         client.get("$baseUrl/daily") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
     }

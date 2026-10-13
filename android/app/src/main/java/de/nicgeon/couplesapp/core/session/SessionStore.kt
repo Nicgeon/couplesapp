@@ -34,6 +34,7 @@ private object Keys {
     val WINDOW_TIME = booleanPreferencesKey("window_time")
     val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
     val SCREENSHOT_PROTECTION = booleanPreferencesKey("screenshot_protection")
+    val REVIEW_SEEN = stringPreferencesKey("review_seen_week")
 
     // BonBon-Sitzung (Gutscheine): Bearer-Token + Zuordnung, siehe BonBonSession.
     val BB_BASE_URL = stringPreferencesKey("bonbon_base_url")
@@ -72,7 +73,9 @@ data class UiPrefs(
     val windowTime: Boolean = true,
     val reduceMotion: Boolean = false,
     /** Verhindert Screenshots und blendet die App in der Übersicht der letzten Apps aus (FLAG_SECURE). */
-    val screenshotProtection: Boolean = false
+    val screenshotProtection: Boolean = false,
+    /** Montag der Woche, deren Rückblick zuletzt geöffnet wurde (ISO-Datum); steuert den Aufkleber am Wandkalender. */
+    val reviewSeenWeek: String = ""
 )
 
 /**
@@ -153,7 +156,8 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
                 pulseLamps = prefs[Keys.PULSE_LAMPS] ?: true,
                 windowTime = prefs[Keys.WINDOW_TIME] ?: true,
                 reduceMotion = prefs[Keys.REDUCE_MOTION] ?: false,
-                screenshotProtection = prefs[Keys.SCREENSHOT_PROTECTION] ?: false
+                screenshotProtection = prefs[Keys.SCREENSHOT_PROTECTION] ?: false,
+                reviewSeenWeek = prefs[Keys.REVIEW_SEEN] ?: ""
             )
         )
     }
@@ -166,6 +170,7 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
             prefs[Keys.WINDOW_TIME] = ui.windowTime
             prefs[Keys.REDUCE_MOTION] = ui.reduceMotion
             prefs[Keys.SCREENSHOT_PROTECTION] = ui.screenshotProtection
+            prefs[Keys.REVIEW_SEEN] = ui.reviewSeenWeek
         }
     }
 

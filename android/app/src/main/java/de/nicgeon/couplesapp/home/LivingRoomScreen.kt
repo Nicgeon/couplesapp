@@ -7,6 +7,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -156,7 +164,6 @@ fun LivingRoomScreen(
     val displayName = viewModel.displayName ?: viewModel.email?.substringBefore('@') ?: "du"
     if (viewModel.ui.homeLayout == "list") {
         // Liste statt Szene: dieselben Ziele als ruhige Zeilen, gut für Bildschirmleser und kleine Geräte
-        Box(Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             RoomHeader(
                 name = displayName,
@@ -178,44 +185,61 @@ fun LivingRoomScreen(
                 onLists = onOpenLists,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
-            Spacer(Modifier.height(88.dp))
-        }
-        de.nicgeon.couplesapp.touch.TouchFab(Modifier.align(Alignment.BottomCenter))
+            Spacer(Modifier.height(16.dp))
         }
     } else {
+        // Zwei Räume nebeneinander: Wohnzimmer (Stimmung, Pflanze, Fotos, Haustier, Quiz) und Küche (Frage des Tages, Listen, Gutscheine).
+        // Gewechselt wird per Wischen, über die Tür oder die Leiste oben; der zuletzt offene Raum bleibt beim Zurückkommen erhalten.
+        val pagerState = rememberPagerState(initialPage = viewModel.homeRoom.coerceIn(0, 1)) { 2 }
+        LaunchedEffect(pagerState.settledPage) { viewModel.homeRoom = pagerState.settledPage }
+        val reduceMotion = viewModel.ui.reduceMotion
+        val goTo: (Int) -> Unit = { room -> scope.launch { if (reduceMotion) pagerState.scrollToPage(room) else pagerState.animateScrollToPage(room) } }
+        // Zurück in der Küche führt erst ins Wohnzimmer, dann aus der App
+        androidx.activity.compose.BackHandler(enabled = pagerState.currentPage == 1) { goTo(0) }
         Box(modifier = Modifier.fillMaxSize()) {
-            LivingRoomScene(
-                state = state,
-                onMyLamp = { showPicker = true },
-                onPartnerLamp = { peek = true },
-                onShelf = onOpenQuiz,
-                onChair = onOpenPet,
-                onGift = onOpenVouchers,
-                onPlant = { showStreak = true },
-                onFrame = onOpenMemories,
-                onDaily = onOpenDaily,
-                onReview = onOpenReview,
-                onLists = onOpenLists,
-                shootingStar = milestone != null && viewModel.shotMilestone != milestone &&
-                    !viewModel.ui.reduceMotion && state.timeOfDay != TimeOfDay.DAY,
-                onShootingStarDone = { viewModel.shotMilestone = milestone ?: 0 }
-            )
-            de.nicgeon.couplesapp.touch.TouchFab(Modifier.align(Alignment.BottomCenter))
+            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+                if (page == 0) {
+                    LivingRoomScene(
+                        state = state,
+                        onMyLamp = { showPicker = true },
+                        onPartnerLamp = { peek = true },
+                        onShelf = onOpenQuiz,
+                        onChair = onOpenPet,
+                        onPlant = { showStreak = true },
+                        onFrame = onOpenMemories,
+                        onReview = onOpenReview,
+                        onDoor = { goTo(1) },
+                        shootingStar = milestone != null && viewModel.shotMilestone != milestone &&
+                            !viewModel.ui.reduceMotion && state.timeOfDay != TimeOfDay.DAY,
+                        onShootingStarDone = { viewModel.shotMilestone = milestone ?: 0 }
+                    )
+                } else {
+                    KitchenScene(
+                        state = state,
+                        onFridge = onOpenDaily,
+                        onJar = onOpenLists,
+                        onTable = onOpenVouchers,
+                        onDoor = { goTo(0) }
+                    )
+                }
+            }
 
-            RoomHeader(
-                name = displayName,
-                myInitial = (viewModel.displayName ?: viewModel.email)?.firstOrNull()?.uppercaseChar(),
-                partnerInitial = partnerName.firstOrNull()?.uppercaseChar(),
-                daysTogether = daysTogether,
-                onOpenAccount = onOpenAccount,
-                modifier = Modifier.align(Alignment.TopCenter)
-            )
+            Column(Modifier.align(Alignment.TopCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+                RoomHeader(
+                    name = displayName,
+                    myInitial = (viewModel.displayName ?: viewModel.email)?.firstOrNull()?.uppercaseChar(),
+                    partnerInitial = partnerName.firstOrNull()?.uppercaseChar(),
+                    daysTogether = daysTogether,
+                    onOpenAccount = onOpenAccount
+                )
+                RoomSwitcher(page = pagerState.currentPage, onSelect = goTo)
+            }
 
             AnimatedVisibility(
                 visible = peek,
                 enter = fadeIn(),
                 exit = fadeOut(),
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 84.dp, end = 20.dp)
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 148.dp, end = 20.dp)
             ) {
                 Surface(
                     shape = CircleShape,
@@ -253,8 +277,43 @@ fun LivingRoomScreen(
     }
 }
 
+/** Raum-Leiste (Entwurf): zwei Räume, der aktuelle mit Namen auf farbigem Grund. */
 @Composable
-private fun RoomHeader(
+internal fun RoomSwitcher(page: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 4.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.semantics { contentDescription = t(R.string.room_switcher_desc) }
+    ) {
+        Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            RoomChip(Icons.Outlined.Home, t(R.string.room_living), page == 0) { onSelect(0) }
+            RoomChip(Icons.Outlined.Restaurant, t(R.string.room_kitchen), page == 1) { onSelect(1) }
+        }
+    }
+}
+
+@Composable
+private fun RoomChip(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+    val bg = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
+    val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier
+            .heightIn(min = 40.dp)
+            .clip(CircleShape)
+            .background(bg)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics { contentDescription = label }
+            .padding(horizontal = if (selected) 14.dp else 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
+        if (selected) Text(label, color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+    }
+}
+
+@Composable
+internal fun RoomHeader(
     name: String,
     myInitial: Char?,
     partnerInitial: Char?,

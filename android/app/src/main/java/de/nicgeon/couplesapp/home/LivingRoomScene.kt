@@ -114,9 +114,23 @@ data class RoomState(
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
-private const val DESIGN_W = 390f
-private const val DESIGN_H = 768f
+internal const val DESIGN_W = 390f
+internal const val DESIGN_H = 768f
 private const val FLOOR_Y = 566f
+
+/** Sessel mit Haustier rechts neben der Tür. */
+private const val CHAIR_X = 242f
+
+/** Das Fenster mit der Streak-Pflanze sitzt links neben der Tür: 10 % kleiner und tiefer als im ersten Entwurf (Sims auf y = 351). */
+private const val WINDOW_SCALE = 0.9f
+private const val WINDOW_LEFT = 20f
+private const val WINDOW_TOP = 212f
+private const val WINDOW_SILL_Y = WINDOW_TOP + (300f - 146f) * WINDOW_SCALE
+private fun windowX(oldX: Float) = WINDOW_LEFT + (oldX - 131f) * WINDOW_SCALE
+
+/** Legt die Zeichnung des Fensters (Entwurfskoordinaten des alten Fensters) an seinen neuen Platz. */
+private fun DrawScope.withWindow(block: DrawScope.() -> Unit) =
+    withTransform({ translate(WINDOW_LEFT, WINDOW_TOP); scale(WINDOW_SCALE, WINDOW_SCALE, pivot = Offset.Zero); translate(-131f, -146f) }) { block() }
 
 /** Reihenfolge, in der die Streak-Sterne im Nachthimmel auftauchen (innerhalb der Scheiben, abseits von Mond und Pflanze). */
 private val EXTRA_STARS: List<Pair<Float, Float>> = listOf(
@@ -133,12 +147,10 @@ fun LivingRoomScene(
     onPartnerLamp: () -> Unit,
     onShelf: () -> Unit,
     onChair: () -> Unit,
-    onGift: () -> Unit,
     onPlant: () -> Unit = {},
     onFrame: () -> Unit = {},
-    onDaily: () -> Unit = {},
     onReview: () -> Unit = {},
-    onLists: () -> Unit = {},
+    onDoor: () -> Unit = {},
     shootingStar: Boolean = false,
     onShootingStarDone: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -146,6 +158,8 @@ fun LivingRoomScene(
 ) {
     val extras = CouplesTheme.extras
     val context = androidx.compose.ui.platform.LocalContext.current
+    val signFont = remember(context) { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.figtree) }
+    val kitchenLabel = t(R.string.room_kitchen)
     // Letzte Berührung irgendwo in der Szene (nur beobachtet, nichts wird abgefangen): nach 20 Sekunden Ruhe spielt der Vogel
     var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
     BoxWithConstraints(
@@ -168,7 +182,7 @@ fun LivingRoomScene(
             modifier = Modifier
                 .fillMaxSize()
                 .drawBehind {
-                    drawRoom(extras, s, originX, originY, myLamp.glow, partnerLamp.glow, state.timeOfDay, state.streakDays)
+                    drawRoom(extras, s, originX, originY, myLamp.glow, partnerLamp.glow, state.timeOfDay, state.streakDays, kitchenLabel, signFont)
                 }
         )
 
@@ -182,22 +196,27 @@ fun LivingRoomScene(
             onClick = onPartnerLamp, pulseKey = state.partnerMoodId, lift = false
         ) { drawLamp(extras, partnerLamp.shade, partnerLamp.on) }
 
-        // Regal (Quiz), Sessel mit Haustier, Beistelltisch mit Geschenk (Gutscheine)
+        // Tür in der Mitte der Rückwand: führt in die Küche (gezeichnet im Hintergrund, hier nur die Tippfläche samt Schild)
+        RoomObject(
+            DOOR_X0 - 24f, DOOR_Y0 - 44f, DOOR_W + 40f, DOOR_YB - DOOR_Y0 + 62f, s, originX, originY,
+            description = t(R.string.room_door_to, kitchenLabel), onClick = onDoor, lift = false
+        ) { }
+
+        // Regal (Quiz) und Sessel mit Haustier
         RoomObject(14f, 380f, 112f, 210f, s, originX, originY, description = t(R.string.common_quiz), onClick = onShelf) { drawShelf(extras) }
-        RoomObject(125f, 430f, 140f, 200f, s, originX, originY,
+        RoomObject(CHAIR_X, 430f, 140f, 200f, s, originX, originY,
             description = state.petName?.let { t(R.string.home_haustier, it, petMoodWord(state.petPose)) } ?: t(R.string.common_haustier),
             onClick = onChair
         ) { drawChair(extras) }
         if (state.petSpecies != null) {
             PetOnChair(state, extras, s, originX, originY)
         }
-        RoomObject(276f, 470f, 108f, 170f, s, originX, originY, description = t(R.string.common_gutscheine), onClick = onGift) { drawTable(extras) }
 
-        // Streak-Pflanze: der Topf steht auf dem Fensterbrett (Oberkante y = 300), nicht davor in der Luft
-        val plantScale = 0.62f
+        // Streak-Pflanze: der Topf steht auf dem Fensterbrett (Oberkante siehe WINDOW_SILL_Y), nicht davor in der Luft
+        val plantScale = 0.62f * WINDOW_SCALE
         val plantStage = plantStage(state.streakDays)
         RoomObject(
-            128f, 301f - PLANT_BASE_Y * plantScale, PLANT_W * plantScale, PLANT_H * plantScale, s, originX, originY,
+            windowX(128f), WINDOW_SILL_Y + 1f - PLANT_BASE_Y * plantScale, PLANT_W * plantScale, PLANT_H * plantScale, s, originX, originY,
             description = t(R.string.home_streak_tage_in_folge_tippen, state.streakDays, plantDescription(state.streakDays, state.plantWilt)),
             onClick = onPlant
         ) { scale(plantScale, plantScale, pivot = Offset.Zero) { drawPlant(plantStage, extras.isDark, state.plantWilt) } }
@@ -290,25 +309,6 @@ fun LivingRoomScene(
             onClick = onReview
         )
 
-        // Zettel an der Wand links: Frage des Tages
-        val notePulse = if (state.dailyOpen && !LocalCouplesUi.current.reduceMotion) {
-            rememberInfiniteTransition(label = "notePulse").animateFloat(
-                0f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Restart), label = "notePulse"
-            ).value
-        } else 0f
-        RoomObject(
-            24f, 230f, 96f, 104f, s, originX, originY,
-            description = if (state.dailyOpen) t(R.string.daily_note_open) else t(R.string.daily_title), onClick = onDaily
-        ) { drawDailyNote(extras, state.dailyOpen, notePulse) }
-
-        // Ideenglas neben dem Teppich: gemeinsame Listen
-        val caveat = remember(context) { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.caveat_bold) }
-        val jarLabel = t(R.string.lists_jar_label)
-        RoomObject(
-            12f, 706f, 64f, 58f, s, originX, originY,
-            description = t(R.string.lists_home_desc), onClick = onLists
-        ) { withTransform({ translate(-23f, -8.8f); scale(0.9f, 0.9f, pivot = Offset.Zero) }) { drawIdeaJar(extras, caveat, jarLabel) } }
-
         if (shootingStar) ShootingStar(s, originX, originY, onShootingStarDone)
 
         overlay()
@@ -326,8 +326,8 @@ private fun petMoodWord(pose: PetPose): String = when (pose) {
 private fun PetOnChair(state: RoomState, extras: CouplesExtras, s: Float, originX: Float, originY: Float) {
     val density = LocalDensity.current
     val sizeDp = with(density) { (100f * s).toDp() }
-    // Chair-Ursprung (125|430); die Figur sitzt mittig auf dem Kissen, die Pfoten auf Höhe der Sitzfläche.
-    val x = originX + (125f + 70f - 50f) * s
+    // Chair-Ursprung (CHAIR_X|430); die Figur sitzt mittig auf dem Kissen, die Pfoten auf Höhe der Sitzfläche.
+    val x = originX + (CHAIR_X + 70f - 50f) * s
     val y = originY + (430f + 134f - 100f) * s
     Image(
         painter = painterResource(poseDrawable(state.petSpecies ?: "cat", state.petPose)),
@@ -360,7 +360,7 @@ private fun rememberLamp(moodId: String?, extras: CouplesExtras): LampLook {
  * hebt sich beim Drücken leicht an und pulsiert einmal, wenn sich [pulseKey] ändert (z. B. neue Stimmung des Partners).
  */
 @Composable
-private fun RoomObject(
+internal fun RoomObject(
     x: Float, y: Float, w: Float, h: Float,
     s: Float, originX: Float, originY: Float,
     description: String,
@@ -411,10 +411,10 @@ private fun RoomObject(
 // Zeichnen (Entwurfskoordinaten, 1 Einheit = 1 dp bei 390 dp Breite)
 // ---------------------------------------------------------------------------------------------
 
-private fun DrawScope.rr(color: Color, x: Float, y: Float, w: Float, h: Float, r: Float = 0f, alpha: Float = 1f) =
+internal fun DrawScope.rr(color: Color, x: Float, y: Float, w: Float, h: Float, r: Float = 0f, alpha: Float = 1f) =
     drawRoundRect(color, Offset(x, y), Size(w, h), CornerRadius(r), alpha = alpha)
 
-private fun DrawScope.ellipse(color: Color, cx: Float, cy: Float, rx: Float, ry: Float, alpha: Float = 1f) =
+internal fun DrawScope.ellipse(color: Color, cx: Float, cy: Float, rx: Float, ry: Float, alpha: Float = 1f) =
     drawOval(color, Offset(cx - rx, cy - ry), Size(rx * 2, ry * 2), alpha = alpha)
 
 private fun DrawScope.glow(color: Color, alpha: Float, cx: Float, cy: Float, rx: Float, ry: Float) {
@@ -429,7 +429,8 @@ private fun DrawScope.glow(color: Color, alpha: Float, cx: Float, cy: Float, rx:
 
 private fun DrawScope.drawRoom(
     e: CouplesExtras, s: Float, ox: Float, oy: Float,
-    du: Pair<Color, Float>, ben: Pair<Color, Float>, tod: TimeOfDay, streakDays: Int
+    du: Pair<Color, Float>, ben: Pair<Color, Float>, tod: TimeOfDay, streakDays: Int,
+    kitchenLabel: String, signFont: android.graphics.Typeface?
 ) {
     // Wand und Boden reichen bis an die Ränder, auch wenn der Bildschirm höher/breiter ist als der Entwurf
     val floorTop = oy + FLOOR_Y * s
@@ -440,7 +441,7 @@ private fun DrawScope.drawRoom(
         rr(e.baseboard, -200f, 466f, 790f, 5f, alpha = 0.5f)
         glow(du.first, du.second, 62f, 262f, 140f, 170f)
         glow(ben.first, ben.second, 328f, 262f, 140f, 170f)
-        drawWindow(e, tod, streakDays)
+        withWindow { drawWindow(e, tod, streakDays) }
         rr(e.baseboard, -200f, 560f, 790f, 10f)
         // Dielen
         val line = e.floorLine.copy(alpha = 0.7f)
@@ -456,6 +457,9 @@ private fun DrawScope.drawRoom(
             e.rugRing, Offset(195f - 150f, 704f - 44f), Size(300f, 88f),
             style = Stroke(3f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 9f)))
         )
+        // Tür in der Mitte der Rückwand (Blick in die Küche) mit Schild
+        drawDoorway(e.isDark, DoorHint.KITCHEN)
+        drawDoorSign(e.isDark, kitchenLabel, signFont)
     }
 }
 
@@ -551,23 +555,6 @@ private fun DrawScope.drawChair(e: CouplesExtras) {
     rr(e.woodDark, 105f, 166f, 9f, 28f, 3f)
 }
 
-private fun DrawScope.drawTable(e: CouplesExtras) {
-    ellipse(Color.Black, 54f, 166f, 48f, 6f, alpha = e.shadowAlpha)
-    val legs = Path().apply { moveTo(22f, 96f); lineTo(16f, 160f); moveTo(86f, 96f); lineTo(92f, 160f) }
-    drawPath(legs, e.woodDark, style = Stroke(6f, cap = StrokeCap.Round))
-    rr(e.woodMid, 16f, 138f, 76f, 6f, 3f)
-    rr(e.wood, 6f, 86f, 96f, 10f, 5f)
-    // Geschenk
-    rr(e.rose, 30f, 58f, 48f, 28f, 4f)
-    rr(e.roseDark, 26f, 46f, 56f, 13f, 4f)
-    rr(e.honey, 51f, 46f, 6f, 40f)
-    val bow = Path().apply {
-        moveTo(54f, 46f); cubicTo(40f, 26f, 28f, 40f, 44f, 46f)
-        moveTo(54f, 46f); cubicTo(68f, 26f, 80f, 40f, 64f, 46f)
-    }
-    drawPath(bow, e.honey, style = Stroke(3.5f, cap = StrokeCap.Round))
-}
-
 /** Sternschnuppe quer durch die rechte Fensterscheibe, einmalig an Meilenstein-Tagen. */
 @Composable
 private fun ShootingStar(s: Float, originX: Float, originY: Float, onDone: () -> Unit) {
@@ -579,14 +566,14 @@ private fun ShootingStar(s: Float, originX: Float, originY: Float, onDone: () ->
     Canvas(Modifier.fillMaxSize()) {
         val t = progress.value
         val alpha = if (t < 0.15f) t / 0.15f else (1f - t) / 0.85f
-        withTransform({ translate(originX, originY); scale(s, s, pivot = Offset.Zero) }) {
+        withTransform({ translate(originX, originY); scale(s, s, pivot = Offset.Zero) }) { withWindow {
             val from = Offset(246f, 158f)
             val to = Offset(196f, 204f)
             val head = Offset(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t)
             val tail = Offset(from.x + (to.x - from.x) * (t - 0.25f).coerceAtLeast(0f), from.y + (to.y - from.y) * (t - 0.25f).coerceAtLeast(0f))
             drawLine(Color(0xFFF5E6B8).copy(alpha = alpha * 0.9f), tail, head, 2f, cap = StrokeCap.Round)
             drawCircle(Color.White.copy(alpha = alpha), 3f, head)
-        }
+        } }
     }
 }
 
@@ -651,7 +638,7 @@ private fun DrawScope.drawPhotoFrame(e: CouplesExtras, x: Float, y: Float, w: Fl
 }
 
 
-private fun Path.heart(cx: Float, cy: Float, k: Float) {
+internal fun Path.heart(cx: Float, cy: Float, k: Float) {
     moveTo(cx, cy + 5f * k)
     cubicTo(cx - 8f * k, cy - 1f * k, cx - 4f * k, cy - 7f * k, cx, cy - 3f * k)
     cubicTo(cx + 4f * k, cy - 7f * k, cx + 8f * k, cy - 1f * k, cx, cy + 5f * k)
@@ -670,7 +657,7 @@ private fun DrawScope.sparkle(x: Float, y: Float, r: Float, color: Color) {
  * dahinter ein liniertes lila Blatt, das Fragezeichen trägt ein Herz als Punkt. Aufkleber oben rechts: Herz-Punkt = noch offen
  * (pulsiert mit [pulse] 0..1), grüner Haken = beantwortet.
  */
-private fun DrawScope.drawDailyNote(e: CouplesExtras, open: Boolean, pulse: Float) {
+internal fun DrawScope.drawDailyNote(e: CouplesExtras, open: Boolean, pulse: Float, ring: Color? = null) {
     val dark = e.isDark
     val honeyTop = Color(0xFFFFD98A)
     val honeyBot = if (dark) Color(0xFFE39B3C) else Color(0xFFF0B04F)
@@ -682,7 +669,7 @@ private fun DrawScope.drawDailyNote(e: CouplesExtras, open: Boolean, pulse: Floa
     val tape = if (dark) Color(0xFFF28BA8) else Color(0xFFF29BB5)
     val rose = if (dark) Color(0xFFF28BA8) else Color(0xFFB8325F)
     val sage = if (dark) Color(0xFF8CC4A0) else Color(0xFF4F8A66)
-    val wall = if (dark) Color(0xFF2A2050) else Color(0xFFEADFF7)
+    val wall = ring ?: if (dark) Color(0xFF2A2050) else Color(0xFFEADFF7)
     val spark = if (dark) Color(0xFFFFE9B0) else Color.White
     val shadow = Color.Black.copy(alpha = if (dark) 0.35f else 0.18f)
 
@@ -832,7 +819,7 @@ private fun DrawScope.drawBird(e: CouplesExtras, rotationDeg: Float, facingRight
 }
 
 /** Ideenglas mit bunten Zetteln und Herz (Entwurf „Listen-Objekt“, Variante C, ca. 60 x 56); steht neben dem Teppich. */
-private fun DrawScope.drawIdeaJar(e: CouplesExtras, font: android.graphics.Typeface?, label: String) {
+internal fun DrawScope.drawIdeaJar(e: CouplesExtras, font: android.graphics.Typeface?, label: String) {
     val dark = e.isDark
     val glass = (if (dark) Color(0xFF6F8FB5) else Color(0xFFDDEFF5)).copy(alpha = 0.55f)
     val glassEdge = if (dark) Color(0xFF9DBBDD) else Color(0xFF9CC9D8)

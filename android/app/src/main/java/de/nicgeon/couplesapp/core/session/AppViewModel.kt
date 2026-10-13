@@ -49,6 +49,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Meilenstein, für den in dieser App-Sitzung schon eine Sternschnuppe geflogen ist. */
     var shotMilestone by mutableStateOf(0)
 
+    /** Welcher Raum der Startseite zuletzt offen war (0 Wohnzimmer, 1 Küche): beim Zurückkommen von Quiz, Gutscheinen usw. derselbe Raum. */
+    var homeRoom by mutableStateOf(0)
+
     // Darstellung (Konto > Darstellung): gilt fürs Gerät, nicht fürs Konto
     var ui by mutableStateOf(UiPrefs())
         private set

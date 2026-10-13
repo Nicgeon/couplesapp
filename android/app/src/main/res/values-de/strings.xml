@@ -357,7 +357,7 @@
     <string name="wish_reserved_other">Schon vergeben</string>
     <string name="wish_received">Erhalten am %1$s</string>
     <string name="wish_empty_partner">%1$s hat noch keine Wünsche eingetragen.</string>
-    <string name="lists_home_desc">Listen, Ideenglas neben dem Teppich</string>
+    <string name="lists_home_desc">Listen, Ideenglas auf der Arbeitsplatte</string>
     <string name="lists_jar_label">Ideen</string>
     <string name="lists_home_subtitle">Wünsche, Date-Ideen, Bucket List</string>
 
@@ -911,4 +911,10 @@
     <string name="push_touch_nudge">Dein Schatz hat dich angestupst</string>
     <string name="push_touch_think">Dein Schatz denkt an dich</string>
     <string name="push_touch_hug">Dein Schatz möchte dich umarmen</string>
+    <string name="room_living">Wohnzimmer</string>
+    <string name="room_kitchen">Küche</string>
+    <string name="room_door_to">Tür zu: %1$s</string>
+    <string name="room_switcher_desc">Raum wechseln</string>
+    <string name="kitchen_fridge_desc">Kühlschrank, Frage des Tages</string>
+    <string name="kitchen_table_desc">Küchentisch, Gutscheine</string>
 </resources>

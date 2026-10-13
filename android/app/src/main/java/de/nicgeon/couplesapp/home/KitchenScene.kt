@@ -1,0 +1,318 @@
+package de.nicgeon.couplesapp.home
+
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import de.nicgeon.couplesapp.R
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.core.theme.CouplesExtras
+import de.nicgeon.couplesapp.core.theme.CouplesTheme
+import de.nicgeon.couplesapp.core.theme.LocalCouplesUi
+import kotlin.math.min
+
+/**
+ * Die Küche (Entwurf „Wohnzimmer und Küche“): Kühlschrank mit dem Zettel der Frage des Tages, Ideenglas auf der Arbeitsplatte (Listen),
+ * Küchentisch mit Geschenk und Gutschein (Gutscheine) und die Tür zurück ins Wohnzimmer. Gleiche Entwurfsmaße wie das Wohnzimmer.
+ */
+@Composable
+fun KitchenScene(
+    state: RoomState,
+    onFridge: () -> Unit,
+    onJar: () -> Unit,
+    onTable: () -> Unit,
+    onDoor: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val extras = CouplesTheme.extras
+    val context = LocalContext.current
+    val signFont = remember(context) { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.figtree) }
+    val caveat = remember(context) { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.caveat_bold) }
+    val livingLabel = t(R.string.room_living)
+    val jarLabel = t(R.string.lists_jar_label)
+    val reduce = LocalCouplesUi.current.reduceMotion
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        val widthPx = with(density) { maxWidth.toPx() }
+        val heightPx = with(density) { maxHeight.toPx() }
+        val s = min(widthPx / DESIGN_W, heightPx / DESIGN_H)
+        val originX = (widthPx - DESIGN_W * s) / 2f
+        val originY = heightPx - DESIGN_H * s
+
+        Box(
+            Modifier.fillMaxSize().drawBehind { drawKitchen(extras, s, originX, originY, state.timeOfDay, livingLabel, signFont) }
+        )
+
+        // Tür in der Mitte der Rückwand: zurück ins Wohnzimmer
+        RoomObject(
+            DOOR_X0 - 24f, DOOR_Y0 - 44f, DOOR_W + 40f, DOOR_YB - DOOR_Y0 + 62f, s, originX, originY,
+            description = t(R.string.room_door_to, livingLabel), onClick = onDoor, lift = false
+        ) { }
+
+        // Kühlschrank mit Zettel: Frage des Tages (der Punkt auf dem Zettel pulsiert, solange die Frage offen ist)
+        val notePulse = if (state.dailyOpen && !reduce) {
+            rememberInfiniteTransition(label = "fridgeNotePulse").animateFloat(
+                0f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Restart), label = "fridgeNotePulse"
+            ).value
+        } else 0f
+        RoomObject(
+            12f, 268f, 108f, 312f, s, originX, originY,
+            description = if (state.dailyOpen) t(R.string.daily_note_open) else t(R.string.kitchen_fridge_desc), onClick = onFridge
+        ) { withTransform({ translate(-12f, -268f) }) { drawFridge(extras, state.dailyOpen, notePulse) } }
+
+        // Ideenglas auf der Arbeitsplatte: gemeinsame Listen
+        RoomObject(
+            328f, 408f, 62f, 64f, s, originX, originY,
+            description = t(R.string.lists_home_desc), onClick = onJar
+        ) {
+            withTransform({ translate(-328f, -408f) }) {
+                withTransform({ translate(306f, 404f); scale(0.86f, 0.86f, pivot = Offset.Zero) }) { drawIdeaJar(extras, caveat, jarLabel) }
+            }
+        }
+
+        // Küchentisch mit zwei Stühlen, Geschenk und Gutschein: Gutscheine
+        RoomObject(
+            40f, 576f, 310f, 172f, s, originX, originY,
+            description = t(R.string.kitchen_table_desc), onClick = onTable
+        ) { withTransform({ translate(-40f, -576f) }) { drawKitchenTable(extras.isDark) } }
+    }
+}
+
+private const val KITCHEN_FLOOR_Y = 570f
+
+private class KitchenColors(dark: Boolean) {
+    val tile1 = if (dark) Color(0xFF33285E) else Color(0xFFF3E6F7)
+    val tile2 = if (dark) Color(0xFF2A2050) else Color(0xFFE1D0EE)
+    val cab = if (dark) Color(0xFFC98A2E) else Color(0xFFE9A23B)
+    val cabDark = if (dark) Color(0xFF9F6B1E) else Color(0xFFC98A2E)
+    val top = if (dark) Color(0xFFEFE6D3) else Color(0xFFFFFBF1)
+    val frame = if (dark) Color(0xFFEDE8FA) else Color.White
+    val floorB = if (dark) Color(0xFF33243D) else Color(0xFFD6B592)
+    val wood = if (dark) Color(0xFF8A5C3C) else Color(0xFFB8895A)
+    val woodDark = if (dark) Color(0xFF4A2F22) else Color(0xFF8C6238)
+    val woodLight = if (dark) Color(0xFFA97B4C) else Color(0xFFD3A878)
+    val primary = if (dark) Color(0xFFB79CFF) else Color(0xFF7A52D6)
+    val rose = if (dark) Color(0xFFF28BA8) else Color(0xFFD9547E)
+    val honey = if (dark) Color(0xFFF2B75B) else Color(0xFFE9A23B)
+    val sage = if (dark) Color(0xFF8CC4A0) else Color(0xFF4F8A66)
+    val dusk = if (dark) Color(0xFF9DAEEA) else Color(0xFF5B6FB5)
+    val sub = if (dark) Color(0xFFB9AEDB) else Color(0xFF62577D)
+    val text = if (dark) Color(0xFFF1ECFF) else Color(0xFF251B3A)
+    val face = if (dark) Color(0xFFEDE8FA) else Color(0xFFFFFBF1)
+    val fridge = if (dark) Color(0xFFA9C4D6) else Color(0xFFE6F0F3)
+    val fridgeEdge = if (dark) Color(0xFF7F9DB4) else Color(0xFFB9CDD5)
+    val fridgeHandle = if (dark) Color(0xFF6F8CA3) else Color(0xFF9AAEB8)
+}
+
+private fun DrawScope.drawKitchen(e: CouplesExtras, s: Float, ox: Float, oy: Float, tod: TimeOfDay, livingLabel: String, signFont: android.graphics.Typeface?) {
+    val dark = e.isDark
+    val k = KitchenColors(dark)
+    // Wand und Boden reichen bis an die Ränder
+    val floorTop = oy + KITCHEN_FLOOR_Y * s
+    drawRect(e.wall, Offset.Zero, Size(size.width, floorTop))
+    drawRect(e.floor, Offset(0f, floorTop), Size(size.width, size.height - floorTop))
+    withTransform({ translate(ox, oy); scale(s, s, pivot = Offset.Zero) }) {
+        // Fliesenspiegel
+        for (i in -8..21) for (j in 0 until 5) {
+            rr(if (Math.floorMod(i + 11 + j, 2) == 0) k.tile1 else k.tile2, i * 30f, 330f + j * 30f, 30f, 30f, alpha = 0.7f)
+        }
+        rr(k.woodDark, -250f, 560f, 890f, 10f, alpha = 0.25f)
+        // Dielen
+        var x = -288f
+        while (x < 640f) { rr(k.floorB, x, KITCHEN_FLOOR_Y, 48f, 300f); x += 96f }
+
+        drawKitchenWindow(k, tod, dark)
+        drawKitchenShelfAndClock(k)
+        drawKitchenCounter(k)
+        drawDoorway(dark, DoorHint.LIVING)
+        drawDoorSign(dark, livingLabel, signFont)
+    }
+}
+
+private fun DrawScope.drawKitchenWindow(k: KitchenColors, tod: TimeOfDay, dark: Boolean) {
+    val wx = 254f; val wy = 196f; val ww = 130f; val wh = 136f
+    val (top, bottom) = when (tod) {
+        TimeOfDay.DAY -> Color(0xFFBBD6F4) to Color(0xFFF8E6CC)
+        TimeOfDay.EVENING -> Color(0xFF6C5CA8) to Color(0xFFF2A98A)
+        TimeOfDay.NIGHT -> Color(0xFF0F0B2A) to Color(0xFF2A2060)
+    }
+    rr(k.frame, wx, wy, ww, wh, 12f)
+    val pw = (ww - 16f) / 2f - 4f
+    for (i in 0 until 2) {
+        val px = wx + 8f + i * (ww - 16f) / 2f
+        drawRoundRect(
+            Brush.verticalGradient(listOf(top, bottom), startY = wy + 8f, endY = wy + wh - 8f),
+            Offset(px, wy + 8f), Size(pw, wh - 16f), CornerRadius(5f)
+        )
+    }
+    when (tod) {
+        TimeOfDay.NIGHT -> {
+            val star = Color(0xFFF1ECFF)
+            for ((sx, sy, r) in listOf(Triple(276f, 224f, 1.5f), Triple(330f, 244f, 1.3f), Triple(364f, 222f, 1.5f), Triple(284f, 292f, 1.2f), Triple(366f, 292f, 1.2f)))
+                drawCircle(star, r, Offset(sx, sy))
+            drawCircle(Color(0xFFF5E6B8), 13f, Offset(346f, 224f))
+            drawCircle(Color(0xFF16103A), 11f, Offset(351f, 221f))
+        }
+        TimeOfDay.EVENING -> {
+            drawCircle(Color(0xFFFFD9A0), 19f, Offset(350f, 286f))
+            drawOval(Color.White.copy(alpha = 0.35f), Offset(266f, 244f), Size(44f, 16f))
+        }
+        TimeOfDay.DAY -> {
+            drawCircle(Color(0xFFFFE9B0), 19f, Offset(350f, 240f))
+            drawOval(Color.White, Offset(266f, 286f), Size(44f, 16f))
+            drawOval(Color.White, Offset(288f, 280f), Size(28f, 16f))
+        }
+    }
+    rr(k.frame, wx - 8f, wy + wh - 4f, ww + 16f, 9f, 3f)
+}
+
+private fun DrawScope.drawKitchenShelfAndClock(k: KitchenColors) {
+    // Regalbrett mit drei Kräutertöpfen über dem Fenster
+    rr(k.woodDark, 258f, 170f, 124f, 6f, 3f)
+    val leaf = Stroke(2.4f, cap = StrokeCap.Round)
+    for ((px, col) in listOf(268f to k.rose, 306f to k.honey, 352f to k.primary)) {
+        withTransform({ translate(px, 170f) }) {
+            drawPath(Path().apply { moveTo(0f, -2f); lineTo(18f, -2f); lineTo(15f, -16f); lineTo(3f, -16f); close() }, col)
+            drawPath(Path().apply {
+                moveTo(9f, -16f); cubicTo(7f, -22f, 4f, -23f, 1f, -27f)
+                moveTo(9f, -16f); cubicTo(10f, -24f, 12f, -25f, 14f, -29f)
+                moveTo(9f, -16f); cubicTo(14f, -20f, 19f, -21f, 23f, -24f)
+            }, k.sage, style = leaf)
+        }
+    }
+    // Wanduhr über dem Kühlschrank
+    withTransform({ translate(66f, 224f) }) {
+        drawCircle(Color.Black.copy(alpha = 0.12f), 27f, Offset(0f, 2f))
+        drawCircle(k.woodDark, 26f)
+        drawCircle(k.face, 22.5f)
+        for (i in 0 until 12) {
+            withTransform({ rotate(i * 30f, Offset.Zero) }) {
+                drawLine(k.sub, Offset(0f, -19f), Offset(0f, if (i % 3 == 0) -13f else -15f), if (i % 3 == 0) 2.4f else 1.6f, StrokeCap.Round)
+            }
+        }
+        withTransform({ rotate(-30f, Offset.Zero) }) { drawLine(k.text, Offset.Zero, Offset(0f, -12f), 2.6f, StrokeCap.Round) }
+        withTransform({ rotate(100f, Offset.Zero) }) { drawLine(k.text, Offset.Zero, Offset(0f, -17f), 1.8f, StrokeCap.Round) }
+        drawCircle(k.rose, 2f)
+    }
+}
+
+private fun DrawScope.drawKitchenCounter(k: KitchenColors) {
+    val cx0 = 248f; val cw = 142f
+    rr(k.cab, cx0, 468f, cw, 102f, 6f)
+    for (i in 0 until 2) {
+        rr(k.cabDark, cx0 + 8f + i * 68f, 480f, 62f, 84f, 4f, alpha = 0.55f)
+        drawCircle(k.top, 3.5f, Offset(cx0 + 8f + i * 68f + (if (i % 2 == 0) 50f else 12f), 520f))
+    }
+    rr(k.top, cx0 - 6f, 456f, cw + 6f, 14f, 5f)
+    // Wasserkocher
+    withTransform({ translate(262f, 424f) }) {
+        drawOval(Color.Black.copy(alpha = 0.15f), Offset(-4f, 31.5f), Size(44f, 7f))
+        drawPath(Path().apply { moveTo(4f, 34f); lineTo(8f, 12f); quadraticBezierTo(18f, 4f, 28f, 12f); lineTo(32f, 34f); close() }, k.primary)
+        drawPath(Path().apply { moveTo(30f, 18f); quadraticBezierTo(40f, 18f, 38f, 28f) }, k.primary, style = Stroke(3f, cap = StrokeCap.Round))
+        rr(k.top, 12f, 4f, 12f, 4f, 2f)
+    }
+}
+
+/** Kühlschrank (Entwurf, 92 x 290) mit Magneten und dem Zettel der Frage des Tages. */
+private fun DrawScope.drawFridge(e: CouplesExtras, dailyOpen: Boolean, pulse: Float) {
+    val k = KitchenColors(e.isDark)
+    withTransform({ translate(20f, 276f) }) {
+        ellipse(Color.Black, 46f, 294f, 54f, 7f, alpha = if (e.isDark) 0.35f else 0.18f)
+        rr(k.fridge, 0f, 0f, 92f, 290f, 12f)
+        drawRoundRect(k.fridgeEdge, Offset.Zero, Size(92f, 290f), CornerRadius(12f), style = Stroke(3f))
+        rr(k.fridgeEdge, 0f, 92f, 92f, 5f)
+        rr(k.fridgeHandle, 74f, 34f, 6f, 40f, 3f)
+        rr(k.fridgeHandle, 74f, 122f, 6f, 70f, 3f)
+        // Magnete und ein kleiner Merkzettel
+        drawCircle(k.rose, 6f, Offset(14f, 36f))
+        drawCircle(k.primary, 6f, Offset(46f, 204f))
+        withTransform({ rotate(5f, Offset(69f, 41f)) }) {
+            rr(Color.White, 56f, 30f, 26f, 22f, 2f)
+            drawLine(if (e.isDark) Color(0xFF3F3270) else Color(0xFFDDD2EE), Offset(60f, 38f), Offset(78f, 38f), 2f, StrokeCap.Round)
+            drawLine(if (e.isDark) Color(0xFF3F3270) else Color(0xFFDDD2EE), Offset(60f, 44f), Offset(72f, 44f), 2f, StrokeCap.Round)
+        }
+        // Zettel der Frage des Tages
+        withTransform({ translate(8f, 102f); scale(0.74f, 0.74f, pivot = Offset.Zero) }) { drawDailyNote(e, dailyOpen, pulse, ring = k.fridge) }
+    }
+}
+
+/** Küchentisch (Entwurf): Holzplatte mit Beinen und Querstreben, zwei Stühle in Seitenansicht, darauf Vase, Geschenk und Gutschein. */
+private fun DrawScope.drawKitchenTable(dark: Boolean) {
+    val k = KitchenColors(dark)
+    withTransform({ translate(95f, 622f) }) {
+        ellipse(Color.Black, 100f, 112f, 124f, 9f, alpha = if (dark) 0.35f else 0.16f)
+        // Stühle: links nach rechts blickend, rechts gespiegelt
+        fun chair(sgn: Float, x: Float) = withTransform({ translate(x, 0f); scale(sgn, 1f, pivot = Offset.Zero) }) {
+            rr(k.dusk, 0f, 4f, 9f, 66f, 4f)
+            rr(Color.White, 0f, 4f, 9f, 12f, 4f, alpha = 0.2f)
+            rr(k.dusk, 0f, 56f, 42f, 9f, 4f)
+            rr(k.woodDark, 2f, 65f, 6f, 42f, 2f)
+            rr(k.woodDark, 34f, 65f, 6f, 42f, 2f)
+        }
+        chair(1f, -50f); chair(-1f, 250f)
+        // hintere Beine, Platte, Zarge, vordere Beine, Querstrebe
+        rr(k.woodDark, 22f, 30f, 8f, 74f, 2f, alpha = 0.6f); rr(k.woodDark, 170f, 30f, 8f, 74f, 2f, alpha = 0.6f)
+        rr(k.woodDark, 26f, 80f, 148f, 4f, alpha = 0.45f)
+        drawPath(Path().apply { moveTo(14f, 12f); lineTo(186f, 12f); lineTo(200f, 32f); lineTo(0f, 32f); close() }, k.woodLight)
+        rr(k.wood, 0f, 32f, 200f, 14f)
+        rr(Color.White, 0f, 32f, 200f, 4f, alpha = 0.22f)
+        rr(k.woodDark, 14f, 46f, 172f, 8f, 2f, alpha = 0.55f)
+        rr(k.woodDark, 6f, 46f, 12f, 66f, 3f); rr(k.woodDark, 182f, 46f, 12f, 66f, 3f)
+        rr(Color.White, 6f, 46f, 3f, 66f, 1.5f, alpha = 0.14f); rr(Color.White, 182f, 46f, 3f, 66f, 1.5f, alpha = 0.14f)
+        rr(k.wood, 18f, 86f, 164f, 5f, 2f)
+        // Läufer
+        drawPath(Path().apply { moveTo(70f, 12f); lineTo(130f, 12f); lineTo(134f, 32f); lineTo(66f, 32f); close() }, k.rose, alpha = 0.35f)
+        // Vase mit Blumen
+        withTransform({ translate(30f, -30f) }) {
+            drawPath(Path().apply { moveTo(10f, 40f); cubicTo(6f, 30f, 6f, 22f, 11f, 14f); lineTo(21f, 14f); cubicTo(26f, 22f, 26f, 30f, 22f, 40f); close() }, k.primary, alpha = 0.85f)
+            drawPath(Path().apply {
+                moveTo(16f, 14f); cubicTo(14f, 6f, 8f, 4f, 6f, -2f)
+                moveTo(16f, 14f); cubicTo(16f, 4f, 18f, 0f, 20f, -6f)
+                moveTo(16f, 14f); cubicTo(20f, 8f, 26f, 8f, 30f, 2f)
+            }, k.sage, style = Stroke(2f, cap = StrokeCap.Round))
+            drawCircle(k.rose, 4.5f, Offset(6f, -4f)); drawCircle(k.honey, 4.5f, Offset(20f, -8f)); drawCircle(k.rose, 4.5f, Offset(31f, 0f))
+        }
+        // Geschenk
+        withTransform({ translate(88f, -16f) }) {
+            rr(k.rose, 0f, 12f, 40f, 26f, 3f); rr(Color.White, 16f, 12f, 8f, 26f, alpha = 0.5f)
+            rr(k.honey, -3f, 2f, 46f, 12f, 3f); rr(Color.White, 16f, 2f, 8f, 12f, alpha = 0.5f)
+            drawPath(Path().apply {
+                moveTo(20f, 2f); cubicTo(12f, -10f, 0f, -2f, 10f, 4f)
+                moveTo(20f, 2f); cubicTo(28f, -10f, 40f, -2f, 30f, 4f)
+            }, k.rose, style = Stroke(3f, cap = StrokeCap.Round))
+        }
+        // Gutschein
+        withTransform({ translate(138f, -12f); rotate(-10f, Offset.Zero) }) {
+            drawPath(Path().apply {
+                moveTo(0f, 0f); lineTo(52f, 0f); lineTo(52f, 9f)
+                arcTo(androidx.compose.ui.geometry.Rect(47f, 9f, 57f, 19f), -90f, -180f, false)
+                lineTo(52f, 28f); lineTo(0f, 28f); lineTo(0f, 19f)
+                arcTo(androidx.compose.ui.geometry.Rect(-5f, 9f, 5f, 19f), 90f, -180f, false)
+                close()
+            }, k.sage)
+            drawLine(Color.White.copy(alpha = 0.75f), Offset(8f, 7f), Offset(36f, 7f), 2.2f, StrokeCap.Round)
+            drawLine(Color.White.copy(alpha = 0.75f), Offset(8f, 14f), Offset(30f, 14f), 2.2f, StrokeCap.Round)
+            drawCircle(Color.White.copy(alpha = 0.6f), 3f, Offset(44f, 19f))
+        }
+    }
+}

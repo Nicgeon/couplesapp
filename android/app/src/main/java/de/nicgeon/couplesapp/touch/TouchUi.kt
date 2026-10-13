@@ -152,11 +152,10 @@ fun TouchFab(modifier: Modifier = Modifier) {
     val dark = CouplesTheme.extras.isDark
     val waiting = c.hug.state == "invited" && !c.hugOpen
     val desc = t(R.string.touch_button_desc)
-    Box(modifier.padding(bottom = 14.dp)) {
+    Box(modifier) {
         Surface(
-            shape = CircleShape, color = rose(dark), shadowElevation = 8.dp,
-            border = BorderStroke(4.dp, MaterialTheme.colorScheme.background),
-            modifier = Modifier.size(58.dp).clip(CircleShape).clickable { c.sheetOpen = true }.semantics { contentDescription = desc }
+            shape = CircleShape, color = rose(dark), shadowElevation = 6.dp,
+            modifier = Modifier.size(56.dp).clip(CircleShape).clickable { c.sheetOpen = true }.semantics { contentDescription = desc }
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Canvas(Modifier.size(28.dp)) { val k = size.width / 24f; withTransform({ scale(k, k, pivot = Offset.Zero) }) { drawPath(heartPath(12f, 11f, 1.7f), Color.White) } }

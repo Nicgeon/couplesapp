@@ -213,6 +213,16 @@ Wenn alle nicht-zukünftigen Funktionen fertig sind: signierter Release-Build, V
 Variante (z. B. F-Droid ohne Google), Store-Eintrag, Datenschutzerklärung, CI (Build und Tests bei jedem Push),
 Update-Anleitung für Server.
 
+### Räume statt voller Startseite – ✅ umgesetzt (Wohnzimmer und Küche)
+Die Startseite hat zwei Räume, zwischen denen man wischt, über die Tür in der Rückwand geht oder oben in der Raum-Leiste wählt:
+- **Wohnzimmer:** Stimmung (Lampen), Streak (Pflanze am Fenster), Erinnerungen (Bilderrahmen) samt Wochenrückblick (Vogel), Haustier
+  (Sessel) und Quiz (Regal).
+- **Küche:** Frage des Tages (Zettel am Kühlschrank), Listen (Ideenglas auf der Arbeitsplatte), Gutscheine (Küchentisch mit Geschenk).
+- Die Navigationsleiste hat nur noch Start, den Berührungs-Knopf in der Mitte und Konto. Der zuletzt offene Raum bleibt erhalten,
+  wenn man von einem Möbel zurückkommt.
+- **Später bedenken:** weitere Räume (Schlafzimmer für den Countdown, Balkon für die Pflanze, Spielzimmer für Minispiele); die
+  Szenen sind nach Räumen getrennt (`LivingRoomScene`, `KitchenScene`), die Tür (`Doorway.kt`) ist für jeden Raum wiederverwendbar.
+
 ## Zukünftig
 
 ### Wohnzimmer personalisieren

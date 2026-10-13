@@ -2,15 +2,13 @@ package de.nicgeon.couplesapp.home
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -27,7 +25,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.account.AccountScreen
@@ -51,18 +48,6 @@ private const val TAB_DAILY = 6
 private const val TAB_REVIEW = 7
 private const val TAB_RECAP = 8
 private const val TAB_LISTS = 9
-
-private data class HomeTab(@androidx.annotation.StringRes val labelRes: Int, val icon: ImageVector) {
-    val label: String get() = t(labelRes)
-}
-
-private val HOME_TABS = listOf(
-    HomeTab(R.string.home_start, Icons.Outlined.Home),
-    HomeTab(R.string.common_quiz, Icons.AutoMirrored.Outlined.HelpOutline),
-    HomeTab(R.string.common_haustier, Icons.Outlined.Pets),
-    HomeTab(R.string.common_gutscheine, Icons.Outlined.ConfirmationNumber),
-    HomeTab(R.string.common_konto, Icons.Outlined.Person)
-)
 
 @Composable
 fun HomeScreen(viewModel: AppViewModel) {
@@ -106,16 +91,24 @@ fun HomeScreen(viewModel: AppViewModel) {
     androidx.compose.runtime.CompositionLocalProvider(de.nicgeon.couplesapp.touch.LocalTouchController provides (if (touchPartnerInfo != null) touch else null)) {
     Box(Modifier.fillMaxSize()) {
     Scaffold(
+        // Schlanke Leiste: Start, in der Mitte der Berührungs-Knopf, Konto. Quiz, Haustier, Gutscheine usw. liegen als Möbel in den Räumen.
         bottomBar = {
             NavigationBar {
-                HOME_TABS.forEachIndexed { index, tab ->
-                    NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        icon = { Icon(tab.icon, contentDescription = null) },
-                        label = { Text(tab.label, maxLines = 1) }
-                    )
+                NavigationBarItem(
+                    selected = selectedTab != TAB_ACCOUNT,
+                    onClick = { selectedTab = TAB_START },
+                    icon = { Icon(Icons.Outlined.Home, contentDescription = null) },
+                    label = { Text(t(R.string.home_start), maxLines = 1) }
+                )
+                Box(Modifier.weight(1f).height(64.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    de.nicgeon.couplesapp.touch.TouchFab()
                 }
+                NavigationBarItem(
+                    selected = selectedTab == TAB_ACCOUNT,
+                    onClick = { selectedTab = TAB_ACCOUNT },
+                    icon = { Icon(Icons.Outlined.Person, contentDescription = null) },
+                    label = { Text(t(R.string.common_konto), maxLines = 1) }
+                )
             }
         }
     ) { innerPadding ->

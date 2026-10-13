@@ -357,7 +357,7 @@
     <string name="wish_reserved_other">Already taken</string>
     <string name="wish_received">Received on %1$s</string>
     <string name="wish_empty_partner">%1$s has not added any wishes yet.</string>
-    <string name="lists_home_desc">Lists, idea jar next to the rug</string>
+    <string name="lists_home_desc">Lists, idea jar on the counter</string>
     <string name="lists_jar_label">Ideas</string>
     <string name="lists_home_subtitle">Wishes, date ideas, bucket list</string>
 
@@ -911,4 +911,10 @@
     <string name="push_touch_nudge">Your sweetheart nudged you</string>
     <string name="push_touch_think">Your sweetheart is thinking of you</string>
     <string name="push_touch_hug">Your sweetheart wants to hug you</string>
+    <string name="room_living">Living room</string>
+    <string name="room_kitchen">Kitchen</string>
+    <string name="room_door_to">Door to: %1$s</string>
+    <string name="room_switcher_desc">Switch room</string>
+    <string name="kitchen_fridge_desc">Fridge, question of the day</string>
+    <string name="kitchen_table_desc">Kitchen table, vouchers</string>
 </resources>

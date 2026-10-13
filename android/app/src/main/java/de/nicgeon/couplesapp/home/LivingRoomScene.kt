@@ -90,9 +90,8 @@ data class RoomState(
     val streakDays: Int = 0,
     // 0 gesund, 1 welkt, 2 welkt stark, 3 zerfallen
     val plantWilt: Int = 0,
-    // Zufällige gemeinsame Fotos für die Rahmen an der Wand (null = noch keins oder noch nicht geladen)
-    val frameWide: androidx.compose.ui.graphics.ImageBitmap? = null,
-    val frameSquare: androidx.compose.ui.graphics.ImageBitmap? = null
+    // Zufälliges gemeinsames Foto für den Bilderrahmen (null = noch keins oder noch nicht geladen)
+    val frameImage: androidx.compose.ui.graphics.ImageBitmap? = null
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
@@ -174,15 +173,16 @@ fun LivingRoomScene(
             onClick = onPlant
         ) { scale(plantScale, plantScale, pivot = Offset.Zero) { drawPlant(plantStage, extras.isDark, state.plantWilt) } }
 
-        // Galerie an der Wand rechts: Rahmen im Format 16:9 und 1:1 mit zufälligen gemeinsamen Fotos; Tippen öffnet die Erinnerungen
+        // Bilderrahmen an der Wand rechts: nimmt das Format des Fotos an (16:9 oder 1:1), Tippen öffnet die Erinnerungen
+        val frameWide = state.frameImage?.let { it.width.toFloat() / it.height >= 1.4f } ?: true
         RoomObject(
-            276f, 217f, 108f, 82f, s, originX, originY,
+            276f, 224f, 108f, 104f, s, originX, originY,
             description = t(R.string.memories_frame_description), onClick = onFrame
-        ) { drawPhotoFrame(extras, 0f, 13f, 108f, 66f, state.frameWide, wide = true) }
-        RoomObject(
-            288f, 302f, 84f, 96f, s, originX, originY,
-            description = t(R.string.memories_frame_description), onClick = onFrame
-        ) { drawPhotoFrame(extras, 0f, 10f, 84f, 84f, state.frameSquare, wide = false) }
+        ) {
+            // Mittelpunkt bleibt gleich, nur Breite und Höhe wechseln
+            if (frameWide) drawPhotoFrame(extras, 0f, 18f, 108f, 66f, state.frameImage, wide = true)
+            else drawPhotoFrame(extras, 12f, 9f, 84f, 84f, state.frameImage, wide = false)
+        }
 
         if (shootingStar) ShootingStar(s, originX, originY, onShootingStarDone)
 

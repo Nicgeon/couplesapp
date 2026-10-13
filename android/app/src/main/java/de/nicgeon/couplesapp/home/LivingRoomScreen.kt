@@ -101,7 +101,7 @@ fun LivingRoomScreen(
 
     val pet = rememberHomePet(viewModel, token)
     val streak = rememberStreak(viewModel.apiClient, token, myMoodId)
-    val (frameWide, frameSquare) = rememberFramePhotos(viewModel, token)
+    val frameImage = rememberFramePhoto(viewModel, token)
     var showStreak by remember { mutableStateOf(false) }
     val milestone = streak?.current?.takeIf { it in STREAK_MILESTONES }
 
@@ -136,8 +136,7 @@ fun LivingRoomScreen(
         else if (CouplesTheme.extras.isDark) TimeOfDay.NIGHT else TimeOfDay.DAY,
         streakDays = streak?.current ?: 0,
         plantWilt = streak?.let { if (it.crumbled) 3 else it.wilt } ?: 0,
-        frameWide = frameWide,
-        frameSquare = frameSquare
+        frameImage = frameImage
     )
 
     // Frei wählbares Jubiläumsdatum (einstellbar im Konto-Tab) hat Vorrang vor dem technischen Pairing-Zeitpunkt.
@@ -319,35 +318,18 @@ private fun Avatar(
     }
 }
 
-/**
- * Wählt bei jedem Betreten der Startseite zwei zufällige Fotos für die Rahmen: ein Querformat für den breiten (16:9) und
- * ein möglichst anderes für den quadratischen (1:1). Gibt es nicht genug Fotos, bleibt ein Rahmen mit seiner Zeichnung.
- */
+/** Wählt bei jedem Betreten der Startseite ein zufälliges Foto für den Bilderrahmen (null, solange es keins gibt). */
 @androidx.compose.runtime.Composable
-private fun rememberFramePhotos(viewModel: AppViewModel, token: String): Pair<androidx.compose.ui.graphics.ImageBitmap?, androidx.compose.ui.graphics.ImageBitmap?> {
+private fun rememberFramePhoto(viewModel: AppViewModel, token: String): androidx.compose.ui.graphics.ImageBitmap? {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var wide by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
-    var square by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    var image by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
     LaunchedEffect(token) {
         val api = viewModel.apiClient
-        val candidates = api.photos(token, limit = 60).getOrNull()?.items?.shuffled()?.take(8) ?: return@LaunchedEffect
-        val loaded = mutableListOf<android.graphics.Bitmap>()
-        var pickedWide: android.graphics.Bitmap? = null
-        var pickedSquare: android.graphics.Bitmap? = null
-        for (item in candidates) {
-            val bmp = de.nicgeon.couplesapp.memories.PhotoLoader.load(context, api, token, item.id, thumb = true, maxSide = 480) ?: continue
-            loaded += bmp
-            val ratio = bmp.width.toFloat() / bmp.height
-            if (pickedWide == null && ratio >= 1.4f) pickedWide = bmp
-            else if (pickedSquare == null && ratio < 1.4f) pickedSquare = bmp
-            if (pickedWide != null && pickedSquare != null) break
+        val items = api.photos(token, limit = 60).getOrNull()?.items?.shuffled() ?: return@LaunchedEffect
+        for (item in items.take(3)) {
+            val bmp = de.nicgeon.couplesapp.memories.PhotoLoader.load(context, api, token, item.id, thumb = true, maxSide = 480)
+            if (bmp != null) { image = bmp.asImageBitmap(); break }
         }
-        // Fehlt ein passendes Format, genügt ein anderes Foto (wird zugeschnitten), aber nicht dasselbe zweimal
-        val rest = loaded.filter { it !== pickedWide && it !== pickedSquare }
-        if (pickedWide == null) pickedWide = rest.firstOrNull() ?: pickedSquare?.takeIf { loaded.size == 1 }
-        if (pickedSquare == null) pickedSquare = rest.firstOrNull { it !== pickedWide }
-        wide = pickedWide?.asImageBitmap()
-        square = pickedSquare?.asImageBitmap()
     }
-    return wide to square
+    return image
 }

@@ -1,7 +1,11 @@
 package com.couplesapp.db
 
 import com.couplesapp.models.AuthSessions
+import com.couplesapp.models.CoupleDailyQuestions
 import com.couplesapp.models.Couples
+import com.couplesapp.models.DailyAnswers
+import com.couplesapp.models.DailyQuestionTexts
+import com.couplesapp.models.DailyQuestions
 import com.couplesapp.models.PhotoSources
 import com.couplesapp.models.Photos
 import com.couplesapp.models.Events
@@ -32,10 +36,11 @@ object DatabaseFactory {
         transaction {
             SchemaUtils.createMissingTablesAndColumns(
                 Users, InviteCodes, Couples, CoupleMembers, Moods, PasswordResetTokens,
-                QuizPacks, QuizQuestions, QuizAnswers, Pets, DailyActivities, PushSubscriptions, Events, AuthSessions, Photos, PhotoSources
+                QuizPacks, QuizQuestions, QuizAnswers, Pets, DailyActivities, PushSubscriptions, Events, AuthSessions, Photos, PhotoSources, DailyQuestions, DailyQuestionTexts, CoupleDailyQuestions, DailyAnswers
             )
         }
         seedQuizContentIfEmpty()
+        seedDailyQuestions()
     }
 
     private fun createHikariDataSource(): DataSource {

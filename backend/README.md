@@ -187,7 +187,7 @@ Nur für lokale Tests lassen `PUSH_ALLOW_HTTP=1` und `PUSH_ALLOW_PRIVATE=1` das 
 
 Ereignisse (Nutzlast ist bewusst minimal, ohne Inhalt, Namen oder Stimmung; die App formuliert den Text selbst):
 `partner_mood`, `partner_quiz` (Partner hat ein Quiz fertig beantwortet), `partner_pet` (+ `action`: `feed`, `play`, `pat`), `streak_state` (+ `action`: `wilt1`, `wilt2`, `crumbled`), `pet_state` (+ `action`: `hungry`, `sad`, `left`, `returned`),
-`streak_complete` (der Tag ist für euch beide erfüllt), `partner_joined`. Meldungen gehen immer an die **andere** Seite.
+`streak_complete` (der Tag ist für euch beide erfüllt), `partner_joined`, `daily_new` (neue Frage des Tages am Morgen), `partner_daily` (Partner hat die Frage beantwortet, ohne Inhalt). Meldungen gehen immer an die **andere** Seite.
 Zeitgesteuerte Erinnerungen (Streak am Abend, Haustier, Jahrestag) laufen weiter lokal auf dem Gerät.
 
 Zustellung geschieht im Hintergrund und blockiert nie die eigentliche Aktion. Bei vorübergehenden Fehlern wird zweimal
@@ -207,6 +207,14 @@ wiederholt, ein dauerhaft verschwundenes Ziel (404/410, FCM „UNREGISTERED“) 
   `albumAsset.create`, `albumAsset.delete`, `asset.read`, `asset.view`, `asset.upload`. Mehr nicht. Heißen sie in einer älteren Immich-Version anders, hilft „Alle“ als Notlösung. „Löschen“ nimmt das Foto nur aus dem Album, es bleibt in Immich.
 - Endpunkte: `GET/PUT /photos/source`, `POST /photos/immich/albums`, `GET /photos?before=&limit=`, `GET /photos/random`, `GET /photos/{id}/thumb|file`,
   `POST /photos` (multipart: `file`, optional `caption`, `takenAt`), `PATCH /photos/{id}`, `DELETE /photos/{id}`.
+
+## Frage des Tages
+- Fragenpool (120 Fragen, Deutsch und Englisch, Kategorien) wird beim Start idempotent in die Datenbank geschrieben (`DailyQuestionSeed.kt`);
+  weitere Fragen mit neuen Schlüsseln (`q121` …) anhängen, bestehende Schlüssel nie ändern.
+- Je Paar und Tag eine Frage (Tagesgrenze wie beim Streak), ohne Wiederholung, bis der Pool durch ist.
+- Endpunkte: `GET /daily` (Text in der Sprache aus `Accept-Language`), `PUT /daily/answer` (`{text}`, 1–1000 Zeichen, erste Antwort zählt für die Streak),
+  `GET /daily/history?before=&limit=`. Die Antwort des Partners wird erst nach der eigenen ausgeliefert, auch im Verlauf.
+- Push `daily_new` (ab 9 Uhr, einmal je Tag) und `partner_daily`, nie mit Inhalt; Kontolöschung entfernt alle Antworten.
 
 ## Gutscheine (BonBon-Anbindung)
 

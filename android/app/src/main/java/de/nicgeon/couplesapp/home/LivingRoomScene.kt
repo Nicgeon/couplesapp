@@ -91,7 +91,9 @@ data class RoomState(
     // 0 gesund, 1 welkt, 2 welkt stark, 3 zerfallen
     val plantWilt: Int = 0,
     // Zufälliges gemeinsames Foto für den Bilderrahmen (null = noch keins oder noch nicht geladen)
-    val frameImage: androidx.compose.ui.graphics.ImageBitmap? = null
+    val frameImage: androidx.compose.ui.graphics.ImageBitmap? = null,
+    // Heutige Frage des Tages noch unbeantwortet: Punkt auf dem Zettel
+    val dailyOpen: Boolean = false
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
@@ -117,6 +119,7 @@ fun LivingRoomScene(
     onGift: () -> Unit,
     onPlant: () -> Unit = {},
     onFrame: () -> Unit = {},
+    onDaily: () -> Unit = {},
     shootingStar: Boolean = false,
     onShootingStarDone: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -183,6 +186,12 @@ fun LivingRoomScene(
             if (frameWide) drawPhotoFrame(extras, 0f, 18f, 108f, 66f, state.frameImage, wide = true)
             else drawPhotoFrame(extras, 12f, 9f, 84f, 84f, state.frameImage, wide = false)
         }
+
+        // Zettel an der Wand links: Frage des Tages
+        RoomObject(
+            24f, 232f, 90f, 92f, s, originX, originY,
+            description = if (state.dailyOpen) t(R.string.daily_note_open) else t(R.string.daily_title), onClick = onDaily
+        ) { drawDailyNote(extras, state.dailyOpen) }
 
         if (shootingStar) ShootingStar(s, originX, originY, onShootingStarDone)
 
@@ -523,4 +532,31 @@ private fun DrawScope.drawPhotoFrame(e: CouplesExtras, x: Float, y: Float, w: Fl
     }
     // Glasreflex
     drawPath(Path().apply { moveTo(ix, iy); lineTo(ix + iw * 0.32f, iy); lineTo(ix + iw * 0.1f, iy + ih); lineTo(ix, iy + ih); close() }, Color.White.copy(alpha = 0.1f))
+}
+
+
+/** Gelber Haftzettel mit Fragezeichen und Stecknadel; ein roter Punkt zeigt, dass die heutige Frage noch offen ist. */
+private fun DrawScope.drawDailyNote(e: CouplesExtras, open: Boolean) {
+    val paper = if (e.isDark) Color(0xFFD9A95A) else Color(0xFFFFD98A)
+    val ink = if (e.isDark) Color(0xFF4A2F10) else Color(0xFF8A5A14)
+    val pin = Color(0xFFD94F6B)
+    withTransform({ rotate(-5f, pivot = Offset(45f, 46f)) }) {
+        drawRoundRect(Color.Black.copy(alpha = if (e.isDark) 0.35f else 0.16f), Offset(8f, 14f), Size(74f, 70f), CornerRadius(5f))
+        drawRoundRect(paper, Offset(6f, 10f), Size(74f, 70f), CornerRadius(5f))
+        // Fragezeichen
+        val q = Path().apply {
+            moveTo(31f, 36f)
+            cubicTo(31f, 22f, 55f, 22f, 55f, 36f)
+            cubicTo(55f, 45f, 43f, 46f, 43f, 56f)
+        }
+        drawPath(q, ink, style = Stroke(5f, cap = StrokeCap.Round))
+        drawCircle(ink, 3.2f, Offset(43f, 67f))
+        // Stecknadel
+        drawCircle(pin, 5.5f, Offset(43f, 14f))
+        drawCircle(Color.White.copy(alpha = 0.5f), 1.8f, Offset(41.5f, 12.5f))
+    }
+    if (open) {
+        drawCircle(Color.White, 10f, Offset(80f, 14f))
+        drawCircle(pin, 7.5f, Offset(80f, 14f))
+    }
 }

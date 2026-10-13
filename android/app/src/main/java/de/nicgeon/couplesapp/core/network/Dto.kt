@@ -248,3 +248,34 @@ data class ImmichAlbumsDto(val albums: List<ImmichAlbumDto> = emptyList())
 
 @Serializable
 data class PatchPhotoBody(val caption: String?)
+
+// --- Frage des Tages ---
+
+@Serializable
+data class DailyQuestion(
+    val day: String,
+    val questionKey: String,
+    val category: String = "daily",
+    val text: String,
+    val myAnswer: String? = null,
+    val myAnsweredAt: String? = null,
+    val partnerAnswered: Boolean = false,
+    val partnerAnswer: String? = null,
+    val partnerAnsweredAt: String? = null
+)
+
+@Serializable
+data class DailyAnswerBody(val text: String)
+
+@Serializable
+data class DailyHistoryItem(
+    val day: String,
+    val category: String = "daily",
+    val text: String,
+    val myAnswer: String? = null,
+    val partnerAnswered: Boolean = false,
+    val partnerAnswer: String? = null
+)
+
+@Serializable
+data class DailyHistory(val items: List<DailyHistoryItem> = emptyList(), val hasMore: Boolean = false)

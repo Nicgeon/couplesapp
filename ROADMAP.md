@@ -125,7 +125,7 @@ Zuerst klären, **wo die Fotos liegen**:
 - **Später bedenken:** Verschlüsselung der Bilder auf dem Server, Backup-Hinweis, Kontolöschung muss Bilder entfernen,
   Datenschutzhinweis vor dem ersten Upload.
 
-### 6. Frage des Tages (M bis L, Design)
+### 6. Frage des Tages (M bis L, Design) – ✅ umgesetzt (120 Fragen; eigene Fragen der Paare offen)
 Ein Chat, in dem beide jeden Tag dieselbe Frage bekommen. Nach dem eigenen Antworten sieht man die Antwort des Partners
 (wenn schon da, sonst sobald sie kommt), danach bleibt alles im Verlauf zur Erinnerung. Die nächste Frage kommt am nächsten Tag.
 - **Beispiele:** „Warum liebst du deinen Partner?“, „Was magst du an deinem Partner besonders?“, „Was könnte dir dein

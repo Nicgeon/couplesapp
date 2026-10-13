@@ -80,6 +80,8 @@ object Texts {
             "Noch nicht wieder kuschelbedürftig - später nochmal versuchen" to "Not in need of cuddles again yet - try again later",
             "Name muss zwischen 1 und 50 Zeichen lang sein" to "Name must be between 1 and 50 characters",
             "Ungültige Tierart" to "Invalid species",
+            "Du brauchst einen verknüpften Partner für die Frage des Tages" to "You need a linked partner for the daily question",
+            "Die Antwort muss zwischen 1 und 1000 Zeichen lang sein" to "The answer must be between 1 and 1000 characters",
             "Immich lehnt den Schlüssel ab" to "Immich rejects the key",
             "Dem Schlüssel fehlen Berechtigungen in Immich" to "The key is missing permissions in Immich",
             "Immich ist nicht erreichbar" to "Immich is not reachable",

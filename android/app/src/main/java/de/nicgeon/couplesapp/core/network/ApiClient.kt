@@ -551,6 +551,27 @@ class ApiClient(
         }.body()
     }
 
+    // --- Frage des Tages ---
+
+    suspend fun dailyQuestion(token: String): Result<DailyQuestion> = runCatching {
+        client.get("$baseUrl/daily") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
+    }
+
+    suspend fun answerDaily(token: String, text: String): Result<DailyQuestion> = runCatching {
+        client.put("$baseUrl/daily/answer") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(DailyAnswerBody(text))
+        }.body()
+    }
+
+    suspend fun dailyHistory(token: String, before: String? = null): Result<DailyHistory> = runCatching {
+        client.get("$baseUrl/daily/history") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            if (before != null) parameter("before", before)
+        }.body()
+    }
+
     // --- Erinnerungen (Fotos) ---
 
     suspend fun photoSource(token: String): Result<PhotoSourceInfo> = runCatching {

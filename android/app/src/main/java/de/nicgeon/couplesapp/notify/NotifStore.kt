@@ -23,6 +23,7 @@ data class NotifPrefs(
     val partnerQuiz: Boolean = true,
     val vouchers: Boolean = true,
     val pet: Boolean = true,
+    val daily: Boolean = true,
     val anniversary: Boolean = true,
     /** Uhrzeit der abendlichen Streak-Erinnerung (volle Stunde) */
     val streakHour: Int = 19
@@ -46,6 +47,7 @@ class NotifStore(private val context: Context) : PushPrefsStore {
         val QUIZ = booleanPreferencesKey("partner_quiz")
         val VOUCHERS = booleanPreferencesKey("vouchers")
         val PET = booleanPreferencesKey("pet")
+        val DAILY = booleanPreferencesKey("daily")
         val ANNIVERSARY = booleanPreferencesKey("anniversary")
         val STREAK_HOUR = intPreferencesKey("streak_hour")
 
@@ -72,7 +74,7 @@ class NotifStore(private val context: Context) : PushPrefsStore {
         val d = NotifPrefs()
         return NotifPrefs(
             enabled = p[K.ENABLED] ?: d.enabled, streak = p[K.STREAK] ?: d.streak, partnerMood = p[K.MOOD] ?: d.partnerMood,
-            partnerQuiz = p[K.QUIZ] ?: d.partnerQuiz, vouchers = p[K.VOUCHERS] ?: d.vouchers, pet = p[K.PET] ?: d.pet,
+            partnerQuiz = p[K.QUIZ] ?: d.partnerQuiz, vouchers = p[K.VOUCHERS] ?: d.vouchers, pet = p[K.PET] ?: d.pet, daily = p[K.DAILY] ?: d.daily,
             anniversary = p[K.ANNIVERSARY] ?: d.anniversary, streakHour = p[K.STREAK_HOUR] ?: d.streakHour
         )
     }
@@ -80,7 +82,7 @@ class NotifStore(private val context: Context) : PushPrefsStore {
     suspend fun savePrefs(n: NotifPrefs) {
         context.notifDataStore.edit {
             it[K.ENABLED] = n.enabled; it[K.STREAK] = n.streak; it[K.MOOD] = n.partnerMood; it[K.QUIZ] = n.partnerQuiz
-            it[K.VOUCHERS] = n.vouchers; it[K.PET] = n.pet; it[K.ANNIVERSARY] = n.anniversary; it[K.STREAK_HOUR] = n.streakHour
+            it[K.VOUCHERS] = n.vouchers; it[K.PET] = n.pet; it[K.DAILY] = n.daily; it[K.ANNIVERSARY] = n.anniversary; it[K.STREAK_HOUR] = n.streakHour
         }
     }
 

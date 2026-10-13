@@ -154,11 +154,13 @@ fun Route.accountRoutes() {
                     Events.deleteWhere { it.run { Events.coupleId eq coupleId } }
                     com.couplesapp.models.PhotoSources.deleteWhere { it.run { com.couplesapp.models.PhotoSources.coupleId eq coupleId } }
                     com.couplesapp.photos.PhotoFiles.deleteAll(coupleId)
+                    deleteDailyData(coupleId)
                     CoupleMembers.deleteWhere { it.run { CoupleMembers.coupleId eq coupleId } }
                     Couples.deleteWhere { it.run { Couples.id eq coupleId } }
                 }
 
                 QuizAnswers.deleteWhere { it.run { QuizAnswers.userId eq userId } }
+                com.couplesapp.models.DailyAnswers.deleteWhere { it.run { com.couplesapp.models.DailyAnswers.userId eq userId } }
                 Moods.deleteWhere { it.run { Moods.userId eq userId } }
                 DailyActivities.deleteWhere { it.run { DailyActivities.userId eq userId } }
                 PushSubscriptions.deleteWhere { it.run { PushSubscriptions.userId eq userId } }

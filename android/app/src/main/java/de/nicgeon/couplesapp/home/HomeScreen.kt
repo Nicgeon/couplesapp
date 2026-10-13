@@ -44,6 +44,7 @@ private const val TAB_ACCOUNT = 4
 
 // Kein Eintrag in der Leiste: Erinnerungen öffnet man über den Bilderrahmen oder die Liste auf der Startseite
 private const val TAB_MEMORIES = 5
+private const val TAB_DAILY = 6
 
 private data class HomeTab(@androidx.annotation.StringRes val labelRes: Int, val icon: ImageVector) {
     val label: String get() = t(labelRes)
@@ -109,8 +110,12 @@ fun HomeScreen(viewModel: AppViewModel) {
                     onOpenPet = { selectedTab = TAB_PET },
                     onOpenVouchers = { selectedTab = TAB_VOUCHERS },
                     onOpenAccount = { selectedTab = TAB_ACCOUNT },
-                    onOpenMemories = { selectedTab = TAB_MEMORIES }
+                    onOpenMemories = { selectedTab = TAB_MEMORIES },
+                    onOpenDaily = { selectedTab = TAB_DAILY }
                 )
+                TAB_DAILY -> viewModel.token?.let { token ->
+                    de.nicgeon.couplesapp.daily.DailyScreen(viewModel = viewModel, token = token, onBack = { selectedTab = TAB_START })
+                }
                 TAB_MEMORIES -> viewModel.token?.let { token ->
                     de.nicgeon.couplesapp.memories.MemoriesScreen(viewModel = viewModel, token = token, onBack = { selectedTab = TAB_START })
                 }

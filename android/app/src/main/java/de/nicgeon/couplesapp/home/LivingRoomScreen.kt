@@ -84,7 +84,8 @@ fun LivingRoomScreen(
     onOpenPet: () -> Unit,
     onOpenVouchers: () -> Unit,
     onOpenAccount: () -> Unit,
-    onOpenMemories: () -> Unit = {}
+    onOpenMemories: () -> Unit = {},
+    onOpenDaily: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val moodRepository = viewModel.moodRepository
@@ -102,6 +103,7 @@ fun LivingRoomScreen(
     val pet = rememberHomePet(viewModel, token)
     val streak = rememberStreak(viewModel.apiClient, token, myMoodId)
     val frameImage = rememberFramePhoto(viewModel, token)
+    val dailyOpen = rememberDailyOpen(viewModel, token)
     var showStreak by remember { mutableStateOf(false) }
     val milestone = streak?.current?.takeIf { it in STREAK_MILESTONES }
 
@@ -136,7 +138,8 @@ fun LivingRoomScreen(
         else if (CouplesTheme.extras.isDark) TimeOfDay.NIGHT else TimeOfDay.DAY,
         streakDays = streak?.current ?: 0,
         plantWilt = streak?.let { if (it.crumbled) 3 else it.wilt } ?: 0,
-        frameImage = frameImage
+        frameImage = frameImage,
+        dailyOpen = dailyOpen
     )
 
     // Frei wählbares Jubiläumsdatum (einstellbar im Konto-Tab) hat Vorrang vor dem technischen Pairing-Zeitpunkt.
@@ -166,6 +169,7 @@ fun LivingRoomScreen(
                 onVouchers = onOpenVouchers,
                 onStreak = { showStreak = true },
                 onMemories = onOpenMemories,
+                onDaily = onOpenDaily,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
             Spacer(Modifier.height(16.dp))
@@ -181,6 +185,7 @@ fun LivingRoomScreen(
                 onGift = onOpenVouchers,
                 onPlant = { showStreak = true },
                 onFrame = onOpenMemories,
+                onDaily = onOpenDaily,
                 shootingStar = milestone != null && viewModel.shotMilestone != milestone &&
                     !viewModel.ui.reduceMotion && state.timeOfDay != TimeOfDay.DAY,
                 onShootingStarDone = { viewModel.shotMilestone = milestone ?: 0 }
@@ -332,4 +337,14 @@ private fun rememberFramePhoto(viewModel: AppViewModel, token: String): androidx
         }
     }
     return image
+}
+
+/** Ob die heutige Frage des Tages noch auf meine Antwort wartet (bei jedem Betreten der Startseite neu geprüft). */
+@androidx.compose.runtime.Composable
+private fun rememberDailyOpen(viewModel: AppViewModel, token: String): Boolean {
+    var open by remember { mutableStateOf(false) }
+    LaunchedEffect(token) {
+        viewModel.apiClient.dailyQuestion(token).onSuccess { open = it.myAnswer == null }
+    }
+    return open
 }

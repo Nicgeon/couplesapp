@@ -68,6 +68,10 @@ fun HomeScreen(viewModel: AppViewModel) {
         if (viewModel.consumeVouchersOpenRequest()) selectedTab = TAB_VOUCHERS
     }
 
+    // Zurück führt von jeder Unterseite (Quiz, Haustier, Gutscheine, Frage des Tages, Listen, Konto ...) erst auf die Startseite und
+    // erst von dort aus der App. Seiten mit eigenem Zurück (Konto-Unterseiten, Listen-Detail, Story) gehen vor, weil sie später dranhängen.
+    androidx.activity.compose.BackHandler(enabled = selectedTab != TAB_START) { selectedTab = TAB_START }
+
     // Die Story füllt den ganzen Bildschirm, ohne Navigationsleiste
     if (selectedTab == TAB_RECAP) {
         viewModel.token?.let { token ->

@@ -193,11 +193,26 @@ fun LivingRoomScreen(
         val pagerState = rememberPagerState(initialPage = viewModel.homeRoom.coerceIn(0, 1)) { 2 }
         LaunchedEffect(pagerState.settledPage) { viewModel.homeRoom = pagerState.settledPage }
         val reduceMotion = viewModel.ui.reduceMotion
+        // Wischen und die Raum-Leiste schieben die Räume seitlich; die Tür fühlt sich wie Hindurchgehen an (hineinzoomen, Licht, herauskommen)
         val goTo: (Int) -> Unit = { room -> scope.launch { if (reduceMotion) pagerState.scrollToPage(room) else pagerState.animateScrollToPage(room) } }
+        val walk = remember { androidx.compose.animation.core.Animatable(0f) }
+        var walking by remember { mutableStateOf(false) }
+        val throughDoor: (Int) -> Unit = { room ->
+            if (!walking && pagerState.currentPage != room) {
+                scope.launch {
+                    if (reduceMotion) pagerState.scrollToPage(room)
+                    else {
+                        walking = true
+                        try { walk.walkThroughDoor { pagerState.scrollToPage(room) } } finally { walking = false }
+                    }
+                }
+            }
+        }
         // Zurück in der Küche führt erst ins Wohnzimmer, dann aus der App
-        androidx.activity.compose.BackHandler(enabled = pagerState.currentPage == 1) { goTo(0) }
+        androidx.activity.compose.BackHandler(enabled = pagerState.currentPage == 1 && !walking) { throughDoor(0) }
         Box(modifier = Modifier.fillMaxSize()) {
-            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+            DoorWalkLayer(walk = { walk.value }, dark = CouplesTheme.extras.isDark, blockTouches = walking) {
+            HorizontalPager(state = pagerState, userScrollEnabled = !walking, modifier = Modifier.fillMaxSize()) { page ->
                 if (page == 0) {
                     LivingRoomScene(
                         state = state,
@@ -208,7 +223,7 @@ fun LivingRoomScreen(
                         onPlant = { showStreak = true },
                         onFrame = onOpenMemories,
                         onReview = onOpenReview,
-                        onDoor = { goTo(1) },
+                        onDoor = { throughDoor(1) },
                         shootingStar = milestone != null && viewModel.shotMilestone != milestone &&
                             !viewModel.ui.reduceMotion && state.timeOfDay != TimeOfDay.DAY,
                         onShootingStarDone = { viewModel.shotMilestone = milestone ?: 0 }
@@ -219,9 +234,10 @@ fun LivingRoomScreen(
                         onFridge = onOpenDaily,
                         onJar = onOpenLists,
                         onTable = onOpenVouchers,
-                        onDoor = { goTo(0) }
+                        onDoor = { throughDoor(0) }
                     )
                 }
+            }
             }
 
             Column(Modifier.align(Alignment.TopCenter), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -256,6 +272,9 @@ fun LivingRoomScreen(
         }
     }
 
+    // Zurück schließt zuerst ein offenes Blatt (und führt dann nicht aus der App)
+    androidx.activity.compose.BackHandler(enabled = showStreak) { showStreak = false }
+    androidx.activity.compose.BackHandler(enabled = showPicker) { showPicker = false }
     if (showStreak) {
         StreakSheet(streak = streak, partnerName = partnerName.substringBefore('@'), onDismiss = { showStreak = false })
     }

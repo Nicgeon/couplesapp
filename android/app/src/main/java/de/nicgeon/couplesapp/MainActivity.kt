@@ -13,6 +13,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import android.view.WindowManager
+import de.nicgeon.couplesapp.pairing.JoinLink
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
@@ -57,6 +59,11 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val ui = viewModel.ui
+            // Bildschirmschutz (Einstellung unter Konto > Sicherheit): keine Screenshots, keine Vorschau in der Übersicht der Apps
+            LaunchedEffect(ui.screenshotProtection) {
+                if (ui.screenshotProtection) window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+                else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
             val darkTheme = when (ui.themeMode) {
                 "light" -> false
                 "dark" -> true
@@ -95,10 +102,8 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
 
-        val data = intent.data
-        if (data?.scheme == "couplesapp" && data.host == "join") {
-            data.lastPathSegment?.takeIf { it.isNotBlank() }?.let { viewModel.onJoinLinkOpened(it) }
-        }
+        // Einladungslinks werden nur geprüft ins Eingabefeld übernommen (nie automatisch eingelöst)
+        JoinLink.codeFrom(intent.data?.scheme, intent.data?.host, intent.data?.pathSegments)?.let { viewModel.onJoinLinkOpened(it) }
 
         if (intent.action == ACTION_OPEN_MOOD_PICKER) {
             viewModel.requestMoodPickerOpen()

@@ -33,6 +33,7 @@ private object Keys {
     val PULSE_LAMPS = booleanPreferencesKey("pulse_lamps")
     val WINDOW_TIME = booleanPreferencesKey("window_time")
     val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
+    val SCREENSHOT_PROTECTION = booleanPreferencesKey("screenshot_protection")
 
     // BonBon-Sitzung (Gutscheine): Bearer-Token + Zuordnung, siehe BonBonSession.
     val BB_BASE_URL = stringPreferencesKey("bonbon_base_url")
@@ -69,7 +70,9 @@ data class UiPrefs(
     val homeLayout: String = "room",
     val pulseLamps: Boolean = true,
     val windowTime: Boolean = true,
-    val reduceMotion: Boolean = false
+    val reduceMotion: Boolean = false,
+    /** Verhindert Screenshots und blendet die App in der Übersicht der letzten Apps aus (FLAG_SECURE). */
+    val screenshotProtection: Boolean = false
 )
 
 /**
@@ -149,7 +152,8 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
                 homeLayout = prefs[Keys.HOME_LAYOUT] ?: "room",
                 pulseLamps = prefs[Keys.PULSE_LAMPS] ?: true,
                 windowTime = prefs[Keys.WINDOW_TIME] ?: true,
-                reduceMotion = prefs[Keys.REDUCE_MOTION] ?: false
+                reduceMotion = prefs[Keys.REDUCE_MOTION] ?: false,
+                screenshotProtection = prefs[Keys.SCREENSHOT_PROTECTION] ?: false
             )
         )
     }
@@ -161,6 +165,7 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
             prefs[Keys.PULSE_LAMPS] = ui.pulseLamps
             prefs[Keys.WINDOW_TIME] = ui.windowTime
             prefs[Keys.REDUCE_MOTION] = ui.reduceMotion
+            prefs[Keys.SCREENSHOT_PROTECTION] = ui.screenshotProtection
         }
     }
 

@@ -761,6 +761,11 @@ internal fun SecurityPage(viewModel: AppViewModel, onBack: () -> Unit) {
                 OutlinedButton(onClick = { viewModel.logout() }, shape = CircleShape) { Text(t(R.string.account_abmelden)) }
             }
         }
+        SettingsCard {
+            SwitchRow(t(R.string.account_screen_protect), t(R.string.account_screen_protect_hint), viewModel.ui.screenshotProtection) { on ->
+                viewModel.updateUi { it.copy(screenshotProtection = on) }
+            }
+        }
         DevicesCard(viewModel, token)
     }
 }

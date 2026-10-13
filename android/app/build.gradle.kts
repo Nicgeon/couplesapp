@@ -29,9 +29,16 @@ android {
 
     buildTypes {
         release {
-            optimization {
-                enable = false
-            }
+            // R8: Code verkleinern, verschleiern und optimieren (Regeln in proguard-rules.pro; mapping.txt entschlüsselt Absturzberichte)
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // Wie "release", aber mit dem Debug-Schlüssel signiert: lässt sich über eine Debug-Installation drüberspielen und damit
+        // auf dem Gerät prüfen, ob R8 etwas Nötiges entfernt hat (./gradlew assembleReleaseTest).
+        create("releaseTest") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
         }
     }
     compileOptions {

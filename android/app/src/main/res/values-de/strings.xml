@@ -184,6 +184,8 @@
     <string name="account_daily_switch_hint">Morgens die neue Frage, und wenn dein Schatz geantwortet hat</string>
     <string name="daily_note_open">Frage des Tages – noch offen</string>
     <string name="daily_list_subtitle">Eine Frage am Tag, zwei Antworten</string>
+    <string name="account_screen_protect">Bildschirmschutz</string>
+    <string name="account_screen_protect_hint">Keine Screenshots, und die App ist in der Übersicht der letzten Apps verdeckt</string>
 
     <string name="about_entwickelt_von_nicgeon">Entwickelt von Nicgeon</string>
     <string name="about_icons_und_illustrationen_von_flatico">Icons und Illustrationen von Flaticon.com, kostenlos nutzbar mit Namensnennung.</string>

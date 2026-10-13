@@ -184,6 +184,8 @@
     <string name="account_daily_switch_hint">The new question in the morning, and when your sweetheart answers</string>
     <string name="daily_note_open">Question of the day – still open</string>
     <string name="daily_list_subtitle">One question a day, two answers</string>
+    <string name="account_screen_protect">Screen protection</string>
+    <string name="account_screen_protect_hint">No screenshots, and the app is hidden in the recent apps overview</string>
 
     <string name="about_entwickelt_von_nicgeon">Developed by Nicgeon</string>
     <string name="about_icons_und_illustrationen_von_flatico">Icons and illustrations from Flaticon.com, free to use with attribution.</string>

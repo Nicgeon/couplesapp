@@ -138,16 +138,17 @@ Ein Chat, in dem beide jeden Tag dieselbe Frage bekommen. Nach dem eigenen Antwo
 - **Später bedenken:** Fragen als Gesprächsstoff in den Memories („Fotos und Erinnerungen“), Export des Verlaufs, Antworten sind sehr
   persönlich: strenge Zugriffsprüfung, keine Inhalte in Push oder Logs, ggf. Ende-zu-Ende-Verschlüsselung prüfen.
 
-### 7. Sicherheit, Teil B: Gesamtdurchgang (M bis L)
-Eigener Durchgang über Backend, App und Betrieb mit Bericht und Behebung, wenn die persönlichen Funktionen stehen:
-- **App:** Release-Build mit R8/Obfuscation, Screenshot-Schutz optional, Intents/Deep-Links härten.
-- **Backend:** Eingabelängen und Typen überall, Fehlermeldungen ohne Interna, Logging ohne Daten, Abhängigkeiten
-  aktualisieren (Dependabot), Datenbank-Standardpasswörter und offene Ports, CORS, WebSocket-Authentifizierung.
-- **Push:** SSRF-Schutz, Ziele maskiert und nie geloggt (erledigt); Firebase-API-Schlüssel auf Paket/SHA-1 beschränken.
-- **Betrieb:** Backups verschlüsseln, Geheimnisse nur in `.env`/`secrets/`, Update-Anleitung, Datenschutz (DSGVO: Auskunft,
-  Export und Löschung; Konto löschen gibt es schon).
-- **Neue Daten:** Zugriffsprüfung der Fotos und Antworten (nur das eigene Paar), Speicherort und Verschlüsselung der Bilder.
-- **Prüfung:** Automatisierte Tests für Berechtigungen (nur eigenes Paar), Fuzzing der Eingaben, ein unabhängiger Review.
+### 7. Sicherheit, Teil B: Gesamtdurchgang (M bis L) – ✅ umgesetzt (offen: manuelle Schritte, siehe unten)
+Eigener Durchgang über Backend, App und Betrieb mit Bericht und Behebung. Ergebnis:
+- **App:** Release-Build mit R8 (verkleinert den Code von 35 auf 4,5 MB; `assembleReleaseTest` baut dieselbe Version mit Debug-Schlüssel zum Prüfen auf dem Gerät),
+  optionaler Bildschirmschutz (Konto > Sicherheit, `FLAG_SECURE`), Einladungslinks werden streng geprüft und nie automatisch eingelöst; keine Logs im Release.
+- **Backend:** Sicherheits-Header, `no-store`, Größenbegrenzung (256 KB, Upload 16 MB), Begrenzung je Adresse, Einladungscodes gegen Durchprobieren geschützt,
+  kaputte Eingaben ergeben 400 statt 500, Startprüfung für `JWT_SECRET`, Grenzen für eigene Quizze (Anzahl, Länge). **Gefunden und behoben:** Antworten und Zurücksetzen auf
+  Quizfragen eines fremden Paars, 500 bei leerer Profiländerung.
+- **Betrieb:** verschlüsseltes Backup (`backup.sh`), Dependabot, Container ohne Zusatzrechte, Checkliste in `backend/README.md`; **Fotos liegen jetzt verschlüsselt auf der Platte**.
+- **Prüfung:** `backend/e2e/security_e2e.py` (Anmeldung überall Pflicht, Paare getrennt, Fuzzing aller Eingaben, WebSocket, Begrenzungen) und Einheitstests; unabhängiger Review durch einen zweiten Durchgang.
+- **Noch manuell:** Firebase-API-Schlüssel auf Paket und SHA-1 beschränken (Google-Cloud-Konsole), `SECRETS_KEY` auf dem Server setzen, Backup-Schlüssel anlegen und cron einrichten,
+  Dependabot im GitHub-Repository aktivieren. Datenexport und Auskunft (DSGVO) folgen mit Punkt 13.
 
 ### 8. Wochenrückblick (M bis L, Design)
 Am Sonntag eine Zusammenfassung der Woche als Seite und Push: Streak, Stimmungsfarben, beantwortete Fragen des Tages (die

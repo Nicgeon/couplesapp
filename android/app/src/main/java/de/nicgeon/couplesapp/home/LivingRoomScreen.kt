@@ -193,7 +193,7 @@ fun LivingRoomScreen(
         val pagerState = rememberPagerState(initialPage = viewModel.homeRoom.coerceIn(0, 1)) { 2 }
         LaunchedEffect(pagerState.settledPage) { viewModel.homeRoom = pagerState.settledPage }
         val reduceMotion = viewModel.ui.reduceMotion
-        // Wischen und die Raum-Leiste schieben die Räume seitlich; die Tür fühlt sich wie Hindurchgehen an (hineinzoomen, Licht, herauskommen)
+        // Wischen und die Raum-Leiste schieben die Räume seitlich; die Tür fühlt sich wie Hindurchgehen an (sanft hineinzoomen, herauskommen), ohne Aufblenden
         val goTo: (Int) -> Unit = { room -> scope.launch { if (reduceMotion) pagerState.scrollToPage(room) else pagerState.animateScrollToPage(room) } }
         val walk = remember { androidx.compose.animation.core.Animatable(0f) }
         var walking by remember { mutableStateOf(false) }
@@ -211,7 +211,7 @@ fun LivingRoomScreen(
         // Zurück in der Küche führt erst ins Wohnzimmer, dann aus der App
         androidx.activity.compose.BackHandler(enabled = pagerState.currentPage == 1 && !walking) { throughDoor(0) }
         Box(modifier = Modifier.fillMaxSize()) {
-            DoorWalkLayer(walk = { walk.value }, dark = CouplesTheme.extras.isDark, blockTouches = walking) {
+            DoorWalkLayer(walk = { walk.value }, blockTouches = walking) {
             HorizontalPager(state = pagerState, userScrollEnabled = !walking, modifier = Modifier.fillMaxSize()) { page ->
                 if (page == 0) {
                     LivingRoomScene(

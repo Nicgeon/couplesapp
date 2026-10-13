@@ -90,8 +90,9 @@ data class RoomState(
     val streakDays: Int = 0,
     // 0 gesund, 1 welkt, 2 welkt stark, 3 zerfallen
     val plantWilt: Int = 0,
-    // Zufälliges gemeinsames Foto für den Bilderrahmen (null = noch keins oder noch nicht geladen)
-    val frameImage: androidx.compose.ui.graphics.ImageBitmap? = null
+    // Zufällige gemeinsame Fotos für die Rahmen an der Wand (null = noch keins oder noch nicht geladen)
+    val frameWide: androidx.compose.ui.graphics.ImageBitmap? = null,
+    val frameSquare: androidx.compose.ui.graphics.ImageBitmap? = null
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
@@ -173,11 +174,15 @@ fun LivingRoomScene(
             onClick = onPlant
         ) { scale(plantScale, plantScale, pivot = Offset.Zero) { drawPlant(plantStage, extras.isDark, state.plantWilt) } }
 
-        // Bilderrahmen an der Wand rechts: zeigt ein zufälliges gemeinsames Foto und öffnet die Erinnerungen
+        // Galerie an der Wand rechts: Rahmen im Format 16:9 und 1:1 mit zufälligen gemeinsamen Fotos; Tippen öffnet die Erinnerungen
         RoomObject(
-            290f, 236f, 82f, 102f, s, originX, originY,
+            276f, 217f, 108f, 82f, s, originX, originY,
             description = t(R.string.memories_frame_description), onClick = onFrame
-        ) { drawFrame(extras, state.frameImage) }
+        ) { drawPhotoFrame(extras, 0f, 13f, 108f, 66f, state.frameWide, wide = true) }
+        RoomObject(
+            288f, 302f, 84f, 96f, s, originX, originY,
+            description = t(R.string.memories_frame_description), onClick = onFrame
+        ) { drawPhotoFrame(extras, 0f, 10f, 84f, 84f, state.frameSquare, wide = false) }
 
         if (shootingStar) ShootingStar(s, originX, originY, onShootingStarDone)
 
@@ -461,16 +466,28 @@ private fun ShootingStar(s: Float, originX: Float, originY: Float, onDone: () ->
 }
 
 
-/** Bilderrahmen: Holzrahmen, heller Passepartout und das Foto (mittig zugeschnitten); ohne Foto eine kleine Landschaft. */
-private fun DrawScope.drawFrame(e: CouplesExtras, image: androidx.compose.ui.graphics.ImageBitmap?) {
-    val wood = if (e.isDark) Color(0xFFC9A07E) else Color(0xFF9A6B47)
-    val woodDark = if (e.isDark) Color(0xFF8C6A4E) else Color(0xFF6E4A2E)
-    val mat = if (e.isDark) Color(0xFF3A2C6E) else Color(0xFFFBF7FF)
-    drawRoundRect(Color.Black.copy(alpha = if (e.isDark) 0.35f else 0.14f), Offset(3f, 5f), Size(80f, 98f), CornerRadius(5f))
-    drawRoundRect(wood, Offset(0f, 0f), Size(80f, 98f), CornerRadius(5f))
-    drawRoundRect(woodDark, Offset(4f, 4f), Size(72f, 90f), CornerRadius(3f))
-    drawRoundRect(mat, Offset(6f, 6f), Size(68f, 86f), CornerRadius(2f))
-    val ix = 13f; val iy = 13f; val iw = 54f; val ih = 72f
+/**
+ * Bilderrahmen mit Aufhängung (Entwurf: Bilderrahmen 16:9 und 1:1). Das Foto wird mittig auf das Format des Rahmens zugeschnitten
+ * (16:9 oder 1:1), nie gestaucht; ohne Foto steht eine kleine Zeichnung im Rahmen.
+ */
+private fun DrawScope.drawPhotoFrame(e: CouplesExtras, x: Float, y: Float, w: Float, h: Float, image: androidx.compose.ui.graphics.ImageBitmap?, wide: Boolean) {
+    val wood = if (e.isDark) Color(0xFF8A5C3C) else Color(0xFFB07A4E)
+    val woodDark = if (e.isDark) Color(0xFF4A2F22) else Color(0xFF7E5233)
+    val mat = if (e.isDark) Color(0xFF251C42) else Color(0xFFFFFFFF)
+    val shadow = Color.Black.copy(alpha = if (e.isDark) 0.35f else 0.18f)
+    // Aufhängung: zwei Fäden zu einem Nagel
+    val nailX = x + w / 2
+    val nailY = y - if (wide) 11f else 8f
+    val wireTop = if (wide) y + 0f else y + 0f
+    drawPath(Path().apply {
+        moveTo(x + w * 0.28f, wireTop); lineTo(nailX, nailY); lineTo(x + w * 0.72f, wireTop)
+    }, woodDark.copy(alpha = 0.8f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.1f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+    drawCircle(woodDark, 1.8f, Offset(nailX, nailY))
+    drawRoundRect(shadow, Offset(x + 2f, y + 4f), Size(w, h), CornerRadius(3f))
+    drawRoundRect(wood, Offset(x, y), Size(w, h), CornerRadius(3f))
+    drawRoundRect(woodDark, Offset(x + 3f, y + 3f), Size(w - 6f, h - 6f), CornerRadius(1.5f))
+    drawRoundRect(mat, Offset(x + 4f, y + 4f), Size(w - 8f, h - 8f), CornerRadius(1f))
+    val ix = x + 6f; val iy = y + 6f; val iw = w - 12f; val ih = h - 12f
     if (image != null) {
         // mittig auf das Seitenverhältnis des Ausschnitts zuschneiden
         val target = iw / ih
@@ -485,11 +502,25 @@ private fun DrawScope.drawFrame(e: CouplesExtras, image: androidx.compose.ui.gra
                 dstSize = androidx.compose.ui.unit.IntSize(iw.toInt(), ih.toInt())
             )
         }
-    } else {
-        val sky = if (e.isDark) Color(0xFF4A3E7C) else Color(0xFFBBD6F4)
-        val hill = if (e.isDark) Color(0xFF6FAE86) else Color(0xFF6FB08B)
-        drawRect(sky, Offset(ix, iy), Size(iw, ih))
-        drawCircle(e.honey, 7f, Offset(ix + 38f, iy + 18f))
-        drawPath(Path().apply { moveTo(ix, iy + ih); lineTo(ix, iy + 52f); quadraticTo(ix + 18f, iy + 36f, ix + 34f, iy + 52f); quadraticTo(ix + 46f, iy + 44f, ix + iw, iy + 50f); lineTo(ix + iw, iy + ih); close() }, hill)
+    } else clipRect(ix, iy, ix + iw, iy + ih) {
+        if (wide) {
+            drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFF6C177), Color(0xFFEB6F92)), startY = iy, endY = iy + ih), Offset(ix, iy), Size(iw, ih))
+            drawCircle(Color(0xFFFFE9B0), 8f, Offset(ix + iw * 0.75f, iy + ih * 0.3f))
+            drawPath(Path().apply {
+                moveTo(ix, iy + ih); lineTo(ix, iy + ih * 0.37f); quadraticTo(ix + iw * 0.19f, iy + ih * 0.0f, ix + iw * 0.375f, iy + ih * 0.33f)
+                quadraticTo(ix + iw * 0.55f, iy + ih * 0.37f, ix + iw * 0.7f, iy + ih * 0.35f); lineTo(ix + iw, iy + ih * 0.2f); lineTo(ix + iw, iy + ih); close()
+            }, Color(0xFF31748F))
+            drawPath(Path().apply {
+                moveTo(ix, iy + ih); lineTo(ix, iy + ih * 0.8f); quadraticTo(ix + iw * 0.25f, iy + ih * 0.55f, ix + iw * 0.45f, iy + ih * 0.8f); lineTo(ix + iw, iy + ih * 0.7f); lineTo(ix + iw, iy + ih); close()
+            }, Color(0xFF26233A).copy(alpha = 0.85f))
+        } else {
+            drawRect(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF9CCFD8), Color(0xFFC4A7E7)), start = Offset(ix, iy), end = Offset(ix + iw, iy + ih)), Offset(ix, iy), Size(iw, ih))
+            drawCircle(Color(0xFFF2B75B), 7f, Offset(ix + iw * 0.33f, iy + ih * 0.39f))
+            drawPath(Path().apply { moveTo(ix + iw * 0.17f, iy + ih); lineTo(ix + iw * 0.17f, iy + ih * 0.7f); quadraticTo(ix + iw * 0.17f, iy + ih * 0.54f, ix + iw * 0.33f, iy + ih * 0.54f); quadraticTo(ix + iw * 0.5f, iy + ih * 0.54f, ix + iw * 0.5f, iy + ih * 0.7f); lineTo(ix + iw * 0.5f, iy + ih); close() }, Color(0xFFB8325F))
+            drawCircle(Color(0xFFF6C177), 6.5f, Offset(ix + iw * 0.69f, iy + ih * 0.44f))
+            drawPath(Path().apply { moveTo(ix + iw * 0.54f, iy + ih); lineTo(ix + iw * 0.54f, iy + ih * 0.74f); quadraticTo(ix + iw * 0.54f, iy + ih * 0.58f, ix + iw * 0.69f, iy + ih * 0.58f); quadraticTo(ix + iw * 0.85f, iy + ih * 0.58f, ix + iw * 0.85f, iy + ih * 0.74f); lineTo(ix + iw * 0.85f, iy + ih); close() }, Color(0xFF4F8A66))
+        }
     }
+    // Glasreflex
+    drawPath(Path().apply { moveTo(ix, iy); lineTo(ix + iw * 0.32f, iy); lineTo(ix + iw * 0.1f, iy + ih); lineTo(ix, iy + ih); close() }, Color.White.copy(alpha = 0.1f))
 }

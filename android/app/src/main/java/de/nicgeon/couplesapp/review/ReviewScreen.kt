@@ -3,10 +3,9 @@
 package de.nicgeon.couplesapp.review
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,10 +16,10 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,17 +28,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.EmojiEmotions
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Pets
-import androidx.compose.material.icons.outlined.QuestionAnswer
-import androidx.compose.material.icons.outlined.Quiz
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,13 +48,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.nicgeon.couplesapp.R
@@ -66,6 +85,7 @@ import de.nicgeon.couplesapp.core.i18n.AppLocale
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.i18n.tPlural
 import de.nicgeon.couplesapp.core.network.PartnerStatus
+import de.nicgeon.couplesapp.core.network.ReviewDay
 import de.nicgeon.couplesapp.core.network.ReviewWeek
 import de.nicgeon.couplesapp.core.network.userMessage
 import de.nicgeon.couplesapp.core.session.AppViewModel
@@ -78,20 +98,36 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 
-private val DAY_KEYS = 7
+private val Caveat = FontFamily(Font(R.font.caveat_medium, FontWeight.Medium), Font(R.font.caveat_bold, FontWeight.Bold))
+
+/** Farben des Briefs (Entwurf „Wochenrückblick als Brief“), hell und dunkel. */
+private class Ink(
+    val wall: Color, val paper1: Color, val paper2: Color, val ink: Color, val soft: Color, val line: Color, val ink1: Color, val ink2: Color,
+    val rose: Color, val sage: Color, val honey: Color, val honeySoft: Color, val highlight: Color, val env: Color, val envIn: Color, val stamp: Color, val seal: Color, val shadow: Color
+)
+
+private val LightInk = Ink(
+    wall = Color(0xFFEADFF7), paper1 = Color(0xFFFFFBF2), paper2 = Color(0xFFFFF6E4), ink = Color(0xFF3A2A1A), soft = Color(0xFF7A6650), line = Color(0xFFE8DCC2),
+    ink1 = Color(0xFF4B2F94), ink2 = Color(0xFF1F6B7A), rose = Color(0xFFB8325F), sage = Color(0xFF4F8A66), honey = Color(0xFFE9A23B), honeySoft = Color(0xFFFFF1C9),
+    highlight = Color(0xFFFFE08A), env = Color(0xFFE9DFC9), envIn = Color(0xFFD9CCB0), stamp = Color(0xFF7A52D6), seal = Color(0xFFB8325F), shadow = Color(0x383C1E5A)
+)
+private val DarkInk = Ink(
+    wall = Color(0xFF1A1230), paper1 = Color(0xFF2E2650), paper2 = Color(0xFF2A2248), ink = Color(0xFFF1ECFF), soft = Color(0xFFB9AEDB), line = Color(0xFF443A7A),
+    ink1 = Color(0xFFC9B6FF), ink2 = Color(0xFF8FD6E4), rose = Color(0xFFF28BA8), sage = Color(0xFF8CC4A0), honey = Color(0xFFF2B75B), honeySoft = Color(0xFF4A3A2A),
+    highlight = Color(0xFF6B5520), env = Color(0xFF3A3160), envIn = Color(0xFF2A2248), stamp = Color(0xFFB79CFF), seal = Color(0xFFF28BA8), shadow = Color(0x80000000)
+)
 
 private fun weekdayShort(i: Int): String = java.time.DayOfWeek.of(i + 1).getDisplayName(TextStyle.SHORT, AppLocale.locale()).take(2)
-
-private fun weekdayLong(iso: String): String = runCatching {
-    LocalDate.parse(iso).dayOfWeek.getDisplayName(TextStyle.FULL, AppLocale.locale())
-}.getOrDefault(iso)
-
+private fun weekdayLong(iso: String): String = runCatching { LocalDate.parse(iso).dayOfWeek.getDisplayName(TextStyle.FULL, AppLocale.locale()) }.getOrDefault(iso)
 private fun rangeLabel(w: ReviewWeek): String = runCatching {
     val f = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(AppLocale.locale())
     "${f.format(LocalDate.parse(w.weekStart))} – ${f.format(LocalDate.parse(w.weekEnd))}"
 }.getOrDefault("${w.weekStart} – ${w.weekEnd}")
 
-/** Wochenrückblick: eine Seite mit Streak, Stimmungen, Fragen, Foto, Haustier und einer Frage fürs Wochenende; die Woche lässt sich wechseln. */
+/**
+ * Wochenrückblick als Brief des Vogels: Umschlag mit Siegel, Briefmarke und Poststempel, Handschrift, Pflanze, Stimmungen, Antworten, Polaroid,
+ * Haustier und ein P.S. Man blättert durch alte Briefe; „Teilen“ erzeugt eine Karte oder ein PDF.
+ */
 @Composable
 fun ReviewScreen(viewModel: AppViewModel, token: String, initialWeek: String?, onBack: () -> Unit, onStory: (String) -> Unit = {}) {
     val api = viewModel.apiClient
@@ -100,266 +136,247 @@ fun ReviewScreen(viewModel: AppViewModel, token: String, initialWeek: String?, o
     val partner = (partnerStatus.data as? PartnerStatus.Found)?.partner
     val partnerName = partner?.displayName ?: partner?.email?.substringBefore('@') ?: t(R.string.common_partner)
     val myName = viewModel.displayName ?: viewModel.email?.substringBefore('@') ?: t(R.string.common_du)
+    val c = if (CouplesTheme.extras.isDark) DarkInk else LightInk
 
     var week by remember { mutableStateOf(initialWeek) }
     var data by remember { mutableStateOf<ReviewWeek?>(null) }
     var error by remember { mutableStateOf("") }
+    var share by remember { mutableStateOf<Boolean?>(null) } // null = Blatt zu, false = Bild vorgewählt, true = PDF vorgewählt
     LaunchedEffect(week, token) {
         api.reviewWeek(token, week).onSuccess {
             data = it; error = ""
-            // Der Aufkleber am Wandkalender verschwindet, sobald der Rückblick dieser Woche offen war
             if (viewModel.ui.reviewSeenWeek != it.weekStart) viewModel.updateUi { ui -> ui.copy(reviewSeenWeek = it.weekStart) }
         }.onFailure { error = it.userMessage() }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck)) }
-            Text(t(R.string.review_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            Spacer(Modifier.size(48.dp))
-        }
+    Column(Modifier.fillMaxSize().background(c.wall).verticalScroll(rememberScrollState())) {
         val d = data
+        TopBar(d, c, onBack, onPrev = { d?.let { week = LocalDate.parse(it.weekStart).minusWeeks(1).toString() } }, onNext = { d?.let { week = LocalDate.parse(it.weekStart).plusWeeks(1).toString() } })
         if (d == null) {
-            Text(error.ifEmpty { t(R.string.voucher_lade) }, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp))
+            Text(error.ifEmpty { t(R.string.voucher_lade) }, color = c.soft, modifier = Modifier.padding(24.dp))
             return@Column
         }
-        androidx.compose.material3.FilledTonalButton(
-            onClick = { onStory(d.weekStart) }, shape = CircleShape,
-            modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(48.dp)
-        ) { Text(t(R.string.review_story_open), fontWeight = FontWeight.Bold) }
-        WeekSwitcher(d, onPrev = { week = LocalDate.parse(d.weekStart).minusWeeks(1).toString() }, onNext = { week = LocalDate.parse(d.weekStart).plusWeeks(1).toString() })
-        Hero(d, myName, partnerName)
-        PlantCard(d)
-        MoodCard(d, myName, partnerName)
-        DailyCard(d, partnerName)
-        PhotoCard(viewModel, token, d)
-        PetCard(d, partnerName)
-        if (d.quizzesFinished > 0) {
-            ReviewCard(t(R.string.common_quiz), t(R.string.review_quiz_sub), Icons.Outlined.Quiz) {
-                Text(tPlural(R.plurals.review_quiz_count, d.quizzesFinished), style = MaterialTheme.typography.titleMedium)
+        Box(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp)) {
+            Envelope(c)
+            Paper(d, c, myName, partnerName, viewModel, token)
+        }
+        Column(Modifier.padding(horizontal = 18.dp).padding(top = 22.dp, bottom = 44.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = { share = false }, shape = CircleShape, modifier = Modifier.weight(1f).height(48.dp)) {
+                    Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t(R.string.letter_share), fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(onClick = { share = true }, shape = CircleShape, modifier = Modifier.weight(1f).height(48.dp)) { Text(t(R.string.letter_pdf), fontWeight = FontWeight.Bold) }
+            }
+            OutlinedButton(onClick = { onStory(d.weekStart) }, shape = CircleShape, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t(R.string.review_story_open), fontWeight = FontWeight.Bold)
             }
         }
-        if (d.starter.isNotEmpty()) Starter(d.starter)
-        Spacer(Modifier.height(32.dp))
+        share?.let { pdf -> ShareSheet(viewModel, token, d, myName, partnerName, startWithPdf = pdf, onDismiss = { share = null }) }
     }
 }
 
 @Composable
-private fun WeekSwitcher(d: ReviewWeek, onPrev: () -> Unit, onNext: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            if (d.hasPrev) IconButton(onClick = onPrev) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = t(R.string.review_prev)) }
-        }
+private fun TopBar(d: ReviewWeek?, c: Ink, onBack: () -> Unit, onPrev: () -> Unit, onNext: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck), tint = c.ink) }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(rangeLabel(d), style = MaterialTheme.typography.titleMedium)
-            Text(
-                if (d.isCurrent) t(R.string.review_week_this) else t(R.string.review_week_number, d.weekIndex),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Text(d?.let { t(R.string.letter_title, it.weekIndex) } ?: t(R.string.review_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = c.ink)
+            if (d != null) Text(rangeLabel(d), style = MaterialTheme.typography.bodySmall, color = c.soft)
         }
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            if (d.hasNext) IconButton(onClick = onNext) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = t(R.string.review_next)) }
+            if (d?.hasPrev == true) IconButton(onClick = onPrev) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = t(R.string.review_prev), tint = c.ink) }
+        }
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            if (d?.hasNext == true) IconButton(onClick = onNext) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = t(R.string.review_next), tint = c.ink) }
+        }
+    }
+}
+
+/** Offener Umschlag hinter dem Papier. */
+@Composable
+private fun Envelope(c: Ink) {
+    Canvas(Modifier.fillMaxWidth().height(86.dp)) {
+        val w = size.width
+        drawPath(Path().apply { moveTo(0f, size.height); lineTo(0f, 26.dp.toPx()); quadraticBezierTo(0f, 18.dp.toPx(), 8.dp.toPx(), 18.dp.toPx()); lineTo(w - 8.dp.toPx(), 18.dp.toPx()); quadraticBezierTo(w, 18.dp.toPx(), w, 26.dp.toPx()); lineTo(w, size.height); close() }, c.envIn)
+        drawPath(Path().apply { moveTo(0f, 26.dp.toPx()); quadraticBezierTo(0f, 18.dp.toPx(), 8.dp.toPx(), 18.dp.toPx()); lineTo(w / 2f, 0f); lineTo(w - 8.dp.toPx(), 18.dp.toPx()); quadraticBezierTo(w, 18.dp.toPx(), w, 26.dp.toPx()); lineTo(w / 2f, 66.dp.toPx()); close() }, c.env.copy(alpha = 0.9f))
+        drawPath(Path().apply { moveTo(0f, 26.dp.toPx()); lineTo(w / 2f, 66.dp.toPx()); lineTo(w, 26.dp.toPx()) }, c.soft.copy(alpha = 0.35f), style = Stroke(1.dp.toPx()))
+    }
+}
+
+@Composable
+private fun Paper(d: ReviewWeek, c: Ink, myName: String, partnerName: String, viewModel: AppViewModel, token: String) {
+    Box(Modifier.padding(top = 40.dp).fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxWidth().shadow(10.dp, RoundedCornerShape(6.dp), ambientColor = c.shadow, spotColor = c.shadow)
+                .background(Brush.verticalGradient(listOf(c.paper1, c.paper2)), RoundedCornerShape(6.dp))
+                .drawBehind {
+                    // Faltspuren
+                    for (f in listOf(0.2f, 0.5f, 0.8f)) {
+                        val y = size.height * f
+                        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.05f), Color.White.copy(alpha = 0.25f), Color.Transparent), startY = y - 7.dp.toPx(), endY = y + 7.dp.toPx()), Offset(0f, y - 7.dp.toPx()), Size(size.width, 14.dp.toPx()))
+                    }
+                }
+                .padding(horizontal = 22.dp).padding(top = 52.dp, bottom = 28.dp)
+        ) {
+            LetterBody(d, c, myName, partnerName, viewModel, token)
+        }
+        // Siegel, Briefmarke, Poststempel
+        Box(
+            Modifier.align(Alignment.TopCenter).offset(y = (-22).dp).size(44.dp).shadow(4.dp, CircleShape).background(Brush.radialGradient(listOf(c.seal, Color(0xFF7A1F3F)), center = Offset(30f, 28f), radius = 70f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) { Icon(Icons.Filled.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp)) }
+        Stamp(d.weekIndex, c, Modifier.align(Alignment.TopEnd).offset(x = (-20).dp, y = (-28).dp).rotate(4f))
+        Postmark(c, d.weekEnd, Modifier.align(Alignment.TopEnd).offset(x = (-86).dp, y = (-14).dp).rotate(-12f))
+    }
+}
+
+@Composable
+private fun Stamp(week: Int, c: Ink, modifier: Modifier) {
+    Canvas(modifier.size(64.dp, 76.dp).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+        drawRect(c.stamp)
+        drawRect(Color.White.copy(alpha = 0.16f), Offset(7.dp.toPx(), 10.dp.toPx()), Size(size.width - 14.dp.toPx(), size.height - 20.dp.toPx()))
+        // Zackenrand: Kreise ausstanzen
+        val r = 3.dp.toPx(); val step = 10.dp.toPx()
+        var x = 0f
+        while (x <= size.width) { drawCircle(Color.Black, r, Offset(x, 0f), blendMode = BlendMode.Clear); drawCircle(Color.Black, r, Offset(x, size.height), blendMode = BlendMode.Clear); x += step }
+        var yy = 0f
+        while (yy <= size.height) { drawCircle(Color.Black, r, Offset(0f, yy), blendMode = BlendMode.Clear); drawCircle(Color.Black, r, Offset(size.width, yy), blendMode = BlendMode.Clear); yy += step }
+        drawIntoCanvas { cv ->
+            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE; textAlign = android.graphics.Paint.Align.CENTER }
+            p.textSize = 24.dp.toPx(); p.typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+            cv.nativeCanvas.drawText("$week", size.width / 2f, 38.dp.toPx(), p)
+            p.textSize = 8.5.dp.toPx(); p.alpha = 230
+            cv.nativeCanvas.drawText(t(R.string.letter_stamp_week), size.width / 2f, 52.dp.toPx(), p)
         }
     }
 }
 
 @Composable
-private fun Hero(d: ReviewWeek, myName: String, partnerName: String) {
+private fun Postmark(c: Ink, weekEnd: String, modifier: Modifier) {
+    val date = runCatching { LocalDate.parse(weekEnd).let { "${it.dayOfMonth}. ${it.month.getDisplayName(TextStyle.SHORT, AppLocale.locale())}".uppercase() } }.getOrDefault("")
+    Canvas(modifier.size(84.dp)) {
+        val col = c.soft.copy(alpha = 0.5f)
+        drawCircle(col, 36.dp.toPx(), style = Stroke(2.dp.toPx()))
+        drawCircle(col, 28.dp.toPx(), style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 6f))))
+        drawIntoCanvas { cv ->
+            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = col.toArgb(); textAlign = android.graphics.Paint.Align.CENTER; textSize = 9.dp.toPx(); typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD) }
+            cv.nativeCanvas.drawText(t(R.string.letter_postmark), size.width / 2f, 40.dp.toPx(), p)
+            cv.nativeCanvas.drawText(date, size.width / 2f, 53.dp.toPx(), p)
+        }
+    }
+}
+
+@Composable
+private fun Hand(text: String, color: Color, size: Int, bold: Boolean = false, modifier: Modifier = Modifier, rotate: Float = 0f) =
+    Text(text, color = color, fontFamily = Caveat, fontSize = size.sp, lineHeight = (size * 1.08f).sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium, modifier = modifier.rotate(rotate))
+
+@Composable
+private fun Prose(text: AnnotatedString, c: Ink, modifier: Modifier = Modifier) =
+    Text(text, color = c.ink, fontSize = 16.sp, lineHeight = 24.sp, modifier = modifier.padding(top = 10.dp))
+
+@Composable
+private fun LetterBody(d: ReviewWeek, c: Ink, myName: String, partnerName: String, viewModel: AppViewModel, token: String) {
     val (title, sub) = when {
         d.daysComplete >= 7 -> R.string.review_hero_full_title to R.string.review_hero_full_sub
         d.daysComplete >= 4 -> R.string.review_hero_good_title to R.string.review_hero_good_sub
         d.daysComplete >= 1 -> R.string.review_hero_quiet_title to R.string.review_hero_quiet_sub
         else -> R.string.review_hero_still_title to R.string.review_hero_still_sub
     }
-    val scheme = MaterialTheme.colorScheme
-    val dark = CouplesTheme.extras.isDark
-    val second = if (d.daysComplete >= 4) (if (dark) Color(0xFFB8325F) else Color(0xFFD9547E)) else (if (dark) Color(0xFF9DAEEA) else Color(0xFF5B6FB5))
-    Box(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(32.dp))
-            .background(Brush.linearGradient(listOf(if (dark) Color(0xFF4B2F94) else Color(0xFF7A52D6), second)))
-            .padding(horizontal = 22.dp, vertical = 24.dp)
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(t(R.string.review_hero_names, myName, partnerName, d.weekIndex), color = Color.White.copy(alpha = 0.95f), style = MaterialTheme.typography.labelLarge)
-            Text(t(title), color = Color.White, fontSize = 31.sp, lineHeight = 33.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.widthIn(max = 300.dp))
-            Text(t(sub), color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.bodyMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                HeroChip(t(R.string.review_chip_days, d.daysComplete))
-                if (d.streak > 0) HeroChip(tPlural(R.plurals.streak_in_a_row, d.streak))
+    Hand(t(R.string.letter_greeting, myName, partnerName), c.ink1, 34, bold = true, modifier = Modifier.padding(top = 10.dp))
+    Prose(buildAnnotatedString {
+        append(t(R.string.letter_intro, d.weekIndex)); append(' ')
+        withStyle(SpanStyle(background = c.highlight, fontWeight = FontWeight.Bold)) { append(t(title)) }
+        append(' '); append(t(R.string.letter_intro_was)); append(' '); append(t(sub))
+    }, c)
+
+    // Pflanze
+    Label(t(R.string.review_plant_title), c)
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+        d.days.forEachIndexed { i, day ->
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier.size(34.dp).rotate(if (i % 2 == 1) -4f else 3f).drawBehind {
+                        if (day.complete) drawCircle(c.sage, size.minDimension / 2f - 1.dp.toPx(), style = Stroke(2.dp.toPx()))
+                        else drawCircle(c.line, size.minDimension / 2f - 1.dp.toPx(), style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))))
+                    },
+                    contentAlignment = Alignment.Center
+                ) { if (day.complete) Icon(Icons.Filled.Spa, contentDescription = t(R.string.review_plant_title), tint = c.sage, modifier = Modifier.size(18.dp)) }
+                Hand(weekdayShort(i), c.soft, 17)
             }
         }
     }
-}
+    Prose(AnnotatedString(buildString {
+        append(when { d.daysComplete >= 7 -> t(R.string.review_plant_full); d.days.any { it.wilt > 0 } && d.daysComplete < 4 -> t(R.string.review_plant_wilt); else -> t(R.string.review_plant_some, d.daysComplete) })
+        if (d.streak > 0) { append(' '); append(t(R.string.letter_plant_streak, d.streak)) }
+    }), c)
 
-@Composable
-private fun HeroChip(text: String) {
-    Text(
-        text, color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.2f)).padding(horizontal = 12.dp, vertical = 7.dp)
-    )
-}
-
-@Composable
-private fun ReviewCard(title: String, sub: String, icon: androidx.compose.ui.graphics.vector.ImageVector, content: @Composable () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(28.dp), color = scheme.surface, border = BorderStroke(1.5.dp, scheme.outlineVariant),
-        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth()
-    ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(scheme.primaryContainer), contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
-                }
-                Column {
-                    Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                    if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-                }
-            }
-            content()
-        }
-    }
-}
-
-@Composable
-private fun PlantCard(d: ReviewWeek) {
-    val scheme = MaterialTheme.colorScheme
-    val sage = if (CouplesTheme.extras.isDark) MoodFamily.CALM.dark else MoodFamily.CALM.light
-    ReviewCard(t(R.string.review_plant_title), t(R.string.review_plant_sub), Icons.Filled.Spa) {
-        Row(Modifier.fillMaxWidth()) {
-            d.days.forEachIndexed { i, day ->
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(Modifier.size(38.dp).clip(CircleShape).background(if (day.complete) sage else scheme.surfaceVariant), contentAlignment = Alignment.Center) {
-                        if (day.complete) Icon(Icons.Filled.Spa, contentDescription = t(R.string.review_plant_title), tint = Color.White, modifier = Modifier.size(18.dp))
-                        else if (day.wilt > 0) Text("–", color = scheme.onSurfaceVariant)
-                    }
-                    Text(weekdayShort(i), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-                }
-            }
-        }
-        Text(
-            when {
-                d.daysComplete >= 7 -> t(R.string.review_plant_full)
-                d.days.any { it.wilt > 0 } -> t(R.string.review_plant_wilt)
-                else -> t(R.string.review_plant_some, d.daysComplete)
-            },
-            style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
-private fun MoodCard(d: ReviewWeek, myName: String, partnerName: String) {
-    val scheme = MaterialTheme.colorScheme
-    val dark = CouplesTheme.extras.isDark
-    fun color(id: String?): Color? = moodFamilyOf(id)?.let { if (dark) it.dark else it.light }
-    ReviewCard(t(R.string.review_mood_title), t(R.string.review_mood_sub), Icons.Outlined.EmojiEmotions) {
-        if (d.days.none { it.moodMine != null || it.moodPartner != null }) {
-            Text(t(R.string.review_mood_none), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-            return@ReviewCard
-        }
-        Row(Modifier.fillMaxWidth().padding(start = 52.dp)) {
-            for (i in 0 until DAY_KEYS) Text(weekdayShort(i), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-        }
-        listOf(myName to { x: de.nicgeon.couplesapp.core.network.ReviewDay -> x.moodMine }, partnerName to { x -> x.moodPartner }).forEach { (name, pick) ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(name, Modifier.width(52.dp), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1)
+    // Stimmungen
+    if (d.days.any { it.moodMine != null || it.moodPartner != null }) {
+        Label(t(R.string.review_mood_title), c)
+        val dark = CouplesTheme.extras.isDark
+        listOf(myName to { x: ReviewDay -> x.moodMine }, partnerName to { x: ReviewDay -> x.moodPartner }).forEach { (name, pick) ->
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Hand(name, c.soft, 20, modifier = Modifier.width(52.dp))
                 d.days.forEach { day ->
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        val c = color(pick(day))
-                        Box(Modifier.size(28.dp).clip(CircleShape).let { if (c != null) it.background(c) else it.background(scheme.surfaceVariant.copy(alpha = 0.6f)) })
+                        val col = moodFamilyOf(pick(day))?.let { if (dark) it.dark else it.light }
+                        Box(Modifier.size(24.dp).clip(CircleShape).let { if (col != null) it.background(col) else it.drawBehind { drawCircle(c.line, size.minDimension / 2f - 1.dp.toPx(), style = Stroke(1.5.dp.toPx())) } })
                     }
-                }
-            }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(
-                MoodFamily.AFFECTION to R.string.review_fam_affection, MoodFamily.JOY to R.string.review_fam_joy, MoodFamily.CALM to R.string.review_fam_calm,
-                MoodFamily.QUIET to R.string.review_fam_quiet, MoodFamily.TENSION to R.string.review_fam_tension
-            ).forEach { (fam, label) ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(if (dark) fam.dark else fam.light))
-                    Text(t(label), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
                 }
             }
         }
         d.days.firstOrNull { x -> moodFamilyOf(x.moodMine) != null && moodFamilyOf(x.moodMine) == moodFamilyOf(x.moodPartner) }?.let {
-            Text(t(R.string.review_mood_same, weekdayLong(it.day)), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            Prose(AnnotatedString(t(R.string.review_mood_same, weekdayLong(it.day)) + " " + t(R.string.letter_mood_same_note)), c)
         }
     }
-}
 
-@Composable
-private fun DailyCard(d: ReviewWeek, partnerName: String) {
-    val scheme = MaterialTheme.colorScheme
-    ReviewCard(t(R.string.daily_title), t(R.string.review_daily_sub), Icons.Outlined.QuestionAnswer) {
-        val h = d.daily.highlight
-        if (h == null) {
-            Text(t(R.string.review_daily_empty), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-            return@ReviewCard
+    // Antworten
+    val h = d.daily.highlight
+    Label(t(R.string.letter_answers), c)
+    if (h == null) {
+        Dashed(c.line) { Text(t(R.string.review_daily_empty), color = c.soft, fontSize = 15.sp, lineHeight = 21.sp) }
+    } else {
+        Prose(AnnotatedString(t(R.string.review_daily_count, d.daily.answered, maxOf(d.daily.total, d.daily.answered))), c)
+        Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.honeySoft).padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Text(t(R.string.letter_question_of, weekdayLong(h.day)).uppercase(), color = c.soft, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.7.sp)
+            Text(h.question, color = c.ink, fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 3.dp))
         }
-        Text(t(R.string.review_daily_count, d.daily.answered, maxOf(d.daily.total, d.daily.answered)), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(scheme.primaryContainer).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(t(R.string.review_daily_highlight, weekdayLong(h.day)).uppercase(), style = MaterialTheme.typography.labelSmall, color = scheme.onPrimaryContainer.copy(alpha = 0.8f))
-            Text(h.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = scheme.onPrimaryContainer)
-        }
-        Bubble(t(R.string.common_du), h.myAnswer, mine = true)
-        Bubble(partnerName, h.partnerAnswer, mine = false)
+        Hand("$myName: „${h.myAnswer}“", c.ink1, 23, modifier = Modifier.padding(top = 10.dp))
+        Hand("$partnerName: „${h.partnerAnswer}“", c.ink2, 23, modifier = Modifier.padding(top = 6.dp))
     }
-}
 
-@Composable
-private fun Bubble(who: String, text: String, mine: Boolean) {
-    val scheme = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(who, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-        Surface(
-            shape = if (mine) RoundedCornerShape(24.dp, 24.dp, 6.dp, 24.dp) else RoundedCornerShape(24.dp, 24.dp, 24.dp, 6.dp),
-            color = if (mine) scheme.primary else scheme.background,
-            border = if (mine) null else BorderStroke(1.dp, scheme.outlineVariant),
-            modifier = Modifier.widthIn(max = 300.dp)
-        ) { Text(text, Modifier.padding(horizontal = 16.dp, vertical = 12.dp), color = if (mine) scheme.onPrimary else scheme.onSurface) }
-    }
-}
-
-@Composable
-private fun PhotoCard(viewModel: AppViewModel, token: String, d: ReviewWeek) {
-    val scheme = MaterialTheme.colorScheme
-    val context = LocalContext.current
+    // Foto
     val featured = d.photos.featured
-    var bitmap by remember(featured?.id) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(featured?.id) {
-        if (featured != null) bitmap = PhotoLoader.load(context, viewModel.apiClient, token, featured.id, thumb = false, maxSide = 1200)
-    }
-    ReviewCard(t(R.string.review_photo_title), t(R.string.review_photo_sub), Icons.Outlined.Image) {
-        if (featured == null) {
-            Text(t(R.string.review_photo_empty), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-            return@ReviewCard
-        }
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(22.dp)).background(scheme.surfaceVariant)) {
-            bitmap?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)))).padding(start = 14.dp, end = 14.dp, top = 30.dp, bottom = 12.dp)) {
-                Text(
-                    listOfNotNull(featured.caption?.takeIf { it.isNotBlank() }, weekdayLong(featured.takenAt.take(10))).joinToString(" · "),
-                    color = Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1
-                )
+    Label(t(R.string.letter_photo), c)
+    if (featured == null) {
+        Dashed(c.line) { Text(t(R.string.review_photo_empty), color = c.soft, fontSize = 15.sp, lineHeight = 21.sp) }
+    } else {
+        val context = LocalContext.current
+        var bitmap by remember(featured.id) { mutableStateOf<Bitmap?>(null) }
+        LaunchedEffect(featured.id) { bitmap = PhotoLoader.load(context, viewModel.apiClient, token, featured.id, thumb = false, maxSide = 1200) }
+        Box(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {
+            Column(
+                Modifier.rotate(-2.2f).fillMaxWidth(0.88f).shadow(8.dp, RoundedCornerShape(3.dp), ambientColor = c.shadow, spotColor = c.shadow).background(Color.White).padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 14.dp)
+            ) {
+                Box(Modifier.fillMaxWidth().aspectRatio(268f / 176f).background(Color(0xFFEDE6F7))) {
+                    bitmap?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                }
+                Hand(listOfNotNull(featured.caption?.takeIf { it.isNotBlank() }, weekdayLong(featured.takenAt.take(10))).joinToString(" · "), Color(0xFF3A2A1A), 24, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), rotate = 0f)
             }
+            Box(Modifier.align(Alignment.TopCenter).offset(y = (-10).dp).size(84.dp, 24.dp).rotate(3f).background(Color(0xFFF29BB5).copy(alpha = 0.85f), RoundedCornerShape(2.dp)))
         }
-        Text(tPlural(R.plurals.review_photo_count, d.photos.count), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+        Prose(AnnotatedString(tPlural(R.plurals.review_photo_count, d.photos.count)), c)
     }
-}
 
-@Composable
-private fun PetCard(d: ReviewWeek, partnerName: String) {
-    val scheme = MaterialTheme.colorScheme
+    // Haustier
     val pet = d.pet
-    if (pet.name == null) return
-    ReviewCard(pet.name, t(R.string.review_pet_sub), Icons.Outlined.Pets) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (pet.name != null) {
+        Label(pet.name, c)
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(pet.fed to R.string.review_pet_fed, pet.played to R.string.review_pet_played, pet.patted to R.string.review_pet_patted).forEach { (n, label) ->
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(scheme.secondaryContainer).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("$n", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = scheme.onSecondaryContainer)
-                    Text(t(label), style = MaterialTheme.typography.labelMedium, color = scheme.onSecondaryContainer.copy(alpha = 0.8f))
+                Column(Modifier.weight(1f).drawBehind { drawRoundRect(c.line, cornerRadius = CornerRadius(14.dp.toPx()), style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f)))) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Hand("$n", c.honey, 38)
+                    Text(t(label), color = c.soft, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -371,24 +388,49 @@ private fun PetCard(d: ReviewWeek, partnerName: String) {
             pet.fed + pet.played + pet.patted <= 3 -> t(R.string.review_pet_missed, pet.name)
             else -> null
         }
-        story?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant) }
+        story?.let { Prose(AnnotatedString(it), c) }
+    }
+    if (d.quizzesFinished > 0) {
+        Label(t(R.string.common_quiz), c)
+        Prose(AnnotatedString(tPlural(R.plurals.review_quiz_count, d.quizzesFinished)), c)
+    }
+
+    // P.S. und Gruß
+    if (d.starter.isNotBlank()) {
+        Column(Modifier.padding(top = 22.dp).fillMaxWidth().drawBehind { drawRoundRect(c.honey, cornerRadius = CornerRadius(14.dp.toPx()), style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 10f)))) }.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Hand(t(R.string.letter_ps), c.honey, 24, bold = true)
+            Text(d.starter, color = c.ink, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold)
+            Text(t(R.string.review_starter_hint), color = c.soft, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 22.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
+        Column {
+            Hand(t(R.string.letter_sign1), c.ink1, 26, bold = true)
+            Hand(t(R.string.letter_sign2), c.ink1, 30, bold = true)
+        }
+        BirdDoodle(c)
     }
 }
 
 @Composable
-private fun Starter(text: String) {
-    val dark = CouplesTheme.extras.isDark
-    val bg = if (dark) Color(0xFF3A2F2A) else Color(0xFFFFF3DD)
-    val fg = if (dark) Color(0xFFFBE3B8) else Color(0xFF6B4310)
-    Column(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(bg).padding(22.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
-            Text(t(R.string.review_starter_label).uppercase(), color = fg, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-        }
-        Text(text, color = fg, fontSize = 23.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold)
-        Text(t(R.string.review_starter_hint), color = fg.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium)
+private fun Label(text: String, c: Ink) = Hand(text, c.ink1, 24, bold = true, modifier = Modifier.padding(top = 18.dp), rotate = -1.5f)
+
+@Composable
+private fun Dashed(color: Color, content: @Composable () -> Unit) {
+    Box(Modifier.padding(top = 8.dp).fillMaxWidth().drawBehind { drawRoundRect(color, cornerRadius = CornerRadius(12.dp.toPx()), style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f)))) }.padding(horizontal = 14.dp, vertical = 12.dp)) { content() }
+}
+
+/** Kleiner Vogel als Unterschrift-Zeichnung. */
+@Composable
+private fun BirdDoodle(c: Ink) {
+    Canvas(Modifier.size(46.dp, 42.dp)) {
+        val k = size.width / 56f
+        fun p(block: Path.() -> Unit) = Path().apply(block)
+        drawPath(p { moveTo(18 * k, 28 * k); quadraticBezierTo(18 * k, 12 * k, 32 * k, 12 * k); quadraticBezierTo(46 * k, 12 * k, 46 * k, 28 * k); quadraticBezierTo(46 * k, 42 * k, 32 * k, 42 * k); quadraticBezierTo(18 * k, 42 * k, 18 * k, 28 * k); close() }, c.stamp)
+        drawPath(p { moveTo(44 * k, 30 * k); quadraticBezierTo(56 * k, 36 * k, 54 * k, 48 * k); quadraticBezierTo(47 * k, 44 * k, 40 * k, 38 * k); close() }, c.stamp.copy(alpha = 0.7f))
+        drawPath(p { moveTo(20 * k, 31 * k); quadraticBezierTo(22 * k, 42 * k, 33 * k, 42 * k); quadraticBezierTo(42 * k, 41 * k, 44 * k, 32 * k); quadraticBezierTo(36 * k, 36 * k, 28 * k, 34 * k); quadraticBezierTo(22 * k, 33 * k, 20 * k, 31 * k); close() }, Color(0xFFFFF1DC))
+        drawCircle(Color(0xFF251B3A), 2.9f * k, Offset(24 * k, 22 * k))
+        drawPath(p { moveTo(16 * k, 24 * k); lineTo(9 * k, 27 * k); lineTo(16 * k, 29.5f * k); close() }, c.honey)
+        drawLine(c.honey, Offset(27 * k, 40 * k), Offset(27 * k, 47 * k), 1.8f * k); drawLine(c.honey, Offset(33 * k, 40 * k), Offset(33 * k, 47 * k), 1.8f * k)
     }
 }

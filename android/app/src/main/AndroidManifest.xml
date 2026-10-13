@@ -38,6 +38,15 @@
             </intent-filter>
         </activity>
 
+        <!-- Teilen des Wochenrückblicks (Bild/PDF): nur Dateien aus dem Ordner "shared" im Zwischenspeicher, kurzzeitig lesbar für die gewählte App -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/shared_files" />
+        </provider>
+
         <!-- Live-Meldungen von BonBon: UnifiedPush (frei wählbare Verteil-App) und optional Google (FCM) -->
         <service android:name=".push.UnifiedPushService" android:exported="false">
             <intent-filter>

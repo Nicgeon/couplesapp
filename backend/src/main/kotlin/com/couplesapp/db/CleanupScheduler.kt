@@ -62,7 +62,7 @@ object CleanupScheduler {
             if (expiredCouples.isNotEmpty()) {
                 Events.deleteWhere { it.run { Events.coupleId inList expiredCouples } }
                 com.couplesapp.models.PhotoSources.deleteWhere { it.run { com.couplesapp.models.PhotoSources.coupleId inList expiredCouples } }
-                expiredCouples.forEach { com.couplesapp.photos.PhotoFiles.deleteAll(it); com.couplesapp.routes.deleteDailyData(it) }
+                expiredCouples.forEach { com.couplesapp.photos.PhotoFiles.deleteAll(it); com.couplesapp.routes.deleteDailyData(it); com.couplesapp.routes.deleteListData(it) }
             }
             Couples.deleteWhere { it.run { Couples.dissolvedAt less coupleRetentionThreshold } }
         }

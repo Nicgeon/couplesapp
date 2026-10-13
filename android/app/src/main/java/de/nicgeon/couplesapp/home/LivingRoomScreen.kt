@@ -86,7 +86,8 @@ fun LivingRoomScreen(
     onOpenAccount: () -> Unit,
     onOpenMemories: () -> Unit = {},
     onOpenDaily: () -> Unit = {},
-    onOpenReview: () -> Unit = {}
+    onOpenReview: () -> Unit = {},
+    onOpenLists: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val moodRepository = viewModel.moodRepository
@@ -173,6 +174,7 @@ fun LivingRoomScreen(
                 onMemories = onOpenMemories,
                 onDaily = onOpenDaily,
                 onReview = onOpenReview,
+                onLists = onOpenLists,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
             Spacer(Modifier.height(16.dp))
@@ -190,6 +192,7 @@ fun LivingRoomScreen(
                 onFrame = onOpenMemories,
                 onDaily = onOpenDaily,
                 onReview = onOpenReview,
+                onLists = onOpenLists,
                 shootingStar = milestone != null && viewModel.shotMilestone != milestone &&
                     !viewModel.ui.reduceMotion && state.timeOfDay != TimeOfDay.DAY,
                 onShootingStarDone = { viewModel.shotMilestone = milestone ?: 0 }

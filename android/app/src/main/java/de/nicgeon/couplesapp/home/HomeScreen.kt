@@ -48,6 +48,7 @@ private const val TAB_MEMORIES = 5
 private const val TAB_DAILY = 6
 private const val TAB_REVIEW = 7
 private const val TAB_RECAP = 8
+private const val TAB_LISTS = 9
 
 private data class HomeTab(@androidx.annotation.StringRes val labelRes: Int, val icon: ImageVector) {
     val label: String get() = t(labelRes)
@@ -129,6 +130,7 @@ fun HomeScreen(viewModel: AppViewModel) {
                     onOpenAccount = { selectedTab = TAB_ACCOUNT },
                     onOpenMemories = { selectedTab = TAB_MEMORIES },
                     onOpenDaily = { selectedTab = TAB_DAILY },
+                    onOpenLists = { selectedTab = TAB_LISTS },
                     onOpenReview = { recapWeek = de.nicgeon.couplesapp.review.ReviewTiming.badgeWeek(java.time.LocalDateTime.now())?.toString(); selectedTab = TAB_RECAP }
                 )
                 TAB_REVIEW -> viewModel.token?.let { token ->
@@ -144,6 +146,9 @@ fun HomeScreen(viewModel: AppViewModel) {
                 }
                 TAB_MEMORIES -> viewModel.token?.let { token ->
                     de.nicgeon.couplesapp.memories.MemoriesScreen(viewModel = viewModel, token = token, onBack = { selectedTab = TAB_START })
+                }
+                TAB_LISTS -> viewModel.token?.let { token ->
+                    de.nicgeon.couplesapp.lists.ListsScreen(viewModel = viewModel, token = token, onBack = { selectedTab = TAB_START })
                 }
                 TAB_QUIZ -> QuizScreen(viewModel = viewModel)
                 TAB_PET -> viewModel.token?.let { token ->

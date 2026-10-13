@@ -692,4 +692,53 @@ class ApiClient(
             }
         }
     }
+
+    // --- Gemeinsame Listen ---
+
+    private fun io.ktor.client.request.HttpRequestBuilder.auth(token: String) = header(HttpHeaders.Authorization, "Bearer $token")
+
+    suspend fun sharedLists(token: String): Result<SharedListsResponse> = runCatching { client.get("$baseUrl/lists") { auth(token) }.body() }
+
+    suspend fun createList(token: String, kind: String, title: String, withSuggestions: Boolean): Result<SharedListSummary> = runCatching {
+        client.post("$baseUrl/lists") { auth(token); contentType(ContentType.Application.Json); setBody(CreateListBody(kind, title, withSuggestions)) }.body()
+    }
+
+    suspend fun renameList(token: String, id: String, title: String): Result<Unit> = runCatching {
+        client.patch("$baseUrl/lists/$id") { auth(token); contentType(ContentType.Application.Json); setBody(TitleBody(title)) }.body<Map<String, String>>(); Unit
+    }
+
+    suspend fun deleteList(token: String, id: String): Result<Unit> = runCatching { client.delete("$baseUrl/lists/$id") { auth(token) }.body<Map<String, String>>(); Unit }
+
+    suspend fun sharedList(token: String, id: String): Result<SharedListDetail> = runCatching { client.get("$baseUrl/lists/$id") { auth(token) }.body() }
+
+    suspend fun randomListItem(token: String, id: String): Result<SharedListItem?> = runCatching {
+        val r = client.get("$baseUrl/lists/$id/random") { auth(token) }
+        if (r.status == HttpStatusCode.NoContent) null else r.body<SharedListItem>()
+    }
+
+    suspend fun addListItem(token: String, listId: String, text: String, note: String? = null): Result<SharedListItem> = runCatching {
+        client.post("$baseUrl/lists/$listId/items") { auth(token); contentType(ContentType.Application.Json); setBody(CreateItemBody(text, note)) }.body()
+    }
+
+    suspend fun patchListItem(token: String, listId: String, itemId: String, body: PatchItemBody): Result<SharedListItem> = runCatching {
+        client.patch("$baseUrl/lists/$listId/items/$itemId") { auth(token); contentType(ContentType.Application.Json); setBody(body) }.body()
+    }
+
+    suspend fun deleteListItem(token: String, listId: String, itemId: String): Result<Unit> = runCatching {
+        client.delete("$baseUrl/lists/$listId/items/$itemId") { auth(token) }.body<Map<String, String>>(); Unit
+    }
+
+    suspend fun reserveListItem(token: String, listId: String, itemId: String, reserved: Boolean): Result<SharedListItem> = runCatching {
+        client.put("$baseUrl/lists/$listId/items/$itemId/reserve") { auth(token); contentType(ContentType.Application.Json); setBody(ReserveBody(reserved)) }.body()
+    }
+
+    /** Hält eine Live-Verbindung offen; [onChange] kommt bei jeder Änderung der Partnerin oder des Partners (ohne Inhalt). */
+    suspend fun connectListsSocket(token: String, onChange: () -> Unit) {
+        client.webSocket(
+            urlString = "$wsBaseUrl/ws/lists",
+            request = { header(HttpHeaders.Authorization, "Bearer $token"); timeout { requestTimeoutMillis = null } }
+        ) {
+            for (frame in incoming) if (frame is Frame.Text) onChange()
+        }
+    }
 }

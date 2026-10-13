@@ -78,7 +78,7 @@ def multipart(fields, fname="a.png", fbytes=None):
 
 # ---- 1. Anmeldung ist überall Pflicht --------------------------------------------------------------------------------------------
 PROTECTED = [
-    ("GET", "/me"), ("GET", "/daily"), ("PUT", "/daily/answer"), ("GET", "/daily/history"), ("GET", "/review/week"), ("GET", "/mood/me"), ("GET", "/mood/partner"),
+    ("GET", "/me"), ("GET", "/daily"), ("PUT", "/daily/answer"), ("GET", "/daily/history"), ("GET", "/review/week"), ("GET", "/lists"), ("POST", "/lists"), ("GET", "/lists/" + str(uuid.uuid4())), ("PATCH", "/lists/" + str(uuid.uuid4())), ("DELETE", "/lists/" + str(uuid.uuid4())), ("POST", "/lists/" + str(uuid.uuid4()) + "/items"), ("PATCH", "/lists/" + str(uuid.uuid4()) + "/items/" + str(uuid.uuid4())), ("PUT", "/lists/" + str(uuid.uuid4()) + "/items/" + str(uuid.uuid4()) + "/reserve"), ("GET", "/mood/me"), ("GET", "/mood/partner"),
     ("POST", "/mood"), ("GET", "/pairing/me"), ("POST", "/pairing/invite"), ("POST", "/pairing/join"), ("PATCH", "/pairing/anniversary"),
     ("POST", "/pairing/unpair"), ("GET", "/pet/history"), ("POST", "/pet/feed"), ("POST", "/pet/lure"), ("PATCH", "/pet/name"),
     ("GET", "/photos"), ("POST", "/photos"), ("GET", "/photos/source"), ("PUT", "/photos/source"), ("GET", "/photos/random"),
@@ -141,7 +141,7 @@ MUTATING = [
     ("POST", "/auth/register"), ("POST", "/auth/login"), ("POST", "/auth/refresh"), ("POST", "/auth/forgot-password"), ("POST", "/auth/reset-password"),
     ("PATCH", "/account/profile"), ("PATCH", "/account/password"), ("PUT", "/daily/answer"), ("POST", "/mood"), ("POST", "/pairing/join"),
     ("PATCH", "/pairing/anniversary"), ("PATCH", "/pet/name"), ("PATCH", "/pet/species"), ("PUT", "/photos/source"), ("POST", "/photos/immich/albums"),
-    ("POST", "/push/subscriptions"), ("POST", "/quiz/packs"),
+    ("POST", "/push/subscriptions"), ("POST", "/quiz/packs"), ("POST", "/lists"),
 ]
 GARBAGE = [None, 0, -1, 1.5, "x" * 5000, [], {}, [[]], {"a": {"b": {"c": [1] * 50}}}, "\u0000\ud800", True, "' OR 1=1 --", "<script>alert(1)</script>"]
 NASTY_BODIES = [b"", b"{", b"null", b"[]", b'"x"', b"\xff\xfe\x00", b'{"email":', b"{" * 5000]

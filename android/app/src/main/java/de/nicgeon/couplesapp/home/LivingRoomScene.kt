@@ -138,6 +138,7 @@ fun LivingRoomScene(
     onFrame: () -> Unit = {},
     onDaily: () -> Unit = {},
     onReview: () -> Unit = {},
+    onLists: () -> Unit = {},
     shootingStar: Boolean = false,
     onShootingStarDone: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -298,6 +299,12 @@ fun LivingRoomScene(
             24f, 230f, 96f, 104f, s, originX, originY,
             description = if (state.dailyOpen) t(R.string.daily_note_open) else t(R.string.daily_title), onClick = onDaily
         ) { drawDailyNote(extras, state.dailyOpen, notePulse) }
+
+        // Notizbuch auf dem Teppich: gemeinsame Listen
+        RoomObject(
+            64f, 664f, 118f, 84f, s, originX, originY,
+            description = t(R.string.lists_home_desc), onClick = onLists
+        ) { withTransform({ translate(14f, 12f); scale(1.1f, 1.1f, pivot = Offset.Zero) }) { drawNotebook(extras) } }
 
         if (shootingStar) ShootingStar(s, originX, originY, onShootingStarDone)
 
@@ -817,6 +824,33 @@ private fun DrawScope.drawBird(e: CouplesExtras, rotationDeg: Float, facingRight
                 }
                 c.nativeCanvas.drawText("z", 38f, 9f, paint)
             }
+        }
+    }
+}
+
+/** Notizbuch mit Gummiband, Herz, Lesezeichen und Stift (Entwurf „Notizbuch auf dem Teppich“, ca. 100 x 66). */
+private fun DrawScope.drawNotebook(e: CouplesExtras) {
+    val dark = e.isDark
+    val cover = if (dark) Color(0xFF5FA3B8) else Color(0xFF4F8A9E)
+    val coverDark = if (dark) Color(0xFF437C8F) else Color(0xFF3A6B7D)
+    val spine = Color(0xFF2F5666)
+    val band = if (dark) Color(0xFFF28BA8) else Color(0xFFB8325F)
+    val ribbon = if (dark) Color(0xFFF2B75B) else Color(0xFFE9A23B)
+    val shadow = Color.Black.copy(alpha = if (dark) 0.35f else 0.18f)
+    withTransform({ rotate(-7f, Offset(48f, 32f)) }) {
+        drawOval(shadow, Offset(4f, 55f), Size(92f, 10f))
+        drawRoundRect(coverDark, Offset(8f, 9f), Size(82f, 54f), CornerRadius(5f))
+        drawRoundRect(cover, Offset(2f, 2f), Size(82f, 54f), CornerRadius(5f))
+        drawRoundRect(spine.copy(alpha = 0.55f), Offset(2f, 2f), Size(12f, 54f), CornerRadius(5f))
+        drawLine(Color.White.copy(alpha = 0.28f), Offset(8f, 8f), Offset(78f, 8f), 3f, StrokeCap.Round)
+        drawRect(band, Offset(58f, 2f), Size(8f, 54f)); drawRect(Color.White.copy(alpha = 0.12f), Offset(58f, 2f), Size(8f, 54f))
+        drawPath(Path().apply { heart(32f, 20f, 1.0f) }, Color.White.copy(alpha = 0.92f))
+        drawPath(Path().apply { moveTo(44f, 56f); lineTo(44f, 66f); lineTo(48f, 63f); lineTo(52f, 66f); lineTo(52f, 56f); close() }, ribbon)
+        withTransform({ rotate(28f, Offset(78f, 40f)) }) {
+            drawRoundRect(ribbon, Offset(66f, 36f), Size(34f, 6f), CornerRadius(1.5f))
+            drawPath(Path().apply { moveTo(100f, 36f); lineTo(107f, 39f); lineTo(100f, 42f); close() }, Color(0xFFF3D9B1))
+            drawPath(Path().apply { moveTo(104f, 38f); lineTo(107f, 39f); lineTo(104f, 40f); close() }, if (dark) Color(0xFF1A1230) else Color(0xFF3A2A1A))
+            drawRect(Color(0xFFD9547E), Offset(66f, 36f), Size(5f, 6f))
         }
     }
 }

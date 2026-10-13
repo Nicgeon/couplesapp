@@ -165,6 +165,15 @@ Kontopassworts.
 - Push `weekly_review` (ohne Inhalt) einmal je Woche ab Sonntag 18 Uhr; der Versand wird im Ereignisprotokoll (`review_notified`) vermerkt.
 - Prüfung: `BASE_URL=... python3 e2e/review_e2e.py`.
 
+## Gemeinsame Listen
+- Wunschliste, Date-Ideen, Bucket List und freie Listen (je Paar höchstens 20 Listen mit je 300 Punkten; Text 200, Notiz 500 Zeichen). Tabellen `shared_lists` und `list_items`, bei Konto- oder Paarlöschung entfernt.
+- Endpunkte: `GET/POST /lists`, `GET/PATCH/DELETE /lists/{id}`, `GET /lists/{id}/random` (Zufallsidee, nicht bei Wunschlisten), `POST /lists/{id}/items`, `PATCH/DELETE /lists/{id}/items/{itemId}`,
+  `PUT /lists/{id}/items/{itemId}/reserve`, `GET /lists/suggestions?kind=dates|bucket` (Vorschläge in der Sprache der Anfrage). `WS /ws/lists` meldet Änderungen des Partners ohne Inhalt.
+- **Wunschliste mit Geheimnis:** Ein Wunsch gehört der Person, die ihn einträgt (`mine`). Nur sie ändert, löscht oder hakt ihn ab; die andere Person kann ihn reservieren. Die Reservierung wird der wünschenden Person nie ausgeliefert
+  und löst keine Live-Meldung aus.
+- Erledigte Punkte können ein Foto aus den Erinnerungen bekommen (`photoId`, nur als UUID gespeichert; der Zugriff aufs Bild bleibt über die Foto-Routen geprüft).
+- Prüfung: `BASE_URL=... python3 e2e/lists_e2e.py`.
+
 ## Betrieb und Sicherheit (Checkliste)
 
 **Beim Start geprüft:** Fehlt `JWT_SECRET` (oder ist es der Entwicklungswert), startet das Backend nicht (nur zum Entwickeln: `ALLOW_INSECURE_DEV=true`).

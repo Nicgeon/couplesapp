@@ -162,13 +162,14 @@ schönsten Antworten), ein Foto der Woche, Haustier-Ereignisse, Countdown. Mit T
 - **Story:** Der Vogel öffnet zuerst eine Story im Stil von „Wrapped“ (bis zu neun Vollbild-Folien: Intro, Pflanze, Stimmungen, Antwort der Woche, Foto, Haustier, Quiz, Frage fürs Wochenende, Abschluss; Folien ohne Inhalt entfallen). Tippen rechts/links, gedrückt halten pausiert, nach unten wischen schließt; „Alle Details ansehen“ führt zur ausführlichen Seite.
 - **Später bedenken:** Rückblick als geteilte Karte zum Aufbewahren, Monats- und Jahresrückblick mit denselben Bausteinen, Countdown im Rückblick (Punkt 11), Stimmungsverlauf.
 
-### 9. Gemeinsame Listen (M, Design)
+### 9. Gemeinsame Listen (M, Design) – ✅ umgesetzt (Gutscheine einlösen aus Wunschlisten und Push folgen)
 Wunschliste, Date-Ideen, Bucket List und freie Listen. Beide bearbeiten live, Punkte lassen sich abhaken.
 - **Wunschliste mit Geheimnis:** Wünsche einer Person sind für die andere eine Inspiration (ggf. „reserviert“, ohne dass die
   Person es sieht).
 - **Date-Ideen:** Zufallsauswahl („Heute machen wir …“); erledigte Punkte können ein Foto oder eine Erinnerung bekommen
   (Verbindung zu „Fotos und Erinnerungen“).
-- **Später bedenken:** Vorlagen je Sprache („Andere Sprachen“), Export, Gutscheine einlösen aus einer Wunschliste.
+- **Umgesetzt:** Übersicht, vier Arten, Live-Abgleich per WebSocket, Wunschliste mit Reservierung (die wünschende Person sieht sie nie), Zufallsidee „Heute machen wir …“, Foto aus den Erinnerungen an erledigten Punkten, Vorschläge in Deutsch und Englisch; Notizbuch auf dem Teppich in der Szene.
+- **Später bedenken:** Export, Gutscheine einlösen aus einer Wunschliste, Meldung bei neuen Punkten (gedrosselt), erledigte Date-Ideen im Wochenrückblick.
 
 ### 10. Berührung senden („Kuss“, „Umarmung“) (M, Design)
 Kleine Gesten per Tipp, die beim Partner live ankommen (Push wie bisher, mit kleiner Animation).

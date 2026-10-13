@@ -328,3 +328,37 @@ data class ReviewWeek(
     val quizzesFinished: Int = 0,
     val starter: String = ""
 )
+
+@Serializable
+data class SharedListSummary(
+    val id: String, val kind: String, val title: String, val open: Int = 0, val done: Int = 0,
+    val mine: Int = 0, val partner: Int = 0, val partnerNew: Boolean = false, val updatedAt: String = ""
+)
+
+@Serializable
+data class SharedListsResponse(val lists: List<SharedListSummary> = emptyList())
+
+@Serializable
+data class SharedListItem(
+    val id: String, val text: String, val note: String? = null, val mine: Boolean = false, val by: String = "me",
+    val done: Boolean = false, val doneAt: String? = null, val doneBy: String? = null, val photoId: String? = null,
+    val reserved: String? = null, val createdAt: String = ""
+)
+
+@Serializable
+data class SharedListDetail(val id: String, val kind: String, val title: String, val items: List<SharedListItem> = emptyList())
+
+@Serializable
+data class CreateListBody(val kind: String, val title: String, val withSuggestions: Boolean = false)
+
+@Serializable
+data class TitleBody(val title: String)
+
+@Serializable
+data class CreateItemBody(val text: String, val note: String? = null)
+
+@Serializable
+data class PatchItemBody(val text: String? = null, val note: String? = null, val done: Boolean? = null, val photoId: String? = null, val clearPhoto: Boolean = false)
+
+@Serializable
+data class ReserveBody(val reserved: Boolean)

@@ -144,7 +144,7 @@ fun LivingRoomScene(
     overlay: @Composable () -> Unit = {}
 ) {
     val extras = CouplesTheme.extras
-    // Letzte Berührung irgendwo in der Szene (nur beobachtet, nichts wird abgefangen): nach einer Minute Ruhe spielt der Vogel
+    // Letzte Berührung irgendwo in der Szene (nur beobachtet, nichts wird abgefangen): nach 20 Sekunden Ruhe spielt der Vogel
     var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
     BoxWithConstraints(
         modifier = modifier.fillMaxSize().pointerInput(Unit) {
@@ -201,7 +201,7 @@ fun LivingRoomScene(
         ) { scale(plantScale, plantScale, pivot = Offset.Zero) { drawPlant(plantStage, extras.isDark, state.plantWilt) } }
 
         // Bilderrahmen an der Wand rechts: nimmt das Format des Fotos an (16:9 oder 1:1), Tippen öffnet die Erinnerungen.
-        // Oben auf dem Rahmen sitzt der Vogel des Wochenrückblicks und zieht ihn schief; nach einer Minute Ruhe hüpft er hin und her.
+        // Oben auf dem Rahmen sitzt der Vogel des Wochenrückblicks und zieht ihn schief; nach 20 Sekunden Ruhe hüpft er hin und her.
         val frameWide = state.frameImage?.let { it.width.toFloat() / it.height >= 1.4f } ?: true
         val reduce = LocalCouplesUi.current.reduceMotion
         val baseTilt = if (state.reviewNew) 6f else 3f
@@ -241,7 +241,7 @@ fun LivingRoomScene(
             while (true) {
                 val now = System.currentTimeMillis()
                 if (now - lastTouch >= IDLE_BEFORE_PLAY_MS) {
-                    // Nach einer Minute Ruhe: wach werden und hin und her springen, bis wieder jemand tippt
+                    // Nach 20 Sekunden Ruhe: wach werden und hin und her springen, bis wieder jemand tippt
                     awake = true
                     hop(1f)
                     delay(2200)
@@ -728,8 +728,8 @@ private fun DrawScope.drawDailyNote(e: CouplesExtras, open: Boolean, pulse: Floa
     }
 }
 
-/** Nach so viel Ruhe in der Szene fängt der Vogel an, auf dem Rahmen hin und her zu springen. */
-private const val IDLE_BEFORE_PLAY_MS = 60_000L
+/** Nach 20 Sekunden Ruhe in der Szene fängt der Vogel an, auf dem Rahmen hin und her zu springen. */
+private const val IDLE_BEFORE_PLAY_MS = 20_000L
 
 /**
  * Der Vogel des Wochenrückblicks (Entwurf „Vogel auf dem Bilderrahmen“). Position, Drehung und Sprunghöhe kommen als Funktionen, damit

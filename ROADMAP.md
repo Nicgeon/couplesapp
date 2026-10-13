@@ -157,7 +157,7 @@ Am Sonntag eine Zusammenfassung der Woche als Seite und Push: Streak, Stimmungsf
 schönsten Antworten), ein Foto der Woche, Haustier-Ereignisse, Countdown. Mit Texten, Fragen und Bildern, wie gewünscht.
 - **Braucht** Fotos und Erinnerungen, Frage des Tages und das Ereignisprotokoll aus „Haustier realistischer“ (Leitlinie 8).
 - **Umgesetzt:** `GET /review/week` rechnet den Rückblick aus Ereignisprotokoll, gemeinsamen Tagen, Fragen des Tages und der Fotoquelle (nichts wird extra gespeichert). Seite mit Wochenwechsel, Pflanze, Stimmungsfarben,
-  Antwort der Woche, Foto der Woche, Haustier, Quiz und einer Frage fürs Wochenende; Vogel auf dem Bilderrahmen auf der Startseite (Brief im Schnabel ab Sonntag 18 Uhr; nach einer Minute Ruhe springt er auf dem Rahmen hin und her und bringt ihn zum Schaukeln), Push `weekly_review` einmal je Woche.
+  Antwort der Woche, Foto der Woche, Haustier, Quiz und einer Frage fürs Wochenende; Vogel auf dem Bilderrahmen auf der Startseite (Brief im Schnabel ab Sonntag 18 Uhr; nach 20 Sekunden Ruhe springt er auf dem Rahmen hin und her und bringt ihn zum Schaukeln), Push `weekly_review` einmal je Woche.
 - **Story:** Der Vogel öffnet zuerst eine Story im Stil von „Wrapped“ (bis zu neun Vollbild-Folien: Intro, Pflanze, Stimmungen, Antwort der Woche, Foto, Haustier, Quiz, Frage fürs Wochenende, Abschluss; Folien ohne Inhalt entfallen). Tippen rechts/links, gedrückt halten pausiert, nach unten wischen schließt; „Alle Details ansehen“ führt zur ausführlichen Seite.
 - **Später bedenken:** Rückblick als geteilte Karte zum Aufbewahren, Monats- und Jahresrückblick mit denselben Bausteinen, Countdown im Rückblick (Punkt 11), Stimmungsverlauf.
 

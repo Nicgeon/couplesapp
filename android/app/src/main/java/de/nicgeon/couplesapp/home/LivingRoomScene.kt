@@ -3,7 +3,11 @@ package de.nicgeon.couplesapp.home
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -188,10 +192,15 @@ fun LivingRoomScene(
         }
 
         // Zettel an der Wand links: Frage des Tages
+        val notePulse = if (state.dailyOpen && !LocalCouplesUi.current.reduceMotion) {
+            rememberInfiniteTransition(label = "notePulse").animateFloat(
+                0f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Restart), label = "notePulse"
+            ).value
+        } else 0f
         RoomObject(
-            24f, 232f, 90f, 92f, s, originX, originY,
+            24f, 230f, 96f, 104f, s, originX, originY,
             description = if (state.dailyOpen) t(R.string.daily_note_open) else t(R.string.daily_title), onClick = onDaily
-        ) { drawDailyNote(extras, state.dailyOpen) }
+        ) { drawDailyNote(extras, state.dailyOpen, notePulse) }
 
         if (shootingStar) ShootingStar(s, originX, originY, onShootingStarDone)
 
@@ -535,28 +544,89 @@ private fun DrawScope.drawPhotoFrame(e: CouplesExtras, x: Float, y: Float, w: Fl
 }
 
 
-/** Gelber Haftzettel mit Fragezeichen und Stecknadel; ein roter Punkt zeigt, dass die heutige Frage noch offen ist. */
-private fun DrawScope.drawDailyNote(e: CouplesExtras, open: Boolean) {
-    val paper = if (e.isDark) Color(0xFFD9A95A) else Color(0xFFFFD98A)
-    val ink = if (e.isDark) Color(0xFF4A2F10) else Color(0xFF8A5A14)
-    val pin = Color(0xFFD94F6B)
-    withTransform({ rotate(-5f, pivot = Offset(45f, 46f)) }) {
-        drawRoundRect(Color.Black.copy(alpha = if (e.isDark) 0.35f else 0.16f), Offset(8f, 14f), Size(74f, 70f), CornerRadius(5f))
-        drawRoundRect(paper, Offset(6f, 10f), Size(74f, 70f), CornerRadius(5f))
-        // Fragezeichen
-        val q = Path().apply {
-            moveTo(31f, 36f)
-            cubicTo(31f, 22f, 55f, 22f, 55f, 36f)
-            cubicTo(55f, 45f, 43f, 46f, 43f, 56f)
-        }
-        drawPath(q, ink, style = Stroke(5f, cap = StrokeCap.Round))
-        drawCircle(ink, 3.2f, Offset(43f, 67f))
-        // Stecknadel
-        drawCircle(pin, 5.5f, Offset(43f, 14f))
-        drawCircle(Color.White.copy(alpha = 0.5f), 1.8f, Offset(41.5f, 12.5f))
+private fun Path.heart(cx: Float, cy: Float, k: Float) {
+    moveTo(cx, cy + 5f * k)
+    cubicTo(cx - 8f * k, cy - 1f * k, cx - 4f * k, cy - 7f * k, cx, cy - 3f * k)
+    cubicTo(cx + 4f * k, cy - 7f * k, cx + 8f * k, cy - 1f * k, cx, cy + 5f * k)
+    close()
+}
+
+private fun DrawScope.sparkle(x: Float, y: Float, r: Float, color: Color) {
+    drawPath(Path().apply {
+        moveTo(x, y - r); quadraticBezierTo(x, y, x + r, y); quadraticBezierTo(x, y, x, y + r)
+        quadraticBezierTo(x, y, x - r, y); quadraticBezierTo(x, y, x, y - r); close()
+    }, color)
+}
+
+/**
+ * Zettel für die Frage des Tages (Entwurf „Notizzettel“, 96 x 104): honigfarbener Haftzettel mit Eselsohr und rosa Washi-Tape,
+ * dahinter ein liniertes lila Blatt, das Fragezeichen trägt ein Herz als Punkt. Aufkleber oben rechts: Herz-Punkt = noch offen
+ * (pulsiert mit [pulse] 0..1), grüner Haken = beantwortet.
+ */
+private fun DrawScope.drawDailyNote(e: CouplesExtras, open: Boolean, pulse: Float) {
+    val dark = e.isDark
+    val honeyTop = Color(0xFFFFD98A)
+    val honeyBot = if (dark) Color(0xFFE39B3C) else Color(0xFFF0B04F)
+    val foldA = if (dark) Color(0xFFFFE3A8) else Color(0xFFFFE8B8)
+    val foldB = if (dark) Color(0xFFA8691C) else Color(0xFFC9852A)
+    val ink = if (dark) Color(0xFF3A2410) else Color(0xFF7A4A10)
+    val back = if (dark) Color(0xFF6B5BA8) else Color(0xFFCDBBF2)
+    val backLine = if (dark) Color(0xFFB79CFF) else Color(0xFF8E6BE0)
+    val tape = if (dark) Color(0xFFF28BA8) else Color(0xFFF29BB5)
+    val rose = if (dark) Color(0xFFF28BA8) else Color(0xFFB8325F)
+    val sage = if (dark) Color(0xFF8CC4A0) else Color(0xFF4F8A66)
+    val wall = if (dark) Color(0xFF2A2050) else Color(0xFFEADFF7)
+    val spark = if (dark) Color(0xFFFFE9B0) else Color.White
+    val shadow = Color.Black.copy(alpha = if (dark) 0.35f else 0.18f)
+
+    // hinterer Zettel
+    withTransform({ rotate(7f, Offset(52f, 56f)) }) {
+        drawRoundRect(shadow.copy(alpha = shadow.alpha * 0.7f), Offset(19.5f, 16.5f), Size(62f, 70f), CornerRadius(4f))
+        drawRoundRect(back, Offset(18f, 14f), Size(62f, 70f), CornerRadius(4f))
+        for (ly in listOf(44f, 54f, 64f)) drawLine(backLine.copy(alpha = 0.7f), Offset(60f, ly), Offset(74f, ly), 1.6f, StrokeCap.Round)
     }
+    // vorderer Zettel
+    withTransform({ rotate(-5f, Offset(46f, 56f)) }) {
+        fun body(dx: Float, dy: Float) = Path().apply {
+            moveTo(10f + dx, 20f + dy); lineTo(76f + dx, 20f + dy); quadraticBezierTo(79f + dx, 20f + dy, 79f + dx, 23f + dy)
+            lineTo(79f + dx, 75f + dy); lineTo(65f + dx, 89f + dy); lineTo(10f + dx, 89f + dy)
+            quadraticBezierTo(7f + dx, 89f + dy, 7f + dx, 86f + dy); lineTo(7f + dx, 23f + dy)
+            quadraticBezierTo(7f + dx, 20f + dy, 10f + dx, 20f + dy); close()
+        }
+        drawPath(body(2f, 3.5f), shadow)
+        drawPath(body(0f, 0f), Brush.linearGradient(listOf(honeyTop, honeyBot), Offset(7f, 20f), Offset(30f, 89f)))
+        drawRoundRect(Color.White.copy(alpha = 0.28f), Offset(7f, 20f), Size(72f, 12f), CornerRadius(3f))
+        // Eselsohr
+        drawPath(Path().apply {
+            moveTo(79f, 75f); lineTo(65f, 89f); lineTo(62f, 87.6f); lineTo(62f, 78f); quadraticBezierTo(62f, 75f, 65f, 75f); close()
+        }, Brush.linearGradient(listOf(foldA, foldB), Offset(62f, 75f), Offset(79f, 89f)))
+        // Fragezeichen mit Herz als Punkt
+        drawPath(Path().apply {
+            moveTo(32f, 50f); cubicTo(32f, 36f, 56f, 34f, 56f, 47f); cubicTo(56f, 56f, 44f, 57f, 44f, 66f)
+        }, ink, style = Stroke(6.5f, cap = StrokeCap.Round))
+        drawPath(Path().apply { heart(44f, 76f, 0.95f) }, rose)
+        drawPath(Path().apply {
+            moveTo(18f, 88f); quadraticBezierTo(23f, 85f, 28f, 88f); quadraticBezierTo(33f, 91f, 38f, 88f)
+        }, ink.copy(alpha = 0.3f), style = Stroke(1.8f, cap = StrokeCap.Round))
+        // Washi-Tape
+        withTransform({ rotate(-3f, Offset(44f, 20f)) }) {
+            drawRoundRect(tape.copy(alpha = 0.92f), Offset(22f, 12f), Size(44f, 14f), CornerRadius(1.5f))
+            for (sx in listOf(28f, 38f, 48f, 58f)) drawLine(Color.White.copy(alpha = 0.4f), Offset(sx, 14f), Offset(sx + 6f, 24f), 2.4f)
+            drawRect(Color.White.copy(alpha = 0.18f), Offset(22f, 12f), Size(44f, 5f))
+        }
+    }
+    sparkle(14f, 36f, 5f, spark.copy(alpha = 0.95f))
+    sparkle(8f, 50f, 2.8f, spark.copy(alpha = 0.8f))
+    // Aufkleber
     if (open) {
-        drawCircle(Color.White, 10f, Offset(80f, 14f))
-        drawCircle(pin, 7.5f, Offset(80f, 14f))
+        drawCircle(rose.copy(alpha = 0.22f * (1f - pulse)), 7.5f + 5.5f * pulse + 2f, Offset(82f, 26f))
+        drawCircle(wall, 9.5f, Offset(82f, 26f))
+        drawCircle(rose, 7.5f, Offset(82f, 26f))
+        drawPath(Path().apply { heart(82f, 26f, 0.5f) }, Color.White)
+    } else {
+        drawCircle(wall, 10f, Offset(82f, 26f))
+        drawCircle(sage, 8f, Offset(82f, 26f))
+        drawPath(Path().apply { moveTo(78.3f, 26.2f); lineTo(81f, 28.8f); lineTo(86f, 23.4f) }, Color.White,
+            style = Stroke(2.2f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
     }
 }

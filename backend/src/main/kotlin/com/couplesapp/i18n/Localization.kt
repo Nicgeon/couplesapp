@@ -42,6 +42,8 @@ object Texts {
             "Ungültige Antwort" to "Invalid answer",
             "Ungültige Woche" to "Invalid week",
             "Du brauchst einen verknüpften Partner für gemeinsame Listen" to "You need a linked partner for shared lists",
+            "Du brauchst einen verknüpften Partner für Berührungen" to "You need a linked partner for touches",
+            "Unbekannte Berührung" to "Unknown touch",
             "Liste nicht gefunden" to "List not found",
             "Eintrag nicht gefunden" to "Item not found",
             "Ungültige Liste" to "Invalid list",

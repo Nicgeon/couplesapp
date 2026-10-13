@@ -18,6 +18,7 @@ import com.couplesapp.routes.moodSocketRoutes
 import com.couplesapp.routes.dailyRoutes
 import com.couplesapp.routes.reviewRoutes
 import com.couplesapp.routes.listRoutes
+import com.couplesapp.routes.touchRoutes
 import com.couplesapp.routes.pairingRoutes
 import com.couplesapp.routes.photoRoutes
 import com.couplesapp.routes.sessionRoutes
@@ -154,6 +155,7 @@ fun Application.module() {
             dailyRoutes()
             reviewRoutes()
             listRoutes()
+            touchRoutes()
             pairingRoutes()
             moodRoutes()
             accountRoutes()

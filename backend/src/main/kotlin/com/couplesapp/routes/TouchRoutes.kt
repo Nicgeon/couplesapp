@@ -1,0 +1,102 @@
+package com.couplesapp.routes
+
+import com.couplesapp.models.ErrorResponse
+import com.couplesapp.push.PushDispatcher
+import com.couplesapp.security.RateLimiter
+import com.couplesapp.security.currentUserId
+import com.couplesapp.security.respondRateLimited
+import com.couplesapp.ws.TouchSocketRegistry
+import io.ktor.http.*
+import io.ktor.server.application.*
+import io.ktor.server.request.*
+import io.ktor.server.response.*
+import io.ktor.server.routing.*
+import io.ktor.server.websocket.webSocket
+import io.ktor.websocket.Frame
+import io.ktor.websocket.readText
+import kotlinx.serialization.Serializable
+import java.time.Duration
+import java.util.UUID
+
+private val TOUCH_KINDS = setOf("kiss", "nudge", "think", "hug")
+/** Je Art und Person: wie oft pro Stunde, damit niemand den Partner zumüllt. */
+private val kindLimiters = mapOf(
+    "kiss" to RateLimiter(20, Duration.ofHours(1)), "nudge" to RateLimiter(30, Duration.ofHours(1)),
+    "think" to RateLimiter(20, Duration.ofHours(1)), "hug" to RateLimiter(10, Duration.ofHours(1))
+)
+/** Zwischen zwei Berührungen derselben Person liegen mindestens drei Sekunden. */
+private val gapLimiter = RateLimiter(1, Duration.ofSeconds(3))
+private val hugStore = HugStore()
+
+@Serializable data class TouchSendRequest(val kind: String)
+@Serializable data class HugDto(val state: String, val meHolding: Boolean = false, val partnerHolding: Boolean = false, val bothMs: Long = 0, val expiresInSec: Long = 0)
+@Serializable data class TouchSendResponse(val ok: Boolean = true, val hug: HugDto? = null)
+
+private fun HugSnapshot.dto() = HugDto(state, meHolding, partnerHolding, bothMs, expiresInSec)
+private fun HugSnapshot.json() =
+    """{"type":"hug","state":"$state","meHolding":$meHolding,"partnerHolding":$partnerHolding,"bothMs":$bothMs,"expiresInSec":$expiresInSec}"""
+
+private suspend fun broadcastHug(coupleId: UUID, a: UUID, b: UUID) {
+    TouchSocketRegistry.sendToUser(a, hugStore.snapshot(coupleId, a, b).json())
+    TouchSocketRegistry.sendToUser(b, hugStore.snapshot(coupleId, b, a).json())
+}
+
+fun Route.touchRoutes() {
+    webSocket("/ws/touch") {
+        val userId = call.currentUserId()
+        val partner = findPartner(userId)
+        TouchSocketRegistry.register(userId, this)
+        try {
+            if (partner != null) send(Frame.Text(hugStore.snapshot(partner.coupleId, userId, partner.partnerId).json()))
+            // Die App meldet jede Sekunde „hold“ und beim Loslassen „release“; mehr erwarten wir nicht.
+            for (frame in incoming) {
+                val text = (frame as? Frame.Text)?.readText()?.take(16) ?: continue
+                val p = findPartner(userId) ?: continue
+                when (text) {
+                    "hold" -> {
+                        val snap = hugStore.hold(p.coupleId, userId, p.partnerId)
+                        if (snap.state == "done") {
+                            recordEvent(p.coupleId, userId, "hug_done")
+                            TouchSocketRegistry.sendToUser(userId, snap.json()); TouchSocketRegistry.sendToUser(p.partnerId, snap.json())
+                        } else broadcastHug(p.coupleId, userId, p.partnerId)
+                    }
+                    "release" -> { hugStore.release(p.coupleId, userId, p.partnerId); broadcastHug(p.coupleId, userId, p.partnerId) }
+                }
+            }
+        } finally {
+            TouchSocketRegistry.unregister(userId, this)
+            findPartner(userId)?.let { p -> hugStore.release(p.coupleId, userId, p.partnerId); broadcastHug(p.coupleId, userId, p.partnerId) }
+        }
+    }
+
+    route("/touch") {
+        get("/hug") {
+            val userId = call.currentUserId()
+            val p = findPartner(userId) ?: return@get call.respond(HttpStatusCode.BadRequest, ErrorResponse("Du brauchst einen verknüpften Partner für Berührungen"))
+            call.respond(hugStore.snapshot(p.coupleId, userId, p.partnerId).dto())
+        }
+
+        post("/send") {
+            val userId = call.currentUserId()
+            val req = call.receive<TouchSendRequest>()
+            if (req.kind !in TOUCH_KINDS) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("Unbekannte Berührung"))
+            val p = findPartner(userId) ?: return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("Du brauchst einen verknüpften Partner für Berührungen"))
+            gapLimiter.hit(userId.toString())?.let { return@post call.respondRateLimited(it) }
+            kindLimiters.getValue(req.kind).hit(userId.toString())?.let { return@post call.respondRateLimited(it) }
+
+            if (req.kind == "hug") {
+                // Gibt es schon eine offene Einladung, ändert sich nichts (dann kann man einfach mithalten)
+                if (hugStore.invite(p.coupleId, userId)) {
+                    recordEvent(p.coupleId, userId, "touch", "kind" to "hug")
+                    if (!TouchSocketRegistry.isOnline(p.partnerId)) PushDispatcher.notify(p.partnerId, "touch", "action" to "hug")
+                }
+                broadcastHug(p.coupleId, userId, p.partnerId)
+                return@post call.respond(TouchSendResponse(hug = hugStore.snapshot(p.coupleId, userId, p.partnerId).dto()))
+            }
+            recordEvent(p.coupleId, userId, "touch", "kind" to req.kind)
+            TouchSocketRegistry.sendToUser(p.partnerId, """{"type":"touch","kind":"${req.kind}"}""")
+            PushDispatcher.notify(p.partnerId, "touch", "action" to req.kind)
+            call.respond(TouchSendResponse())
+        }
+    }
+}

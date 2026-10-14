@@ -17,7 +17,7 @@ Projektsprache ist Deutsch (UI-Texte, Kommentare, Commits, Doku, Gespräch mit d
 - Der Nutzer testet nur die Debug-APK. Nach App-Änderungen `assembleDebug` bauen und die APK (über 30 MB) als Zip per SendUserFile schicken. Bei Backend-Änderungen dazusagen, dass neu gebaut werden muss (`git pull && docker compose up -d --build`; ein Neustart reicht nicht).
 - Barrierefreiheit: nichts Blinkendes, keine Überblendungen oder Aufheller (Epilepsie, Blendung im Dunkeln); „Bewegung reduzieren“ (`LocalCouplesUi.reduceMotion`) beachten; Tippflächen mindestens 48 dp; jedes Objekt mit Bildschirmleser-Text.
 - Bewusst nicht gewünscht: App-Sperre/Biometrie, Zertifikats-Pinning. Geheimnisse (Firebase-Dienstkonto, `.env`, Passwörter) nie in Chat oder Git.
-- Zum Testen gegen den echten Server gibt es ein Testpartner-Konto (Zugangsdaten beim Nutzer erfragen). Das Konto des Nutzers selbst nicht verändern.
+- Zum Testen gegen den echten Server gibt es ein Testpartner-Konto. Die Zugangsdaten gehören als Umgebungsvariablen `PARTNER_EMAIL` und `PARTNER_PASSWORD` in die Cloud-Umgebung (Einstellungen der Umgebung, nie im Chat oder Git); `backend/e2e/partner_sim.py` spielt damit den Partner (Stimmung, Frage, Berührungen, Umarmung, Haustier, Countdowns, `auto`). Das Konto des Nutzers selbst nicht verändern.
 - Das Repo ist öffentlich oder soll es werden: nichts Persönliches oder Geheimes committen (Zugangsdaten, Seriennummern, lokale Pfade, Server-IPs, Testkonten) und IDE-Dateien mit Geräte- oder Pfadangaben nicht tracken.
 
 ## Befehle
@@ -43,6 +43,7 @@ gradle test
 gradle test --tests '*HugStoreTest*'
 gradle shadowJar -x test                                    # build/libs/*-all.jar, wie im Dockerfile
 BASE_URL=http://localhost:8080 python3 e2e/security_e2e.py  # ebenso lists_e2e.py, review_e2e.py, touch_e2e.py, countdown_e2e.py
+BASE_URL=… PARTNER_EMAIL=… PARTNER_PASSWORD=… python3 e2e/partner_sim.py status   # Testpartner simulieren (Befehle: python3 e2e/partner_sim.py help)
 ```
 
 Die e2e-Skripte (nur Standardbibliothek) legen Wegwerf-Konten an und brauchen ein laufendes Backend mit Postgres, laufen also nur gegen Testinstanzen. Lokal starten: Postgres bereitstellen, die Variablen aus `.env.example` setzen (`DB_URL` zeigt standardmäßig auf den Host `postgres`; `ALLOW_INSECURE_DEV=true` erlaubt den Start ohne `JWT_SECRET`) und das Fat-JAR mit `java -jar` starten. Für den Serverbetrieb `docker-compose.example.yml` und `.env.example` nach `docker-compose.yml` und `.env` kopieren (beide in `.gitignore`); jede neue Einstellung gehört in beide Vorlagen. Stand die Datenbank schon mit Fotos da, bricht der Start ab, wenn sich der Schlüssel ändert: `JWT_SECRET` fest wählen und `PHOTO_DIR` auf ein leeres Verzeichnis zeigen lassen. Der stündliche Tick der Countdowns lässt sich gegen diese Datenbank prüfen: `COUNTDOWN_DB_TEST=1 DB_URL=… DB_USER=… DB_PASSWORD=… gradle test --tests '*CountdownTickTest*'` (ohne die Variable wird der Test übersprungen).

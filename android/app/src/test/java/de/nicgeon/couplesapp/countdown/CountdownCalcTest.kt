@@ -132,4 +132,49 @@ class CountdownCalcTest {
         assertEquals(0, heute.days)
         assertFalse(heute.anniversary)
     }
+
+    @Test fun `Dekoration waechst Tag fuer Tag auf den Jahrestag zu`() {
+        // Jahrestag am 14.12. (der dritte 2026)
+        fun deco(todayIs: LocalDate) = listOf(item("a", "2023-12-14", "", kind = KIND_ANNIVERSARY)).toViews(todayIs).anniversaryDeco()
+        assertEquals(AnniversaryDeco(), deco(d(2026, 10, 14)))   // noch 61 Tage
+        assertEquals(AnniversaryDeco(), deco(d(2026, 12, 5)))    // noch 9 Tage
+        assertEquals(AnniversaryDeco(1, 3), deco(d(2026, 12, 7)))    // noch 7 Tage: Wimpelkette
+        assertEquals(AnniversaryDeco(1, 3), deco(d(2026, 12, 10)))   // noch 4 Tage
+        assertEquals(AnniversaryDeco(2, 3), deco(d(2026, 12, 11)))   // noch 3 Tage: plus Ballons
+        assertEquals(AnniversaryDeco(2, 3), deco(d(2026, 12, 13)))   // morgen
+        assertEquals(AnniversaryDeco(3, 3), deco(d(2026, 12, 14)))   // heute: alles
+        assertEquals(AnniversaryDeco(), deco(d(2026, 12, 15)))   // am Tag danach ist alles weg
+    }
+
+    @Test fun `Stufen der Dekoration nach den Tagen bis zum Jahrestag`() {
+        assertEquals(0, AnniversaryDeco.stageFor(8))
+        assertEquals(1, AnniversaryDeco.stageFor(7))
+        assertEquals(1, AnniversaryDeco.stageFor(4))
+        assertEquals(2, AnniversaryDeco.stageFor(3))
+        assertEquals(2, AnniversaryDeco.stageFor(1))
+        assertEquals(3, AnniversaryDeco.stageFor(0))
+        assertEquals(0, AnniversaryDeco.stageFor(364))   // am Tag danach ist alles wieder weg
+        assertEquals(0, AnniversaryDeco.stageFor(-1))
+        assertEquals(false, AnniversaryDeco(0, 3).active)
+        assertEquals(true, AnniversaryDeco(1, 3).active)
+    }
+
+    @Test fun `nur der Jahrestag schmueckt, eigene Termine und fehlender Jahrestag nicht`() {
+        val custom = listOf(item("k", "2026-10-15", "Konzert"), item("j", "2025-10-16", "Geburtstag", yearly = true)).toViews(today)
+        assertEquals(AnniversaryDeco(), custom.anniversaryDeco())
+        assertEquals(AnniversaryDeco(), emptyList<CountdownView>().anniversaryDeco())
+        // Jahrestag in 5 Tagen (der dritte), daneben ein eigener Termin morgen: es schmückt nur der Jahrestag
+        val both = listOf(item("a", "2023-10-19", "", kind = KIND_ANNIVERSARY), item("k", "2026-10-15", "Konzert")).toViews(today)
+        assertEquals(AnniversaryDeco(1, 3), both.anniversaryDeco())
+    }
+
+    @Test fun `am Tag selbst traegt die Dekoration die Zahl des Jahrestags`() {
+        val views = listOf(item("a", "2023-10-14", "", kind = KIND_ANNIVERSARY)).toViews(today)
+        assertEquals(AnniversaryDeco(3, 3), views.anniversaryDeco())
+        // Datum liegt noch in der Zukunft (noch kein Jahrestag gefeiert): Schild ohne Zahl
+        val planned = listOf(item("a", "2026-10-14", "", kind = KIND_ANNIVERSARY)).toViews(today)
+        assertEquals(AnniversaryDeco(3, 0), planned.anniversaryDeco())
+        // am Tag danach ist alles weg
+        assertEquals(AnniversaryDeco(), listOf(item("a", "2023-10-14", "", kind = KIND_ANNIVERSARY)).toViews(today.plusDays(1)).anniversaryDeco())
+    }
 }

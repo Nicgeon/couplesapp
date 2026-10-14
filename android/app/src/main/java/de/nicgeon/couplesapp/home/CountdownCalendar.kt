@@ -88,6 +88,9 @@ private val DarkCal = CalPalette(
     listOf(Color(0xFFF28BA8), Color(0xFFF2B75B), Color(0xFF8CC4A0), Color(0xFFB79CFF), Color(0xFF9DAEEA))
 )
 
+/** Die fünf Festfarben (Rosé, Honig, Salbei, Violett, Dämmerblau) für Konfetti, Wimpel und Hüte, im hellen und dunklen Thema. */
+internal fun festiveColors(dark: Boolean): List<Color> = (if (dark) DarkCal else LightCal).confetti
+
 /** Farbe des Symbol-Abzeichens: dunkle, auf beiden Hintergründen tragende Töne (weißes Symbol darauf). */
 private fun badgeColor(tone: SymbolTone): Color = when (tone) {
     SymbolTone.ROSE -> Color(0xFFB8325F)
@@ -124,6 +127,19 @@ private fun DrawScope.calText(
     val layout = kit.measurer.measure(text, style, overflow = TextOverflow.Ellipsis, softWrap = false, maxLines = 1, constraints = constraints, layoutDirection = layoutDirection, density = this)
     drawText(layout, topLeft = Offset(cx - layout.size.width / 2f, baseline - layout.firstBaseline))
 }
+
+/** Wie [calText], aber verkleinert die Schrift, bis der Text in [maxWidth] passt (Schild „n Jahre“, wenn die Zahl groß wird). */
+internal fun DrawScope.fitText(kit: CalendarKit, text: String, cx: Float, baseline: Float, size: Float, family: FontFamily, weight: FontWeight, color: Color, maxWidth: Float) {
+    fun measure(px: Float) = kit.measurer.measure(
+        text, TextStyle(fontFamily = family, fontWeight = weight, fontSize = px.toSp(), color = color), softWrap = false, maxLines = 1, layoutDirection = layoutDirection, density = this
+    )
+    var px = size
+    var layout = measure(px)
+    if (layout.size.width > maxWidth) { px = size * maxWidth / layout.size.width; layout = measure(px) }
+    drawText(layout, topLeft = Offset(cx - layout.size.width / 2f, baseline - layout.firstBaseline))
+}
+
+internal val NumberFontFamily get() = NumberFont
 
 /**
  * Zeichnet den Kalender im Raster 0..80 × 0..96 an der aktuellen Stelle. [face] ist der Zustand: ein Termin (n Tage, morgen, heute), leer („Neu“)

@@ -183,18 +183,19 @@ Kleine Gesten per Tipp, die beim Partner live ankommen (Push wie bisher, mit kle
 - **Umgesetzt:** runder Knopf zwischen Teppich und Navigation, Auswahl mit Kuss, Umarmung, Anstupsen und „Ich denk an dich“, Live per WebSocket plus Push (eigener Schalter unter Mitteilungen), Umarmung mit gemeinsamem Halten (3 Sekunden, Herzschlag-Vibration bei beiden), Ratenbegrenzung.
 - **Später bedenken:** Schnellzugriff als Widget („Mehr Widgets“), Ereignisse landen im Protokoll und im Wochenrückblick.
 
-### 11. Countdown (S bis M, Design) – ✅ umgesetzt (Dekoration zum Jahrestag wartet auf die Freigabe des Entwurfs)
+### 11. Countdown (S bis M, Design) – ✅ umgesetzt (App und Backend; Widget, Export und Rückblick folgen mit den Punkten 12 und 13)
 Countdown zum Jahrestag, Urlaub, Treffen oder eigenen Terminen, von beiden bearbeitbar.
 - **Der Jahrestag ist der Standard-Countdown:** Sobald unter Konto > Paar ein Datum steht, ist er automatisch dabei (wiederkehrend, nicht löschbar, nur die
   Erinnerungen lassen sich ändern; das Datum bleibt bei Konto > Paar). Ohne Datum zeigt die Seite eine gestrichelte Zeile „Jahrestag – Festlegen“, die dorthin führt.
 - **Umgesetzt:** Abreißkalender an der Wohnzimmerwand unter dem Bilderrahmen (noch n Tage, morgen, heute mit Konfetti, leeres „Neu“-Blatt, Symbol des Termins als Abzeichen), Zeile „Countdown“ in der Listenansicht,
   Countdown-Seite (Held-Karte mit Fortschrittsbalken, bevorstehende und vergangene Termine, Anlegen/Bearbeiten/Löschen im Blatt mit acht Symbolen, jährlich ja/nein, Erinnerungen 1 Tag, 1 Woche, 1 Monat vorher; am Tag selbst immer),
-  Live-Abgleich per WebSocket, Hinweis „Heute ist es so weit!“ (schließbar), Push `countdown` (Mitteilungen > Schalter „Countdowns“, der Jahrestag nutzt seinen bisherigen Schalter; die Meldung nennt nur die Tage, nie den Namen; Tippen öffnet die Seite).
+  Live-Abgleich per WebSocket (Seite und Wandkalender), Hinweis „Heute ist es so weit!“ (schließbar), Push `countdown` (Mitteilungen > Schalter „Countdowns“, der Jahrestag nutzt seinen bisherigen Schalter; die Meldung nennt nur die Tage, nie den Namen; Tippen öffnet die Seite).
   Die lokale Jahrestag-Erinnerung läuft nur noch ohne eingerichteten Zustellweg. Die Tage rechnet die App nach der Gerätezeit, der Server nach `STREAK_ZONE`.
+- **Dekoration zum Jahrestag:** Das Zuhause schmückt sich um den Jahrestag, in Wohnzimmer und Küche: ab 7 Tagen vorher die Wimpelkette (hinter den Lampen), ab 3 Tagen Herzballons an den Türecken, am Tag selbst zusätzlich das Schild „n Jahre“ über der Tür,
+  Konfetti mit kleinen Herzen, Partyhüte auf Haustier (passend zu jeder Pose von Katze und Hund) und Vogel und in der Küche ein Kuchen auf dem Kühlschrank. Feststehend (nichts blinkt), am Tag danach ist alles weg. Schaltbar unter Konto > Darstellung („Zuhause schmücken“, Standard an);
+  das Jahrestag-Blatt weist darauf hin. Nur der Jahrestag schmückt, eigene Termine nicht.
 - **Datenmodell** `countdowns` (Titel, Datum, Symbol, wiederkehrend, Erinnerungen, Urheber), Endpunkte und Push-Stufen siehe `backend/README.md`.
-- **Offen: Dekoration zum Jahrestag** (Entwurf liegt vor, Umsetzung nach Freigabe): Das Zuhause schmückt sich um den Jahrestag, ab 7 Tagen vorher mit Wimpelkette, ab 3 Tagen mit Herzballons an der Tür und einem Schild „n Jahre“, am Tag selbst mit Partyhüten auf Katze und Vogel,
-  Konfetti und einem Kuchen in der Küche. Feststehend (nichts blinkt), schaltbar unter Konto > Darstellung, beachtet „Bewegung reduzieren“.
-- **Später bedenken:** Widget (Punkt 12), Export (Punkt 13), Countdown im Wochenrückblick, gemeinsamer Kalender (baut auf `countdowns` auf).
+- **Später bedenken:** Widget (Punkt 12), Export (Punkt 13), Countdown im Wochenrückblick, gemeinsamer Kalender (baut auf `countdowns` auf), Dekoration auch für andere Termine (z. B. Geburtstage).
 
 ### 12. Mehr Widgets (M)
 Mehr Widgets sind erwünscht. Auf Glance-Basis, wie das Stimmungs-Widget: **Streak mit Pflanze**, **Haustier**,

@@ -1018,4 +1018,14 @@
         <item quantity="one">Tomorrow you\'ll have been together for %1$d year.</item>
         <item quantity="other">Tomorrow you\'ll have been together for %1$d years.</item>
     </plurals>
+    <string name="countdown_deco_title">Your home gets decorated.</string>
+    <string name="countdown_deco_text">Bunting from 7 days before, balloons later, and everything on the day itself. You can turn it off under Account &gt; Appearance.</string>
+    <string name="countdown_deco_off_title">Decoration is off.</string>
+    <string name="countdown_deco_off_text">Turn it on under Account &gt; Appearance, and your home gets decorated around the anniversary.</string>
+    <string name="account_deco_title">Decorate the home</string>
+    <string name="account_deco_hint">Around your anniversary: bunting, balloons, party hats</string>
+    <plurals name="countdown_deco_years">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
 </resources>

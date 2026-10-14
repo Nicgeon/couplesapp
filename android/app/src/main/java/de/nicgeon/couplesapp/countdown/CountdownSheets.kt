@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Celebration
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material3.AlertDialog
@@ -51,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -62,6 +64,7 @@ import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.i18n.AppLocale
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.network.CountdownBody
+import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -286,16 +289,35 @@ internal fun CountdownEditForm(
  */
 @Composable
 internal fun AnniversarySheet(
-    view: CountdownView, partnerName: String,
+    view: CountdownView, partnerName: String, decoOn: Boolean,
     onDismiss: () -> Unit, onChangeDate: () -> Unit, onSave: suspend (List<Int>) -> String?
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        AnniversaryForm(view, partnerName, onChangeDate, onSave)
+        AnniversaryForm(view, partnerName, decoOn, onChangeDate, onSave)
+    }
+}
+
+/** Hinweis im Jahrestag-Blatt: das Zuhause schmückt sich rund um den Jahrestag (oder: die Dekoration ist ausgeschaltet und wo man sie einschaltet). */
+@Composable
+private fun DecoNote(on: Boolean) {
+    val dark = CouplesTheme.extras.isDark
+    val bg = if (dark) Color(0xFF3A2F2A) else Color(0xFFFFF3DD)
+    val fg = if (dark) Color(0xFFFBE3B8) else Color(0xFF6B4310)
+    val accent = if (dark) Color(0xFFF2B75B) else Color(0xFFE9A23B)
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(bg).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(Icons.Outlined.Celebration, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
+        Column(Modifier.weight(1f)) {
+            Text(t(if (on) R.string.countdown_deco_title else R.string.countdown_deco_off_title), color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(t(if (on) R.string.countdown_deco_text else R.string.countdown_deco_off_text), color = fg, fontSize = 14.sp, lineHeight = 19.sp)
+        }
     }
 }
 
 @Composable
-internal fun AnniversaryForm(view: CountdownView, partnerName: String, onChangeDate: () -> Unit, onSave: suspend (List<Int>) -> String?) {
+internal fun AnniversaryForm(view: CountdownView, partnerName: String, decoOn: Boolean, onChangeDate: () -> Unit, onSave: suspend (List<Int>) -> String?) {
     val scope = rememberCoroutineScope()
     var remind by remember { mutableStateOf(view.item.remind.toSet()) }
     var busy by remember { mutableStateOf(false) }
@@ -321,6 +343,7 @@ internal fun AnniversaryForm(view: CountdownView, partnerName: String, onChangeD
         SheetLabel(t(R.string.countdown_remind))
         RemindChips(remind) { d -> remind = if (d in remind) remind - d else remind + d }
         Text(t(R.string.countdown_remind_hint, partnerName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        DecoNote(decoOn)
         if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         Button(
             onClick = { busy = true; error = ""; scope.launch { error = onSave(remind.sorted()).orEmpty(); busy = false } },

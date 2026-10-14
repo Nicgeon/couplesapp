@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import de.nicgeon.couplesapp.core.i18n.AppLocale
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
+import de.nicgeon.couplesapp.countdown.AnniversaryDeco
 import de.nicgeon.couplesapp.countdown.CountdownCalendar
 import de.nicgeon.couplesapp.home.RoomState
 import de.nicgeon.couplesapp.home.TimeOfDay
@@ -51,9 +52,11 @@ abstract class RenderTestBase {
 /** Beispielzustand der Startseite (alles gefüllt, offene Frage des Tages, neuer Rückblick). */
 fun sampleState(
     dark: Boolean, time: TimeOfDay = if (dark) TimeOfDay.NIGHT else TimeOfDay.DAY,
-    countdown: CountdownCalendar = CountdownCalendar.Next("Urlaub", "plane", 17, false)
+    countdown: CountdownCalendar = CountdownCalendar.Next("Urlaub", "plane", 17, false),
+    deco: AnniversaryDeco = AnniversaryDeco(),
+    species: String = "cat", pose: PetPose = PetPose.IDLE
 ) = RoomState(
     myMoodId = "HAPPY", partnerMoodId = "IN_LOVE", myMoodLabel = "Glücklich", partnerMoodLabel = "Verliebt", partnerName = "Ben",
-    petSpecies = "cat", petName = "Mimi", petPose = PetPose.IDLE, timeOfDay = time,
-    streakDays = 12, plantWilt = 0, dailyOpen = true, reviewNew = true, countdown = countdown
+    petSpecies = species, petName = "Mimi", petPose = pose, timeOfDay = time,
+    streakDays = 12, plantWilt = 0, dailyOpen = true, reviewNew = true, countdown = countdown, deco = deco
 )

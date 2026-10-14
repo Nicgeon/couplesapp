@@ -35,6 +35,7 @@ private object Keys {
     val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
     val SCREENSHOT_PROTECTION = booleanPreferencesKey("screenshot_protection")
     val REVIEW_SEEN = stringPreferencesKey("review_seen_week")
+    val ANNIVERSARY_DECO = booleanPreferencesKey("anniversary_deco")
 
     // BonBon-Sitzung (Gutscheine): Bearer-Token + Zuordnung, siehe BonBonSession.
     val BB_BASE_URL = stringPreferencesKey("bonbon_base_url")
@@ -72,6 +73,8 @@ data class UiPrefs(
     val pulseLamps: Boolean = true,
     val windowTime: Boolean = true,
     val reduceMotion: Boolean = false,
+    /** Das Zuhause schmückt sich rund um den Jahrestag (Wimpelkette, Ballons, Partyhüte), siehe Countdown. */
+    val anniversaryDeco: Boolean = true,
     /** Verhindert Screenshots und blendet die App in der Übersicht der letzten Apps aus (FLAG_SECURE). */
     val screenshotProtection: Boolean = false,
     /** Montag der Woche, deren Rückblick zuletzt geöffnet wurde (ISO-Datum); steuert den Aufkleber am Wandkalender. */
@@ -156,6 +159,7 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
                 pulseLamps = prefs[Keys.PULSE_LAMPS] ?: true,
                 windowTime = prefs[Keys.WINDOW_TIME] ?: true,
                 reduceMotion = prefs[Keys.REDUCE_MOTION] ?: false,
+                anniversaryDeco = prefs[Keys.ANNIVERSARY_DECO] ?: true,
                 screenshotProtection = prefs[Keys.SCREENSHOT_PROTECTION] ?: false,
                 reviewSeenWeek = prefs[Keys.REVIEW_SEEN] ?: ""
             )
@@ -169,6 +173,7 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
             prefs[Keys.PULSE_LAMPS] = ui.pulseLamps
             prefs[Keys.WINDOW_TIME] = ui.windowTime
             prefs[Keys.REDUCE_MOTION] = ui.reduceMotion
+            prefs[Keys.ANNIVERSARY_DECO] = ui.anniversaryDeco
             prefs[Keys.SCREENSHOT_PROTECTION] = ui.screenshotProtection
             prefs[Keys.REVIEW_SEEN] = ui.reviewSeenWeek
         }

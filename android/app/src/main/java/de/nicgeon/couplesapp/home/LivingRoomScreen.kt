@@ -57,8 +57,10 @@ import de.nicgeon.couplesapp.core.network.MoodStatus
 import de.nicgeon.couplesapp.core.network.PartnerResponse
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
+import de.nicgeon.couplesapp.countdown.AnniversaryDeco
 import de.nicgeon.couplesapp.countdown.CountdownCalendar
 import de.nicgeon.couplesapp.countdown.CountdownTodayBanner
+import de.nicgeon.couplesapp.countdown.anniversaryDeco
 import de.nicgeon.couplesapp.countdown.toCalendar
 import de.nicgeon.couplesapp.countdown.toViews
 import de.nicgeon.couplesapp.mood.MoodLiveEffect
@@ -123,9 +125,11 @@ fun LivingRoomScreen(
     val today = de.nicgeon.couplesapp.countdown.rememberToday()
     val countdownItems = de.nicgeon.couplesapp.countdown.rememberHomeCountdowns(viewModel, token, partner.partnerId)
     val anniversaryName = t(R.string.countdown_anniversary)
-    val calendar = remember(countdownItems, today, anniversaryName) {
-        countdownItems?.toViews(today)?.toCalendar(anniversaryName) ?: CountdownCalendar.Hidden
-    }
+    val countdownViews = remember(countdownItems, today) { countdownItems?.toViews(today) }
+    val calendar = remember(countdownViews, anniversaryName) { countdownViews?.toCalendar(anniversaryName) ?: CountdownCalendar.Hidden }
+    // Rund um den Jahrestag schmückt sich das Zuhause (Konto > Darstellung schaltet es ab)
+    val decoOn = viewModel.ui.anniversaryDeco
+    val deco = remember(countdownViews, decoOn) { if (decoOn) countdownViews?.anniversaryDeco() ?: AnniversaryDeco() else AnniversaryDeco() }
     // „Heute ist es so weit!“: ein ruhiger Hinweis, der sich für heute wegtippen lässt
     val bannerKey = (calendar as? CountdownCalendar.Next)?.takeIf { it.days == 0 }?.let { "$today/${it.name}" }
     val showBanner = bannerKey != null && viewModel.countdownBannerDismissed != bannerKey
@@ -166,7 +170,8 @@ fun LivingRoomScreen(
         frameImage = frameImage,
         dailyOpen = dailyOpen,
         reviewNew = de.nicgeon.couplesapp.review.ReviewTiming.isNew(java.time.LocalDateTime.now(), viewModel.ui.reviewSeenWeek),
-        countdown = calendar
+        countdown = calendar,
+        deco = deco
     )
 
     // Frei wählbares Jubiläumsdatum (einstellbar im Konto-Tab) hat Vorrang vor dem technischen Pairing-Zeitpunkt.

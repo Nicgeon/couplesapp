@@ -111,8 +111,10 @@ class CountdownRenderTest : RenderTestBase() {
     @Test fun sheetNewDark() = sheet("cd_sheet_new_dark", true) { CountdownEditForm(null, today, "Ben", onSave = { null }) }
     @Test fun sheetEditLight() = sheet("cd_sheet_edit_light", false) { CountdownEditForm(urlaub, today, "Ben", onSave = { null }, onDelete = { null }) }
     @Test fun sheetEditDark() = sheet("cd_sheet_edit_dark", true) { CountdownEditForm(urlaub, today, "Ben", onSave = { null }, onDelete = { null }) }
-    @Test fun sheetAnniversaryLight() = sheet("cd_sheet_anniv_light", false) { AnniversaryForm(jahrestag, "Ben", onChangeDate = {}, onSave = { null }) }
-    @Test fun sheetAnniversaryDark() = sheet("cd_sheet_anniv_dark", true) { AnniversaryForm(jahrestag, "Ben", onChangeDate = {}, onSave = { null }) }
+    @Test fun sheetAnniversaryLight() = sheet("cd_sheet_anniv_light", false) { AnniversaryForm(jahrestag, "Ben", decoOn = true, onChangeDate = {}, onSave = { null }) }
+    @Test fun sheetAnniversaryDark() = sheet("cd_sheet_anniv_dark", true) { AnniversaryForm(jahrestag, "Ben", decoOn = true, onChangeDate = {}, onSave = { null }) }
+    @Test fun sheetAnniversaryDecoOff() = sheet("cd_sheet_anniv_decooff_light", false) { AnniversaryForm(jahrestag, "Ben", decoOn = false, onChangeDate = {}, onSave = { null }) }
+    @Test fun sheetAnniversaryEnglish() = sheet("cd_sheet_anniv_light_en", false, "en") { AnniversaryForm(jahrestag, "Ben", decoOn = true, onChangeDate = {}, onSave = { null }) }
     @Test fun sheetNewEnglish() = sheet("cd_sheet_new_light_en", false, "en") { CountdownEditForm(null, today, "Ben", onSave = { null }) }
 
     /** „Heute ist es so weit!“ über der Szene (Wohnzimmer, 390 × 768 dp), mit Konfetti im Zimmer. */

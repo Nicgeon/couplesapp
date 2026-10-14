@@ -21,6 +21,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,7 +39,13 @@ import androidx.compose.ui.unit.sp
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.i18n.tPlural
+import de.nicgeon.couplesapp.core.network.ApiClient
+import de.nicgeon.couplesapp.core.network.CountdownItem
+import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 /**
  * Hinweis am Tag selbst („Heute ist es so weit!“), ruhig und schließbar: Tippen öffnet die Countdown-Seite, das Kreuz blendet ihn für heute aus.
@@ -65,10 +77,33 @@ fun CountdownTodayBanner(today: CountdownCalendar.Next, onOpen: () -> Unit, onDi
     }
 }
 
-/** Die Countdowns für den Wandkalender der Startseite: sofort aus dem Speicher, dann frisch vom Server. null, solange es noch nichts gibt. */
+/**
+ * Hält die Live-Verbindung der Countdowns offen: Ändert der Partner etwas (einen Termin oder das Datum des Jahrestags), kommt [onChange].
+ * Bei Verbindungsproblemen wird mit steigender Pause neu verbunden.
+ */
 @Composable
-fun rememberHomeCountdowns(viewModel: de.nicgeon.couplesapp.core.session.AppViewModel, token: String, partnerId: String): List<de.nicgeon.couplesapp.core.network.CountdownItem>? {
-    androidx.compose.runtime.LaunchedEffect(token, partnerId) {
+fun CountdownLiveEffect(api: ApiClient, token: String, onChange: () -> Unit) {
+    val latest by rememberUpdatedState(onChange)
+    LaunchedEffect(token) {
+        var backoff = 1000L
+        while (isActive) {
+            try { api.connectCountdownsSocket(token) { latest() }; backoff = 1000L } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                if (e.message?.contains("401") == true) api.refreshToken(token)
+            }
+            delay(backoff); backoff = (backoff * 2).coerceAtMost(8000L)
+        }
+    }
+}
+
+/**
+ * Die Countdowns für Wandkalender und Dekoration der Startseite: sofort aus dem Speicher, dann frisch vom Server, und live, wenn der Partner etwas ändert.
+ * null, solange es noch nichts gibt.
+ */
+@Composable
+fun rememberHomeCountdowns(viewModel: AppViewModel, token: String, partnerId: String): List<CountdownItem>? {
+    var tick by remember { mutableIntStateOf(0) }
+    CountdownLiveEffect(viewModel.apiClient, token) { tick++ }
+    LaunchedEffect(token, partnerId, tick) {
         viewModel.apiClient.countdowns(token).onSuccess { viewModel.countdownCache = CountdownCache(partnerId, it.countdowns) }
     }
     return viewModel.countdownCache?.takeIf { it.partnerId == partnerId }?.items

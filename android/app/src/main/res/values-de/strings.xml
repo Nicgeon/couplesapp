@@ -1018,4 +1018,14 @@
         <item quantity="one">Morgen seid ihr %1$d Jahr zusammen.</item>
         <item quantity="other">Morgen seid ihr %1$d Jahre zusammen.</item>
     </plurals>
+    <string name="countdown_deco_title">Das Zuhause schmückt sich.</string>
+    <string name="countdown_deco_text">Ab 7 Tagen vorher mit Wimpelkette, später mit Ballons, am Tag selbst mit allem. Abschaltbar unter Konto &gt; Darstellung.</string>
+    <string name="countdown_deco_off_title">Die Dekoration ist aus.</string>
+    <string name="countdown_deco_off_text">Unter Konto &gt; Darstellung einschalten, dann schmückt sich das Zuhause rund um den Jahrestag.</string>
+    <string name="account_deco_title">Zuhause schmücken</string>
+    <string name="account_deco_hint">Rund um den Jahrestag: Wimpelkette, Ballons, Partyhüte</string>
+    <plurals name="countdown_deco_years">
+        <item quantity="one">%1$d Jahr</item>
+        <item quantity="other">%1$d Jahre</item>
+    </plurals>
 </resources>

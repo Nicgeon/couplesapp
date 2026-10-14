@@ -650,6 +650,9 @@ internal fun AppearancePage(viewModel: AppViewModel, onBack: () -> Unit) {
             SwitchRow(t(R.string.account_weniger_bewegung), t(R.string.account_schaltet_animationen_in_der_szene), ui.reduceMotion) { on ->
                 viewModel.updateUi { it.copy(reduceMotion = on) }
             }
+            SwitchRow(t(R.string.account_deco_title), t(R.string.account_deco_hint), ui.anniversaryDeco) { on ->
+                viewModel.updateUi { it.copy(anniversaryDeco = on) }
+            }
         }
     }
 }

@@ -78,6 +78,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.i18n.tPlural
+import de.nicgeon.couplesapp.countdown.AnniversaryDeco
 import de.nicgeon.couplesapp.countdown.CountdownCalendar
 import de.nicgeon.couplesapp.R
 
@@ -115,7 +116,9 @@ data class RoomState(
     // Ein neuer Wochenrückblick liegt bereit: der Vogel auf dem Bilderrahmen bringt einen Brief
     val reviewNew: Boolean = false,
     // Der Abreißkalender an der Wand: nächster Termin, leeres Blatt oder (noch nicht geladen) gar nicht
-    val countdown: de.nicgeon.couplesapp.countdown.CountdownCalendar = de.nicgeon.couplesapp.countdown.CountdownCalendar.Hidden
+    val countdown: de.nicgeon.couplesapp.countdown.CountdownCalendar = de.nicgeon.couplesapp.countdown.CountdownCalendar.Hidden,
+    // Dekoration zum Jahrestag (Wimpelkette, Ballons, am Tag selbst alles); keine, wenn der Nutzer sie abgeschaltet hat
+    val deco: AnniversaryDeco = AnniversaryDeco()
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
@@ -125,6 +128,11 @@ private const val FLOOR_Y = 566f
 
 /** Sessel mit Haustier rechts neben der Tür. */
 private const val CHAIR_X = 242f
+
+/** Das Haustier sitzt als 100er Bild im Sessel (Ursprung in Entwurfseinheiten), der Partyhut zur Jahrestag-Dekoration richtet sich danach. */
+internal const val PET_X = CHAIR_X + 70f - 50f
+internal const val PET_Y = 430f + 134f - 100f
+internal const val PET_SIZE = 100f
 
 /** Das Fenster mit der Streak-Pflanze sitzt links neben der Tür: 10 % kleiner und tiefer als im ersten Entwurf (Sims auf y = 351). */
 private const val WINDOW_SCALE = 0.9f
@@ -190,7 +198,7 @@ fun LivingRoomScene(
             modifier = Modifier
                 .fillMaxSize()
                 .drawBehind {
-                    drawRoom(extras, s, originX, originY, myLamp.glow, partnerLamp.glow, state.timeOfDay, state.streakDays, kitchenLabel, signFont)
+                    drawRoom(extras, s, originX, originY, myLamp.glow, partnerLamp.glow, state.timeOfDay, state.streakDays, kitchenLabel, signFont, state.deco)
                 }
         )
 
@@ -311,7 +319,7 @@ fun LivingRoomScene(
             },
             rotation = { tilt.value + (if (jump.value > 0f) (if (facingRight) 14f else -14f) * kotlin.math.sin(Math.PI * jump.value).toFloat() else 0f) },
             airborne = { jump.value > 0f },
-            facingRight = facingRight, awake = awake, hasLetter = state.reviewNew,
+            facingRight = facingRight, awake = awake, hasLetter = state.reviewNew, partyHat = state.deco.stage >= 3,
             s = s, originX = originX, originY = originY,
             description = if (state.reviewNew) t(R.string.review_note_new) else t(R.string.review_title),
             onClick = onReview
@@ -328,8 +336,18 @@ fun LivingRoomScene(
             }
             RoomObject(CAL_X, CAL_Y, CAL_W, CAL_H, s, originX, originY, description = calendarDescription, onClick = onCountdown) { drawCountdownCalendar(extras, countdown, calendarKit) }
         }
-        // Am Tag selbst liegt Konfetti im Zimmer: feststehend, nichts blinkt
-        if (countdown is CountdownCalendar.Next && countdown.days == 0) {
+        // Am Jahrestag selbst: Schild „n Jahre“ über der Tür, Konfetti mit Herzen und der Partyhut des Haustiers (der Vogel trägt seinen selbst)
+        val plaqueText = remember(state.deco.years) { if (state.deco.years >= 1) tPlural(R.plurals.countdown_deco_years, state.deco.years) else "" }
+        if (state.deco.stage >= 3) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                withTransform({ translate(originX, originY); scale(s, s, pivot = Offset.Zero) }) {
+                    if (plaqueText.isNotEmpty()) drawPlaque(extras.isDark, plaqueText, calendarKit)
+                    drawFestiveConfetti(extras.isDark, CONFETTI_LIVING)
+                    state.petSpecies?.let { drawPetHat(extras.isDark, it, state.petPose) }
+                }
+            }
+        } else if (countdown is CountdownCalendar.Next && countdown.days == 0) {
+            // Am Tag eines anderen Termins liegt Konfetti im Zimmer: feststehend, nichts blinkt
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                 withTransform({ translate(originX, originY); scale(s, s, pivot = Offset.Zero) }) { drawRoomConfetti(extras.isDark) }
             }
@@ -351,10 +369,10 @@ private fun petMoodWord(pose: PetPose): String = when (pose) {
 @Composable
 private fun PetOnChair(state: RoomState, extras: CouplesExtras, s: Float, originX: Float, originY: Float) {
     val density = LocalDensity.current
-    val sizeDp = with(density) { (100f * s).toDp() }
+    val sizeDp = with(density) { (PET_SIZE * s).toDp() }
     // Chair-Ursprung (CHAIR_X|430); die Figur sitzt mittig auf dem Kissen, die Pfoten auf Höhe der Sitzfläche.
-    val x = originX + (CHAIR_X + 70f - 50f) * s
-    val y = originY + (430f + 134f - 100f) * s
+    val x = originX + PET_X * s
+    val y = originY + PET_Y * s
     Image(
         painter = painterResource(poseDrawable(state.petSpecies ?: "cat", state.petPose)),
         contentDescription = null,
@@ -456,7 +474,7 @@ private fun DrawScope.glow(color: Color, alpha: Float, cx: Float, cy: Float, rx:
 private fun DrawScope.drawRoom(
     e: CouplesExtras, s: Float, ox: Float, oy: Float,
     du: Pair<Color, Float>, ben: Pair<Color, Float>, tod: TimeOfDay, streakDays: Int,
-    kitchenLabel: String, signFont: android.graphics.Typeface?
+    kitchenLabel: String, signFont: android.graphics.Typeface?, deco: AnniversaryDeco
 ) {
     // Wand und Boden reichen bis an die Ränder, auch wenn der Bildschirm höher/breiter ist als der Entwurf
     val floorTop = oy + FLOOR_Y * s
@@ -486,6 +504,9 @@ private fun DrawScope.drawRoom(
         // Tür in der Mitte der Rückwand (Blick in die Küche) mit Schild
         drawDoorway(e.isDark, DoorHint.KITCHEN)
         drawDoorSign(e.isDark, kitchenLabel, signFont)
+        // Dekoration zum Jahrestag: Wimpelkette und Ballons hängen an der Wand, hinter Lampen und Möbeln; am Tag selbst hängt das Schild in der Mitte
+        if (deco.stage >= 1) drawBunting(e.isDark, skipCenter = deco.stage >= 3 && deco.years >= 1)
+        if (deco.stage >= 2) drawBalloons(e.isDark)
     }
 }
 
@@ -761,7 +782,7 @@ private const val IDLE_BEFORE_PLAY_MS = 20_000L
 @Composable
 private fun BirdObject(
     anchorX: () -> Float, anchorY: () -> Float, rotation: () -> Float, airborne: () -> Boolean,
-    facingRight: Boolean, awake: Boolean, hasLetter: Boolean,
+    facingRight: Boolean, awake: Boolean, hasLetter: Boolean, partyHat: Boolean,
     s: Float, originX: Float, originY: Float, description: String, onClick: () -> Unit
 ) {
     val density = LocalDensity.current
@@ -779,13 +800,13 @@ private fun BirdObject(
             .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, role = Role.Button, onClick = onClick)
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            scale(s, s, pivot = Offset.Zero) { drawBird(extras, rotation(), facingRight, awake, hasLetter, airborne(), pulse) }
+            scale(s, s, pivot = Offset.Zero) { drawBird(extras, rotation(), facingRight, awake, hasLetter, airborne(), pulse, partyHat) }
         }
     }
 }
 
 /** Singvogel, Füße bei (30, 47) im Entwurf; schaut nach links, [facingRight] spiegelt ihn. Mit Brief im Schnabel, wenn [hasLetter]. */
-private fun DrawScope.drawBird(e: CouplesExtras, rotationDeg: Float, facingRight: Boolean, awake: Boolean, hasLetter: Boolean, airborne: Boolean, sparkle: Float) {
+private fun DrawScope.drawBird(e: CouplesExtras, rotationDeg: Float, facingRight: Boolean, awake: Boolean, hasLetter: Boolean, airborne: Boolean, sparkle: Float, partyHat: Boolean = false) {
     val dark = e.isDark
     val bird = if (dark) Color(0xFFB79CFF) else Color(0xFF7A52D6)
     val birdDark = if (dark) Color(0xFF8F78E0) else Color(0xFF5E3DB0)
@@ -824,6 +845,8 @@ private fun DrawScope.drawBird(e: CouplesExtras, rotationDeg: Float, facingRight
         }
         drawOval(cheek.copy(alpha = 0.75f), Offset(18.8f, 24.9f), Size(6.4f, 4.2f))
         drawPath(Path().apply { moveTo(16f, 24f); lineTo(9f, 27f); lineTo(16f, 29.5f); close() }, beak)
+        // Jahrestag: ein kleiner Partyhut auf dem Kopf (dreht und hüpft mit dem Vogel)
+        if (partyHat) drawPartyHat(31f, 13.5f, festiveColors(dark)[0], k = 0.69f, rot = 8f)
         if (hasLetter) {
             withTransform({ rotate(-14f, Offset(9f, 36f)) }) {
                 drawRoundRect(paper, Offset(-5f, 29f), Size(22f, 15f), CornerRadius(2f))

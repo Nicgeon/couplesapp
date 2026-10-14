@@ -27,6 +27,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.core.i18n.tPlural
+import de.nicgeon.couplesapp.countdown.AnniversaryDeco
 import de.nicgeon.couplesapp.core.theme.CouplesExtras
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import de.nicgeon.couplesapp.core.theme.LocalCouplesUi
@@ -52,6 +54,7 @@ fun KitchenScene(
     val livingLabel = t(R.string.room_living)
     val jarLabel = t(R.string.lists_jar_label)
     val reduce = LocalCouplesUi.current.reduceMotion
+    val calendarKit = rememberCalendarKit()
     // Zuschneiden: Wand, Kacheln und Dielen sind größer als der Bildschirm gezeichnet und würden sonst beim Wischen ins Wohnzimmer ragen
     BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
         val density = LocalDensity.current
@@ -62,7 +65,7 @@ fun KitchenScene(
         val originY = heightPx - DESIGN_H * s
 
         Box(
-            Modifier.fillMaxSize().drawBehind { drawKitchen(extras, s, originX, originY, state.timeOfDay, livingLabel, signFont) }
+            Modifier.fillMaxSize().drawBehind { drawKitchen(extras, s, originX, originY, state.timeOfDay, livingLabel, signFont, state.deco) }
         )
 
         // Tür in der Mitte der Rückwand: zurück ins Wohnzimmer
@@ -97,6 +100,18 @@ fun KitchenScene(
             40f, 576f, 310f, 172f, s, originX, originY,
             description = t(R.string.kitchen_table_desc), onClick = onTable
         ) { withTransform({ translate(-40f, -576f) }) { drawKitchenTable(extras.isDark) } }
+
+        // Am Jahrestag selbst: Schild „n Jahre“ über der Tür, Konfetti mit Herzen und der Kuchen auf dem Kühlschrank (feststehend)
+        val plaqueText = remember(state.deco.years) { if (state.deco.years >= 1) tPlural(R.plurals.countdown_deco_years, state.deco.years) else "" }
+        if (state.deco.stage >= 3) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                withTransform({ translate(originX, originY); scale(s, s, pivot = Offset.Zero) }) {
+                    if (plaqueText.isNotEmpty()) drawPlaque(extras.isDark, plaqueText, calendarKit)
+                    drawFestiveConfetti(extras.isDark, CONFETTI_KITCHEN)
+                    drawCake(extras.isDark)
+                }
+            }
+        }
     }
 }
 
@@ -126,7 +141,9 @@ private class KitchenColors(dark: Boolean) {
     val fridgeHandle = if (dark) Color(0xFF6F8CA3) else Color(0xFF9AAEB8)
 }
 
-private fun DrawScope.drawKitchen(e: CouplesExtras, s: Float, ox: Float, oy: Float, tod: TimeOfDay, livingLabel: String, signFont: android.graphics.Typeface?) {
+private fun DrawScope.drawKitchen(
+    e: CouplesExtras, s: Float, ox: Float, oy: Float, tod: TimeOfDay, livingLabel: String, signFont: android.graphics.Typeface?, deco: AnniversaryDeco
+) {
     val dark = e.isDark
     val k = KitchenColors(dark)
     // Wand und Boden reichen bis an die Ränder
@@ -148,6 +165,9 @@ private fun DrawScope.drawKitchen(e: CouplesExtras, s: Float, ox: Float, oy: Flo
         drawKitchenCounter(k)
         drawDoorway(dark, DoorHint.LIVING)
         drawDoorSign(dark, livingLabel, signFont)
+        // Dekoration zum Jahrestag wie im Wohnzimmer: Wimpelkette und Ballons an der Wand (am Tag selbst mit freier Mitte für das Schild)
+        if (deco.stage >= 1) drawBunting(dark, skipCenter = deco.stage >= 3 && deco.years >= 1)
+        if (deco.stage >= 2) drawBalloons(dark)
     }
 }
 
@@ -205,8 +225,8 @@ private fun DrawScope.drawKitchenShelfAndClock(k: KitchenColors) {
     // Wanduhr über dem Kühlschrank
     withTransform({ translate(66f, 224f) }) {
         drawCircle(Color.Black.copy(alpha = 0.12f), 27f, Offset(0f, 2f))
-        drawCircle(k.woodDark, 26f)
-        drawCircle(k.face, 22.5f)
+        drawCircle(k.woodDark, 26f, Offset.Zero)
+        drawCircle(k.face, 22.5f, Offset.Zero)
         for (i in 0 until 12) {
             withTransform({ rotate(i * 30f, Offset.Zero) }) {
                 drawLine(k.sub, Offset(0f, -19f), Offset(0f, if (i % 3 == 0) -13f else -15f), if (i % 3 == 0) 2.4f else 1.6f, StrokeCap.Round)
@@ -214,7 +234,7 @@ private fun DrawScope.drawKitchenShelfAndClock(k: KitchenColors) {
         }
         withTransform({ rotate(-30f, Offset.Zero) }) { drawLine(k.text, Offset.Zero, Offset(0f, -12f), 2.6f, StrokeCap.Round) }
         withTransform({ rotate(100f, Offset.Zero) }) { drawLine(k.text, Offset.Zero, Offset(0f, -17f), 1.8f, StrokeCap.Round) }
-        drawCircle(k.rose, 2f)
+        drawCircle(k.rose, 2f, Offset.Zero)
     }
 }
 

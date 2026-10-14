@@ -41,7 +41,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,10 +75,7 @@ import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import de.nicgeon.couplesapp.home.drawCountdownCalendar
 import de.nicgeon.couplesapp.home.rememberCalendarKit
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -111,7 +107,6 @@ private sealed interface Sheet {
 @Composable
 fun CountdownScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit, onOpenCouple: () -> Unit) {
     val api = viewModel.apiClient
-    val scope = rememberCoroutineScope()
     val today = rememberToday()
     val pairing = viewModel.pairingRepository
     val partnerStatus by remember(pairing, token) { pairing.observePartnerStatus(token) }.collectAsState(initial = Resource.Loading(null))
@@ -135,16 +130,8 @@ fun CountdownScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit, 
             }
             .onFailure { if (items == null) error = it.userMessage().ifBlank { t(R.string.countdown_load_failed) } }
     }
-    // Live: der Partner ändert etwas, wir laden neu (mit steigender Pause bei Verbindungsproblemen)
-    LaunchedEffect(token) {
-        var backoff = 1000L
-        while (isActive) {
-            try { api.connectCountdownsSocket(token) { tick++ }; backoff = 1000L } catch (e: CancellationException) { throw e } catch (e: Exception) {
-                if (e.message?.contains("401") == true) api.refreshToken(token)
-            }
-            delay(backoff); backoff = (backoff * 2).coerceAtMost(8000L)
-        }
-    }
+    // Live: der Partner ändert etwas, wir laden neu
+    CountdownLiveEffect(api, token) { tick++ }
 
     val views = items?.toViews(today)
     val open = (sheet as? Sheet.Edit)?.let { s -> views?.firstOrNull { it.id == s.id } }
@@ -163,7 +150,7 @@ fun CountdownScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit, 
     open?.let { v ->
         if (v.isAnniversary) {
             AnniversarySheet(
-                view = v, partnerName = partnerName, onDismiss = { sheet = null },
+                view = v, partnerName = partnerName, decoOn = viewModel.ui.anniversaryDeco, onDismiss = { sheet = null },
                 onChangeDate = { sheet = null; onOpenCouple() },
                 onSave = { remind -> api.patchCountdown(token, v.id, PatchCountdownBody(remind = remind)).fold({ sheet = null; reload++; null }, { it.userMessage() }) }
             )

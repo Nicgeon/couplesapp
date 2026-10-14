@@ -103,3 +103,26 @@ fun List<CountdownView>.toCalendar(anniversaryName: String): CountdownCalendar =
 
 /** Zuletzt geladene Countdowns dieses Partners (nur im Speicher, siehe AppViewModel.countdownCache): der Wandkalender steht sofort da, wenn man auf die Startseite zurückkommt. */
 data class CountdownCache(val partnerId: String, val items: List<CountdownItem>)
+
+/**
+ * Dekoration des Zuhauses zum Jahrestag (Entwurf „Jahrestag-Dekoration“): [stage] 0 = nichts, 1 = Wimpelkette (ab 7 Tagen vorher), 2 = zusätzlich Herzballons an der
+ * Tür (ab 3 Tagen vorher), 3 = am Tag selbst alles (Schild „n Jahre“, Konfetti, Partyhüte auf Haustier und Vogel, Kuchen in der Küche). Am Tag danach ist alles wieder weg.
+ * [years] ist die Zahl des Jahrestags (für das Schild); 0, wenn sich der Termin noch nicht gejährt hat.
+ */
+data class AnniversaryDeco(val stage: Int = 0, val years: Int = 0) {
+    val active: Boolean get() = stage > 0
+
+    companion object {
+        /** Stufe nach den Tagen bis zum nächsten Jahrestag (0 = heute). */
+        fun stageFor(days: Int): Int = when {
+            days == 0 -> 3
+            days in 1..3 -> 2
+            days in 4..7 -> 1
+            else -> 0
+        }
+    }
+}
+
+/** Die Dekoration für den Jahrestag in dieser Liste; nur der Jahrestag schmückt, eigene Termine nicht. */
+fun List<CountdownView>.anniversaryDeco(): AnniversaryDeco =
+    firstOrNull { it.isAnniversary }?.let { AnniversaryDeco(AnniversaryDeco.stageFor(it.days), it.years) }?.takeIf { it.active } ?: AnniversaryDeco()

@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -107,4 +108,19 @@ fun rememberHomeCountdowns(viewModel: AppViewModel, token: String, partnerId: St
         viewModel.apiClient.countdowns(token).onSuccess { viewModel.countdownCache = CountdownCache(partnerId, it.countdowns) }
     }
     return viewModel.countdownCache?.takeIf { it.partnerId == partnerId }?.items
+}
+
+/**
+ * Die Dekoration zum Jahrestag für alle Seiten unter der Startseite, die das Haustier zeigen (die Detail-Seite trägt am Jahrestag auch den Hut).
+ * HomeScreen stellt sie bereit; ohne Anbieter gibt es keine Dekoration.
+ */
+val LocalAnniversaryDeco = compositionLocalOf { AnniversaryDeco() }
+
+/** Rechnet die Dekoration aus dem zuletzt geladenen Stand der Countdowns, der Uhr des Geräts und dem Schalter unter Konto > Darstellung. */
+@Composable
+fun rememberAnniversaryDeco(viewModel: AppViewModel): AnniversaryDeco {
+    val today = rememberToday()
+    val items = viewModel.countdownCache?.items
+    val on = viewModel.ui.anniversaryDeco
+    return remember(items, today, on) { if (on) items?.toViews(today)?.anniversaryDeco() ?: AnniversaryDeco() else AnniversaryDeco() }
 }

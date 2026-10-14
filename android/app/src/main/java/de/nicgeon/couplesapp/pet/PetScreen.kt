@@ -57,7 +57,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.res.painterResource
+import de.nicgeon.couplesapp.home.drawPetHatInImage
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -464,6 +466,15 @@ internal fun PetCorner(
                 .padding(bottom = 14.dp)
                 .size(petSize)
         )
+        // Am Jahrestag trägt das Tier auch hier seinen Partyhut (wie im Sessel der Wohnzimmer-Szene, nur größer)
+        if (de.nicgeon.couplesapp.countdown.LocalAnniversaryDeco.current.stage >= 3) {
+            val dark = extras.isDark
+            androidx.compose.foundation.Canvas(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp).size(petSize)) {
+                scale(size.width / de.nicgeon.couplesapp.home.PET_SIZE, pivot = androidx.compose.ui.geometry.Offset.Zero) {
+                    drawPetHatInImage(dark, species, pose)
+                }
+            }
+        }
     }
 }
 

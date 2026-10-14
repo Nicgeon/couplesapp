@@ -103,7 +103,12 @@ fun HomeScreen(viewModel: AppViewModel) {
     // Nur mit Partner halten wir die Live-Verbindung für Berührungen offen
     LaunchedEffect(touch, touchPartnerInfo != null) { if (touch != null && touchPartnerInfo != null) touch.run() }
 
-    androidx.compose.runtime.CompositionLocalProvider(de.nicgeon.couplesapp.touch.LocalTouchController provides (if (touchPartnerInfo != null) touch else null)) {
+    // Die Dekoration zum Jahrestag kennen auch die Seiten unter der Startseite (das Haustier trägt am Jahrestag seinen Hut)
+    val anniversaryDeco = de.nicgeon.couplesapp.countdown.rememberAnniversaryDeco(viewModel)
+    androidx.compose.runtime.CompositionLocalProvider(
+        de.nicgeon.couplesapp.touch.LocalTouchController provides (if (touchPartnerInfo != null) touch else null),
+        de.nicgeon.couplesapp.countdown.LocalAnniversaryDeco provides anniversaryDeco
+    ) {
     Box(Modifier.fillMaxSize()) {
     Scaffold(
         // Schlanke Leiste: Start, in der Mitte der Berührungs-Knopf, Konto. Quiz, Haustier, Gutscheine usw. liegen als Möbel in den Räumen.

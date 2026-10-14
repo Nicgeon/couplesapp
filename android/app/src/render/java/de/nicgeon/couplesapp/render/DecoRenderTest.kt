@@ -2,14 +2,17 @@ package de.nicgeon.couplesapp.render
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.countdown.AnniversaryDeco
 import de.nicgeon.couplesapp.countdown.CountdownCalendar
+import de.nicgeon.couplesapp.countdown.LocalAnniversaryDeco
 import de.nicgeon.couplesapp.home.KitchenScene
 import de.nicgeon.couplesapp.home.LivingRoomScene
 import de.nicgeon.couplesapp.home.TimeOfDay
+import de.nicgeon.couplesapp.pet.PetCorner
 import de.nicgeon.couplesapp.pet.PetPose
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,4 +79,30 @@ class DecoRenderTest : RenderTestBase() {
     @Test fun dogEating() = pose("deco_pet_dog_eating", "dog", PetPose.EATING)
     @Test fun dogPlaying() = pose("deco_pet_dog_playing", "dog", PetPose.PLAYING)
     @Test fun dogSleepy() = pose("deco_pet_dog_sleepy", "dog", PetPose.SLEEPY)
+
+    // Küche an gewöhnlichen Tagen: auf dem Tisch steht nur das Geschenk (Symbol der Gutscheine), mit Dekoration zusätzlich der Kuchen
+    @Test fun kitchenPlainLight() = render("deco_kitchen_plain_light", false, 390, 768) {
+        KitchenScene(state = sampleState(false), onFridge = {}, onJar = {}, onTable = {}, onDoor = {})
+    }
+    @Test fun kitchenPlainDark() = render("deco_kitchen_plain_dark", true, 390, 768) {
+        KitchenScene(state = sampleState(true), onFridge = {}, onJar = {}, onTable = {}, onDoor = {})
+    }
+
+    // Detail-Seite des Haustiers (Zimmerecke): am Jahrestag mit Partyhut, sonst ohne
+    private fun corner(name: String, dark: Boolean, deco: AnniversaryDeco, species: String, pose: PetPose) = render(name, dark, 390, 300) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalAnniversaryDeco provides deco) {
+            PetCorner(species = species, description = "Mimi", pose = pose, modifier = Modifier.padding(16.dp))
+        }
+    }
+
+    @Test fun cornerCatLight() = corner("deco_corner_cat_light", false, AnniversaryDeco(3, 3), "cat", PetPose.IDLE)
+    @Test fun cornerCatDark() = corner("deco_corner_cat_dark", true, AnniversaryDeco(3, 3), "cat", PetPose.HAPPY)
+    @Test fun cornerCatEating() = corner("deco_corner_cat_eating", false, AnniversaryDeco(3, 3), "cat", PetPose.EATING)
+    @Test fun cornerCatSleepy() = corner("deco_corner_cat_sleepy", false, AnniversaryDeco(3, 3), "cat", PetPose.SLEEPY)
+    @Test fun cornerDogLight() = corner("deco_corner_dog_light", false, AnniversaryDeco(3, 3), "dog", PetPose.IDLE)
+    @Test fun cornerDogPlaying() = corner("deco_corner_dog_playing", false, AnniversaryDeco(3, 3), "dog", PetPose.PLAYING)
+    @Test fun cornerDogSleepy() = corner("deco_corner_dog_sleepy", true, AnniversaryDeco(3, 3), "dog", PetPose.SLEEPY)
+    @Test fun cornerAway() = corner("deco_corner_away", false, AnniversaryDeco(3, 3), "cat", PetPose.AWAY)
+    @Test fun cornerNoHatBefore() = corner("deco_corner_nohat_stage2", false, AnniversaryDeco(2, 3), "cat", PetPose.IDLE)
+    @Test fun cornerNoHatPlain() = corner("deco_corner_nohat_plain", false, AnniversaryDeco(), "cat", PetPose.IDLE)
 }

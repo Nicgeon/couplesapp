@@ -14,7 +14,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 // Dekoration zum Jahrestag (Entwurf „Jahrestag-Dekoration“): Wimpelkette und Herzballons an der Tür hinter den Möbeln, am Tag selbst das Schild „n Jahre“,
-// Konfetti, Partyhüte auf Haustier und Vogel und in der Küche der Kuchen davor. Alles steht still, nichts blinkt. Gezeichnet in Entwurfskoordinaten der Szenen
+// Konfetti, Partyhüte auf Haustier und Vogel und in der Küche der Kuchen auf dem Tisch. Alles steht still, nichts blinkt. Gezeichnet in Entwurfskoordinaten der Szenen
 // (390 × 768); welche Stufe gilt, steht in AnniversaryDeco (Paket countdown).
 
 private class DecoColors(val dark: Boolean) {
@@ -151,11 +151,18 @@ private fun hatSpot(species: String, pose: PetPose): HatSpot? = when {
     }
 }
 
-/** Der Partyhut des Haustiers im Sessel (honigfarben), passend zur Pose; bei leerem Sessel (Tier ist weg) kein Hut. */
-internal fun DrawScope.drawPetHat(dark: Boolean, species: String, pose: PetPose) {
+/**
+ * Der Partyhut (honigfarben) auf der Pose, gezeichnet im Koordinatensystem des Haustier-Bildes: Ursprung links oben, [PET_SIZE] Einheiten breit
+ * (die Grafik hat ein 200er Raster). Wer das Bild größer zeigt (Detail-Seite), skaliert vorher um Breite / [PET_SIZE]. Bei leerem Sessel (Tier ist weg) kein Hut.
+ */
+internal fun DrawScope.drawPetHatInImage(dark: Boolean, species: String, pose: PetPose) {
     val spot = hatSpot(species, pose) ?: return
-    // Die Grafik (200er Raster) steht auf 100 Entwurfseinheiten verkleinert im Sessel
-    drawPartyHat(PET_X + spot.x * PET_SIZE / 200f, PET_Y + spot.y * PET_SIZE / 200f, festiveColors(dark)[1], spot.k, spot.rot)
+    drawPartyHat(spot.x * PET_SIZE / 200f, spot.y * PET_SIZE / 200f, festiveColors(dark)[1], spot.k, spot.rot)
+}
+
+/** Der Partyhut des Haustiers im Sessel der Wohnzimmer-Szene. */
+internal fun DrawScope.drawPetHat(dark: Boolean, species: String, pose: PetPose) {
+    withTransform({ translate(PET_X, PET_Y) }) { drawPetHatInImage(dark, species, pose) }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -194,24 +201,22 @@ internal fun DrawScope.drawFestiveConfetti(dark: Boolean, points: List<Confetto>
 }
 
 // ---------------------------------------------------------------------------------------------
-// Kuchen auf dem Kühlschrank (Küche, am Tag selbst)
+// Kuchen auf dem Küchentisch (am Tag selbst)
 // ---------------------------------------------------------------------------------------------
 
 private val cakeDripsLower: Path by lazy { PathParser().parsePathString("M2 28q5 6 10 0q5 6 10 0q5 6 10 0q5 6 10 0").toPath() }
 private val cakeDripsUpper: Path by lazy { PathParser().parsePathString("M6 20q4 4 8 0q4 4 8 0q4 4 8 0q4 4 8 0").toPath() }
 
-/** Zweistöckiger Kuchen mit drei Kerzen; steht links auf der Oberkante des Kühlschranks. */
+/** Zweistöckiger Kuchen mit drei Kerzen (44 breit, 43 hoch, Fußpunkt bei y = 40), gezeichnet am aktuellen Ursprung; er steht in der Küche auf dem Tisch. */
 internal fun DrawScope.drawCake(dark: Boolean) {
     val c = DecoColors(dark)
-    withTransform({ translate(26f, 238f) }) {
-        ellipse(Color.Black, 22f, 40f, 26f, 3.5f, alpha = if (dark) 0.35f else 0.16f)
-        rr(c.rose, 2f, 22f, 40f, 18f, 4f)
-        drawPath(cakeDripsLower, Color.White, alpha = 0.85f)
-        rr(Color(0xFFFFF3DD), 6f, 12f, 32f, 12f, 4f)
-        drawPath(cakeDripsUpper, c.rose, alpha = 0.5f)
-        for ((x, col) in listOf(10f to Color(0xFF7A52D6), 20f to Color(0xFF5FA77C), 30f to Color(0xFFE9A23B))) {
-            rr(col, x, 2f, 3f, 11f, 1.5f)
-            ellipse(Color(0xFFFFC857), x + 1.5f, 0f, 2.4f, 3.4f)
-        }
+    ellipse(Color.Black, 22f, 40f, 26f, 3.5f, alpha = if (dark) 0.35f else 0.16f)
+    rr(c.rose, 2f, 22f, 40f, 18f, 4f)
+    drawPath(cakeDripsLower, Color.White, alpha = 0.85f)
+    rr(Color(0xFFFFF3DD), 6f, 12f, 32f, 12f, 4f)
+    drawPath(cakeDripsUpper, c.rose, alpha = 0.5f)
+    for ((x, col) in listOf(10f to Color(0xFF7A52D6), 20f to Color(0xFF5FA77C), 30f to Color(0xFFE9A23B))) {
+        rr(col, x, 2f, 3f, 11f, 1.5f)
+        ellipse(Color(0xFFFFC857), x + 1.5f, 0f, 2.4f, 3.4f)
     }
 }

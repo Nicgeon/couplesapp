@@ -36,7 +36,7 @@ import kotlin.math.min
 
 /**
  * Die Küche (Entwurf „Wohnzimmer und Küche“): Kühlschrank mit dem Zettel der Frage des Tages, Ideenglas auf der Arbeitsplatte (Listen),
- * Küchentisch mit Geschenk und Gutschein (Gutscheine) und die Tür zurück ins Wohnzimmer. Gleiche Entwurfsmaße wie das Wohnzimmer.
+ * Küchentisch mit dem Geschenk (Gutscheine, ein Gegenstand genügt) und die Tür zurück ins Wohnzimmer. Gleiche Entwurfsmaße wie das Wohnzimmer.
  */
 @Composable
 fun KitchenScene(
@@ -95,20 +95,19 @@ fun KitchenScene(
             }
         }
 
-        // Küchentisch mit zwei Stühlen, Geschenk und Gutschein: Gutscheine
+        // Küchentisch mit zwei Stühlen und dem Geschenk: Gutscheine
         RoomObject(
             40f, 576f, 310f, 172f, s, originX, originY,
             description = t(R.string.kitchen_table_desc), onClick = onTable
-        ) { withTransform({ translate(-40f, -576f) }) { drawKitchenTable(extras.isDark) } }
+        ) { withTransform({ translate(-40f, -576f) }) { drawKitchenTable(extras.isDark, cake = state.deco.stage >= 3) } }
 
-        // Am Jahrestag selbst: Schild „n Jahre“ über der Tür, Konfetti mit Herzen und der Kuchen auf dem Kühlschrank (feststehend)
+        // Am Jahrestag selbst: Schild „n Jahre“ über der Tür und Konfetti mit Herzen (feststehend); der Kuchen steht auf dem Tisch
         val plaqueText = remember(state.deco.years) { if (state.deco.years >= 1) tPlural(R.plurals.countdown_deco_years, state.deco.years) else "" }
         if (state.deco.stage >= 3) {
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                 withTransform({ translate(originX, originY); scale(s, s, pivot = Offset.Zero) }) {
                     if (plaqueText.isNotEmpty()) drawPlaque(extras.isDark, plaqueText, calendarKit)
                     drawFestiveConfetti(extras.isDark, CONFETTI_KITCHEN)
-                    drawCake(extras.isDark)
                 }
             }
         }
@@ -278,8 +277,8 @@ private fun DrawScope.drawFridge(e: CouplesExtras, dailyOpen: Boolean, pulse: Fl
     }
 }
 
-/** Küchentisch (Entwurf): Holzplatte mit Beinen und Querstreben, zwei Stühle in Seitenansicht, darauf Vase, Geschenk und Gutschein. */
-private fun DrawScope.drawKitchenTable(dark: Boolean) {
+/** Küchentisch (Entwurf): Holzplatte mit Beinen und Querstreben, zwei Stühle in Seitenansicht, darauf das Geschenk (und am Jahrestag der Kuchen). */
+private fun DrawScope.drawKitchenTable(dark: Boolean, cake: Boolean = false) {
     val k = KitchenColors(dark)
     withTransform({ translate(95f, 622f) }) {
         ellipse(Color.Black, 100f, 112f, 124f, 9f, alpha = if (dark) 0.35f else 0.16f)
@@ -304,18 +303,9 @@ private fun DrawScope.drawKitchenTable(dark: Boolean) {
         rr(k.wood, 18f, 86f, 164f, 5f, 2f)
         // Läufer
         drawPath(Path().apply { moveTo(70f, 12f); lineTo(130f, 12f); lineTo(134f, 32f); lineTo(66f, 32f); close() }, k.rose, alpha = 0.35f)
-        // Vase mit Blumen
-        withTransform({ translate(30f, -30f) }) {
-            drawPath(Path().apply { moveTo(10f, 40f); cubicTo(6f, 30f, 6f, 22f, 11f, 14f); lineTo(21f, 14f); cubicTo(26f, 22f, 26f, 30f, 22f, 40f); close() }, k.primary, alpha = 0.85f)
-            drawPath(Path().apply {
-                moveTo(16f, 14f); cubicTo(14f, 6f, 8f, 4f, 6f, -2f)
-                moveTo(16f, 14f); cubicTo(16f, 4f, 18f, 0f, 20f, -6f)
-                moveTo(16f, 14f); cubicTo(20f, 8f, 26f, 8f, 30f, 2f)
-            }, k.sage, style = Stroke(2f, cap = StrokeCap.Round))
-            drawCircle(k.rose, 4.5f, Offset(6f, -4f)); drawCircle(k.honey, 4.5f, Offset(20f, -8f)); drawCircle(k.rose, 4.5f, Offset(31f, 0f))
-        }
-        // Geschenk
-        withTransform({ translate(88f, -16f) }) {
+        // Das Geschenk steht für die Gutscheine (ein Gegenstand genügt): mittig auf dem Läufer, am Jahrestag etwas nach links gerückt, damit der Kuchen daneben Platz hat
+        val giftX = if (cake) 76f else 100f
+        withTransform({ translate(giftX - 20f, 22f - 38f); scale(1.2f, 1.2f, pivot = Offset(20f, 38f)) }) {
             rr(k.rose, 0f, 12f, 40f, 26f, 3f); rr(Color.White, 16f, 12f, 8f, 26f, alpha = 0.5f)
             rr(k.honey, -3f, 2f, 46f, 12f, 3f); rr(Color.White, 16f, 2f, 8f, 12f, alpha = 0.5f)
             drawPath(Path().apply {
@@ -323,18 +313,7 @@ private fun DrawScope.drawKitchenTable(dark: Boolean) {
                 moveTo(20f, 2f); cubicTo(28f, -10f, 40f, -2f, 30f, 4f)
             }, k.rose, style = Stroke(3f, cap = StrokeCap.Round))
         }
-        // Gutschein
-        withTransform({ translate(138f, -12f); rotate(-10f, Offset.Zero) }) {
-            drawPath(Path().apply {
-                moveTo(0f, 0f); lineTo(52f, 0f); lineTo(52f, 9f)
-                arcTo(androidx.compose.ui.geometry.Rect(47f, 9f, 57f, 19f), -90f, -180f, false)
-                lineTo(52f, 28f); lineTo(0f, 28f); lineTo(0f, 19f)
-                arcTo(androidx.compose.ui.geometry.Rect(-5f, 9f, 5f, 19f), 90f, -180f, false)
-                close()
-            }, k.sage)
-            drawLine(Color.White.copy(alpha = 0.75f), Offset(8f, 7f), Offset(36f, 7f), 2.2f, StrokeCap.Round)
-            drawLine(Color.White.copy(alpha = 0.75f), Offset(8f, 14f), Offset(30f, 14f), 2.2f, StrokeCap.Round)
-            drawCircle(Color.White.copy(alpha = 0.6f), 3f, Offset(44f, 19f))
-        }
+        // Am Jahrestag selbst: der Kuchen rechts neben dem Geschenk
+        if (cake) withTransform({ translate(140f - 22f, 24f - 40f); scale(1.2f, 1.2f, pivot = Offset(22f, 40f)) }) { drawCake(dark) }
     }
 }

@@ -192,7 +192,7 @@ Countdown zum Jahrestag, Urlaub, Treffen oder eigenen Terminen, von beiden bearb
   Live-Abgleich per WebSocket (Seite und Wandkalender), Hinweis „Heute ist es so weit!“ (schließbar), Push `countdown` (Mitteilungen > Schalter „Countdowns“, der Jahrestag nutzt seinen bisherigen Schalter; die Meldung nennt nur die Tage, nie den Namen; Tippen öffnet die Seite).
   Die lokale Jahrestag-Erinnerung läuft nur noch ohne eingerichteten Zustellweg. Die Tage rechnet die App nach der Gerätezeit, der Server nach `STREAK_ZONE`.
 - **Dekoration zum Jahrestag:** Das Zuhause schmückt sich um den Jahrestag, in Wohnzimmer und Küche: ab 7 Tagen vorher die Wimpelkette (hinter den Lampen), ab 3 Tagen Herzballons an den Türecken, am Tag selbst zusätzlich das Schild „n Jahre“ über der Tür,
-  Konfetti mit kleinen Herzen, Partyhüte auf Haustier (passend zu jeder Pose von Katze und Hund) und Vogel und in der Küche ein Kuchen auf dem Kühlschrank. Feststehend (nichts blinkt), am Tag danach ist alles weg. Schaltbar unter Konto > Darstellung („Zuhause schmücken“, Standard an);
+  Konfetti mit kleinen Herzen, Partyhüte auf Haustier (passend zu jeder Pose von Katze und Hund, auch in der Zimmerecke der Detail-Seite und der Quiz-Warteseite) und Vogel und in der Küche ein Kuchen auf dem Tisch neben dem Geschenk. Feststehend (nichts blinkt), am Tag danach ist alles weg. Schaltbar unter Konto > Darstellung („Zuhause schmücken“, Standard an);
   das Jahrestag-Blatt weist darauf hin. Nur der Jahrestag schmückt, eigene Termine nicht.
 - **Datenmodell** `countdowns` (Titel, Datum, Symbol, wiederkehrend, Erinnerungen, Urheber), Endpunkte und Push-Stufen siehe `backend/README.md`.
 - **Später bedenken:** Widget (Punkt 12), Export (Punkt 13), Countdown im Wochenrückblick, gemeinsamer Kalender (baut auf `countdowns` auf), Dekoration auch für andere Termine (z. B. Geburtstage).
@@ -224,7 +224,7 @@ Update-Anleitung für Server.
 Die Startseite hat zwei Räume, zwischen denen man wischt, über die Tür in der Rückwand geht oder oben in der Raum-Leiste wählt:
 - **Wohnzimmer:** Stimmung (Lampen), Streak (Pflanze am Fenster), Erinnerungen (Bilderrahmen) samt Wochenrückblick (Vogel), Haustier
   (Sessel) und Quiz (Regal).
-- **Küche:** Frage des Tages (Zettel am Kühlschrank), Listen (Ideenglas auf der Arbeitsplatte), Gutscheine (Küchentisch mit Geschenk).
+- **Küche:** Frage des Tages (Zettel am Kühlschrank), Listen (Ideenglas auf der Arbeitsplatte), Gutscheine (Küchentisch mit dem Geschenk; mehr Gegenstände braucht es dafür nicht).
 - Die Navigationsleiste hat nur noch Start, den Berührungs-Knopf in der Mitte und Konto. Der zuletzt offene Raum bleibt erhalten,
   wenn man von einem Möbel zurückkommt.
 - **Später bedenken:** weitere Räume (Schlafzimmer für den Countdown, Balkon für die Pflanze, Spielzimmer für Minispiele); die

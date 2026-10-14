@@ -198,6 +198,9 @@ fun Route.pairingRoutes() {
                     it[anniversaryDate] = parsedDate
                 }
             }
+            // Der Jahrestag ist ein Standard-Countdown und zieht das neue Datum nach
+            ensureAnniversary(partnerInfo.coupleId)
+            notifyCountdownsChanged(partnerInfo.partnerId)
 
             call.respond(partnerResponseFor(findPartner(userId)!!))
         }

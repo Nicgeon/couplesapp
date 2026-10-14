@@ -41,6 +41,7 @@ object CleanupScheduler {
                 runCatching { tickPets() }
                 runCatching { com.couplesapp.routes.dailyTickAll() }
                 runCatching { com.couplesapp.routes.weeklyReviewTickAll() }
+                runCatching { com.couplesapp.routes.countdownTickAll() }
             },
             1, 1, TimeUnit.HOURS
         )
@@ -62,7 +63,7 @@ object CleanupScheduler {
             if (expiredCouples.isNotEmpty()) {
                 Events.deleteWhere { it.run { Events.coupleId inList expiredCouples } }
                 com.couplesapp.models.PhotoSources.deleteWhere { it.run { com.couplesapp.models.PhotoSources.coupleId inList expiredCouples } }
-                expiredCouples.forEach { com.couplesapp.photos.PhotoFiles.deleteAll(it); com.couplesapp.routes.deleteDailyData(it); com.couplesapp.routes.deleteListData(it) }
+                expiredCouples.forEach { com.couplesapp.photos.PhotoFiles.deleteAll(it); com.couplesapp.routes.deleteDailyData(it); com.couplesapp.routes.deleteListData(it); com.couplesapp.routes.deleteCountdownData(it) }
             }
             Couples.deleteWhere { it.run { Couples.dissolvedAt less coupleRetentionThreshold } }
         }

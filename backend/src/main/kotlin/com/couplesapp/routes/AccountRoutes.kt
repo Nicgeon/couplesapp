@@ -159,6 +159,7 @@ fun Route.accountRoutes() {
                     com.couplesapp.photos.PhotoFiles.deleteAll(coupleId)
                     deleteDailyData(coupleId)
                     deleteListData(coupleId)
+                    deleteCountdownData(coupleId)
                     CoupleMembers.deleteWhere { it.run { CoupleMembers.coupleId eq coupleId } }
                     Couples.deleteWhere { it.run { Couples.id eq coupleId } }
                 }

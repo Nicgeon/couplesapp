@@ -174,6 +174,19 @@ Kontopassworts.
 - Erledigte Punkte können ein Foto aus den Erinnerungen bekommen (`photoId`, nur als UUID gespeichert; der Zugriff aufs Bild bleibt über die Foto-Routen geprüft).
 - Prüfung: `BASE_URL=... python3 e2e/lists_e2e.py`.
 
+## Countdowns
+- Zählt die Tage bis zu gemeinsamen Terminen (Urlaub, Konzert, Geburtstag …). Tabelle `countdowns`, je Paar höchstens 30 eigene (Name 60 Zeichen, Datum zwischen 1900 und 2100, acht Symbole: `heart`, `ring`, `plane`, `gift`, `cake`, `home`, `ticket`, `star`),
+  bei Konto- oder Paarlöschung entfernt. Beide dürfen anlegen, ändern und löschen.
+- **Der Jahrestag ist der Standard-Countdown:** Steht unter Konto > Paar ein Datum (`PATCH /pairing/anniversary`), legt das Backend eine Zeile mit `kind = "anniversary"` an (beim Abruf und bei jeder Datumsänderung), hält sie auf dem Paar-Datum und entfernt sie, wenn das Datum entfällt.
+  Er wiederholt sich jährlich, hat keinen eigenen Namen (die App zeigt „Jahrestag“), lässt sich nur in den Erinnerungen ändern (`PATCH` mit `remind`) und nicht löschen. `years` ist die Zahl des kommenden Jahrestags.
+- Endpunkte: `GET /countdowns` (`{countdowns, today}`; bald zuerst, bei gleichem Tag der Jahrestag, Vergangenes zuletzt), `POST /countdowns` `{title, date, icon, yearly, remind}`, `PATCH /countdowns/{id}`, `DELETE /countdowns/{id}`.
+  `daysLeft` und `nextDate` rechnet der Server in `STREAK_ZONE`. Jährliche Termine springen aufs nächste Mal (der 29. Februar fällt in Jahren ohne Schalttag auf den 28.), einmalige bleiben bei ihrem Datum und gelten danach als `past`.
+  `WS /ws/countdowns` meldet Änderungen des Partners ohne Inhalt.
+- **Erinnerungen:** `remind` ist eine Teilmenge von `[1, 7, 30]` (Tage vorher; Standard bei eigenen `[7]`, beim Jahrestag `[7, 30]`). Am Tag selbst kommt immer eine Meldung. Der stündliche Tick (`CleanupScheduler`, ab 9 Uhr in `STREAK_ZONE`) schickt Push `countdown`
+  an beide, `action` ist `d30`, `d7`, `d1` oder `d0`; beim Jahrestag kommen `kind=anniversary` und `years` dazu. Der Name steht nie in der Meldung. Je Termin, Datum und Stufe geht sie genau einmal raus (`notified_key`, atomar per Update); wer Datum oder Erinnerungen ändert, setzt sie zurück.
+  Am Tag selbst steht außerdem `countdown_reached` im Ereignisprotokoll.
+- Prüfung: `BASE_URL=... python3 e2e/countdown_e2e.py`. Der Tick gegen eine echte Datenbank: `COUNTDOWN_DB_TEST=1 DB_URL=… DB_USER=… DB_PASSWORD=… gradle test --tests '*CountdownTickTest*'` (ohne die Variable wird er übersprungen).
+
 ## Berührungen
 
 Kleine Gesten zwischen den beiden: `POST /touch/send` mit `{"kind": "kiss" | "nudge" | "think" | "hug"}`. Kuss, Anstupsen und
@@ -256,8 +269,8 @@ Nur für lokale Tests lassen `PUSH_ALLOW_HTTP=1` und `PUSH_ALLOW_PRIVATE=1` das 
 
 Ereignisse (Nutzlast ist bewusst minimal, ohne Inhalt, Namen oder Stimmung; die App formuliert den Text selbst):
 `partner_mood`, `partner_quiz` (Partner hat ein Quiz fertig beantwortet), `partner_pet` (+ `action`: `feed`, `play`, `pat`), `streak_state` (+ `action`: `wilt1`, `wilt2`, `crumbled`), `pet_state` (+ `action`: `hungry`, `sad`, `left`, `returned`),
-`streak_complete` (der Tag ist für euch beide erfüllt), `partner_joined`, `daily_new` (neue Frage des Tages am Morgen), `partner_daily` (Partner hat die Frage beantwortet, ohne Inhalt), `weekly_review` (Sonntag ab 18 Uhr, einmal je Woche). Meldungen gehen immer an die **andere** Seite.
-Zeitgesteuerte Erinnerungen (Streak am Abend, Haustier, Jahrestag) laufen weiter lokal auf dem Gerät.
+`streak_complete` (der Tag ist für euch beide erfüllt), `partner_joined`, `daily_new` (neue Frage des Tages am Morgen), `partner_daily` (Partner hat die Frage beantwortet, ohne Inhalt), `weekly_review` (Sonntag ab 18 Uhr, einmal je Woche), `countdown` (+ `action`: `d30`, `d7`, `d1`, `d0`; beim Jahrestag zusätzlich `kind=anniversary` und `years`). Meldungen gehen meist an die **andere** Seite, `countdown` an beide.
+Zeitgesteuerte Erinnerungen (Streak am Abend, Haustier) laufen weiter lokal auf dem Gerät; die Jahrestag-Erinnerung kommt jetzt als `countdown`-Push und läuft lokal nur noch, wenn kein Zustellweg eingerichtet ist.
 
 Zustellung geschieht im Hintergrund und blockiert nie die eigentliche Aktion. Bei vorübergehenden Fehlern wird zweimal
 wiederholt, ein dauerhaft verschwundenes Ziel (404/410, FCM „UNREGISTERED“) wird gelöscht.

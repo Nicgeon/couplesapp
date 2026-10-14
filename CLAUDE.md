@@ -17,7 +17,8 @@ Projektsprache ist Deutsch (UI-Texte, Kommentare, Commits, Doku, Gespräch mit d
 - Der Nutzer testet nur die Debug-APK. Nach App-Änderungen `assembleDebug` bauen und die APK (über 30 MB) als Zip per SendUserFile schicken. Bei Backend-Änderungen dazusagen, dass neu gebaut werden muss (`git pull && docker compose up -d --build`; ein Neustart reicht nicht).
 - Barrierefreiheit: nichts Blinkendes, keine Überblendungen oder Aufheller (Epilepsie, Blendung im Dunkeln); „Bewegung reduzieren“ (`LocalCouplesUi.reduceMotion`) beachten; Tippflächen mindestens 48 dp; jedes Objekt mit Bildschirmleser-Text.
 - Bewusst nicht gewünscht: App-Sperre/Biometrie, Zertifikats-Pinning. Geheimnisse (Firebase-Dienstkonto, `.env`, Passwörter) nie in Chat oder Git.
-- Zum Testen gegen den echten Server gibt es ein Testpartner-Konto, das mit dem Konto des Nutzers verknüpft ist (Zugangsdaten nicht im Repo, beim Nutzer erfragen). Das Konto des Nutzers selbst nicht verändern.
+- Zum Testen gegen den echten Server gibt es ein Testpartner-Konto (Zugangsdaten beim Nutzer erfragen). Das Konto des Nutzers selbst nicht verändern.
+- Das Repo ist öffentlich oder soll es werden: nichts Persönliches oder Geheimes committen (Zugangsdaten, Seriennummern, lokale Pfade, Server-IPs, Testkonten) und IDE-Dateien mit Geräte- oder Pfadangaben nicht tracken.
 
 ## Befehle
 
@@ -28,9 +29,12 @@ Android (`cd android`; Gradle-Wrapper 9.6, AGP 9.3, Kotlin 2.2):
 ./gradlew :app:testDebugUnitTest --tests '*RecapPlanTest*'  # einzelne Klasse (oder 'pkg.Klasse.methode')
 ./gradlew :app:assembleDebug                                # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:assembleReleaseTest                          # R8-Build mit Debug-Schlüssel: auf dem Gerät prüfen, ob R8 etwas Nötiges entfernt hat
+./gradlew -PrenderTest :app:testDebugUnitTest --tests 'de.nicgeon.couplesapp.render.*'   # Render-Prüfstand: Szenen als PNG nach app/build/render
 ```
 
 Der Gradle-Daemon braucht JDK 25 (`gradle/gradle-daemon-jvm.properties`). Es ist kein ktlint oder detekt konfiguriert. Ohne `app/google-services.json` baut die App ohne den optionalen Google-Weg (FCM).
+
+Der Render-Prüfstand (`app/src/render/`, Robolectric mit nativer Grafik) ersetzt den fehlenden Emulator: Er rendert beide Räume (hell, dunkel, Abend), den Seitenrand mitten im Wischen, den Tür-Zoom und den ganzen Startbildschirm samt Navigationsleiste. Nach Änderungen an Szenen oder Layout laufen lassen und die PNGs ansehen; neue Räume und Möbel dort als Test ergänzen (eine Testklasse je Fenstergröße, sie steht in `@Config(qualifiers = …)`). Er wird nur mit `-PrenderTest` mitgebaut, ohne das Flag ändert sich am Build nichts. Die Test-JVM läuft auf JDK 21, weil Robolectric JDK 25 nicht lesen kann. Hinter einem Proxy lädt Robolectric seine Laufzeit über einen Maven-Spiegel: `ROBOLECTRIC_REPO_URL` setzen.
 
 Backend (`cd backend`; Kotlin 1.9, kein Gradle-Wrapper: Gradle 8.x mit JDK 17+, das Dockerfile baut mit `gradle:8.8-jdk17`):
 
@@ -58,7 +62,7 @@ Die e2e-Skripte (nur Standardbibliothek) legen Wegwerf-Konten an und brauchen ei
   ```
 
   Postgres 16 liegt unter `/usr/lib/postgresql/16/bin` (als Benutzer `postgres` starten) für die e2e-Skripte.
-- Es gibt keinen Emulator. Szenen und Bildschirme rendert ein vorübergehender Robolectric-Prüfstand zu PNGs (nie committen): `robolectric:4.14.1` und `ui-test-junit4` als `testImplementation`, `isIncludeAndroidResources = true`, Systemeigenschaft `robolectric.dependency.repo.url` auf den Maven-Spiegel; Test mit `@GraphicsMode(NATIVE)`, `@Config(sdk = [34], qualifiers = "w390dp-h768dp-xhdpi")`, `createAndroidComposeRule<ComponentActivity>()` und `mainClock.autoAdvance = false`, dann `window.decorView.draw(Canvas(bitmap))` (`captureToImage` läuft in ein Timeout). Beim Aufräumen meldet der Test „class file major version 69“ als Fehler, die PNGs entstehen trotzdem.
+- Es gibt keinen Emulator (kein KVM): UI mit dem Render-Prüfstand prüfen (siehe Android-Befehle). Dort ist `ROBOLECTRIC_REPO_URL=https://maven-central.storage-download.googleapis.com/maven2` zu setzen, weil Maven Central für Robolectric gesperrt sein kann.
 - WebSockets gegen den echten Server gehen nur über den Agent-Proxy (HTTP CONNECT, dann TLS mit `/root/.ccr/ca-bundle.crt`).
 
 ## Architektur

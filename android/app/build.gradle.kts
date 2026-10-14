@@ -11,6 +11,10 @@ if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 
+// Optionaler Render-Prüfstand (Szenen als PNG, ohne Emulator; Tests in src/render): nur mit `./gradlew -PrenderTest …`, siehe CLAUDE.md.
+// Ohne die Eigenschaft ändert sich am Build nichts: keine Zusatz-Abhängigkeit und keine zusätzlichen Quellen.
+val renderTest = providers.gradleProperty("renderTest").isPresent
+
 android {
     namespace = "de.nicgeon.couplesapp"
     compileSdk {
@@ -49,6 +53,21 @@ android {
         compose = true
         buildConfig = true
     }
+    if (renderTest) {
+        sourceSets.getByName("test").kotlin.srcDir("src/render/java")
+        testOptions {
+            unitTests {
+                isIncludeAndroidResources = true
+                all {
+                    // Robolectric kann die Klassen von JDK 25 (dem Gradle-Daemon, siehe gradle-daemon-jvm.properties) noch nicht lesen
+                    it.javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
+                    it.systemProperty("render.out", layout.buildDirectory.dir("render").get().asFile.path)
+                    // Robolectric lädt sein Android-Laufzeitpaket aus Maven; hinter einem Proxy oder Spiegel dessen Adresse setzen
+                    System.getenv("ROBOLECTRIC_REPO_URL")?.let { url -> it.systemProperty("robolectric.dependency.repo.url", url) }
+                }
+            }
+        }
+    }
 }
 
 dependencies {
@@ -61,6 +80,11 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     testImplementation(libs.junit)
+    if (renderTest) {
+        testImplementation("org.robolectric:robolectric:4.14.1")
+        testImplementation(platform(libs.androidx.compose.bom))
+        testImplementation(libs.androidx.compose.ui.test.junit4)
+    }
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

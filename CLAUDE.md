@@ -1,0 +1,85 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Überblick
+
+Paar-App in einem Repo: `android/` (Kotlin, Jetpack Compose) und `backend/` (Ktor 2.3, Exposed, Postgres; der Nutzer betreibt es per Docker Compose unter `https://cp-be.g3on.de`). Gutscheine liefert der separate Dienst BonBon (Repo `Nicgeon/bonbon`, `https://gift.g3on.de`, hier nicht ändern): Die App spricht ihn direkt an, das Backend stellt nur die SSO-Assertion aus (`POST /integrations/bonbon/assertion`).
+
+Projektsprache ist Deutsch (UI-Texte, Kommentare, Commits, Doku, Gespräch mit dem Nutzer), Bezeichner sind englisch. `ROADMAP.md` ist das lebende Planungsdokument mit Reihenfolge, Leitlinien und Stand je Punkt; `backend/README.md` beschreibt Endpunkte, Betrieb und Sicherheit (sein Abschnitt „Projektstruktur“ ist veraltet).
+
+## Arbeitsweise (Vorgaben des Nutzers)
+
+- Direkt auf `main` committen und pushen, keine Branches oder PRs. Am Ende einer Aufgabe ist alles committet und gepusht (die Cloud-Umgebung prüft das per Stop-Hook). Commit-Titel deutsch im Stil `Bereich: Änderung`.
+- `ROADMAP.md` wird von oben nach unten abgearbeitet, große Punkte zuerst; den nächsten Punkt gibt der Nutzer vor („weiter mit Schritt N“). Nach einem Punkt Status in Roadmap und README nachtragen.
+- Sichtbare Neuerungen: erst Entwurf mit Claude Design (hell und dunkel), nach Freigabe umsetzen. Artifact: `https://claude.ai/artifact/JHdeyLAmjX5JhBqRAJhCdq`. Vor dem Veröffentlichen `project/canvas.json` live lesen, damit Notizen und Kommentare des Nutzers (stehen als `notes` im Canvas) erhalten bleiben und eingearbeitet werden. Die Generatorskripte der Entwürfe liegen nicht im Repo.
+- Für jedes Feature (Leitlinien in der Roadmap): Texte in de und en, Daten exportierbar und von Konto- und Paarlöschung erfasst, Eingaben begrenzen, Rate-Limits, keine Inhalte in Push oder Logs, Tests.
+- Der Nutzer testet nur die Debug-APK. Nach App-Änderungen `assembleDebug` bauen und die APK (über 30 MB) als Zip per SendUserFile schicken. Bei Backend-Änderungen dazusagen, dass neu gebaut werden muss (`git pull && docker compose up -d --build`; ein Neustart reicht nicht).
+- Barrierefreiheit: nichts Blinkendes, keine Überblendungen oder Aufheller (Epilepsie, Blendung im Dunkeln); „Bewegung reduzieren“ (`LocalCouplesUi.reduceMotion`) beachten; Tippflächen mindestens 48 dp; jedes Objekt mit Bildschirmleser-Text.
+- Bewusst nicht gewünscht: App-Sperre/Biometrie, Zertifikats-Pinning. Geheimnisse (Firebase-Dienstkonto, `.env`, Passwörter) nie in Chat oder Git.
+- Zum Testen gegen den echten Server gibt es ein Testpartner-Konto, das mit dem Konto des Nutzers verknüpft ist (Zugangsdaten nicht im Repo, beim Nutzer erfragen). Das Konto des Nutzers selbst nicht verändern.
+
+## Befehle
+
+Android (`cd android`; Gradle-Wrapper 9.6, AGP 9.3, Kotlin 2.2):
+
+```bash
+./gradlew :app:testDebugUnitTest                            # JVM-Unit-Tests, kein Emulator nötig
+./gradlew :app:testDebugUnitTest --tests '*RecapPlanTest*'  # einzelne Klasse (oder 'pkg.Klasse.methode')
+./gradlew :app:assembleDebug                                # app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:assembleReleaseTest                          # R8-Build mit Debug-Schlüssel: auf dem Gerät prüfen, ob R8 etwas Nötiges entfernt hat
+```
+
+Der Gradle-Daemon braucht JDK 25 (`gradle/gradle-daemon-jvm.properties`). Es ist kein ktlint oder detekt konfiguriert. Ohne `app/google-services.json` baut die App ohne den optionalen Google-Weg (FCM).
+
+Backend (`cd backend`; Kotlin 1.9, kein Gradle-Wrapper: Gradle 8.x mit JDK 17+, das Dockerfile baut mit `gradle:8.8-jdk17`):
+
+```bash
+gradle test
+gradle test --tests '*HugStoreTest*'
+gradle shadowJar -x test                                    # build/libs/*-all.jar, wie im Dockerfile
+BASE_URL=http://localhost:8080 python3 e2e/security_e2e.py  # ebenso lists_e2e.py, review_e2e.py, touch_e2e.py
+```
+
+Die e2e-Skripte (nur Standardbibliothek) legen Wegwerf-Konten an und brauchen ein laufendes Backend mit Postgres, laufen also nur gegen Testinstanzen. Lokal starten: Postgres bereitstellen, die Variablen aus `.env.example` setzen (`DB_URL` zeigt standardmäßig auf den Host `postgres`; `ALLOW_INSECURE_DEV=true` erlaubt den Start ohne `JWT_SECRET`) und das Fat-JAR mit `java -jar` starten. Für den Serverbetrieb `docker-compose.example.yml` und `.env.example` nach `docker-compose.yml` und `.env` kopieren (beide in `.gitignore`); jede neue Einstellung gehört in beide Vorlagen.
+
+### Cloud-Umgebung (Claude Code im Web)
+
+- Gradle-Läufe brauchen länger als das Tool-Timeout von 120 s: `timeout: 600000` setzen oder im Hintergrund starten.
+- Android: `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew …`, bei Netzproblemen mit warmem Cache zusätzlich `--offline`. Lädt Gradle JDK 25 nicht per foojay, Temurin 25 nach `/opt/jdk25` entpacken und `-Dorg.gradle.java.installations.paths=/opt/jdk25` anhängen.
+- Backend: Maven Central antwortet dort teils mit 429. Ein Init-Skript (`gradle -I backend-init.gradle [--offline] test`, mit `JAVA_HOME` wie oben) schaltet den Spiegel für Plugins vor:
+
+  ```groovy
+  def mirror = "https://maven-central.storage-download.googleapis.com/maven2"
+  beforeSettings { s ->
+      s.pluginManagement.repositories.maven { url = mirror }
+      s.pluginManagement.repositories.gradlePluginPortal()
+  }
+  ```
+
+  Postgres 16 liegt unter `/usr/lib/postgresql/16/bin` (als Benutzer `postgres` starten) für die e2e-Skripte.
+- Es gibt keinen Emulator. Szenen und Bildschirme rendert ein vorübergehender Robolectric-Prüfstand zu PNGs (nie committen): `robolectric:4.14.1` und `ui-test-junit4` als `testImplementation`, `isIncludeAndroidResources = true`, Systemeigenschaft `robolectric.dependency.repo.url` auf den Maven-Spiegel; Test mit `@GraphicsMode(NATIVE)`, `@Config(sdk = [34], qualifiers = "w390dp-h768dp-xhdpi")`, `createAndroidComposeRule<ComponentActivity>()` und `mainClock.autoAdvance = false`, dann `window.decorView.draw(Canvas(bitmap))` (`captureToImage` läuft in ein Timeout). Beim Aufräumen meldet der Test „class file major version 69“ als Fehler, die PNGs entstehen trotzdem.
+- WebSockets gegen den echten Server gehen nur über den Agent-Proxy (HTTP CONNECT, dann TLS mit `/root/.ccr/ca-bundle.crt`).
+
+## Architektur
+
+### App (`android/app/src/main/java/de/nicgeon/couplesapp/`)
+
+- **Zentrale:** eine Activity und ein `AppViewModel` (`core/session`). Es hält Session und Einstellungen (DataStore `SessionStore`; Tokens verschlüsselt über Android Keystore in `SecretBox`, Erneuerung durch `TokenRefresher`), die Repositories (`mood`, `pairing`, `pet`, `quiz`, `voucher`) und kleine Anfrage-Flags (`pendingMoodPickerOpen`, `homeRoom` …). `MainActivity.AppNavHost` schaltet nur zwischen `auth` und `home` und reagiert auf `viewModel.isLoggedIn` (eine endgültig ungültige Sitzung meldet automatisch ab). In `HomeScreen` gibt es keine NavHost-Routen, sondern Tab-Konstanten (`TAB_*`) mit eigenem `BackHandler`: Zurück führt von jeder Unterseite zuerst zur Startseite.
+- **Netz:** `core/network/ApiClient` (Ktor/OkHttp) für das eigene Backend samt WebSockets (`connectMoodSocket`, `connectPetSocket`, Listen, Berührungen). Er sendet `Accept-Language` und wiederholt nach einem 401 einmal mit erneuertem Token. `voucher/BonBonApiClient` spricht BonBon direkt an.
+- **Offline:** Room (`core/data/AppDatabase`) ist nur ein Cache für Stimmung, Partner, Quiz, Haustier und Gutscheine, mit `networkBoundResource` (Cache zuerst, dann Server). Die Migration ist destruktiv, bei jeder Entity-Änderung `version` erhöhen. Dazu eine generische Outbox (`PendingActionEntity`, abgearbeitet vom `SyncWorker`; neuer Aktionstyp = neuer `when`-Zweig). Neuere Features (Frage des Tages, Listen, Rückblick, Erinnerungen, Berührungen) gehen ohne Cache direkt über `ApiClient`.
+- **Live-Meldungen:** Push über UnifiedPush oder optional FCM (`push/`), die Nutzlast enthält nie Text. `PushEventType` samt Aktion bestimmt den Text aus `strings.xml`, `PushHandler` filtert nach den Schaltern in `NotifStore` (Konto > Mitteilungen). Lokale Erinnerungen laufen über `notify/ReminderWorker`, das Widget über Glance (`widget/`).
+- **Mehrsprachigkeit:** keine festen Texte im Code. `t(R.string.x, args)` und `tPlural(…)` (`core/i18n/AppLocale`) statt `stringResource`, damit der Sprachwechsel ohne Neustart greift; statische Listen und Enums halten `@StringRes Int`. Jeder Text kommt in `res/values/strings.xml` (Englisch, Standard) und `res/values-de/strings.xml`, mit Präfix je Feature (`daily_`, `lists_` …); beide Dateien werden von Hand gepflegt. Unit-Tests rufen vorher `TestStrings.install()` auf (liest `values-de`).
+- **Startseite als Szene („Dämmerlicht“):** `home/LivingRoomScene` und `home/KitchenScene` zeichnen die Räume prozedural auf einem Canvas im Entwurfsraum 390×768 (`DESIGN_W/H`, unten ausgerichtet, Skalierung `s`), Farben aus `CouplesTheme.extras` (hell/dunkel), im Fenster die Tageszeit. Jedes antippbare Möbel ist ein `RoomObject(x, y, w, h, …, description, onClick) { draw }`. Beide Räume liegen in einem `HorizontalPager` (`LivingRoomScreen`); die Tür (`Doorway.kt`, Zoom beim Durchgehen in `DoorWalk.kt`) wechselt den Raum, `viewModel.homeRoom` merkt ihn. Zu jedem Möbel gehört eine Zeile in `RoomList` (Listenansicht ohne Szene, Einstellung „Startseite“): neue Möbel in beiden Ansichten anlegen.
+- **Compose-Fallen:** `drawBehind` beschneidet nichts, und die Szenen zeichnen absichtlich über ihre Ränder (Wand, Boden). Beide Szenen müssen deshalb `clipToBounds()` tragen, sonst ragt die Nachbarseite beim Wischen ins Bild. Die Navigationsleiste hat nur Start, den Berührungs-Knopf (`touch/TouchFab`) und Konto; Kinder darin brauchen eine feste Höhe (64 dp), `fillMaxHeight()` füllt in der `NavigationBar` den ganzen Bildschirm.
+
+### Backend (`backend/src/main/kotlin/com/couplesapp/`)
+
+- **Verdrahtung:** `Application.kt` installiert Hardening (`security/Hardening.kt`: Header, Größen- und IP-Limits), `ErrorLocalization` (muss vor `ContentNegotiation` stehen) und die JWT-Auth `auth-jwt` (prüft Konto und Sitzung `sid`). Danach hängt je Feature eine `fun Route.xRoutes()` innerhalb von `authenticate("auth-jwt")`; neue Route = Datei in `routes/` und Eintrag dort.
+- **Datenbank:** Exposed und Postgres, Tabellen in `models/`. Jede neue Tabelle in `DatabaseFactory.init()` bei `createMissingTablesAndColumns` eintragen. Es gibt keine Migrationen, Schemaänderungen sind nur additiv, neue NOT-NULL-Spalten brauchen `.default()` (nicht `clientDefault`). Paardaten (Events, Listen, Fragen …) haben bewusst keine Fremdschlüssel. Löscht jemand das Konto oder löst sich ein Paar auf, räumen explizite `deleteXData(coupleId)`-Funktionen auf; neue Features hängen sich dafür in `AccountRoutes` und `CleanupScheduler` ein.
+- **Zugriff:** jede Route holt `currentUserId()` und den Partner über `findPartner()`; IDs fremder Paare liefern 404. Eingaben und Raten begrenzen (`RateLimiter(max, window)` in `security/RateLimit.kt`, `AuthLimits.sweep()` räumt alle Instanzen auf). Fotos liegen mit AES-GCM verschlüsselt (Schlüssel `SECRETS_KEY`, leer = aus `JWT_SECRET` abgeleitet; ein anderer Schlüssel lässt das Backend nicht mehr starten, solange Fotos liegen).
+- **Zeit und Ticks:** Streak, Frage des Tages und Wochenrückblick rechnen auf dem Server in `STREAK_ZONE`. `CleanupScheduler` läuft stündlich (Codes und Sitzungen aufräumen, Haustier-Verfall, Streak, Frage des Tages, Rückblick-Push); neue periodische Arbeit kommt dorthin. Reine Rechenfunktionen (`computeStreak`, `ReviewMath`, `PetRules`) sind getestet.
+- **Ereignisprotokoll:** `recordEvent(coupleId, userId, kind, …)` füllt `Events`, aus dem Haustier-Verlauf und Wochenrückblick berechnet werden; neue Aktionen dort mitschreiben.
+- **Live:** je Feature eine `ws/*SocketRegistry` (Stimmung, Haustier, Listen, Berührungen), Push über `PushDispatcher.notify(userId, type, "action" to …)` (UnifiedPush/FCM, nur Typ und Aktion). Umarmungs-Sitzungen (`HugStore`) liegen bewusst nur im Speicher und sind nach einem Neustart weg.
+- **Mehrsprachigkeit:** Fehlertexte stehen deutsch in den Routen (`ErrorResponse("…")`) und werden per `Accept-Language` über `Texts` (`i18n/Localization.kt`) übersetzt. Ein neuer Text braucht dort einen englischen Eintrag, sonst sieht auch eine englische App Deutsch. Inhalte mit Sprache (`QuizSeed`, `DailyQuestionSeed`) tragen ein Sprachfeld.
+- **Fallen:** In `deleteWhere { }` und `update` löst ein äußerer Wert, der wie eine Spalte heißt, zur Spalte auf (vorher in eine lokale `val` kopieren). Ktor 2.x hat `CallLogging` im Paket `io.ktor.server.plugins.callloging` (ein „g“). E-Mail-Adressen immer mit trim und lowercase normalisieren.

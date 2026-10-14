@@ -45,10 +45,11 @@ private const val CHANGED = """{"type":"countdowns_changed"}"""
  * Ein Countdown für die App. [title] ist beim Jahrestag leer (die App schreibt „Jahrestag“ in ihrer Sprache). [nextDate] ist der nächste Termin,
  * [daysLeft] die Tage bis dahin nach der Tagesgrenze des Servers (die App rechnet für die Anzeige selbst aus [nextDate]). [years] zählt, wie oft sich der
  * Termin dann gejährt hat (nur bei jährlichen). [past] ist nur bei einmaligen Terminen wahr, die schon vorbei sind. [by] ist „me“, „partner“ oder null (Jahrestag).
+ * [createdAt] (ISO-Zeitpunkt) dient der App für den Fortschrittsbalken bei einmaligen Terminen: Wartezeit seit dem Anlegen.
  */
 @Serializable data class CountdownDto(
     val id: String, val kind: String, val title: String, val date: String, val nextDate: String, val daysLeft: Int,
-    val yearly: Boolean, val icon: String, val remind: List<Int>, val years: Int, val past: Boolean, val by: String?
+    val yearly: Boolean, val icon: String, val remind: List<Int>, val years: Int, val past: Boolean, val by: String?, val createdAt: String
 )
 @Serializable data class CountdownsResponse(val countdowns: List<CountdownDto>, val today: String)
 @Serializable data class CreateCountdownRequest(val title: String, val date: String, val icon: String = "heart", val yearly: Boolean = false, val remind: List<Int> = listOf(7))
@@ -81,7 +82,7 @@ private fun toDto(r: ResultRow, viewer: UUID, today: LocalDate): CountdownDto {
         id = r[Countdowns.id].value.toString(), kind = r[Countdowns.kind], title = r[Countdowns.title], date = date.toString(), nextDate = next.toString(),
         daysLeft = CountdownMath.daysLeft(next, today), yearly = yearly, icon = r[Countdowns.icon], remind = CountdownMath.daysOf(r[Countdowns.remind]),
         years = if (yearly) CountdownMath.years(date, next) else 0, past = !yearly && date < today,
-        by = when (creator) { null -> null; viewer -> "me"; else -> "partner" }
+        by = when (creator) { null -> null; viewer -> "me"; else -> "partner" }, createdAt = r[Countdowns.createdAt].toString()
     )
 }
 

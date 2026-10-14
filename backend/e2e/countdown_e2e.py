@@ -85,6 +85,7 @@ s, r = req("GET", "/countdowns", a); items = r["countdowns"]
 chk("Jahrestag ist da", s == 200 and len(items) == 1 and items[0]["kind"] == "anniversary", r)
 an = items[0]
 chk("Jahrestag: Felder", an["title"] == "" and an["yearly"] and an["icon"] == "ring" and an["by"] is None and an["remind"] == [7, 30] and not an["past"], an)
+chk("Jahrestag: Anlegezeitpunkt vorhanden", datetime.datetime.fromisoformat(an["createdAt"].replace("Z", "+00:00")).year >= today.year, an)
 chk("Jahrestag: Tage und Jahre", an["daysLeft"] == days_to and an["years"] == today.year - anniv.year + (1 if days_to > 0 and datetime.date(today.year, anniv.month, anniv.day) < today else 0) or an["years"] >= 3, an)
 s, rb = req("GET", "/countdowns", b); chk("Partner sieht ihn auch", s == 200 and [i["kind"] for i in rb["countdowns"]] == ["anniversary"], rb)
 

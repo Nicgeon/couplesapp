@@ -375,3 +375,24 @@ data class HugState(
 
 @Serializable
 data class TouchSendResult(val ok: Boolean = true, val hug: HugState? = null)
+
+/**
+ * Ein Countdown. [kind] ist "custom" oder "anniversary" (der Standard-Countdown aus dem Paar-Datum, ohne eigenen [title]). Die App rechnet Tage,
+ * nächsten Termin und Jahre für die Anzeige selbst aus [date] und [yearly] (siehe CountdownCalc), damit Zeitzonen und Mitternacht nicht stören;
+ * [nextDate], [daysLeft], [years] und [past] sind der Stand des Servers. [by] ist "me", "partner" oder null (Jahrestag).
+ */
+@Serializable
+data class CountdownItem(
+    val id: String, val kind: String, val title: String = "", val date: String, val nextDate: String = "", val daysLeft: Int = 0,
+    val yearly: Boolean = false, val icon: String = "heart", val remind: List<Int> = emptyList(), val years: Int = 0,
+    val past: Boolean = false, val by: String? = null, val createdAt: String = ""
+)
+
+@Serializable
+data class CountdownsResponse(val countdowns: List<CountdownItem> = emptyList(), val today: String = "")
+
+@Serializable
+data class CountdownBody(val title: String, val date: String, val icon: String, val yearly: Boolean, val remind: List<Int>)
+
+@Serializable
+data class PatchCountdownBody(val title: String? = null, val date: String? = null, val icon: String? = null, val yearly: Boolean? = null, val remind: List<Int>? = null)

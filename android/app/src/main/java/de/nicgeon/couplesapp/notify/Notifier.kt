@@ -48,7 +48,7 @@ object Notifier {
 
     fun post(
         context: Context, channel: NotifChannel, id: Int, title: String, text: String,
-        publicText: String? = null, openAction: String? = null
+        publicText: String? = null, openAction: String? = null, publicTitle: String = title
     ) {
         if (!canPost(context)) return
         ensureChannels(context)
@@ -70,7 +70,7 @@ object Notifier {
                     setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                     setPublicVersion(
                         NotificationCompat.Builder(context, channel.id).setSmallIcon(R.drawable.ic_lightbulb)
-                            .setContentTitle(title).setContentText(publicText).build()
+                            .setContentTitle(publicTitle).setContentText(publicText).build()
                     )
                 }
             }

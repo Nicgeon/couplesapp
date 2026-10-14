@@ -743,6 +743,32 @@ class ApiClient(
         }
     }
 
+    // --- Countdowns ---
+
+    suspend fun countdowns(token: String): Result<CountdownsResponse> = runCatching { client.get("$baseUrl/countdowns") { auth(token) }.body() }
+
+    suspend fun createCountdown(token: String, body: CountdownBody): Result<CountdownItem> = runCatching {
+        client.post("$baseUrl/countdowns") { auth(token); contentType(ContentType.Application.Json); setBody(body) }.body()
+    }
+
+    suspend fun patchCountdown(token: String, id: String, body: PatchCountdownBody): Result<CountdownItem> = runCatching {
+        client.patch("$baseUrl/countdowns/$id") { auth(token); contentType(ContentType.Application.Json); setBody(body) }.body()
+    }
+
+    suspend fun deleteCountdown(token: String, id: String): Result<Unit> = runCatching {
+        client.delete("$baseUrl/countdowns/$id") { auth(token) }.body<Map<String, String>>(); Unit
+    }
+
+    /** Hält eine Live-Verbindung offen; [onChange] kommt bei jeder Änderung der Partnerin oder des Partners (ohne Inhalt). */
+    suspend fun connectCountdownsSocket(token: String, onChange: () -> Unit) {
+        client.webSocket(
+            urlString = "$wsBaseUrl/ws/countdowns",
+            request = { header(HttpHeaders.Authorization, "Bearer $token"); timeout { requestTimeoutMillis = null } }
+        ) {
+            for (frame in incoming) if (frame is Frame.Text) onChange()
+        }
+    }
+
     suspend fun sendTouch(token: String, kind: String): Result<TouchSendResult> = runCatching {
         client.post("$baseUrl/touch/send") { auth(token); contentType(ContentType.Application.Json); setBody(TouchBody(kind)) }.body()
     }

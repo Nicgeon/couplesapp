@@ -23,6 +23,9 @@ object PushBus {
 object PushHandler {
     /** Tippen auf die Meldung öffnet die Gutscheine. */
     const val ACTION_OPEN_VOUCHERS = "de.nicgeon.couplesapp.action.OPEN_VOUCHERS"
+
+    /** Tippen auf eine Countdown-Meldung öffnet die Countdown-Seite. */
+    const val ACTION_OPEN_COUNTDOWN = "de.nicgeon.couplesapp.action.OPEN_COUNTDOWN"
     private const val ID_PUSH = 3001
 
     /**
@@ -51,6 +54,8 @@ object PushHandler {
             PushEventType.DAILY_NEW, PushEventType.PARTNER_DAILY -> prefs.daily
             PushEventType.WEEKLY_REVIEW -> prefs.review
             PushEventType.TOUCH -> prefs.touch
+            // Der Jahrestag hat seinen eigenen Schalter (er gilt auch für die Tage davor), eigene Termine den Schalter „Countdowns“
+            PushEventType.COUNTDOWN -> if (event.isAnniversary) prefs.anniversary else prefs.countdown
             PushEventType.STREAK_COMPLETE, PushEventType.STREAK_STATE -> prefs.streak
             else -> true // Gutscheine (inkl. unbekannter Typen) und Verknüpfung
         }
@@ -59,15 +64,17 @@ object PushHandler {
         val isVoucher = event.type?.isVoucher != false
         val channel = when {
             isVoucher -> NotifChannel.VOUCHERS
-            event.type == PushEventType.STREAK_COMPLETE || event.type == PushEventType.STREAK_STATE -> NotifChannel.REMINDER
+            event.type == PushEventType.STREAK_COMPLETE || event.type == PushEventType.STREAK_STATE || event.isCountdown -> NotifChannel.REMINDER
             else -> NotifChannel.PARTNER
         }
         // Eine eigene ID je Art: eine neue Stimmung ersetzt die alte Meldung, statt sie zu stapeln
-        val id = ID_PUSH + 10 + (event.type?.ordinal ?: 99)
+        // (Jahrestag und eigene Termine bekommen je eine eigene Meldung, damit sie sich nicht gegenseitig ersetzen.)
+        val id = ID_PUSH + 10 + (event.type?.ordinal ?: 99) + if (event.isAnniversary) 100 else 0
         Notifier.post(
-            context, channel, id, t(R.string.app_name), t(event.textRes),
+            context, channel, id, event.title(), event.body(),
             publicText = t(if (isVoucher) R.string.push_voucher_public else R.string.push_public),
-            openAction = if (isVoucher) ACTION_OPEN_VOUCHERS else null
+            publicTitle = t(R.string.app_name),
+            openAction = when { isVoucher -> ACTION_OPEN_VOUCHERS; event.isCountdown -> ACTION_OPEN_COUNTDOWN; else -> null }
         )
     }
 }

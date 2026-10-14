@@ -52,6 +52,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Welcher Raum der Startseite zuletzt offen war (0 Wohnzimmer, 1 Küche): beim Zurückkommen von Quiz, Gutscheinen usw. derselbe Raum. */
     var homeRoom by mutableStateOf(0)
 
+    /** Zuletzt geladene Countdowns (nur im Speicher, gilt nur für diesen Partner): der Wandkalender steht beim Zurückkommen sofort da. Beim Abmelden verworfen. */
+    var countdownCache by mutableStateOf<de.nicgeon.couplesapp.countdown.CountdownCache?>(null)
+
+    /** Für welchen Tag und Termin der „Heute ist es so weit!“-Hinweis schon weggetippt wurde („Datum/Name“); nur im Speicher. */
+    var countdownBannerDismissed by mutableStateOf<String?>(null)
+
     // Darstellung (Konto > Darstellung): gilt fürs Gerät, nicht fürs Konto
     var ui by mutableStateOf(UiPrefs())
         private set
@@ -124,6 +130,35 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun consumeVouchersOpenRequest(): Boolean {
         val requested = pendingVouchersOpen
         pendingVouchersOpen = false
+        return requested
+    }
+
+    // Tippen auf eine Countdown-Meldung öffnet die Countdown-Seite (HomeScreen konsumiert das)
+    var pendingCountdownOpen by mutableStateOf(false)
+        private set
+
+    fun requestCountdownOpen() {
+        pendingCountdownOpen = true
+    }
+
+    fun consumeCountdownOpenRequest(): Boolean {
+        val requested = pendingCountdownOpen
+        pendingCountdownOpen = false
+        return requested
+    }
+
+    // Eine andere Seite will direkt eine Unterseite des Kontos öffnen (zum Beispiel „Jahrestag festlegen“ auf der Countdown-Seite):
+    // HomeScreen wechselt auf das Konto, AccountScreen übernimmt den Namen der Unterseite.
+    var pendingAccountPage by mutableStateOf<String?>(null)
+        private set
+
+    fun requestAccountPage(page: String) {
+        pendingAccountPage = page
+    }
+
+    fun consumeAccountPageRequest(): String? {
+        val requested = pendingAccountPage
+        pendingAccountPage = null
         return requested
     }
 
@@ -323,6 +358,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         email = null
         displayName = null
         notificationsEnabled = true
+        countdownCache = null
         viewModelScope.launch {
             // Erst die BonBon-Sitzung beenden und den Gutschein-Cache leeren (liest das Token noch),
             // dann die Login-Daten löschen.

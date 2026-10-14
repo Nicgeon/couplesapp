@@ -77,6 +77,8 @@ import de.nicgeon.couplesapp.streak.plantStage
 import kotlin.math.min
 import kotlin.math.roundToInt
 import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.core.i18n.tPlural
+import de.nicgeon.couplesapp.countdown.CountdownCalendar
 import de.nicgeon.couplesapp.R
 
 /** Tageszeit für das Fenster in der Szene (nach der Uhrzeit des Geräts, unabhängig vom Hell/Dunkel-Theme). */
@@ -111,7 +113,9 @@ data class RoomState(
     // Heutige Frage des Tages noch unbeantwortet: Punkt auf dem Zettel
     val dailyOpen: Boolean = false,
     // Ein neuer Wochenrückblick liegt bereit: der Vogel auf dem Bilderrahmen bringt einen Brief
-    val reviewNew: Boolean = false
+    val reviewNew: Boolean = false,
+    // Der Abreißkalender an der Wand: nächster Termin, leeres Blatt oder (noch nicht geladen) gar nicht
+    val countdown: de.nicgeon.couplesapp.countdown.CountdownCalendar = de.nicgeon.couplesapp.countdown.CountdownCalendar.Hidden
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
@@ -151,6 +155,7 @@ fun LivingRoomScene(
     onPlant: () -> Unit = {},
     onFrame: () -> Unit = {},
     onReview: () -> Unit = {},
+    onCountdown: () -> Unit = {},
     onDoor: () -> Unit = {},
     shootingStar: Boolean = false,
     onShootingStarDone: () -> Unit = {},
@@ -161,6 +166,7 @@ fun LivingRoomScene(
     val context = androidx.compose.ui.platform.LocalContext.current
     val signFont = remember(context) { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.figtree) }
     val kitchenLabel = t(R.string.room_kitchen)
+    val calendarKit = rememberCalendarKit()
     // Letzte Berührung irgendwo in der Szene (nur beobachtet, nichts wird abgefangen): nach 20 Sekunden Ruhe spielt der Vogel
     var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
     BoxWithConstraints(
@@ -310,6 +316,24 @@ fun LivingRoomScene(
             description = if (state.reviewNew) t(R.string.review_note_new) else t(R.string.review_title),
             onClick = onReview
         )
+
+        // Abreißkalender mit dem nächsten Countdown: rechts an der Wand unter dem Bilderrahmen. Der Jahrestag aus Konto > Paar ist immer dabei, sobald es ein Datum gibt.
+        val countdown = state.countdown
+        if (countdown !is CountdownCalendar.Hidden) {
+            val calendarDescription = when {
+                countdown !is CountdownCalendar.Next -> t(R.string.countdown_cal_desc_empty)
+                countdown.days == 0 -> t(R.string.countdown_cal_desc_today, countdown.name)
+                countdown.days == 1 -> t(R.string.countdown_cal_desc_tomorrow, countdown.name)
+                else -> tPlural(R.plurals.countdown_cal_desc_in, countdown.days, countdown.name)
+            }
+            RoomObject(CAL_X, CAL_Y, CAL_W, CAL_H, s, originX, originY, description = calendarDescription, onClick = onCountdown) { drawCountdownCalendar(extras, countdown, calendarKit) }
+        }
+        // Am Tag selbst liegt Konfetti im Zimmer: feststehend, nichts blinkt
+        if (countdown is CountdownCalendar.Next && countdown.days == 0) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                withTransform({ translate(originX, originY); scale(s, s, pivot = Offset.Zero) }) { drawRoomConfetti(extras.isDark) }
+            }
+        }
 
         if (shootingStar) ShootingStar(s, originX, originY, onShootingStarDone)
 

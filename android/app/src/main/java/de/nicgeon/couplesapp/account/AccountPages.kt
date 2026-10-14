@@ -274,6 +274,7 @@ internal fun NotificationsPage(viewModel: AppViewModel, partner: PartnerResponse
                 SwitchRow(t(R.string.touch_sheet_title), t(R.string.account_touch_switch_hint), prefs.touch) { update(prefs.copy(touch = it)) }
                 SwitchRow(t(R.string.review_title), t(R.string.account_review_switch_hint), prefs.review) { update(prefs.copy(review = it)) }
                 SwitchRow(t(R.string.account_jahrestag), t(R.string.account_am_jahrestag_den_ihr_im), prefs.anniversary) { update(prefs.copy(anniversary = it)) }
+                SwitchRow(t(R.string.countdown_title), t(R.string.account_countdown_switch_hint), prefs.countdown) { update(prefs.copy(countdown = it)) }
             }
             PillButton(t(R.string.account_test_mitteilung_senden), tonal = true) {
                 Notifier.post(context, NotifChannel.REMINDER, 9000, t(R.string.account_es_funktioniert), t(R.string.account_so_sehen_mitteilungen_von_eurer))

@@ -111,6 +111,9 @@ class MainActivity : ComponentActivity() {
         if (intent.action == PushHandler.ACTION_OPEN_VOUCHERS) {
             viewModel.requestVouchersOpen()
         }
+        if (intent.action == PushHandler.ACTION_OPEN_COUNTDOWN) {
+            viewModel.requestCountdownOpen()
+        }
     }
 }
 

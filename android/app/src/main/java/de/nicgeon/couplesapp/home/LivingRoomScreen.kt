@@ -57,6 +57,10 @@ import de.nicgeon.couplesapp.core.network.MoodStatus
 import de.nicgeon.couplesapp.core.network.PartnerResponse
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
+import de.nicgeon.couplesapp.countdown.CountdownCalendar
+import de.nicgeon.couplesapp.countdown.CountdownTodayBanner
+import de.nicgeon.couplesapp.countdown.toCalendar
+import de.nicgeon.couplesapp.countdown.toViews
 import de.nicgeon.couplesapp.mood.MoodLiveEffect
 import de.nicgeon.couplesapp.mood.MoodPickerSheet
 import de.nicgeon.couplesapp.mood.moodLabelFor
@@ -95,7 +99,8 @@ fun LivingRoomScreen(
     onOpenMemories: () -> Unit = {},
     onOpenDaily: () -> Unit = {},
     onOpenReview: () -> Unit = {},
-    onOpenLists: () -> Unit = {}
+    onOpenLists: () -> Unit = {},
+    onOpenCountdown: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val moodRepository = viewModel.moodRepository
@@ -114,6 +119,16 @@ fun LivingRoomScreen(
     val streak = rememberStreak(viewModel.apiClient, token, myMoodId)
     val frameImage = rememberFramePhoto(viewModel, token)
     val dailyOpen = rememberDailyOpen(viewModel, token)
+    // Der nächste Countdown für den Abreißkalender (der Jahrestag ist immer dabei); die Tage rechnet das Gerät nach seiner Uhr
+    val today = de.nicgeon.couplesapp.countdown.rememberToday()
+    val countdownItems = de.nicgeon.couplesapp.countdown.rememberHomeCountdowns(viewModel, token, partner.partnerId)
+    val anniversaryName = t(R.string.countdown_anniversary)
+    val calendar = remember(countdownItems, today, anniversaryName) {
+        countdownItems?.toViews(today)?.toCalendar(anniversaryName) ?: CountdownCalendar.Hidden
+    }
+    // „Heute ist es so weit!“: ein ruhiger Hinweis, der sich für heute wegtippen lässt
+    val bannerKey = (calendar as? CountdownCalendar.Next)?.takeIf { it.days == 0 }?.let { "$today/${it.name}" }
+    val showBanner = bannerKey != null && viewModel.countdownBannerDismissed != bannerKey
     var showStreak by remember { mutableStateOf(false) }
     val milestone = streak?.current?.takeIf { it in STREAK_MILESTONES }
 
@@ -150,7 +165,8 @@ fun LivingRoomScreen(
         plantWilt = streak?.let { if (it.crumbled) 3 else it.wilt } ?: 0,
         frameImage = frameImage,
         dailyOpen = dailyOpen,
-        reviewNew = de.nicgeon.couplesapp.review.ReviewTiming.isNew(java.time.LocalDateTime.now(), viewModel.ui.reviewSeenWeek)
+        reviewNew = de.nicgeon.couplesapp.review.ReviewTiming.isNew(java.time.LocalDateTime.now(), viewModel.ui.reviewSeenWeek),
+        countdown = calendar
     )
 
     // Frei wählbares Jubiläumsdatum (einstellbar im Konto-Tab) hat Vorrang vor dem technischen Pairing-Zeitpunkt.
@@ -172,6 +188,12 @@ fun LivingRoomScreen(
                 daysTogether = daysTogether,
                 onOpenAccount = onOpenAccount
             )
+            if (showBanner) {
+                CountdownTodayBanner(
+                    today = calendar as CountdownCalendar.Next, onOpen = onOpenCountdown, onDismiss = { viewModel.countdownBannerDismissed = bannerKey },
+                    modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp)
+                )
+            }
             RoomList(
                 state = state,
                 onMood = { showPicker = true },
@@ -183,6 +205,7 @@ fun LivingRoomScreen(
                 onDaily = onOpenDaily,
                 onReview = onOpenReview,
                 onLists = onOpenLists,
+                onCountdown = onOpenCountdown,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
             Spacer(Modifier.height(16.dp))
@@ -223,6 +246,7 @@ fun LivingRoomScreen(
                         onPlant = { showStreak = true },
                         onFrame = onOpenMemories,
                         onReview = onOpenReview,
+                        onCountdown = onOpenCountdown,
                         onDoor = { throughDoor(1) },
                         shootingStar = milestone != null && viewModel.shotMilestone != milestone &&
                             !viewModel.ui.reduceMotion && state.timeOfDay != TimeOfDay.DAY,
@@ -249,6 +273,13 @@ fun LivingRoomScreen(
                     onOpenAccount = onOpenAccount
                 )
                 RoomSwitcher(page = pagerState.currentPage, onSelect = goTo)
+            }
+
+            if (showBanner) {
+                CountdownTodayBanner(
+                    today = calendar as CountdownCalendar.Next, onOpen = onOpenCountdown, onDismiss = { viewModel.countdownBannerDismissed = bannerKey },
+                    modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 14.dp).padding(top = 8.dp)
+                )
             }
 
             AnimatedVisibility(

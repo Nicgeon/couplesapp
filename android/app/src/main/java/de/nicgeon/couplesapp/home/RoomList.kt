@@ -2,6 +2,7 @@ package de.nicgeon.couplesapp.home
 
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.QuestionAnswer
 import de.nicgeon.couplesapp.core.i18n.tPlural
@@ -67,6 +68,7 @@ fun RoomList(
     onDaily: () -> Unit = {},
     onReview: () -> Unit = {},
     onLists: () -> Unit = {},
+    onCountdown: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val extras = CouplesTheme.extras
@@ -154,6 +156,14 @@ fun RoomList(
             onClick = onLists
         )
         ListLink(
+            title = t(R.string.countdown_title),
+            subtitle = countdownSubtitle(state.countdown),
+            icon = Icons.Outlined.HourglassTop,
+            family = MoodFamily.AFFECTION,
+            dark = extras.isDark,
+            onClick = onCountdown
+        )
+        ListLink(
             title = t(R.string.review_title),
             subtitle = if (state.reviewNew) t(R.string.review_note_new) else t(R.string.review_list_subtitle),
             icon = Icons.Outlined.CalendarMonth,
@@ -237,3 +247,7 @@ private fun MoodTile(who: String, label: String, moodId: String?, dark: Boolean,
         Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 2, textAlign = TextAlign.Center)
     }
 }
+
+/** Zeile unter „Countdown“ in der Liste: der nächste Termin mit den Tagen bis dahin, sonst ein Satz zur Funktion. */
+private fun countdownSubtitle(c: de.nicgeon.couplesapp.countdown.CountdownCalendar): String =
+    if (c is de.nicgeon.couplesapp.countdown.CountdownCalendar.Next) "${c.name} · ${de.nicgeon.couplesapp.countdown.relativeDays(c.days)}" else t(R.string.countdown_list_subtitle)

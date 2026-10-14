@@ -2,6 +2,8 @@ package de.nicgeon.couplesapp.push
 
 import androidx.annotation.StringRes
 import de.nicgeon.couplesapp.R
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.core.i18n.tPlural
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -39,7 +41,8 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
     WEEKLY_REVIEW("weekly_review", R.string.push_weekly_review),
     STREAK_COMPLETE("streak_complete", R.string.push_streak_complete),
     PARTNER_JOINED("partner_joined", R.string.push_partner_joined),
-    TOUCH("touch", R.string.push_touch_kiss); // der Text hängt an der Art (kiss, nudge, think, hug)
+    TOUCH("touch", R.string.push_touch_kiss), // der Text hängt an der Art (kiss, nudge, think, hug)
+    COUNTDOWN("countdown", R.string.push_countdown_soon_body); // Titel und Text hängen an der Stufe (d30, d7, d1, d0) und der Art (Jahrestag oder eigener Termin), siehe PushEvent.title und body
 
     val isVoucher: Boolean get() = wire.startsWith("voucher_")
 
@@ -52,9 +55,38 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
  * Eine eingegangene Meldung. [type] ist null bei einem unbekannten Ereignis (neuere BonBon-Version): Dann zeigt die
  * App eine allgemeine Meldung, statt abzustürzen oder zu schweigen. Der sichtbare Text entsteht nur aus dem Typ.
  */
-data class PushEvent(val type: PushEventType?, val voucherId: String?, val groupId: String?, val action: String? = null) {
+data class PushEvent(
+    val type: PushEventType?, val voucherId: String?, val groupId: String?, val action: String? = null,
+    /** Bei Countdowns „anniversary“ für den Jahrestag; der Name eines Termins steht nie in der Meldung. */
+    val kind: String? = null, val years: Int = 0
+) {
     /** Zum Entdoppeln: dieselbe Gutschein-Meldung nicht zweimal zeigen. Null bei Ereignissen ohne feste Kennung. */
     val key: String? get() = voucherId?.let { "${type?.wire ?: "unknown"}:$it" }
+
+    val isCountdown: Boolean get() = type == PushEventType.COUNTDOWN
+    val isAnniversary: Boolean get() = isCountdown && kind == "anniversary"
+
+    /** Überschrift der Mitteilung: bei Countdowns die Stufe („Noch 7 Tage“), sonst der App-Name. */
+    fun title(): String = if (isCountdown) countdownTitle() else t(R.string.app_name)
+
+    /** Text der Mitteilung; bei Countdowns aus Stufe, Art und Jahren, nie aus dem Namen. */
+    fun body(): String = if (isCountdown) countdownBody() else t(textRes)
+
+    private fun countdownTitle(): String = when (action) {
+        "d30" -> t(R.string.push_countdown_d30_title)
+        "d1" -> t(if (isAnniversary) R.string.push_anniv_d1_title else R.string.push_countdown_d1_title)
+        "d0" -> t(if (isAnniversary) R.string.notify_anniversary_title else R.string.push_countdown_d0_title)
+        else -> t(R.string.push_countdown_d7_title)
+    }
+
+    private fun countdownBody(): String = when {
+        action == "d0" && isAnniversary -> if (years >= 1) tPlural(R.plurals.notify_anniversary_body, years) else t(R.string.push_anniv_d0_plain)
+        action == "d0" -> t(R.string.push_countdown_d0_body)
+        action == "d1" && isAnniversary -> if (years >= 1) tPlural(R.plurals.push_anniv_d1_body, years) else t(R.string.push_anniv_d1_plain)
+        action == "d1" -> t(R.string.push_countdown_d1_body)
+        isAnniversary -> t(R.string.push_anniv_soon_body)
+        else -> t(R.string.push_countdown_soon_body)
+    }
 
     /** Text der Meldung; beim Haustier hängt er an der Aktion (füttern, spielen, streicheln). */
     @get:StringRes
@@ -110,7 +142,8 @@ object PushPayload {
         val type = get("type") ?: return null // ohne Typ ist es keine Meldung von BonBon
         return PushEvent(
             PushEventType.fromWire(type), get("voucherId")?.takeIf { it.length <= 200 }, get("groupId")?.takeIf { it.length <= 200 },
-            get("action")?.takeIf { it.length <= 20 }
+            get("action")?.takeIf { it.length <= 20 },
+            kind = get("kind")?.takeIf { it.length <= 20 }, years = get("years")?.toIntOrNull()?.coerceIn(0, 999) ?: 0
         )
     }
 

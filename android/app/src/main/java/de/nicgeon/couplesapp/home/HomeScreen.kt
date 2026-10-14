@@ -48,6 +48,7 @@ private const val TAB_DAILY = 6
 private const val TAB_REVIEW = 7
 private const val TAB_RECAP = 8
 private const val TAB_LISTS = 9
+private const val TAB_COUNTDOWN = 10
 
 @Composable
 fun HomeScreen(viewModel: AppViewModel) {
@@ -66,6 +67,16 @@ fun HomeScreen(viewModel: AppViewModel) {
     // Tippen auf eine Gutschein-Meldung öffnet den Gutschein-Tab
     LaunchedEffect(viewModel.pendingVouchersOpen) {
         if (viewModel.consumeVouchersOpenRequest()) selectedTab = TAB_VOUCHERS
+    }
+
+    // Tippen auf eine Countdown-Meldung öffnet die Countdown-Seite
+    LaunchedEffect(viewModel.pendingCountdownOpen) {
+        if (viewModel.consumeCountdownOpenRequest()) selectedTab = TAB_COUNTDOWN
+    }
+
+    // „Jahrestag festlegen“ auf der Countdown-Seite führt direkt zu Konto > Paar
+    LaunchedEffect(viewModel.pendingAccountPage) {
+        if (viewModel.pendingAccountPage != null) selectedTab = TAB_ACCOUNT
     }
 
     // Zurück führt von jeder Unterseite (Quiz, Haustier, Gutscheine, Frage des Tages, Listen, Konto ...) erst auf die Startseite und
@@ -140,6 +151,7 @@ fun HomeScreen(viewModel: AppViewModel) {
                     onOpenMemories = { selectedTab = TAB_MEMORIES },
                     onOpenDaily = { selectedTab = TAB_DAILY },
                     onOpenLists = { selectedTab = TAB_LISTS },
+                    onOpenCountdown = { selectedTab = TAB_COUNTDOWN },
                     onOpenReview = { recapWeek = de.nicgeon.couplesapp.review.ReviewTiming.badgeWeek(java.time.LocalDateTime.now())?.toString(); selectedTab = TAB_RECAP }
                 )
                 TAB_REVIEW -> viewModel.token?.let { token ->
@@ -158,6 +170,12 @@ fun HomeScreen(viewModel: AppViewModel) {
                 }
                 TAB_LISTS -> viewModel.token?.let { token ->
                     de.nicgeon.couplesapp.lists.ListsScreen(viewModel = viewModel, token = token, onBack = { selectedTab = TAB_START })
+                }
+                TAB_COUNTDOWN -> viewModel.token?.let { token ->
+                    de.nicgeon.couplesapp.countdown.CountdownScreen(
+                        viewModel = viewModel, token = token, onBack = { selectedTab = TAB_START },
+                        onOpenCouple = { viewModel.requestAccountPage(de.nicgeon.couplesapp.account.ACCOUNT_PAGE_COUPLE) }
+                    )
                 }
                 TAB_QUIZ -> QuizScreen(viewModel = viewModel)
                 TAB_PET -> viewModel.token?.let { token ->

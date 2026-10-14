@@ -152,7 +152,7 @@ Eigener Durchgang über Backend, App und Betrieb mit Bericht und Behebung. Ergeb
 - **Noch manuell:** Firebase-API-Schlüssel auf Paket und SHA-1 beschränken (Google-Cloud-Konsole), `SECRETS_KEY` auf dem Server setzen, Backup-Schlüssel anlegen und cron einrichten,
   Dependabot im GitHub-Repository aktivieren. Datenexport und Auskunft (DSGVO) folgen mit Punkt 13.
 
-### 8. Wochenrückblick (M bis L, Design) – ✅ umgesetzt (Countdown folgt mit Punkt 11)
+### 8. Wochenrückblick (M bis L, Design) – ✅ umgesetzt (Countdown im Rückblick noch offen)
 Am Sonntag eine Zusammenfassung der Woche als Seite und Push: Streak, Stimmungsfarben, beantwortete Fragen des Tages (die
 schönsten Antworten), ein Foto der Woche, Haustier-Ereignisse, Countdown. Mit Texten, Fragen und Bildern, wie gewünscht.
 - **Braucht** Fotos und Erinnerungen, Frage des Tages und das Ereignisprotokoll aus „Haustier realistischer“ (Leitlinie 8).
@@ -183,12 +183,18 @@ Kleine Gesten per Tipp, die beim Partner live ankommen (Push wie bisher, mit kle
 - **Umgesetzt:** runder Knopf zwischen Teppich und Navigation, Auswahl mit Kuss, Umarmung, Anstupsen und „Ich denk an dich“, Live per WebSocket plus Push (eigener Schalter unter Mitteilungen), Umarmung mit gemeinsamem Halten (3 Sekunden, Herzschlag-Vibration bei beiden), Ratenbegrenzung.
 - **Später bedenken:** Schnellzugriff als Widget („Mehr Widgets“), Ereignisse landen im Protokoll und im Wochenrückblick.
 
-### 11. Countdown (S bis M, Design)
-Countdown zum Jahrestag (Datum gibt es schon), Urlaub, Treffen oder eigenen Terminen, von beiden bearbeitbar.
-- Anzeige im Wohnzimmer (z. B. Kalender an der Wand), als Zeile in der Listenansicht, im Widget („Mehr Widgets“) und als Push am Tag
-  selbst und davor („noch 7 Tage“).
-- **Datenmodell** `countdowns` (Titel, Datum, Symbol, wiederkehrend ja/nein) so, dass ein gemeinsamer Kalender
-  (Idee für später) darauf aufbauen kann.
+### 11. Countdown (S bis M, Design) – ✅ umgesetzt (Dekoration zum Jahrestag wartet auf die Freigabe des Entwurfs)
+Countdown zum Jahrestag, Urlaub, Treffen oder eigenen Terminen, von beiden bearbeitbar.
+- **Der Jahrestag ist der Standard-Countdown:** Sobald unter Konto > Paar ein Datum steht, ist er automatisch dabei (wiederkehrend, nicht löschbar, nur die
+  Erinnerungen lassen sich ändern; das Datum bleibt bei Konto > Paar). Ohne Datum zeigt die Seite eine gestrichelte Zeile „Jahrestag – Festlegen“, die dorthin führt.
+- **Umgesetzt:** Abreißkalender an der Wohnzimmerwand unter dem Bilderrahmen (noch n Tage, morgen, heute mit Konfetti, leeres „Neu“-Blatt, Symbol des Termins als Abzeichen), Zeile „Countdown“ in der Listenansicht,
+  Countdown-Seite (Held-Karte mit Fortschrittsbalken, bevorstehende und vergangene Termine, Anlegen/Bearbeiten/Löschen im Blatt mit acht Symbolen, jährlich ja/nein, Erinnerungen 1 Tag, 1 Woche, 1 Monat vorher; am Tag selbst immer),
+  Live-Abgleich per WebSocket, Hinweis „Heute ist es so weit!“ (schließbar), Push `countdown` (Mitteilungen > Schalter „Countdowns“, der Jahrestag nutzt seinen bisherigen Schalter; die Meldung nennt nur die Tage, nie den Namen; Tippen öffnet die Seite).
+  Die lokale Jahrestag-Erinnerung läuft nur noch ohne eingerichteten Zustellweg. Die Tage rechnet die App nach der Gerätezeit, der Server nach `STREAK_ZONE`.
+- **Datenmodell** `countdowns` (Titel, Datum, Symbol, wiederkehrend, Erinnerungen, Urheber), Endpunkte und Push-Stufen siehe `backend/README.md`.
+- **Offen: Dekoration zum Jahrestag** (Entwurf liegt vor, Umsetzung nach Freigabe): Das Zuhause schmückt sich um den Jahrestag, ab 7 Tagen vorher mit Wimpelkette, ab 3 Tagen mit Herzballons an der Tür und einem Schild „n Jahre“, am Tag selbst mit Partyhüten auf Katze und Vogel,
+  Konfetti und einem Kuchen in der Küche. Feststehend (nichts blinkt), schaltbar unter Konto > Darstellung, beachtet „Bewegung reduzieren“.
+- **Später bedenken:** Widget (Punkt 12), Export (Punkt 13), Countdown im Wochenrückblick, gemeinsamer Kalender (baut auf `countdowns` auf).
 
 ### 12. Mehr Widgets (M)
 Mehr Widgets sind erwünscht. Auf Glance-Basis, wie das Stimmungs-Widget: **Streak mit Pflanze**, **Haustier**,

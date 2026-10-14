@@ -139,9 +139,11 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             }
         }
 
-        // Jahrestag (ab 9 Uhr, einmal pro Jahr)
+        // Jahrestag (ab 9 Uhr, einmal pro Jahr). Ist ein Zustellweg eingerichtet, kommt er als Countdown-Meldung vom Server (mit Vorlauf);
+        // lokal erinnert die App nur noch, wenn es diesen Weg nicht gibt.
         val anniversary = partner.anniversaryDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        if (prefs.anniversary && anniversary != null && now.hour >= 9) {
+        val pushActive = store.loadPush().let { it.provider != de.nicgeon.couplesapp.push.PushProvider.OFF && it.registered }
+        if (prefs.anniversary && !pushActive && anniversary != null && now.hour >= 9) {
             val d = LocalDate.now()
             val years = d.year - anniversary.year
             if (years >= 1 && d.monthValue == anniversary.monthValue && d.dayOfMonth == anniversary.dayOfMonth && state.lastAnniversaryYear != d.year) {

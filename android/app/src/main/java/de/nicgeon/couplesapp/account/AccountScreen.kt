@@ -76,11 +76,16 @@ private enum class AccountPage(@androidx.annotation.StringRes val labelRes: Int,
 private val AccountPage.label: String get() = t(labelRes)
 private val AccountPage.subtitle: String get() = t(subtitleRes)
 
+/** Name der Unterseite „Paar“ (Jahrestag, Verknüpfung), damit andere Seiten sie direkt öffnen können (siehe AppViewModel.requestAccountPage). */
+const val ACCOUNT_PAGE_COUPLE = "COUPLE"
+
 /** Konto: Übersicht mit Kacheln, jede öffnet eine eigene Unterseite. */
 @Composable
 fun AccountScreen(viewModel: AppViewModel) {
     val token = viewModel.token ?: return
-    var pageName by rememberSaveable { mutableStateOf("") }
+    // Eine Anfrage anderer Seiten („Jahrestag festlegen“) lesen wir hier nur und räumen sie danach ab
+    var pageName by rememberSaveable { mutableStateOf(viewModel.pendingAccountPage ?: "") }
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.consumeAccountPageRequest() }
     var building by rememberSaveable { mutableStateOf(false) }
     val page = AccountPage.entries.firstOrNull { it.name == pageName }
 

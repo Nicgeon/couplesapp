@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import de.nicgeon.couplesapp.core.i18n.AppLocale
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
+import de.nicgeon.couplesapp.countdown.CountdownCalendar
 import de.nicgeon.couplesapp.home.RoomState
 import de.nicgeon.couplesapp.home.TimeOfDay
 import de.nicgeon.couplesapp.pet.PetPose
@@ -28,8 +29,10 @@ abstract class RenderTestBase {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     /** Zeichnet [content] in ein Fenster von [widthDp] × [heightDp] und schreibt es nach `<render.out>/<name>.png`. */
-    protected fun render(name: String, dark: Boolean, widthDp: Int, heightDp: Int, frames: Int = 2, content: @Composable () -> Unit) {
+    protected fun render(name: String, dark: Boolean, widthDp: Int, heightDp: Int, frames: Int = 2, lang: String = "de", content: @Composable () -> Unit) {
         AppLocale.init(ApplicationProvider.getApplicationContext())
+        // Die Entwürfe sind deutsch, deshalb ist Deutsch Standard; mit lang = "en" lässt sich die englische Fassung prüfen
+        AppLocale.setLanguage(ApplicationProvider.getApplicationContext(), lang)
         // Die Uhr bleibt stehen, bis wir sie selbst vorstellen: Endlos-Animationen laufen sonst weiter
         rule.mainClock.autoAdvance = false
         rule.setContent { CouplesTheme(darkTheme = dark) { Box(Modifier.size(widthDp.dp, heightDp.dp)) { content() } } }
@@ -46,8 +49,11 @@ abstract class RenderTestBase {
 }
 
 /** Beispielzustand der Startseite (alles gefüllt, offene Frage des Tages, neuer Rückblick). */
-fun sampleState(dark: Boolean, time: TimeOfDay = if (dark) TimeOfDay.NIGHT else TimeOfDay.DAY) = RoomState(
+fun sampleState(
+    dark: Boolean, time: TimeOfDay = if (dark) TimeOfDay.NIGHT else TimeOfDay.DAY,
+    countdown: CountdownCalendar = CountdownCalendar.Next("Urlaub", "plane", 17, false)
+) = RoomState(
     myMoodId = "HAPPY", partnerMoodId = "IN_LOVE", myMoodLabel = "Glücklich", partnerMoodLabel = "Verliebt", partnerName = "Ben",
     petSpecies = "cat", petName = "Mimi", petPose = PetPose.IDLE, timeOfDay = time,
-    streakDays = 12, plantWilt = 0, dailyOpen = true, reviewNew = true
+    streakDays = 12, plantWilt = 0, dailyOpen = true, reviewNew = true, countdown = countdown
 )

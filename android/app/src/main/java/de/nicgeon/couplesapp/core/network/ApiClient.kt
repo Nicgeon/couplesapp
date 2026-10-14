@@ -62,7 +62,7 @@ sealed class BonBonAssertionResult {
 
 /**
  * Kapselt alle Aufrufe zum Backend an einem Ort.
- * baseUrl z.B. "http://203.0.113.10:8080" (später ggf. eine https://-Domain).
+ * baseUrl z.B. "https://couples.example.org" (Release-Builds sprechen nur https).
  *
  * @param onUnauthorized wird aufgerufen, wenn der Server einen Request mit
  * 401 beantwortet (Token abgelaufen/ungültig) - unabhängig davon, welcher der

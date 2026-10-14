@@ -13,3 +13,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Geräte- und Emulatorauswahl der IDE (enthält Seriennummern und lokale Pfade)
+/.idea/deploymentTargetSelector.xml
+/.idea/deploymentTargetDropDown.xml

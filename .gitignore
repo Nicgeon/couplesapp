@@ -30,3 +30,7 @@ backend/secrets/
 backend/photos/
 backend/backups/
 backend/restore-tmp/
+
+# Python
+__pycache__/
+*.pyc

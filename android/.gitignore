@@ -17,3 +17,6 @@ local.properties
 # Geräte- und Emulatorauswahl der IDE (enthält Seriennummern und lokale Pfade)
 /.idea/deploymentTargetSelector.xml
 /.idea/deploymentTargetDropDown.xml
+
+# Firebase-Konfiguration (enthält den API-Schlüssel des Projekts): aus der Firebase-Konsole holen, nicht committen
+/app/google-services.json

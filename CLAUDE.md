@@ -32,7 +32,7 @@ Android (`cd android`; Gradle-Wrapper 9.6, AGP 9.3, Kotlin 2.2):
 ./gradlew -PrenderTest :app:testDebugUnitTest --tests 'de.nicgeon.couplesapp.render.*'   # Render-Prüfstand: Szenen als PNG nach app/build/render
 ```
 
-Der Gradle-Daemon braucht JDK 25 (`gradle/gradle-daemon-jvm.properties`). Es ist kein ktlint oder detekt konfiguriert. Ohne `app/google-services.json` baut die App ohne den optionalen Google-Weg (FCM).
+Der Gradle-Daemon braucht JDK 25 (`gradle/gradle-daemon-jvm.properties`). Es ist kein ktlint oder detekt konfiguriert. Die Firebase-Konfiguration `app/google-services.json` liegt bewusst nicht im Repo (`.gitignore`, sie enthält den API-Schlüssel); ohne sie baut die App ohne den optionalen Google-Weg (FCM). Für eine APK mit Google-Weg die Datei vom Nutzer oder aus der Firebase-Konsole nach `android/app/` legen.
 
 Der Render-Prüfstand (`app/src/render/`, Robolectric mit nativer Grafik) ersetzt den fehlenden Emulator: Er rendert beide Räume (hell, dunkel, Abend), den Seitenrand mitten im Wischen, den Tür-Zoom und den ganzen Startbildschirm samt Navigationsleiste. Nach Änderungen an Szenen oder Layout laufen lassen und die PNGs ansehen; neue Räume und Möbel dort als Test ergänzen (eine Testklasse je Fenstergröße, sie steht in `@Config(qualifiers = …)`). Er wird nur mit `-PrenderTest` mitgebaut, ohne das Flag ändert sich am Build nichts. Die Test-JVM läuft auf JDK 21, weil Robolectric JDK 25 nicht lesen kann. Hinter einem Proxy lädt Robolectric seine Laufzeit über einen Maven-Spiegel: `ROBOLECTRIC_REPO_URL` setzen.
 

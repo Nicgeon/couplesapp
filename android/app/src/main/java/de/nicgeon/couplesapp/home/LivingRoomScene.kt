@@ -127,7 +127,7 @@ internal const val DESIGN_H = 768f
 private const val FLOOR_Y = 566f
 
 /** Sessel mit Haustier rechts neben der Tür. */
-private const val CHAIR_X = 242f
+internal const val CHAIR_X = 242f
 
 /** Das Haustier sitzt als 100er Bild im Sessel (Ursprung in Entwurfseinheiten), der Partyhut zur Jahrestag-Dekoration richtet sich danach. */
 internal const val PET_X = CHAIR_X + 70f - 50f
@@ -135,11 +135,11 @@ internal const val PET_Y = 430f + 134f - 100f
 internal const val PET_SIZE = 100f
 
 /** Das Fenster mit der Streak-Pflanze sitzt links neben der Tür: 10 % kleiner und tiefer als im ersten Entwurf (Sims auf y = 351). */
-private const val WINDOW_SCALE = 0.9f
-private const val WINDOW_LEFT = 20f
-private const val WINDOW_TOP = 212f
-private const val WINDOW_SILL_Y = WINDOW_TOP + (300f - 146f) * WINDOW_SCALE
-private fun windowX(oldX: Float) = WINDOW_LEFT + (oldX - 131f) * WINDOW_SCALE
+internal const val WINDOW_SCALE = 0.9f
+internal const val WINDOW_LEFT = 20f
+internal const val WINDOW_TOP = 212f
+internal const val WINDOW_SILL_Y = WINDOW_TOP + (300f - 146f) * WINDOW_SCALE
+internal fun windowX(oldX: Float) = WINDOW_LEFT + (oldX - 131f) * WINDOW_SCALE
 
 /** Legt die Zeichnung des Fensters (Entwurfskoordinaten des alten Fensters) an seinen neuen Platz. */
 private fun DrawScope.withWindow(block: DrawScope.() -> Unit) =
@@ -382,21 +382,70 @@ private fun PetOnChair(state: RoomState, extras: CouplesExtras, s: Float, origin
     )
 }
 
-private class LampLook(val shade: Color, val glow: Pair<Color, Float>, val on: Boolean)
+internal class LampLook(val shade: Color, val glow: Pair<Color, Float>, val on: Boolean)
 
-/** Lampenfarbe und Wandlicht folgen der Stimmungsfamilie und gehen sanft ineinander über. */
-@Composable
-private fun rememberLamp(moodId: String?, extras: CouplesExtras): LampLook {
+/** Lampenfarbe und Stärke des Wandlichts für eine Stimmung: ohne Stimmung bleibt die Lampe aus. */
+internal fun lampLook(moodId: String?, extras: CouplesExtras): LampLook {
     val family = moodFamilyOf(moodId)
-    val target = when {
+    val shade = when {
         family == null -> extras.lampOff
         extras.isDark -> family.dark
         else -> family.light
     }
+    return LampLook(shade, shade to (if (family == null) 0f else extras.glowAlpha), family != null)
+}
+
+/** Lampenfarbe und Wandlicht folgen der Stimmungsfamilie und gehen sanft ineinander über. */
+@Composable
+private fun rememberLamp(moodId: String?, extras: CouplesExtras): LampLook {
+    val target = lampLook(moodId, extras)
     val duration = if (LocalCouplesUi.current.reduceMotion) 0 else 700
-    val shade by animateColorAsState(target, tween(duration), label = "lampShade")
-    val glowAlpha by animateFloatAsState(if (family == null) 0f else extras.glowAlpha, tween(duration), label = "lampGlow")
-    return LampLook(shade, shade to glowAlpha, family != null)
+    val shade by animateColorAsState(target.shade, tween(duration), label = "lampShade")
+    val glowAlpha by animateFloatAsState(target.glow.second, tween(duration), label = "lampGlow")
+    return LampLook(shade, shade to glowAlpha, target.on)
+}
+
+/**
+ * Das Wohnzimmer als Standbild (für das Wohnzimmer-Widget): dieselben Zeichnungen wie [LivingRoomScene], in Entwurfskoordinaten (390 breit),
+ * ohne Tippflächen und ohne Bewegung. Den Ausschnitt legt der Aufrufer mit translate und scale fest. [petImage] ist das Haustier als fertiges Bild
+ * (null: kein Haustier im Sessel), [plaque] der Text des Schilds am Jahrestag.
+ */
+internal fun DrawScope.drawLivingRoomStill(
+    state: RoomState, e: CouplesExtras, kit: CalendarKit, signFont: android.graphics.Typeface?, kitchenLabel: String,
+    petImage: androidx.compose.ui.graphics.ImageBitmap?, plaque: String
+) {
+    val du = lampLook(state.myMoodId, e)
+    val ben = lampLook(state.partnerMoodId, e)
+    drawRoom(e, 1f, 0f, 0f, du.glow, ben.glow, state.timeOfDay, state.streakDays, kitchenLabel, signFont, state.deco)
+    withTransform({ translate(6f, 104f) }) { drawLamp(e, du.shade, du.on) }
+    withTransform({ translate(272f, 104f) }) { drawLamp(e, ben.shade, ben.on) }
+    withTransform({ translate(14f, 380f) }) { drawShelf(e) }
+    withTransform({ translate(CHAIR_X, 430f) }) { drawChair(e) }
+    petImage?.let {
+        drawImage(it, dstOffset = IntOffset(PET_X.roundToInt(), PET_Y.roundToInt()), dstSize = androidx.compose.ui.unit.IntSize(PET_SIZE.roundToInt(), PET_SIZE.roundToInt()))
+    }
+    val plantScale = 0.62f * WINDOW_SCALE
+    withTransform({ translate(windowX(128f), WINDOW_SILL_Y + 1f - PLANT_BASE_Y * plantScale); scale(plantScale, plantScale, pivot = Offset.Zero) }) {
+        drawPlant(plantStage(state.streakDays), e.isDark, state.plantWilt)
+    }
+    // Rahmen am Nagel und der Vogel auf der Oberkante: die Grundstellung der Szene (leicht schief, Vogel rechts, schlafend)
+    val tilt = 3f
+    val nailX = 54f; val nailY = 7f; val edgeY = 18f; val feetX = 82f
+    withTransform({ translate(276f, 224f); rotate(tilt, pivot = Offset(nailX, nailY)) }) { drawPhotoFrame(e, 0f, 18f, 108f, 66f, null, wide = true) }
+    val rad = Math.toRadians(tilt.toDouble())
+    val dx = feetX - nailX; val dy = edgeY - nailY
+    val birdX = 276f + nailX + (dx * kotlin.math.cos(rad) - dy * kotlin.math.sin(rad)).toFloat()
+    val birdY = 224f + nailY + (dx * kotlin.math.sin(rad) + dy * kotlin.math.cos(rad)).toFloat()
+    withTransform({ translate(birdX - 30f, birdY - 50f) }) { drawBird(e, tilt, facingRight = false, awake = false, hasLetter = false, airborne = false, sparkle = 0.5f, partyHat = state.deco.stage >= 3) }
+    val countdown = state.countdown
+    if (countdown !is CountdownCalendar.Hidden) withTransform({ translate(CAL_X, CAL_Y) }) { drawCountdownCalendar(e, countdown, kit) }
+    if (state.deco.stage >= 3) {
+        if (plaque.isNotEmpty()) drawPlaque(e.isDark, plaque, kit)
+        drawFestiveConfetti(e.isDark, CONFETTI_LIVING)
+        state.petSpecies?.let { drawPetHat(e.isDark, it, state.petPose) }
+    } else if (countdown is CountdownCalendar.Next && countdown.days == 0) {
+        drawRoomConfetti(e.isDark)
+    }
 }
 
 /**
@@ -549,7 +598,7 @@ private fun DrawScope.drawWindow(e: CouplesExtras, tod: TimeOfDay, streakDays: I
     rr(e.windowFrame, 125f, 300f, 140f, 9f, 3f)
 }
 
-private fun DrawScope.drawLamp(e: CouplesExtras, shade: Color, on: Boolean) {
+internal fun DrawScope.drawLamp(e: CouplesExtras, shade: Color, on: Boolean) {
     drawLine(e.cord, Offset(56f, -104f), Offset(56f, 38f), 3f)
     val dome = Path().apply {
         moveTo(18f, 78f)

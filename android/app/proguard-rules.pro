@@ -28,3 +28,6 @@
 # Room-Datenbank und WorkManager-Worker werden per Reflection erzeugt
 -keep class * extends androidx.room.RoomDatabase
 -keep class * extends androidx.work.ListenableWorker { <init>(...); }
+
+# Glance: Schnelltasten der Widgets (ActionCallback) werden per Reflection über den Klassennamen erzeugt
+-keep class * implements androidx.glance.appwidget.action.ActionCallback { <init>(); }

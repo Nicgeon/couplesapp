@@ -147,6 +147,62 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return requested
     }
 
+    // Tippen auf ein Widget: wohin die App öffnen soll (siehe widget/WidgetTarget). HomeScreen liest das Ziel und räumt es ab; für Ziele, die erst
+    // eine bestimmte Seite braucht (Streak-Karte, Berührungs-Auswahl, Raum), setzt er dort die Anfrage, die diese Seite abholt.
+    var pendingTarget by mutableStateOf<String?>(null)
+        private set
+
+    fun requestTarget(target: String) {
+        pendingTarget = target
+    }
+
+    fun consumeTarget(): String? {
+        val target = pendingTarget
+        pendingTarget = null
+        return target
+    }
+
+    var pendingStreakSheet by mutableStateOf(false)
+        private set
+
+    fun requestStreakSheet() {
+        pendingStreakSheet = true
+    }
+
+    fun consumeStreakSheetRequest(): Boolean {
+        val requested = pendingStreakSheet
+        pendingStreakSheet = false
+        return requested
+    }
+
+    var pendingTouchSheet by mutableStateOf(false)
+        private set
+
+    fun requestTouchSheet() {
+        pendingTouchSheet = true
+    }
+
+    fun consumeTouchSheetRequest(): Boolean {
+        val requested = pendingTouchSheet
+        pendingTouchSheet = false
+        return requested
+    }
+
+    /** Raum der Startseite, den ein Tipp auf das Widget verlangt (0 Wohnzimmer, 1 Küche); die Startseite blättert dorthin. */
+    var pendingRoom by mutableStateOf<Int?>(null)
+        private set
+
+    fun requestRoom(room: Int) {
+        homeRoom = room
+        pendingRoom = room
+    }
+
+    fun consumeRoomRequest(): Int? {
+        val room = pendingRoom
+        pendingRoom = null
+        return room
+    }
+
     // Eine andere Seite will direkt eine Unterseite des Kontos öffnen (zum Beispiel „Jahrestag festlegen“ auf der Countdown-Seite):
     // HomeScreen wechselt auf das Konto, AccountScreen übernimmt den Namen der Unterseite.
     var pendingAccountPage by mutableStateOf<String?>(null)
@@ -309,7 +365,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         token = newToken
         refreshToken = newRefreshToken
         email = newEmail
-        viewModelScope.launch { sessionStore.saveLogin(newToken, newEmail, newRefreshToken) }
+        viewModelScope.launch {
+            sessionStore.saveLogin(newToken, newEmail, newRefreshToken)
+            de.nicgeon.couplesapp.widget.WidgetRefresh.request(appContext, delaySeconds = 1)
+        }
         // Falls schon ein Zustellweg gewählt ist (z. B. nach erneutem Anmelden): wieder bei BonBon eintragen
         de.nicgeon.couplesapp.push.PushManager.scope.launch { de.nicgeon.couplesapp.push.PushManager.ensureActive(getApplication()) }
     }
@@ -338,6 +397,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val pending = pendingChangeCount()
         if (pending > 0) error(t(R.string.core_es_warten_noch_aenderungen_auf, pending))
         withContext(Dispatchers.IO) { database.clearAllTables() }
+        // Der Stand der Widgets ist auch ein Zwischenspeicher: leeren und gleich neu laden
+        runCatching { de.nicgeon.couplesapp.widget.WidgetStore(appContext).clear() }
+        de.nicgeon.couplesapp.widget.WidgetRefresh.request(appContext, delaySeconds = 1)
+    }
+
+    /** Das Paar ist aufgelöst: die Widgets zeigen sofort nichts mehr von ihm (nicht erst beim nächsten Durchgang). */
+    fun clearWidgetData() {
+        viewModelScope.launch {
+            runCatching {
+                de.nicgeon.couplesapp.widget.WidgetStore(appContext).save(de.nicgeon.couplesapp.widget.WidgetSnapshot(loggedIn = true, updatedAt = System.currentTimeMillis()))
+                de.nicgeon.couplesapp.widget.updateAllWidgets(appContext)
+            }
+        }
     }
 
     /** Löscht das Konto auf dem Server und danach alle lokalen Daten; bei Erfolg ist man abgemeldet. */
@@ -379,6 +451,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 de.nicgeon.couplesapp.memories.PhotoLoader.clear(getApplication())
                 // Der Merkzettel der Mitteilungen gehört zur Sitzung (die Prüfung selbst tut ohne Login nichts)
                 de.nicgeon.couplesapp.notify.NotifStore(getApplication()).clearState()
+                // Nichts vom Paar bleibt auf dem Startbildschirm stehen: die Widgets zeigen wieder „Bitte in der App einloggen“
+                runCatching {
+                    de.nicgeon.couplesapp.widget.WidgetStore(getApplication()).clear()
+                    de.nicgeon.couplesapp.widget.updateAllWidgets(getApplication())
+                }
             }
         }
     }

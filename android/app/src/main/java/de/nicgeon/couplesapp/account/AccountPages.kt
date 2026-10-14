@@ -568,6 +568,8 @@ internal fun CouplePage(viewModel: AppViewModel, partner: PartnerResponse?, onBa
                                 viewModel.pairingRepository.onUnpaired()
                                 // Gutscheine gehören zum Paar: Sitzung und Cache verwerfen.
                                 viewModel.voucherRepository.onUnpaired()
+                                // Die Widgets auf dem Startbildschirm zeigen nichts mehr vom alten Paar
+                                viewModel.clearWidgetData()
                                 onBack()
                             }
                             .onFailure { status = t(R.string.common_fehler, it.userMessage()) }

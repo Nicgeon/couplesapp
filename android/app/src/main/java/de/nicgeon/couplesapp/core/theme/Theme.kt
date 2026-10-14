@@ -101,18 +101,21 @@ val CouplesShapes = Shapes(
 )
 
 // --- Schriften: Bricolage Grotesque für Titel und Zahlen, Figtree für alles andere (beide OFL, siehe About-Seite) ---
-private val BricolageFamily = FontFamily(
+internal val BricolageFamily = FontFamily(
     Font(R.font.bricolage_grotesque, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
     Font(R.font.bricolage_grotesque, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
     Font(R.font.bricolage_grotesque, FontWeight.ExtraBold, variationSettings = FontVariation.Settings(FontVariation.weight(800)))
 )
 
-private val FigtreeFamily = FontFamily(
+internal val FigtreeFamily = FontFamily(
     Font(R.font.figtree, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
     Font(R.font.figtree, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
     Font(R.font.figtree, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
     Font(R.font.figtree, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700)))
 )
+
+/** Handschrift für den Zettel der Frage des Tages und den Kalender (Caveat, OFL). */
+internal val CaveatFamily = FontFamily(Font(R.font.caveat_bold, FontWeight.Bold))
 
 private fun TextStyle.display() = copy(fontFamily = BricolageFamily, fontWeight = FontWeight.ExtraBold)
 private fun TextStyle.heading() = copy(fontFamily = BricolageFamily, fontWeight = FontWeight.Bold)
@@ -194,6 +197,9 @@ private val LightExtras = CouplesExtras(
     honey = Color(0xFFE9A23B), sage = Color(0xFF4F8A66), dusk = Color(0xFF5B6FB5),
     lampOff = Color(0xFF8F7BC0)
 )
+
+/** Die Szenenfarben eines Themas ohne Zusammensetzung, etwa für die Widgets, die ihr Thema selbst wählen. */
+fun couplesExtras(dark: Boolean): CouplesExtras = if (dark) DarkExtras else LightExtras
 
 /** Einstellungen zur Darstellung der Szene und der Bewegung (Konto > Darstellung). */
 data class CouplesUi(

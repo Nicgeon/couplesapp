@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Quiz
 import androidx.compose.material.icons.outlined.Sd
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -63,6 +64,7 @@ private enum class AccountPage(@androidx.annotation.StringRes val labelRes: Int,
     PROFILE(R.string.account_profil, R.string.account_name_und_e_mail, Icons.Outlined.Person),
     COUPLE(R.string.account_paar, R.string.account_jahrestag_verknuepfung, Icons.Outlined.Favorite),
     APPEARANCE(R.string.account_darstellung, R.string.account_theme_und_startseite, Icons.Outlined.Brush),
+    WIDGETS(R.string.account_widgets, R.string.account_widgets_sub, Icons.Outlined.Widgets),
     NOTIFICATIONS(R.string.account_mitteilungen, R.string.account_benachrichtigungen, Icons.Outlined.Notifications),
     SECURITY(R.string.account_sicherheit, R.string.account_passwort_abmelden, Icons.Outlined.Lock),
     QUIZZES(R.string.account_eigene_quizzes, R.string.account_erstellen_und_loeschen, Icons.Outlined.Quiz),
@@ -107,6 +109,7 @@ fun AccountScreen(viewModel: AppViewModel) {
         AccountPage.PROFILE -> ProfilePage(viewModel, back)
         AccountPage.COUPLE -> CouplePage(viewModel, partner, back)
         AccountPage.APPEARANCE -> AppearancePage(viewModel, back)
+        AccountPage.WIDGETS -> WidgetsPage(back)
         AccountPage.NOTIFICATIONS -> NotificationsPage(viewModel, partner, back)
         AccountPage.SECURITY -> SecurityPage(viewModel, back)
         AccountPage.QUIZZES -> QuizzesPage(viewModel, onCreate = { building = true }, onBack = back)

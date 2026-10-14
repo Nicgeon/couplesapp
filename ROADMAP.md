@@ -10,7 +10,7 @@ Sitzungen. „Design“ heißt: erst ein Entwurf mit Claude Design, dann die Ums
 - Auth (Registrierung, Login, Passwort-Reset per E-Mail), Pairing (Einladungscode, Deep-Link)
 - **Design „Dämmerlicht“**: Wohnzimmer-Startseite (Lampen = Stimmung, Sessel = Haustier, Regal = Quiz,
   Geschenk = Gutscheine, Fenster mit Tageszeit), Listenansicht als Alternative, Hell/Dunkel/System
-- Mood-System (21 Moods, Live-Update per WebSocket, Homescreen-Widget)
+- Mood-System (21 Moods, Live-Update per WebSocket, Homescreen-Widgets, siehe Punkt 12)
 - Quiz (Packs, Kategorien, Listenansicht mit Fortschritt des Partners, eigene Quizzes per Textdatei oder Builder)
 - Haustier (Katze/Hund als Vektorgrafik, füttern/spielen/streicheln mit Abklingzeit, Werte sinken stündlich, Live-Updates)
 - Gutscheine über BonBon (gift.g3on.de): Liste, Erstellen, Einlösen/Bestätigen, Web-Zugang
@@ -183,7 +183,7 @@ Kleine Gesten per Tipp, die beim Partner live ankommen (Push wie bisher, mit kle
 - **Umgesetzt:** runder Knopf zwischen Teppich und Navigation, Auswahl mit Kuss, Umarmung, Anstupsen und „Ich denk an dich“, Live per WebSocket plus Push (eigener Schalter unter Mitteilungen), Umarmung mit gemeinsamem Halten (3 Sekunden, Herzschlag-Vibration bei beiden), Ratenbegrenzung.
 - **Später bedenken:** Schnellzugriff als Widget („Mehr Widgets“), Ereignisse landen im Protokoll und im Wochenrückblick.
 
-### 11. Countdown (S bis M, Design) – ✅ umgesetzt (App und Backend; Widget, Export und Rückblick folgen mit den Punkten 12 und 13)
+### 11. Countdown (S bis M, Design) – ✅ umgesetzt (App, Backend und Widget; Export und Rückblick folgen)
 Countdown zum Jahrestag, Urlaub, Treffen oder eigenen Terminen, von beiden bearbeitbar.
 - **Der Jahrestag ist der Standard-Countdown:** Sobald unter Konto > Paar ein Datum steht, ist er automatisch dabei (wiederkehrend, nicht löschbar, nur die
   Erinnerungen lassen sich ändern; das Datum bleibt bei Konto > Paar). Ohne Datum zeigt die Seite eine gestrichelte Zeile „Jahrestag – Festlegen“, die dorthin führt.
@@ -195,13 +195,20 @@ Countdown zum Jahrestag, Urlaub, Treffen oder eigenen Terminen, von beiden bearb
   Konfetti mit kleinen Herzen, Partyhüte auf Haustier (passend zu jeder Pose von Katze und Hund, auch in der Zimmerecke der Detail-Seite und der Quiz-Warteseite) und Vogel und in der Küche ein Kuchen auf dem Tisch neben dem Geschenk. Feststehend (nichts blinkt), am Tag danach ist alles weg. Schaltbar unter Konto > Darstellung („Zuhause schmücken“, Standard an);
   das Jahrestag-Blatt weist darauf hin. Nur der Jahrestag schmückt, eigene Termine nicht.
 - **Datenmodell** `countdowns` (Titel, Datum, Symbol, wiederkehrend, Erinnerungen, Urheber), Endpunkte und Push-Stufen siehe `backend/README.md`.
-- **Später bedenken:** Widget (Punkt 12), Export (Punkt 13), Countdown im Wochenrückblick, gemeinsamer Kalender (baut auf `countdowns` auf), Dekoration auch für andere Termine (z. B. Geburtstage).
+- **Später bedenken:** Export (Punkt 13), Countdown im Wochenrückblick, gemeinsamer Kalender (baut auf `countdowns` auf), Dekoration auch für andere Termine (z. B. Geburtstage).
 
-### 12. Mehr Widgets (M)
-Mehr Widgets sind erwünscht. Auf Glance-Basis, wie das Stimmungs-Widget: **Streak mit Pflanze**, **Haustier**,
-**Countdown** („Countdown“), **Frage des Tages** („Frage des Tages“), **Berührung senden** („Berührung senden“, zwei bis drei Schnelltasten) und eine
-kombinierte Wohnzimmer-Ansicht. Pro Widget eine einstellbare Größe, Hell/Dunkel, Antippen öffnet die richtige Seite.
-Daten kommen aus dem lokalen Cache, das Widget aktualisiert über WorkManager und bei Live-Meldungen.
+### 12. Mehr Widgets (M, Design) – ✅ umgesetzt
+Sieben Widgets auf Glance-Basis (`widget/`), Entwurf „Widgets“ im Design-Artifact:
+- **Stimmung** (die beiden Lampen; „Du“ öffnet die Stimmungswahl), **Streak** (Pflanze und Tage in Folge, welkend honigfarben), **Haustier** (Zimmerecke mit Name und Laune, breit mit Hunger- und Verspieltheits-Balken, ruhiger Punkt bei Hunger),
+  **Countdown** (Abreißkalender mit dem nächsten oder einem gewählten Termin, breit mit den folgenden), **Frage des Tages** (Zettel, vier Zustände; die Antworten zeigt es nie, der Fragetext lässt sich ausblenden),
+  **Berührung senden** (zwei bis drei Schnelltasten: Kuss, Anstupsen und „Ich denk an dich“ senden direkt, die Umarmung öffnet die Berührungs-Auswahl; die Bestätigung steht vier Sekunden ruhig auf der Taste) und das **Wohnzimmer** (die Szene als Bild mit Tageszeit, Lampen, Pflanze, Haustier, Kalender und Jahrestag-Dekoration, jedes Möbel eine Tippfläche).
+- **Größen:** je Widget Querformat und Quadrat (4×1, 2×1, 2×2, 4×2, 4×4 bis 4×5), der Inhalt richtet sich nach der tatsächlichen Größe (`SizeMode.Exact`). **Hell/Dunkel:** pro Widget „Automatisch“ (folgt dem System), „Hell“ oder „Dunkel“.
+  **Einrichten** (`WidgetConfigActivity`, beim Anlegen und über „Neu einrichten“): Vorschau, Darstellung, Tasten, Countdown, Frage zeigen. Konto > Widgets zeigt alle mit Vorschau und „Hinzufügen“ (Android fragt nach dem Platz).
+- **Daten:** Die Widgets lesen nur einen kleinen Stand auf dem Gerät (`WidgetSnapshot`, DataStore `widget_data`, nicht gesichert, beim Abmelden und Auflösen des Paars gelöscht). Geholt wird er vom `WidgetRefreshWorker`: alle 30 Minuten (solange es ein Widget gibt),
+  bei Live-Meldungen, beim Verlassen der App und beim Anlegen; nach Mitternacht zeichnet ein Job ohne Netz neu (die Tage rechnet das Widget nach der Uhr des Geräts). Ohne Netz bleibt der alte Stand mit „Stand 14:02“.
+- **Technik:** Glance kann nur fertige Bilder und Layouts: Pflanze, Haustier-Ecke, Kalender, Wohnzimmer, Lampen, Zahlen und die Handschrift des Zettels werden mit denselben Zeichenfunktionen wie in der App zu Bildern (`WidgetArt`, begrenzt auf rund 4 MB je Bild). Runde Flächen sind
+  getönte Bilder (`RoundBox`), weil `cornerRadius` erst ab Android 12 greift. Tippziele: `MainActivity.ACTION_OPEN_TARGET` mit `WidgetTarget` (Stimmungswahl, Streak-Karte, Haustier, Frage, Countdown, Quiz, Küche, Erinnerungen, Berührungs-Auswahl).
+- **Noch offen:** Vorschaubilder im Widget-Auswahlmenü des Startbildschirms (zurzeit das App-Symbol; passt zum App-Logo, Punkt 14), Widgets auf dem Sperrbildschirm.
 
 ### 13. Daten-Export (S bis M)
 Das Paar kann alle eigenen und gemeinsamen Daten herunterladen (ZIP mit JSON und Fotos): Konto, Stimmungen, Antworten,

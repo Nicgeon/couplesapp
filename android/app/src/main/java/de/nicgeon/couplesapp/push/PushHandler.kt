@@ -43,6 +43,8 @@ object PushHandler {
      */
     suspend fun handle(context: Context, event: PushEvent) {
         PushBus.emit(event)
+        // Neue Stimmung, Frage, Haustier, Countdown …: die Widgets laden gleich nach, unabhängig davon, ob die Mitteilung gezeigt wird
+        if (event.type?.isVoucher != true) de.nicgeon.couplesapp.widget.WidgetRefresh.request(context)
         val store = NotifStore(context.applicationContext)
         // Der Zustellweg ist eine eigene, ausdrückliche Wahl: Er hängt nicht am Schalter der lokalen Erinnerungen.
         // Welche Arten gemeldet werden, bestimmen die Schalter; die Android-Erlaubnis prüft Notifier.post.

@@ -41,6 +41,10 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Von der "Du"-Kachel im Homescreen-Widget: App öffnen und direkt die Mood-Auswahl zeigen. */
         const val ACTION_OPEN_MOOD_PICKER = "de.nicgeon.couplesapp.action.OPEN_MOOD_PICKER"
+
+        /** Von den Widgets: App öffnen und zu dem Ziel in [EXTRA_TARGET] gehen (siehe widget/WidgetTarget). */
+        const val ACTION_OPEN_TARGET = "de.nicgeon.couplesapp.action.OPEN_TARGET"
+        const val EXTRA_TARGET = "target"
     }
 
     override fun attachBaseContext(newBase: android.content.Context) {
@@ -54,6 +58,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             Notifier.ensureChannels(applicationContext)
             if (NotifStore(applicationContext).loadPrefs().enabled) ReminderWorker.schedule(applicationContext)
+            // Der regelmäßige Durchgang der Widgets läuft, solange es welche gibt (auch nach einem App-Update)
+            de.nicgeon.couplesapp.widget.WidgetRefresh.ensureScheduled(applicationContext)
             // Zustellweg bei BonBon bei jedem Start abgleichen (idempotent), solange man angemeldet ist
             if (NotifStore(applicationContext).loadPush().provider != PushProvider.OFF) PushManager.ensureActive(applicationContext)
         }
@@ -87,6 +93,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         AppForeground.visible = false
+        // Was in der App geändert wurde (Frage beantwortet, Haustier gefüttert, Termin angelegt), steht gleich auch in den Widgets
+        de.nicgeon.couplesapp.widget.WidgetRefresh.request(applicationContext)
         super.onStop()
     }
 
@@ -107,6 +115,9 @@ class MainActivity : ComponentActivity() {
 
         if (intent.action == ACTION_OPEN_MOOD_PICKER) {
             viewModel.requestMoodPickerOpen()
+        }
+        if (intent.action == ACTION_OPEN_TARGET) {
+            intent.getStringExtra(EXTRA_TARGET)?.takeIf { de.nicgeon.couplesapp.widget.WidgetTarget.isValid(it) }?.let { viewModel.requestTarget(it) }
         }
         if (intent.action == PushHandler.ACTION_OPEN_VOUCHERS) {
             viewModel.requestVouchersOpen()

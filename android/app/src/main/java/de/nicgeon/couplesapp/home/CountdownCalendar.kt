@@ -69,6 +69,21 @@ internal fun rememberCalendarKit(): CalendarKit {
     }
 }
 
+/** Wie [rememberCalendarKit], aber ohne Komposition (Widgets, Hintergrund): der Textmesser löst die Schriften über den Kontext auf. */
+internal fun createCalendarKit(context: android.content.Context): CalendarKit {
+    val measurer = TextMeasurer(
+        androidx.compose.ui.text.font.createFontFamilyResolver(context), androidx.compose.ui.unit.Density(context),
+        androidx.compose.ui.unit.LayoutDirection.Ltr, 16
+    )
+    return CalendarKit(
+        measurer,
+        CalendarTexts(
+            t(R.string.countdown_cal_head_in), t(R.string.countdown_cal_head_tomorrow), t(R.string.countdown_cal_head_today), t(R.string.countdown_cal_head_new),
+            t(R.string.countdown_cal_unit_day), t(R.string.countdown_cal_unit_days), t(R.string.countdown_cal_new_name)
+        )
+    )
+}
+
 private class CalPalette(
     val shadow: Float, val stack: Color, val stack2: Color, val sheet: Color, val ring: Color, val ringBar: Color,
     val violet: Pair<Color, Color>, val honey: Pair<Color, Color>, val rose: Pair<Color, Color>, val grey: Pair<Color, Color>, val confetti: List<Color>

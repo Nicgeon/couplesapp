@@ -139,6 +139,9 @@ class ApiClient(
         }
     }
 
+    /** Gibt Verbindungen und Threads frei; nötig für kurzlebige Clients (Hintergrund-Worker, Widget). */
+    fun close() = client.close()
+
     private val moodJson = Json { ignoreUnknownKeys = true }
     private val petJson = Json { ignoreUnknownKeys = true }
 

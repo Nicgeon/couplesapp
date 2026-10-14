@@ -69,7 +69,7 @@
         <receiver
             android:name=".widget.MoodWidgetReceiver"
             android:exported="false"
-            android:label="Stimmung">
+            android:label="@string/widget_name_mood">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -77,6 +77,89 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/mood_widget_info" />
         </receiver>
+
+        <receiver
+            android:name=".widget.StreakWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_name_streak">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/streak_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.PetWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_name_pet">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pet_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.CountdownWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_name_countdown">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/countdown_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.QuestionWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_name_daily">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/question_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.TouchWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_name_touch">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/touch_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.RoomWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_name_room">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/room_widget_info" />
+        </receiver>
+
+        <!-- Einrichten eines Widgets (beim Anlegen und über „Neu einrichten“ am Widget); der Startbildschirm ruft sie von außen auf -->
+        <activity
+            android:name=".widget.WidgetConfigActivity"
+            android:exported="true"
+            android:label="@string/widget_cfg_title"
+            android:theme="@style/Theme.CouplesApp">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>

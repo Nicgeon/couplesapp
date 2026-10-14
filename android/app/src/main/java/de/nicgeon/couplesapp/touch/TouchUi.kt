@@ -104,43 +104,59 @@ private fun DrawScope.drawLips(color: Color, scale: Float) {
     }
 }
 
+/**
+ * Das Symbol einer Berührung („kiss“, „hug“, „nudge“, sonst „think“), auf die ganze Zeichenfläche gestreckt: Kuss 60 x 42, Umarmung 48 x 44,
+ * Anstupsen 32 x 32, Gedanke 24 x 24 (Seitenverhältnisse siehe [touchIconAspect]). Auch für die Widgets.
+ */
+internal fun DrawScope.drawTouchIcon(kind: String, color: Color) {
+    when (kind) {
+        "kiss" -> drawLips(color, size.width / 60f)
+        "hug" -> {
+            val k = size.width / 48f
+            withTransform({ scale(k, k, pivot = Offset.Zero) }) {
+                drawPath(heartPath(17f, 22f, 2.4f), color.copy(alpha = 0.85f)); drawPath(heartPath(31f, 22f, 2.4f), color.copy(alpha = 0.85f))
+            }
+        }
+        "nudge" -> {
+            val k = size.width / 32f
+            withTransform({ scale(k, k, pivot = Offset.Zero) }) {
+                val st = Stroke(2.4f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+                drawPath(Path().apply { moveTo(12f, 27f); lineTo(12f, 15f); cubicTo(12f, 13f, 16.8f, 13f, 16.8f, 15f); lineTo(16.8f, 21f); lineTo(20.8f, 19.8f); cubicTo(23f, 19f, 25f, 20.5f, 25f, 22f); lineTo(25f, 27f) }, color, style = st)
+                drawPath(Path().apply { moveTo(7f, 8f); cubicTo(8f, 6.5f, 9f, 5.3f, 10f, 4.5f); moveTo(25f, 8f); cubicTo(24f, 6.5f, 23f, 5.3f, 22f, 4.5f) }, color.copy(alpha = 0.7f), style = st)
+            }
+        }
+        else -> {
+            val k = size.width / 24f
+            withTransform({ scale(k, k, pivot = Offset.Zero) }) {
+                val st = Stroke(2f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+                drawPath(Path().apply { moveTo(12f, 21f); cubicTo(12f, 21f, 5f, 16.4f, 5f, 11f); cubicTo(5f, 7f, 10.5f, 5.5f, 12f, 8.6f); cubicTo(13.5f, 5.5f, 19f, 7f, 19f, 11f) }, color, style = st)
+                drawPath(Path().apply { moveTo(17f, 14f); lineTo(17f, 20f); moveTo(14f, 17f); lineTo(20f, 17f) }, color, style = st)
+            }
+        }
+    }
+}
+
+/** Höhe zu Breite der Zeichenfläche von [drawTouchIcon]. */
+internal fun touchIconAspect(kind: String): Float = when (kind) { "kiss" -> 0.7f; "hug" -> 44f / 48f; else -> 1f }
+
 @Composable
 private fun LipsIcon(color: Color, widthDp: Int) {
-    Canvas(Modifier.size(widthDp.dp, (widthDp * 0.7f).dp)) { drawLips(color, size.width / 60f) }
+    Canvas(Modifier.size(widthDp.dp, (widthDp * touchIconAspect("kiss")).dp)) { drawTouchIcon("kiss", color) }
 }
 
 @Composable
 private fun TwoHeartsIcon(color: Color, widthDp: Int) {
-    Canvas(Modifier.size(widthDp.dp, (widthDp * 0.92f).dp)) {
-        val k = size.width / 48f
-        withTransform({ scale(k, k, pivot = Offset.Zero) }) {
-            drawPath(heartPath(17f, 22f, 2.4f), color.copy(alpha = 0.85f)); drawPath(heartPath(31f, 22f, 2.4f), color.copy(alpha = 0.85f))
-        }
-    }
+    Canvas(Modifier.size(widthDp.dp, (widthDp * 0.92f).dp)) { drawTouchIcon("hug", color) }
 }
 
 @Composable
 private fun NudgeIcon(color: Color, sizeDp: Int) {
-    Canvas(Modifier.size(sizeDp.dp)) {
-        val k = size.width / 32f
-        withTransform({ scale(k, k, pivot = Offset.Zero) }) {
-            val st = Stroke(2.4f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
-            drawPath(Path().apply { moveTo(12f, 27f); lineTo(12f, 15f); cubicTo(12f, 13f, 16.8f, 13f, 16.8f, 15f); lineTo(16.8f, 21f); lineTo(20.8f, 19.8f); cubicTo(23f, 19f, 25f, 20.5f, 25f, 22f); lineTo(25f, 27f) }, color, style = st)
-            drawPath(Path().apply { moveTo(7f, 8f); cubicTo(8f, 6.5f, 9f, 5.3f, 10f, 4.5f); moveTo(25f, 8f); cubicTo(24f, 6.5f, 23f, 5.3f, 22f, 4.5f) }, color.copy(alpha = 0.7f), style = st)
-        }
-    }
+    Canvas(Modifier.size(sizeDp.dp)) { drawTouchIcon("nudge", color) }
 }
 
 @Composable
 private fun ThinkIcon(color: Color, sizeDp: Int) {
-    Canvas(Modifier.size(sizeDp.dp)) {
-        val k = size.width / 24f
-        withTransform({ scale(k, k, pivot = Offset.Zero) }) {
-            val st = Stroke(2f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
-            drawPath(Path().apply { moveTo(12f, 21f); cubicTo(12f, 21f, 5f, 16.4f, 5f, 11f); cubicTo(5f, 7f, 10.5f, 5.5f, 12f, 8.6f); cubicTo(13.5f, 5.5f, 19f, 7f, 19f, 11f) }, color, style = st)
-            drawPath(Path().apply { moveTo(17f, 14f); lineTo(17f, 20f); moveTo(14f, 17f); lineTo(20f, 17f) }, color, style = st)
-        }
-    }
+    Canvas(Modifier.size(sizeDp.dp)) { drawTouchIcon("think", color) }
 }
 
 // ----------------------------------------------------------------------------------------------------------------------------

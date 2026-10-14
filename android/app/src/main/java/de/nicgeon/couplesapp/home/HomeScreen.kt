@@ -74,6 +74,26 @@ fun HomeScreen(viewModel: AppViewModel) {
         if (viewModel.consumeCountdownOpenRequest()) selectedTab = TAB_COUNTDOWN
     }
 
+    // Tippen auf ein Widget: zur passenden Seite. Ziele, die eine Seite erst öffnen muss (Streak-Karte, Berührungs-Auswahl, Raum), legen dort eine Anfrage ab.
+    LaunchedEffect(viewModel.pendingTarget) {
+        val target = viewModel.consumeTarget() ?: return@LaunchedEffect
+        selectedTab = when (target) {
+            de.nicgeon.couplesapp.widget.WidgetTarget.PET -> TAB_PET
+            de.nicgeon.couplesapp.widget.WidgetTarget.DAILY -> TAB_DAILY
+            de.nicgeon.couplesapp.widget.WidgetTarget.COUNTDOWN -> TAB_COUNTDOWN
+            de.nicgeon.couplesapp.widget.WidgetTarget.QUIZ -> TAB_QUIZ
+            de.nicgeon.couplesapp.widget.WidgetTarget.MEMORIES -> TAB_MEMORIES
+            else -> TAB_START
+        }
+        when (target) {
+            de.nicgeon.couplesapp.widget.WidgetTarget.MOOD -> viewModel.requestMoodPickerOpen()
+            de.nicgeon.couplesapp.widget.WidgetTarget.STREAK -> viewModel.requestStreakSheet()
+            de.nicgeon.couplesapp.widget.WidgetTarget.TOUCH -> viewModel.requestTouchSheet()
+            de.nicgeon.couplesapp.widget.WidgetTarget.KITCHEN -> viewModel.requestRoom(1)
+            de.nicgeon.couplesapp.widget.WidgetTarget.HOME -> viewModel.requestRoom(0)
+        }
+    }
+
     // „Jahrestag festlegen“ auf der Countdown-Seite führt direkt zu Konto > Paar
     LaunchedEffect(viewModel.pendingAccountPage) {
         if (viewModel.pendingAccountPage != null) selectedTab = TAB_ACCOUNT
@@ -102,6 +122,11 @@ fun HomeScreen(viewModel: AppViewModel) {
     val touchPartnerName = touchPartnerInfo?.displayName ?: touchPartnerInfo?.email?.substringBefore('@') ?: t(R.string.common_partner)
     // Nur mit Partner halten wir die Live-Verbindung für Berührungen offen
     LaunchedEffect(touch, touchPartnerInfo != null) { if (touch != null && touchPartnerInfo != null) touch.run() }
+
+    // Die Berührungs-Auswahl öffnen, wenn ein Widget es verlangt (die Umarmung braucht die App)
+    LaunchedEffect(viewModel.pendingTouchSheet, touch, touchPartnerInfo != null) {
+        if (viewModel.pendingTouchSheet && touch != null && touchPartnerInfo != null && viewModel.consumeTouchSheetRequest()) touch.sheetOpen = true
+    }
 
     // Die Dekoration zum Jahrestag kennen auch die Seiten unter der Startseite (das Haustier trägt am Jahrestag seinen Hut)
     val anniversaryDeco = de.nicgeon.couplesapp.countdown.rememberAnniversaryDeco(viewModel)

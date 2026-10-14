@@ -144,6 +144,11 @@ fun LivingRoomScreen(
         if (viewModel.consumeMoodPickerOpenRequest()) showPicker = true
     }
 
+    // Tippen auf die Pflanze im Wohnzimmer-Widget: die Streak-Karte gleich aufklappen
+    LaunchedEffect(viewModel.pendingStreakSheet) {
+        if (viewModel.consumeStreakSheetRequest()) showStreak = true
+    }
+
     // Kurzer Hinweis mit dem Namen der Partner-Stimmung (die Szene selbst zeigt keinen Text)
     var peek by remember { mutableStateOf(false) }
     LaunchedEffect(peek) {
@@ -220,6 +225,8 @@ fun LivingRoomScreen(
         // Gewechselt wird per Wischen, über die Tür oder die Leiste oben; der zuletzt offene Raum bleibt beim Zurückkommen erhalten.
         val pagerState = rememberPagerState(initialPage = viewModel.homeRoom.coerceIn(0, 1)) { 2 }
         LaunchedEffect(pagerState.settledPage) { viewModel.homeRoom = pagerState.settledPage }
+        // Tippen auf die Tür oder das Möbel in einem Widget: in den Raum wechseln (wenn die Seite erst jetzt entsteht, ist sie schon dort)
+        LaunchedEffect(viewModel.pendingRoom) { viewModel.consumeRoomRequest()?.let { if (it != pagerState.currentPage) pagerState.scrollToPage(it) } }
         val reduceMotion = viewModel.ui.reduceMotion
         // Wischen und die Raum-Leiste schieben die Räume seitlich; die Tür fühlt sich wie Hindurchgehen an (sanft hineinzoomen, herauskommen), ohne Aufblenden
         val goTo: (Int) -> Unit = { room -> scope.launch { if (reduceMotion) pagerState.scrollToPage(room) else pagerState.animateScrollToPage(room) } }

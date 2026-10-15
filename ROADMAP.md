@@ -249,9 +249,11 @@ Die Startseite hat zwei Räume, zwischen denen man wischt, über die Tür in der
 
 ## Bekannte Probleme
 
-- **Keine Meldung bei geschlossener App (gemeldet am 2026-10-15, noch offen):** Als der Testpartner seine Stimmung mehrfach änderte (neun Änderungen im Abstand von rund 10 Sekunden), kam auf dem Gerät des Nutzers keine Mitteilung an, solange die App komplett geschlossen war.
-  Die Änderungen selbst erschienen beim Öffnen der App. Zu klären: ob der Zustellweg (UnifiedPush oder FCM) auf dem Gerät überhaupt registriert ist und beim Server ankommt (`/push`-Eintrag, Log von `PushDispatcher`), ob der Schalter „Stimmung des Partners“ unter Konto > Mitteilungen an ist,
-  ob Akku-Optimierung oder der Verteiler (ntfy o. Ä.) die App am Empfang hindert, und ob ein Push bei schnellen Änderungen zusammengefasst oder gedrosselt wird. Die Gegenprobe mit den anderen Meldungen (Berührung, Haustier, Frage des Tages, Countdown) steht aus.
+- **Keine Meldung bei geschlossener App (gemeldet am 2026-10-15, Ursache gefunden, Fix offen):** Stimmung, Berührung und Co. kamen mit dem Google-Weg (FCM) nicht an, die Testmeldung der Verteil-App bzw. von BonBon aber schon.
+  **Ursache:** Das Couples-Backend hat FCM nicht eingerichtet (`GET /push/status` liefert `"fcm": false`, `FCM_SERVICE_ACCOUNT_FILE` fehlt), BonBon schon. Die App bietet den Google-Weg an, sobald *ein* Dienst FCM kann (`AccountPages.kt`, `fcmOffered = own || bonbon`), und trägt das Token bei BonBon ein.
+  Das Couples-Backend lehnt es mit 400 ab (im Log: `400 Bad Request: POST /push/subscriptions`). `PushRegistration.sync` wertet das als „angemeldet“ (ein Dienst hat bestätigt), deshalb ist die lokale Prüfung als Rückfall aus (`pushOn` im `ReminderWorker`) und es kommt gar nichts, obwohl der Test funktioniert.
+  **Fix:** (1) Google-Weg nur anbieten, wenn das Couples-Backend FCM kann; (2) „angemeldet“ nur, wenn auch das Couples-Backend den Weg angenommen hat, sonst Hinweis auf der Seite und Rückfall-Prüfung bleibt an (getrennt je Dienst: Stimmung/Quiz gehören zum Couples-Backend, Gutscheine zu BonBon); (3) `PushDispatcher` loggt fehlgeschlagene Zustellungen (nur Art und Ergebnis, nie Ziel oder Inhalt).
+  **Betrieb (ohne Code):** Dienstkonto-Datei des Firebase-Projekts der App nach `backend/secrets/fcm.json`, in der `.env` `FCM_SERVICE_ACCOUNT_FILE=/run/secrets/fcm.json`, Backend neu bauen; oder in der App UnifiedPush wählen.
 
 ## Zukünftig
 

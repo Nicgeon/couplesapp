@@ -75,7 +75,7 @@ import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.network.ReviewWeek
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.core.theme.MoodFamily
-import de.nicgeon.couplesapp.core.theme.moodFamilyOf
+import de.nicgeon.couplesapp.core.theme.moodColorOf
 import de.nicgeon.couplesapp.memories.PhotoLoader
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -310,7 +310,7 @@ private fun Moods(d: ReviewWeek, myName: String, partnerName: String, reduce: Bo
             val fill = reveal(reduce, 300 + i * 220, 450)
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(day.moodMine, day.moodPartner).forEach { mood ->
-                    val c = moodFamilyOf(mood)?.tile
+                    val c = moodColorOf(mood)
                     Box(Modifier.size(38.dp).graphicsLayer { scaleX = fill; scaleY = fill }.clip(CircleShape).background(c ?: Color.White.copy(alpha = 0.18f)))
                 }
                 Text(java.time.DayOfWeek.of(i + 1).getDisplayName(TextStyle.SHORT, AppLocale.locale()).take(2), color = fg.copy(alpha = 0.9f), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
@@ -327,6 +327,7 @@ private fun Moods(d: ReviewWeek, myName: String, partnerName: String, reduce: Bo
         val label = when (fam) {
             MoodFamily.AFFECTION -> R.string.review_fam_affection
             MoodFamily.JOY -> R.string.review_fam_joy
+            MoodFamily.WONDER -> R.string.review_fam_wonder
             MoodFamily.CALM -> R.string.review_fam_calm
             MoodFamily.QUIET -> R.string.review_fam_quiet
             MoodFamily.TENSION -> R.string.review_fam_tension

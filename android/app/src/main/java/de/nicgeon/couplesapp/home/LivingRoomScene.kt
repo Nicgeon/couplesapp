@@ -65,7 +65,8 @@ import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.core.theme.CouplesExtras
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import de.nicgeon.couplesapp.core.theme.LocalCouplesUi
-import de.nicgeon.couplesapp.core.theme.moodFamilyOf
+import de.nicgeon.couplesapp.core.theme.moodColorOf
+import de.nicgeon.couplesapp.core.theme.moodEdge
 import de.nicgeon.couplesapp.pet.PetPose
 import de.nicgeon.couplesapp.pet.poseDrawable
 import de.nicgeon.couplesapp.streak.PLANT_BASE_Y
@@ -384,18 +385,14 @@ private fun PetOnChair(state: RoomState, extras: CouplesExtras, s: Float, origin
 
 internal class LampLook(val shade: Color, val glow: Pair<Color, Float>, val on: Boolean)
 
-/** Lampenfarbe und Stärke des Wandlichts für eine Stimmung: ohne Stimmung bleibt die Lampe aus. */
+/** Lampenfarbe und Stärke des Wandlichts für eine Stimmung: jedes Gefühl hat seinen eigenen Ton, ohne Stimmung bleibt die Lampe aus. */
 internal fun lampLook(moodId: String?, extras: CouplesExtras): LampLook {
-    val family = moodFamilyOf(moodId)
-    val shade = when {
-        family == null -> extras.lampOff
-        extras.isDark -> family.dark
-        else -> family.light
-    }
-    return LampLook(shade, shade to (if (family == null) 0f else extras.glowAlpha), family != null)
+    val color = moodColorOf(moodId)
+    val shade = color ?: extras.lampOff
+    return LampLook(shade, shade to (if (color == null) 0f else extras.glowAlpha), color != null)
 }
 
-/** Lampenfarbe und Wandlicht folgen der Stimmungsfamilie und gehen sanft ineinander über. */
+/** Lampenfarbe und Wandlicht folgen dem Ton des Gefühls und gehen sanft ineinander über. */
 @Composable
 private fun rememberLamp(moodId: String?, extras: CouplesExtras): LampLook {
     val target = lampLook(moodId, extras)
@@ -607,6 +604,8 @@ internal fun DrawScope.drawLamp(e: CouplesExtras, shade: Color, on: Boolean) {
         close()
     }
     drawPath(dome, shade)
+    // Im hellen Thema bekommt eine leuchtende Lampe eine feine dunklere Kante, sonst verschwinden helle Töne auf der hellen Wand
+    if (on && !e.isDark) drawPath(dome, moodEdge(shade), style = Stroke(2.4f, join = StrokeJoin.Round))
     val shine = Path().apply { moveTo(30f, 70f); quadraticTo(32f, 48f, 52f, 42f) }
     drawPath(shine, Color.White.copy(alpha = 0.35f), style = Stroke(3f, cap = StrokeCap.Round))
     val bulb = if (on) e.bulb else e.bulb.copy(alpha = 0.35f)

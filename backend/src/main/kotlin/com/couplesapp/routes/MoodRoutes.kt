@@ -20,11 +20,21 @@ import org.jetbrains.exposed.sql.update
 import java.time.Instant
 import java.util.UUID
 
-// Muss zur MOOD_OPTIONS-Liste im Android-Client (mood/MoodScreen.kt) passen.
-private val ALLOWED_MOODS = setOf(
-    "HAPPY", "SAD", "TIRED", "EXCITED", "IN_LOVE", "STRESSED", "ANGRY", "SICK", "NEUTRAL",
-    "RELAXED", "AMAZING", "GRATEFUL", "FLIRTY", "CUDDLY", "CUTE", "ANXIOUS", "LONELY",
-    "BORED", "OKAY", "PLAYFUL", "PROUD"
+// Muss zur MOOD_OPTIONS-Liste im Android-Client (mood/MoodScreen.kt) passen: 43 Gefühle in sechs Bereichen
+// (Zuneigung, Freude, Neugier, Ruhe, Stille, Anspannung). Die Namen je Sprache stehen nur in der App.
+internal val ALLOWED_MOODS = setOf(
+    // Zuneigung
+    "LONGING", "GRATEFUL", "CUTE", "CUDDLY", "IN_LOVE", "LOVED", "FLIRTY",
+    // Freude
+    "HOPEFUL", "SILLY", "HAPPY", "PLAYFUL", "AMAZING", "PROUD", "EXCITED", "MOTIVATED",
+    // Neugier
+    "CONFUSED", "FOCUSED", "SURPRISED", "CURIOUS", "INSPIRED", "ADVENTUROUS",
+    // Ruhe
+    "COZY", "OKAY", "NEUTRAL", "CONTENT", "RELAXED", "PEACEFUL", "SAFE",
+    // Stille
+    "PENSIVE", "EMPTY", "SAD", "LONELY", "BORED", "TIRED", "DISAPPOINTED",
+    // Anspannung
+    "ANGRY", "JEALOUS", "ANNOYED", "FRUSTRATED", "STRESSED", "OVERWHELMED", "ANXIOUS", "SICK"
 )
 
 private fun moodResponseFor(userId: UUID): MoodResponse? {

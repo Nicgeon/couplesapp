@@ -325,10 +325,14 @@ fun LivingRoomScreen(
     if (showPicker) {
         MoodPickerSheet(
             currentMood = myMoodId,
+            partnerName = partnerName.substringBefore('@'),
+            recent = viewModel.recentMoods,
+            reduceMotion = viewModel.ui.reduceMotion,
             onDismiss = { showPicker = false },
             onSelect = { moodId ->
                 // Optimistisch: Repository schreibt sofort lokal, egal ob on- oder offline - der Picker kann sich sofort schließen.
                 showPicker = false
+                viewModel.rememberMood(moodId)
                 scope.launch {
                     moodRepository.setMood(token, moodId)
                         .onFailure { moodError = it.message ?: "" }

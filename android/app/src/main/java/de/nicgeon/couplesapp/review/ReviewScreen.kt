@@ -91,6 +91,7 @@ import de.nicgeon.couplesapp.core.network.userMessage
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import de.nicgeon.couplesapp.core.theme.MoodFamily
+import de.nicgeon.couplesapp.core.theme.moodColorOf
 import de.nicgeon.couplesapp.core.theme.moodFamilyOf
 import de.nicgeon.couplesapp.memories.PhotoLoader
 import java.time.LocalDate
@@ -319,7 +320,7 @@ private fun LetterBody(d: ReviewWeek, c: Ink, myName: String, partnerName: Strin
                 Hand(name, c.soft, 20, modifier = Modifier.width(52.dp))
                 d.days.forEach { day ->
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        val col = moodFamilyOf(pick(day))?.let { if (dark) it.dark else it.light }
+                        val col = moodColorOf(pick(day))
                         Box(Modifier.size(24.dp).clip(CircleShape).let { if (col != null) it.background(col) else it.drawBehind { drawCircle(c.line, size.minDimension / 2f - 1.dp.toPx(), style = Stroke(1.5.dp.toPx())) } })
                     }
                 }

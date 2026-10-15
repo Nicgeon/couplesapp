@@ -210,6 +210,16 @@ Sieben Widgets auf Glance-Basis (`widget/`), Entwurf „Widgets“ im Design-Art
   getönte Bilder (`RoundBox`), weil `cornerRadius` erst ab Android 12 greift. Tippziele: `MainActivity.ACTION_OPEN_TARGET` mit `WidgetTarget` (Stimmungswahl, Streak-Karte, Haustier, Frage, Countdown, Quiz, Küche, Erinnerungen, Berührungs-Auswahl).
 - **Noch offen:** Vorschaubilder im Widget-Auswahlmenü des Startbildschirms (zurzeit das App-Symbol; passt zum App-Logo, Punkt 14), Widgets auf dem Sperrbildschirm.
 
+### 12a. Gefühle überarbeiten (S bis M, Design) – ✅ umgesetzt
+Auf Wunsch zwischen Punkt 12 und 13 eingeschoben: Die Stimmungswahl hatte 21 Gefühle in einem Raster, ohne Ordnung nach Farbe.
+- **43 Gefühle in sechs Bereichen** nach Farbe: Zuneigung (Rosé, 7), Freude (Honig, 8), Neugier (Türkis, 6), Ruhe (Salbei, 7), Stille (Dämmerblau, 7), Anspannung (Terrakotta, 8). Die 21 bisherigen Bezeichner bleiben,
+  22 sind neu (Backend `ALLOWED_MOODS`, App `MOOD_OPTIONS`; nichts wird umgeschrieben, ältere Stimmungen und ältere Apps bleiben gültig, ein unbekanntes Gefühl zeigt die ältere App als Namen mit ausgeschalteter Lampe).
+- **Jedes Gefühl hat seinen eigenen Ton** im Farbbereich seines Bereichs (`core/theme/MoodPalette.kt`: Farbton läuft durch den Bereich, die Helligkeit wechselt, damit auch Nachbarn gut zu unterscheiden sind; in hellem und dunklem Thema derselbe Ton). Die Lampen im Zuhause, im Widget und die Punkte im Rückblick leuchten in genau diesem Ton,
+  im hellen Thema mit feiner dunklerer Kante. Die Farbe trägt nie allein die Bedeutung: der Name steht immer dabei.
+- **Neue Auswahl:** Blatt mit Karte „Gerade“, Reitern der Bereiche (bleiben oben, springen zum Bereich), Zeile „Zuletzt“ (die letzten vier, nur auf dem Gerät, beim Abmelden gelöscht) und je Bereich alle Gefühle als Chips (mindestens 48 dp, gewähltes füllt sich im Ton und trägt ein Häkchen).
+- **Sprache:** Alle Namen sind in der jeweiligen Sprache (kein „Happy“, „Relaxed“ oder „Flirty“ mehr in der deutschen Fassung; ein Test prüft, dass kein Name in beiden Sprachen gleich ist, außer „Okay“ und „Neutral“).
+- **Später bedenken:** Farbnamen je Gefühl („Bens Lampe leuchtet in Himbeere“), eigene Gefühle, Gefühle im Wochenrückblick nach Bereich statt nur der häufigsten Familie.
+
 ### 13. Daten-Export (S bis M)
 Das Paar kann alle eigenen und gemeinsamen Daten herunterladen (ZIP mit JSON und Fotos): Konto, Stimmungen, Antworten,
 Fragen des Tages, Quizzes, Listen, Countdowns, Fotos. Wichtig für Datenschutz (Auskunft/Übertragbarkeit) und zum Mitnehmen.

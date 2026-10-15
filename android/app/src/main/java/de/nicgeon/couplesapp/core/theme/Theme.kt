@@ -235,27 +235,3 @@ fun CouplesTheme(
         )
     }
 }
-
-/** Die fünf Stimmungsfamilien: jede Stimmung leuchtet im Licht ihrer Familie (Hell- und Dunkelton). */
-enum class MoodFamily(val light: Color, val dark: Color, val tile: Color) {
-    AFFECTION(Color(0xFFD9547E), Color(0xFFF28BA8), Color(0xFFE0628C)),
-    JOY(Color(0xFFE9A23B), Color(0xFFF2B75B), Color(0xFFEBA93F)),
-    CALM(Color(0xFF5FA77C), Color(0xFF8CC4A0), Color(0xFF6FB08B)),
-    QUIET(Color(0xFF5B6FB5), Color(0xFF9DAEEA), Color(0xFF7A8DD1)),
-    TENSION(Color(0xFFC4532B), Color(0xFFF0885F), Color(0xFFDB6A3E))
-}
-
-private val MoodFamilies: Map<String, MoodFamily> = mapOf(
-    "IN_LOVE" to MoodFamily.AFFECTION, "FLIRTY" to MoodFamily.AFFECTION, "CUDDLY" to MoodFamily.AFFECTION,
-    "CUTE" to MoodFamily.AFFECTION, "GRATEFUL" to MoodFamily.AFFECTION,
-    "HAPPY" to MoodFamily.JOY, "EXCITED" to MoodFamily.JOY, "AMAZING" to MoodFamily.JOY,
-    "PLAYFUL" to MoodFamily.JOY, "PROUD" to MoodFamily.JOY,
-    "RELAXED" to MoodFamily.CALM, "OKAY" to MoodFamily.CALM, "NEUTRAL" to MoodFamily.CALM,
-    "TIRED" to MoodFamily.QUIET, "BORED" to MoodFamily.QUIET, "LONELY" to MoodFamily.QUIET, "SAD" to MoodFamily.QUIET,
-    "STRESSED" to MoodFamily.TENSION, "ANGRY" to MoodFamily.TENSION, "ANXIOUS" to MoodFamily.TENSION, "SICK" to MoodFamily.TENSION
-)
-
-fun moodFamilyOf(id: String?): MoodFamily? = id?.let { MoodFamilies[it] }
-
-/** Mittelton der Familie, der auf hellem wie dunklem Grund trägt (Auswahl-Kacheln, Widget). */
-val MoodColors: Map<String, Color> = MoodFamilies.mapValues { it.value.tile }

@@ -58,6 +58,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Für welchen Tag und Termin der „Heute ist es so weit!“-Hinweis schon weggetippt wurde („Datum/Name“); nur im Speicher. */
     var countdownBannerDismissed by mutableStateOf<String?>(null)
 
+    /** Zuletzt gewählte Gefühle für „Zuletzt“ in der Auswahl (neueste zuerst); nur auf diesem Gerät, beim Abmelden gelöscht. */
+    var recentMoods by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    fun rememberMood(id: String) {
+        recentMoods = de.nicgeon.couplesapp.mood.MoodRecents.push(recentMoods, id)
+        val saved = recentMoods
+        viewModelScope.launch { sessionStore.saveRecentMoods(saved) }
+    }
+
     // Darstellung (Konto > Darstellung): gilt fürs Gerät, nicht fürs Konto
     var ui by mutableStateOf(UiPrefs())
         private set
@@ -248,6 +258,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             persisted.notificationsEnabled?.let { notificationsEnabled = it }
             persisted.petOnboardingShown?.let { petOnboardingShown = it }
             ui = persisted.ui
+            recentMoods = persisted.recentMoods
             isRestoringSession = false
             // Ältere Installationen haben nur ein langes Token: auf eine Sitzung mit Refresh-Token umstellen
             if (persisted.token != null && persisted.refreshToken == null) {
@@ -431,6 +442,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         displayName = null
         notificationsEnabled = true
         countdownCache = null
+        recentMoods = emptyList()
         viewModelScope.launch {
             // Erst die BonBon-Sitzung beenden und den Gutschein-Cache leeren (liest das Token noch),
             // dann die Login-Daten löschen.

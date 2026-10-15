@@ -46,7 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
-import de.nicgeon.couplesapp.core.theme.moodFamilyOf
+import de.nicgeon.couplesapp.core.theme.moodColorOf
 import de.nicgeon.couplesapp.pet.poseLabel
 import de.nicgeon.couplesapp.streak.PlantImage
 import de.nicgeon.couplesapp.streak.plantDescription
@@ -231,12 +231,7 @@ private fun ListLink(title: String, subtitle: String, icon: ImageVector, family:
 
 @Composable
 private fun MoodTile(who: String, label: String, moodId: String?, dark: Boolean, modifier: Modifier) {
-    val family = moodFamilyOf(moodId)
-    val color: Color = when {
-        family == null -> MaterialTheme.colorScheme.outline
-        dark -> family.dark
-        else -> family.light
-    }
+    val color: Color = moodColorOf(moodId) ?: MaterialTheme.colorScheme.outline
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),

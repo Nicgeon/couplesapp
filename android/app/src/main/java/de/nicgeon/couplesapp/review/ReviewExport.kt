@@ -44,7 +44,7 @@ import de.nicgeon.couplesapp.core.i18n.AppLocale
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.network.ReviewWeek
 import de.nicgeon.couplesapp.core.theme.MoodFamily
-import de.nicgeon.couplesapp.core.theme.moodFamilyOf
+import de.nicgeon.couplesapp.core.theme.moodColorOf
 import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -242,7 +242,7 @@ object ReviewExport {
                     drawText(cv.measure(name, handText(soft), 70f), topLeft = Offset(M, ry + 2f))
                     w.days.forEachIndexed { i, d ->
                         val cx = M + 80f + (CW - 80f) / 14f + i * (CW - 80f) / 7f
-                        val c = moodFamilyOf(pick(d))?.light
+                        val c = moodColorOf(pick(d))
                         if (c != null) drawCircle(c, 9f, Offset(cx, ry + 12f)) else drawCircle(Color(0xFFE8DCC2), 9f, Offset(cx, ry + 12f), style = Stroke(1.2f))
                     }
                 }

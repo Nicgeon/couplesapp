@@ -35,6 +35,8 @@ private object Keys {
     val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
     val SCREENSHOT_PROTECTION = booleanPreferencesKey("screenshot_protection")
     val REVIEW_SEEN = stringPreferencesKey("review_seen_week")
+    // Zuletzt gewählte Gefühle (Zeile „Zuletzt“ in der Auswahl); gehört zur Sitzung und wird beim Abmelden gelöscht
+    val RECENT_MOODS = stringPreferencesKey("recent_moods")
     val ANNIVERSARY_DECO = booleanPreferencesKey("anniversary_deco")
 
     // BonBon-Sitzung (Gutscheine): Bearer-Token + Zuordnung, siehe BonBonSession.
@@ -61,7 +63,8 @@ data class PersistedSession(
     val displayName: String?,
     val notificationsEnabled: Boolean?,
     val petOnboardingShown: Boolean?,
-    val ui: UiPrefs = UiPrefs()
+    val ui: UiPrefs = UiPrefs(),
+    val recentMoods: List<String> = emptyList()
 )
 
 /** Einstellungen der Darstellung, siehe Konto > Darstellung. */
@@ -162,7 +165,8 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
                 anniversaryDeco = prefs[Keys.ANNIVERSARY_DECO] ?: true,
                 screenshotProtection = prefs[Keys.SCREENSHOT_PROTECTION] ?: false,
                 reviewSeenWeek = prefs[Keys.REVIEW_SEEN] ?: ""
-            )
+            ),
+            recentMoods = de.nicgeon.couplesapp.mood.MoodRecents.decode(prefs[Keys.RECENT_MOODS])
         )
     }
 
@@ -177,6 +181,10 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
             prefs[Keys.SCREENSHOT_PROTECTION] = ui.screenshotProtection
             prefs[Keys.REVIEW_SEEN] = ui.reviewSeenWeek
         }
+    }
+
+    suspend fun saveRecentMoods(ids: List<String>) {
+        context.sessionDataStore.edit { it[Keys.RECENT_MOODS] = de.nicgeon.couplesapp.mood.MoodRecents.encode(ids) }
     }
 
     suspend fun saveServerUrl(url: String) {
@@ -227,6 +235,7 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
             prefs.remove(Keys.EMAIL)
             prefs.remove(Keys.DISPLAY_NAME)
             prefs.remove(Keys.NOTIFICATIONS_ENABLED)
+            prefs.remove(Keys.RECENT_MOODS)
             Keys.BONBON_KEYS.forEach { prefs.remove(it) }
         }
     }

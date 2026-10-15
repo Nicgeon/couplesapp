@@ -247,6 +247,12 @@ Die Startseite hat zwei Räume, zwischen denen man wischt, über die Tür in der
 - **Später bedenken:** weitere Räume (Schlafzimmer für den Countdown, Balkon für die Pflanze, Spielzimmer für Minispiele); die
   Szenen sind nach Räumen getrennt (`LivingRoomScene`, `KitchenScene`), die Tür (`Doorway.kt`) ist für jeden Raum wiederverwendbar.
 
+## Bekannte Probleme
+
+- **Keine Meldung bei geschlossener App (gemeldet am 2026-10-15, noch offen):** Als der Testpartner seine Stimmung mehrfach änderte (neun Änderungen im Abstand von rund 10 Sekunden), kam auf dem Gerät des Nutzers keine Mitteilung an, solange die App komplett geschlossen war.
+  Die Änderungen selbst erschienen beim Öffnen der App. Zu klären: ob der Zustellweg (UnifiedPush oder FCM) auf dem Gerät überhaupt registriert ist und beim Server ankommt (`/push`-Eintrag, Log von `PushDispatcher`), ob der Schalter „Stimmung des Partners“ unter Konto > Mitteilungen an ist,
+  ob Akku-Optimierung oder der Verteiler (ntfy o. Ä.) die App am Empfang hindert, und ob ein Push bei schnellen Änderungen zusammengefasst oder gedrosselt wird. Die Gegenprobe mit den anderen Meldungen (Berührung, Haustier, Frage des Tages, Countdown) steht aus.
+
 ## Zukünftig
 
 ### Wohnzimmer personalisieren

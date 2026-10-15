@@ -7,4 +7,6 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <!-- Startfarbe vor dem ersten Bild: gleich dem Hintergrund der App, damit nichts aufblitzt (hell F7F3FB, dunkel 1A1230) -->
+    <color name="splash_background">#FFF7F3FB</color>
 </resources>

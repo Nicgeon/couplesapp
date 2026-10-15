@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Einfarbige Fassung für „Themed icons“ (Android 13): das System färbt sie ein. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:pivotX="36" android:pivotY="20" android:rotation="-7">
+        <path
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="1.4"
+            android:strokeLineCap="round"
+            android:pathData="M36,20 L36,39" />
+        <group android:translateX="36" android:translateY="38" android:scaleX="0.3158" android:scaleY="0.3158">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M-38,42 Q-38,2 0,0 Q38,2 38,42 Z" />
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M-38,42 a38,5.5 0 1,0 76,0 a38,5.5 0 1,0 -76,0 Z" />
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M-8.5,49 a8.5,8.5 0 1,0 17,0 a8.5,8.5 0 1,0 -17,0 Z" />
+        </group>
+    </group>
+    <group android:pivotX="72" android:pivotY="20" android:rotation="7">
+        <path
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="1.4"
+            android:strokeLineCap="round"
+            android:pathData="M72,20 L72,39" />
+        <group android:translateX="72" android:translateY="38" android:scaleX="0.3158" android:scaleY="0.3158">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M-38,42 Q-38,2 0,0 Q38,2 38,42 Z" />
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M-38,42 a38,5.5 0 1,0 76,0 a38,5.5 0 1,0 -76,0 Z" />
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M-8.5,49 a8.5,8.5 0 1,0 17,0 a8.5,8.5 0 1,0 -17,0 Z" />
+        </group>
+    </group>
+    <group android:translateX="54" android:translateY="70" android:scaleX="0.4444" android:scaleY="0.4444">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M0,12 C-18,0 -18,-14 -8,-15 C-3.5,-15.4 -1,-13 0,-10.5 C1,-13 3.5,-15.4 8,-15 C18,-14 18,0 0,12 Z" />
+    </group>
+</vector>

@@ -208,7 +208,7 @@ Sieben Widgets auf Glance-Basis (`widget/`), Entwurf „Widgets“ im Design-Art
   bei Live-Meldungen, beim Verlassen der App und beim Anlegen; nach Mitternacht zeichnet ein Job ohne Netz neu (die Tage rechnet das Widget nach der Uhr des Geräts). Ohne Netz bleibt der alte Stand mit „Stand 14:02“.
 - **Technik:** Glance kann nur fertige Bilder und Layouts: Pflanze, Haustier-Ecke, Kalender, Wohnzimmer, Lampen, Zahlen und die Handschrift des Zettels werden mit denselben Zeichenfunktionen wie in der App zu Bildern (`WidgetArt`, begrenzt auf rund 4 MB je Bild). Runde Flächen sind
   getönte Bilder (`RoundBox`), weil `cornerRadius` erst ab Android 12 greift. Tippziele: `MainActivity.ACTION_OPEN_TARGET` mit `WidgetTarget` (Stimmungswahl, Streak-Karte, Haustier, Frage, Countdown, Quiz, Küche, Erinnerungen, Berührungs-Auswahl).
-- **Noch offen:** Vorschaubilder im Widget-Auswahlmenü des Startbildschirms (zurzeit das App-Symbol; passt zum App-Logo, Punkt 14), Widgets auf dem Sperrbildschirm.
+- **Noch offen:** Vorschaubilder im Widget-Auswahlmenü des Startbildschirms (zurzeit das App-Logo), Widgets auf dem Sperrbildschirm.
 
 ### 12a. Gefühle überarbeiten (S bis M, Design) – ✅ umgesetzt
 Auf Wunsch zwischen Punkt 12 und 13 eingeschoben: Die Stimmungswahl hatte 21 Gefühle in einem Raster, ohne Ordnung nach Farbe.
@@ -231,11 +231,14 @@ Das Paar kann seine Daten herunterladen: eine ZIP-Datei mit JSON und Fotos (Kont
 - **Leitlinie 7 bleibt:** Ein neues Feature legt seine Daten so ab, dass sie in `ExportBuilder` aufgenommen werden können (neuer Abschnitt dort, Test und e2e ergänzen), und räumt bei Konto- und Paarlöschung auf.
 - **Später bedenken:** CSV zusätzlich, verschlüsselte ZIP mit eigenem Passwort, Export für das ganze Paar mit Zustimmung beider, Wiederherstellen aus einem Export.
 
-### 14. App-Logo (S bis M, Design)
-Launcher-Symbol (adaptive Icon mit Vordergrund/Hintergrund, monochrom für „Themed icons“), Splash-Screen, optional
-Benachrichtigungs-Symbol (aktuell eine Glühbirne). Passend zu Dämmerlicht (Violett, Lampe, Pflanze?). Auch als Export für
-Store-Eintrag und Favicon der Doku. **Später bedenken:** Store-Grafiken (512 px) und ein Wortbild für die Über-Seite; der
-Name der App steht noch als „CouplesApp“ in `strings.xml`, ein Produktname wäre hier zu klären.
+### 14. App-Logo (S bis M, Design) – ✅ umgesetzt
+Zwei Pendelleuchten (Honig und Rosé) im Abendviolett, die sich einander zuneigen; ihr Licht trifft sich in der Mitte, und genau dort leuchtet ein Herz („Gemeinsames Licht“). Die Lampen sind wie im Wohnzimmer gezeichnet. Der Name bleibt **CouplesApp** (englische Namensvorschläge wie „Gloaming“ wurden verworfen).
+- **Launcher-Symbol:** adaptiv, als Vektoren: `ic_launcher_background.xml` (Verlauf), `ic_launcher_foreground.xml` (alles Wichtige im Kreis der Schutzzone, Radius 33 von 108), `ic_launcher_monochrome.xml` für „Themed icons“; `mipmap-anydpi/ic_launcher(_round).xml` verweist darauf. Die alten Roboter-Bitmaps sind weg (minSdk 26 kennt adaptive Symbole überall). Das Symbol dient auch als Vorschau der Widgets.
+- **Mitteilungen:** `ic_stat_notify.xml` (zwei Lampen und Herz als Silhouette) statt der Glühbirne. `ic_lightbulb` bleibt für die App (Listenansicht) und die Widgets.
+- **Startbild:** vor Android 12 der Fensterhintergrund in der Farbe der App, ab Android 12 das Symbol auf demselben Grund (`values-v31`, `windowSplashScreenBackground`), je hell und dunkel (`splash_background`); keine Animation, nichts blitzt auf.
+- **Prüfen:** `IconRenderTest` im Render-Prüfstand zeigt das Symbol rund, abgerundet und eckig, in mehreren Größen, einfarbig und als Mitteilung.
+- **Export:** `branding/logo.svg` und `branding/store-icon-512.png` (Store-Symbol, später auch Favicon). Die Vektoren und das SVG stammen aus einem Generatorskript des Entwurfs; wer das Logo ändert, ändert beide.
+- **Später bedenken:** Store-Grafiken (Feature-Grafik 1024 × 500, Screenshots) und ein Wortbild für die Über-Seite; eigene Vorschaubilder für das Widget-Auswahlmenü.
 
 ### 15. Release-Vorbereitung (M)
 Wenn alle nicht-zukünftigen Funktionen fertig sind: signierter Release-Build, Verkleinerung (R8), Firebase als eigene

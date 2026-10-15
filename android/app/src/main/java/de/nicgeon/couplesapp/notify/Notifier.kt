@@ -58,7 +58,7 @@ object Notifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, channel.id)
-            .setSmallIcon(R.drawable.ic_lightbulb)
+            .setSmallIcon(R.drawable.ic_stat_notify)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -69,7 +69,7 @@ object Notifier {
                 if (publicText != null) {
                     setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                     setPublicVersion(
-                        NotificationCompat.Builder(context, channel.id).setSmallIcon(R.drawable.ic_lightbulb)
+                        NotificationCompat.Builder(context, channel.id).setSmallIcon(R.drawable.ic_stat_notify)
                             .setContentTitle(publicTitle).setContentText(publicText).build()
                     )
                 }

@@ -22,6 +22,10 @@ import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
+import io.ktor.client.request.preparePost
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.client.plugins.retry
+import io.ktor.utils.io.readAvailable
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
@@ -71,6 +75,11 @@ sealed class BonBonAssertionResult {
  */
 /** Der Server hat eine Aktion am Haustier abgelehnt: [code] ist PET_BUSY, PET_COOLDOWN oder PET_AWAY, [retryAt] der Zeitpunkt, ab dem es wieder geht. */
 class PetActionException(val status: Int, val code: String?, val retryAt: String?, message: String?) : Exception(message)
+
+/** Der Server hat den Export abgelehnt oder er ist abgebrochen; [kind] sagt, was die Oberfläche zeigen soll, [retryAfterSec] gilt bei [Kind.TOO_SOON]. */
+class ExportException(val kind: Kind, val retryAfterSec: Long = 0, message: String? = null) : Exception(message) {
+    enum class Kind { WRONG_PASSWORD, TOO_SOON, BUSY, FAILED }
+}
 
 /** Ergebnis einer Token-Erneuerung: [Rejected] = der Server kennt die Sitzung nicht mehr (abmelden), [Failed] = nur kein Netz o. Ä. */
 sealed interface RefreshResult {
@@ -393,6 +402,62 @@ class ApiClient(
             contentType(ContentType.Application.Json)
             setBody(DeleteAccountRequest(password))
         }.body()
+    }
+
+    /** Größe und Stand des nächsten Exports (für „Etwa 218 MB bei 48 Fotos“ und die Sperre von 24 Stunden). */
+    suspend fun exportSummary(token: String): Result<ExportSummary> = runCatching {
+        client.get("$baseUrl/account/export/summary") { auth(token) }.body()
+    }
+
+    /**
+     * Lädt den Export (ZIP) in [target]. Das Passwort bestätigt die Absicht. [onStarted] kommt, sobald der Server angenommen hat, [onProgress] mit den
+     * bisher geladenen Bytes. Die Datei entsteht erst beim Laden auf dem Server; ohne Wiederholung (ein Versuch zählt für das Tageslimit) und ohne Zeitlimit
+     * für die Gesamtdauer. Gibt die Größe zurück; bei Fehlern eine [ExportException].
+     */
+    suspend fun downloadExport(token: String, password: String, photos: Boolean, target: java.io.File, onStarted: () -> Unit, onProgress: (Long) -> Unit): Result<Long> = try {
+        client.preparePost("$baseUrl/account/export") {
+            auth(token)
+            contentType(ContentType.Application.Json)
+            setBody(ExportRequest(password, photos))
+            expectSuccess = false
+            timeout { requestTimeoutMillis = io.ktor.client.plugins.HttpTimeout.INFINITE_TIMEOUT_MS; socketTimeoutMillis = 120_000 }
+            retry { noRetry() }
+        }.execute { response ->
+            when {
+                response.status.isSuccess() -> {
+                    onStarted()
+                    val channel = response.bodyAsChannel()
+                    var total = 0L
+                    target.outputStream().buffered().use { out ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = channel.readAvailable(buffer, 0, buffer.size)
+                            if (n < 0) break
+                            if (n == 0) continue
+                            out.write(buffer, 0, n)
+                            total += n
+                            onProgress(total)
+                        }
+                    }
+                    Result.success(total)
+                }
+                else -> {
+                    val seconds = response.headers[HttpHeaders.RetryAfter]?.toLongOrNull() ?: 0L
+                    val error = runCatching { response.body<ErrorResponse>() }.getOrNull()
+                    val kind = when {
+                        response.status == HttpStatusCode.Forbidden -> ExportException.Kind.WRONG_PASSWORD
+                        response.status == HttpStatusCode.TooManyRequests -> ExportException.Kind.TOO_SOON
+                        response.status == HttpStatusCode.ServiceUnavailable -> ExportException.Kind.BUSY
+                        else -> ExportException.Kind.FAILED
+                    }
+                    Result.failure(ExportException(kind, seconds, error?.error))
+                }
+            }
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(if (e is ExportException) e else ExportException(ExportException.Kind.FAILED, 0, e.message))
     }
 
     /** Erreichbarkeit des Servers testen; Ergebnis ist die Antwortzeit in Millisekunden. */

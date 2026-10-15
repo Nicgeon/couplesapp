@@ -838,7 +838,7 @@ private fun lastUsed(iso: String): String =
     }.getOrDefault(iso)
 
 @Composable
-private fun PasswordField(label: String, value: String, onChange: (String) -> Unit) {
+internal fun PasswordField(label: String, value: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
@@ -927,7 +927,37 @@ internal fun DataPage(viewModel: AppViewModel, onBack: () -> Unit) {
     var showDelete by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { pending = viewModel.pendingChangeCount() }
 
+    // Daten-Export (Entwurf „Daten-Export“): Größe laden, eine fertige Datei aus früherem Start wiederfinden
+    val export = viewModel.export
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val online by viewModel.networkMonitor.isOnline.collectAsState()
+    var exportPhotos by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
+    var showContents by remember { mutableStateOf(false) }
+    var showPassword by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { export.restore() }
+    LaunchedEffect(export.state::class, online) { if (online && export.state !is de.nicgeon.couplesapp.export.ExportState.Building) export.loadSummary() }
+    val saver = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        val done = export.state as? de.nicgeon.couplesapp.export.ExportState.Done
+        if (uri != null && done != null) {
+            status = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { out -> done.file.inputStream().use { it.copyTo(out) } } ?: error("no stream")
+                t(R.string.export_saved)
+            }.getOrElse { t(R.string.export_save_failed) }
+        }
+    }
+    val freeBytes = remember(export.summary, exportPhotos, export.state) { export.freeBytes() }
+
     SettingsPage(t(R.string.account_daten_und_speicher), onBack) {
+        de.nicgeon.couplesapp.export.ExportCard(
+            state = export.state, summary = export.summary, photos = exportPhotos, online = online, freeBytes = freeBytes,
+            actions = de.nicgeon.couplesapp.export.ExportCardActions(
+                onPhotos = { exportPhotos = it }, onWhatsInside = { showContents = true }, onCreate = { export.failureDismissed(); showPassword = true },
+                onCreateWithoutPhotos = { exportPhotos = false; showPassword = true }, onCancel = { export.cancel() },
+                onSave = { (export.state as? de.nicgeon.couplesapp.export.ExportState.Done)?.let { saver.launch(it.file.name) } },
+                onShare = { (export.state as? de.nicgeon.couplesapp.export.ExportState.Done)?.let { shareExport(context, it.file) } },
+                onDiscard = { export.discard(); status = "" }
+            )
+        )
         SettingsCard {
             Text(t(R.string.account_zwischenspeicher), style = MaterialTheme.typography.titleMedium)
             Text(
@@ -974,6 +1004,7 @@ internal fun DataPage(viewModel: AppViewModel, onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onErrorContainer
             )
+            Text(t(R.string.export_delete_tip), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
             OutlinedButton(
                 onClick = { showDelete = true },
                 shape = CircleShape,
@@ -984,6 +1015,23 @@ internal fun DataPage(viewModel: AppViewModel, onBack: () -> Unit) {
     }
 
     if (showDelete) DeleteAccountDialog(viewModel = viewModel, onDismiss = { showDelete = false })
+    if (showContents) de.nicgeon.couplesapp.export.ExportContentsSheet(onDismiss = { showContents = false })
+    if (showPassword) de.nicgeon.couplesapp.export.ExportPasswordSheet(
+        onDismiss = { showPassword = false },
+        onSubmit = { password -> export.start(password, exportPhotos)?.let { export.errorText(it) } }
+    )
+}
+
+/** Gibt die fertige ZIP-Datei über das Android-Teilen-Menü weiter. */
+private fun shareExport(context: android.content.Context, file: java.io.File) {
+    val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+        type = "application/zip"
+        putExtra(android.content.Intent.EXTRA_STREAM, uri)
+        clipData = android.content.ClipData.newRawUri("", uri)
+        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(android.content.Intent.createChooser(send, t(R.string.export_share_chooser)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
 @Composable

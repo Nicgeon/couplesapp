@@ -93,7 +93,7 @@ solo = reg("s")
 # --- Zugang ---
 chk("ohne Token 401", raw("POST", "/account/export", None, {"password": PW})[0] == 401)
 chk("Summary ohne Token 401", raw("GET", "/account/export/summary")[0] == 401)
-chk("falsches Passwort 401", export(a, pw="falsch-falsch")[0] == 401)
+chk("falsches Passwort 403 (nicht 401, sonst würde die App die Sitzung erneuern)", export(a, pw="falsch-falsch")[0] == 403)
 chk("falsches Passwort verbraucht das Tageslimit nicht", req("GET", "/account/export/summary", a)[1]["retryAfterSec"] == 0)
 
 # --- Inhalt: Paar A/B ---

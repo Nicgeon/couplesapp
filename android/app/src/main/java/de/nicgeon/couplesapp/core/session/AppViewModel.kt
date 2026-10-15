@@ -58,6 +58,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Für welchen Tag und Termin der „Heute ist es so weit!“-Hinweis schon weggetippt wurde („Datum/Name“); nur im Speicher. */
     var countdownBannerDismissed by mutableStateOf<String?>(null)
 
+    /** Der Daten-Export (Konto > Daten und Speicher): lädt die ZIP-Datei in den Zwischenspeicher und merkt sich die fertige Datei; beim Abmelden geleert. */
+    val export = de.nicgeon.couplesapp.export.ExportController(appContext, viewModelScope, { apiClient }, { token })
+
     /** Zuletzt gewählte Gefühle für „Zuletzt“ in der Auswahl (neueste zuerst); nur auf diesem Gerät, beim Abmelden gelöscht. */
     var recentMoods by mutableStateOf<List<String>>(emptyList())
         private set
@@ -443,6 +446,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         notificationsEnabled = true
         countdownCache = null
         recentMoods = emptyList()
+        export.clear()
         viewModelScope.launch {
             // Erst die BonBon-Sitzung beenden und den Gutschein-Cache leeren (liest das Token noch),
             // dann die Login-Daten löschen.

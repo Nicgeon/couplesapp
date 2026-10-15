@@ -61,7 +61,8 @@ fun Route.exportRoutes() {
             AuthLimits.passwordChangeFailures.blockedFor(userId.toString())?.let { return@post call.respondRateLimited(it) }
             if (!PasswordHasher.verify(request.password.take(200), hash)) {
                 AuthLimits.passwordChangeFailures.hit(userId.toString())
-                return@post call.respond(HttpStatusCode.Unauthorized, ErrorResponse("Passwort ist falsch"))
+                // 403 statt 401: ein falsches Passwort ist keine ungültige Sitzung (die App würde sonst das Token erneuern oder abmelden)
+                return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("Passwort ist falsch"))
             }
             val key = userId.toString()
             exportLimiter.hit(key)?.let { return@post call.respondRateLimited(it) }

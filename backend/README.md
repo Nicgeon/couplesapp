@@ -160,6 +160,17 @@ Kontopassworts.
 - Die App spricht nur https (Debug-Builds dürfen http), speichert die Tokens mit einem Schlüssel im Android Keystore verschlüsselt und
   nimmt nichts in Backups auf. Zertifikats-Pinning gibt es bewusst nicht: Bei eigenen Servern mit wechselnden Zertifikaten würde es aussperren.
 
+## Daten-Export
+
+Alle Endpunkte mit Bearer-Token. Der Export liefert die eigenen und gemeinsamen Daten als ZIP, **nur was die Person auch in der App sieht** (Antworten des Partners erst nach der eigenen, Reservierung eigener Wünsche verborgen; nichts von anderen Paaren; Gutscheine liegen bei BonBon, Immich-Fotos bei Immich).
+
+| Aufruf | Antwort |
+|---|---|
+| `GET /account/export/summary` | `{photos, photoBytes, jsonBytes, estimateBytes, estimateBytesWithoutPhotos, retryAfterSec}`; `retryAfterSec` > 0: der nächste Export ist erst dann wieder möglich |
+| `POST /account/export` `{"password":"…","photos":true}` | die ZIP als Strom (`application/zip`, `Content-Disposition: attachment`); `403` falsches Passwort, `429` mit `Retry-After` (ein Export je Person und 24 Stunden; ein abgebrochener Versuch zählt nicht), `503` ausgelastet (höchstens zwei gleichzeitig) |
+
+Inhalt der ZIP: `account.json`, `couple.json`, `moods.json`, `daily-questions.json`, `quiz.json`, `lists.json`, `countdowns.json`, `pet.json`, `streak.json`, `activity.json`, `photos/index.json`, `photos/<Jahr-Monat>/<Datum>_<id>.jpg` und `README.txt` (de/en). Zeiten in UTC, „me“ ist die anfragende Person, „partner“ der Partner. Die Datei wird beim Laden gebaut und nirgends auf dem Server gespeichert; Fotos werden einzeln entschlüsselt und durchgereicht. Neues Feature = neuer Abschnitt in `export/ExportBuilder.kt` samt Test (`ExportTest`, `e2e/export_e2e.py`).
+
 ## Wochenrückblick
 - `GET /review/week?week=JJJJ-MM-TT` (Montag der Woche, ohne Angabe die laufende; höchstens 52 Wochen zurück): Tage mit gemeinsamer Aktivität, zuletzt gesetzte Stimmung je Tag und Person,
   Fragen des Tages (beide beantwortet, „Antwort der Woche“), Foto der Woche aus der gewählten Quelle, Haustier-Zähler, fertige Quizze, Streak und eine Frage fürs Wochenende (in der Sprache der Anfrage).
@@ -361,7 +372,8 @@ couples-backend/
         ├── MoodRoutes.kt        /mood (setzen), /mood/me, /mood/partner
         ├── MoodSocketRoutes.kt  /ws/mood (Echtzeit-Push)
         ├── BonBonRoutes.kt      /integrations/bonbon/assertion (POST)
-        └── AccountRoutes.kt     /account, /account/profile, /account/password
+        ├── AccountRoutes.kt     /account, /account/profile, /account/password
+        └── ExportRoutes.kt      /account/export (Daten-Export, ZIP als Strom; baut auf export/ExportBuilder.kt auf)
 ```
 
 ## Wichtige Lektionen aus der Entwicklung

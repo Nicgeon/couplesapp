@@ -69,6 +69,16 @@ data class UpdateProfileRequest(
 data class DeleteAccountRequest(val password: String)
 
 @Serializable
+data class ExportRequest(val password: String, val photos: Boolean = true)
+
+/** Größe und Stand vor dem Export: [estimateBytes] mit, [estimateBytesWithoutPhotos] ohne Fotos; [retryAfterSec] > 0: der nächste Export geht erst dann. */
+@Serializable
+data class ExportSummary(
+    val photos: Int = 0, val photoBytes: Long = 0, val jsonBytes: Long = 0,
+    val estimateBytes: Long = 0, val estimateBytesWithoutPhotos: Long = 0, val retryAfterSec: Long = 0
+)
+
+@Serializable
 data class ChangePasswordRequest(
     val currentPassword: String,
     val newPassword: String

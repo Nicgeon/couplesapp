@@ -220,11 +220,16 @@ Auf Wunsch zwischen Punkt 12 und 13 eingeschoben: Die Stimmungswahl hatte 21 Gef
 - **Sprache:** Alle Namen sind in der jeweiligen Sprache (kein „Happy“, „Relaxed“ oder „Flirty“ mehr in der deutschen Fassung; ein Test prüft, dass kein Name in beiden Sprachen gleich ist, außer „Okay“ und „Neutral“).
 - **Später bedenken:** Farbnamen je Gefühl („Bens Lampe leuchtet in Himbeere“), eigene Gefühle, Gefühle im Wochenrückblick nach Bereich statt nur der häufigsten Familie.
 
-### 13. Daten-Export (S bis M)
-Das Paar kann alle eigenen und gemeinsamen Daten herunterladen (ZIP mit JSON und Fotos): Konto, Stimmungen, Antworten,
-Fragen des Tages, Quizzes, Listen, Countdowns, Fotos. Wichtig für Datenschutz (Auskunft/Übertragbarkeit) und zum Mitnehmen.
-Der Export soll von Anfang an mitgedacht werden (Leitlinie 7), die Seite selbst entsteht, sobald die Daten da sind;
-Konto löschen gibt es schon.
+### 13. Daten-Export (S bis M) – ✅ umgesetzt
+Das Paar kann seine Daten herunterladen: eine ZIP-Datei mit JSON und Fotos (Konto > Daten und Speicher > „Deine Daten mitnehmen“). Wichtig für Datenschutz (Auskunft/Übertragbarkeit) und zum Mitnehmen.
+- **Ablauf:** Schalter „Fotos mitnehmen“ (mit Größe), Blatt „Passwort bestätigen“ (wie beim Löschen des Kontos), Fortschritt in MB mit „Abbrechen“, danach „Speichern“ (Android-Dateiauswahl) und „Teilen“; die Datei liegt nur im Zwischenspeicher der App und lässt sich entfernen, beim Abmelden wird sie gelöscht.
+  Zustände: Fehler, „Gerade erst erstellt“ (wieder möglich in …), zu wenig Platz (Vorschlag „Ohne Fotos erstellen“), offline. Blatt „Was ist drin?“ erklärt den Inhalt.
+- **Backend:** `GET /account/export/summary` (Größe, Fotos, Sperre) und `POST /account/export` (Passwort, `photos`; falsches Passwort 403) liefern die ZIP als Strom, ohne sie auf dem Server abzulegen. **Ein Export je Person und 24 Stunden** (`429` mit `Retry-After`; ein abgebrochener Versuch zählt nicht), höchstens zwei gleichzeitig.
+- **Inhalt:** `account.json`, `couple.json`, `moods.json`, `daily-questions.json`, `quiz.json`, `lists.json`, `countdowns.json`, `pet.json`, `streak.json`, `activity.json`, `photos/index.json`, `photos/<Jahr-Monat>/…jpg` (entschlüsselt) und eine `README.txt` (de/en). Zeiten in UTC.
+- **Nur, was die Person auch in der App sieht:** Antworten des Partners (Frage des Tages, Quiz) erst nach der eigenen Antwort, die Reservierung eigener Wünsche bleibt verborgen (dieselben Regeln wie in den Routen, `listItemDto`/`countdownDto` werden wiederverwendet). Nichts von anderen Paaren.
+  Nicht dabei: Gutscheine (BonBon) und Fotos aus Immich (nur ein Hinweis im Index).
+- **Leitlinie 7 bleibt:** Ein neues Feature legt seine Daten so ab, dass sie in `ExportBuilder` aufgenommen werden können (neuer Abschnitt dort, Test und e2e ergänzen), und räumt bei Konto- und Paarlöschung auf.
+- **Später bedenken:** CSV zusätzlich, verschlüsselte ZIP mit eigenem Passwort, Export für das ganze Paar mit Zustimmung beider, Wiederherstellen aus einem Export.
 
 ### 14. App-Logo (S bis M, Design)
 Launcher-Symbol (adaptive Icon mit Vordergrund/Hintergrund, monochrom für „Themed icons“), Splash-Screen, optional

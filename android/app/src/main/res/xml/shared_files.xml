@@ -2,4 +2,6 @@
 <!-- Zum Teilen erzeugte Dateien (Rückblick als Bild oder PDF); liegen nur im Zwischenspeicher der App -->
 <paths>
     <cache-path name="shared" path="shared/" />
+    <!-- Der Daten-Export (ZIP), solange er im Zwischenspeicher liegt -->
+    <cache-path name="export" path="export/" />
 </paths>

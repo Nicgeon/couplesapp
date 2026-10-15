@@ -249,11 +249,11 @@ Die Startseite hat zwei Räume, zwischen denen man wischt, über die Tür in der
 
 ## Bekannte Probleme
 
-- **Keine Meldung bei geschlossener App (gemeldet am 2026-10-15, Ursache gefunden, Fix offen):** Stimmung, Berührung und Co. kamen mit dem Google-Weg (FCM) nicht an, die Testmeldung der Verteil-App bzw. von BonBon aber schon.
-  **Ursache:** Das Couples-Backend hat FCM nicht eingerichtet (`GET /push/status` liefert `"fcm": false`, `FCM_SERVICE_ACCOUNT_FILE` fehlt), BonBon schon. Die App bietet den Google-Weg an, sobald *ein* Dienst FCM kann (`AccountPages.kt`, `fcmOffered = own || bonbon`), und trägt das Token bei BonBon ein.
-  Das Couples-Backend lehnt es mit 400 ab (im Log: `400 Bad Request: POST /push/subscriptions`). `PushRegistration.sync` wertet das als „angemeldet“ (ein Dienst hat bestätigt), deshalb ist die lokale Prüfung als Rückfall aus (`pushOn` im `ReminderWorker`) und es kommt gar nichts, obwohl der Test funktioniert.
-  **Fix:** (1) Google-Weg nur anbieten, wenn das Couples-Backend FCM kann; (2) „angemeldet“ nur, wenn auch das Couples-Backend den Weg angenommen hat, sonst Hinweis auf der Seite und Rückfall-Prüfung bleibt an (getrennt je Dienst: Stimmung/Quiz gehören zum Couples-Backend, Gutscheine zu BonBon); (3) `PushDispatcher` loggt fehlgeschlagene Zustellungen (nur Art und Ergebnis, nie Ziel oder Inhalt).
-  **Betrieb (ohne Code):** Dienstkonto-Datei des Firebase-Projekts der App nach `backend/secrets/fcm.json`, in der `.env` `FCM_SERVICE_ACCOUNT_FILE=/run/secrets/fcm.json`, Backend neu bauen; oder in der App UnifiedPush wählen.
+- **Keine Meldung bei geschlossener App (2026-10-15): Betrieb behoben, Absicherung in der App offen.** Mit dem Google-Weg (FCM) kamen Stimmung, Berührung und Co. nicht an, die Testmeldung aber schon.
+  **Ursache:** Das Couples-Backend hatte FCM nicht aktiv (`GET /push/status` lieferte `"fcm": false`): Die Dienstkonto-Datei hatte Modus 600 und gehörte dem Host-Benutzer, der Container läuft mit `cap_drop: ALL` und kann sie deshalb nicht lesen (`chmod 644` auf der Datei hat es behoben).
+  Die App bot den Google-Weg trotzdem an (`fcmOffered = own || bonbon` in `AccountPages.kt`: ein Dienst genügt), trug das Token bei BonBon ein, das Couples-Backend lehnte mit 400 ab, und `PushRegistration.sync` wertete das als „angemeldet“. Damit war die lokale Rückfall-Prüfung aus (`pushOn` im `ReminderWorker`) und es kam gar nichts.
+  **Offen (Absicherung):** (1) Google-Weg nur anbieten, wenn das Couples-Backend FCM kann; (2) „angemeldet“ nur, wenn auch das Couples-Backend den Weg angenommen hat, sonst Hinweis auf der Seite und Rückfall-Prüfung bleibt an (getrennt je Dienst);
+  (3) `PushDispatcher` und `FcmTransport.fromFile` loggen, wenn FCM wegen leerer Variable aus bleibt oder eine Zustellung fehlschlägt (nur Art und Ergebnis, nie Ziel oder Inhalt; heute bleibt beides stumm); (4) README: Datei muss für den Container lesbar sein.
 
 ## Zukünftig
 

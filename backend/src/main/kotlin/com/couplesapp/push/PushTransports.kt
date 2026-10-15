@@ -105,7 +105,10 @@ class FcmTransport(private val projectId: String, private val clientEmail: Strin
                 .POST(HttpRequest.BodyPublishers.ofString(form)).build(),
             HttpResponse.BodyHandlers.ofString()
         )
-        if (response.statusCode() != 200) return null
+        if (response.statusCode() != 200) {
+            log.warn("FCM: Zugriffstoken nicht erhalten (HTTP {}). Dienstkonto-Datei und Systemzeit prüfen.", response.statusCode())
+            return null
+        }
         val obj = json.parseToJsonElement(response.body()).jsonObject
         accessToken = obj["access_token"]?.jsonPrimitive?.contentOrNull
         accessTokenExpiresAt = now + (obj["expires_in"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 3000L) * 1000
@@ -135,11 +138,11 @@ class FcmTransport(private val projectId: String, private val clientEmail: Strin
             when {
                 status in 200..299 -> SendResult.Delivered
                 status == 404 || (status == 400 && response.body().contains("UNREGISTERED")) -> SendResult.Gone
-                status == 401 || status == 429 || status >= 500 -> SendResult.Retry
-                else -> SendResult.Failed
+                status == 401 || status == 429 || status >= 500 -> SendResult.Retry.also { log.warn("FCM: Zustellung vorläufig abgelehnt (HTTP {})", status) }
+                else -> SendResult.Failed.also { log.warn("FCM: Zustellung abgelehnt (HTTP {}). Berechtigung des Dienstkontos (Firebase Cloud Messaging API) prüfen.", status) }
             }
         } catch (e: Exception) {
-            log.debug("FCM-Zustellung fehlgeschlagen: {}", e.javaClass.simpleName)
+            log.warn("FCM-Zustellung fehlgeschlagen: {}", e.javaClass.simpleName)
             SendResult.Retry
         }
     }
@@ -147,8 +150,11 @@ class FcmTransport(private val projectId: String, private val clientEmail: Strin
     companion object {
         /** Liest das Dienstkonto aus [path]; null (mit Hinweis im Log), wenn nicht eingerichtet oder unlesbar. Nie den Schlüssel loggen. */
         fun fromFile(path: String?): FcmTransport? {
-            if (path.isNullOrBlank()) return null
             val log = LoggerFactory.getLogger(FcmTransport::class.java)
+            if (path.isNullOrBlank()) {
+                log.info("FCM_SERVICE_ACCOUNT_FILE ist leer, FCM bleibt aus (nur UnifiedPush).")
+                return null
+            }
             return try {
                 val obj = Json.parseToJsonElement(File(path).readText()).jsonObject
                 val pem = obj.getValue("private_key").jsonPrimitive.content
@@ -160,7 +166,8 @@ class FcmTransport(private val projectId: String, private val clientEmail: Strin
                     obj["token_uri"]?.jsonPrimitive?.contentOrNull ?: "https://oauth2.googleapis.com/token"
                 ).also { log.info("FCM ist eingerichtet (Projekt {}).", it.projectId) }
             } catch (e: Exception) {
-                log.warn("FCM_SERVICE_ACCOUNT_FILE konnte nicht gelesen werden ({}). FCM bleibt aus.", e.javaClass.simpleName)
+                // Häufigste Ursache: Datei gehört dem Host-Benutzer mit Modus 600, der Container (cap_drop: ALL) kann sie nicht lesen
+                log.warn("FCM_SERVICE_ACCOUNT_FILE konnte nicht gelesen werden ({}). FCM bleibt aus. Existiert die Datei im Container und ist sie für ihn lesbar (chmod 644)?", e.javaClass.simpleName)
                 null
             }
         }

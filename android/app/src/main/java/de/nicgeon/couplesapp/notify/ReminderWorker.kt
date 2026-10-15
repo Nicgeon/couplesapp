@@ -64,6 +64,8 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         // Ist der Live-Zustellweg bei den Diensten angemeldet, kommen Stimmung, Quiz und Gutscheine live (Doppelmeldungen vermeiden)
         val pushPrefs = store.loadPush()
         val pushOn = pushPrefs.provider != de.nicgeon.couplesapp.push.PushProvider.OFF && pushPrefs.registered
+        // Gutscheine melden sich bei BonBon an, getrennt: fällt ein Dienst aus, prüft die App für ihn weiter selbst
+        val voucherPushOn = pushPrefs.provider != de.nicgeon.couplesapp.push.PushProvider.OFF && pushPrefs.registeredVouchers
 
         // Stimmung des Partners
         if (!pushOn) (api.partnerMood(token) as? MoodStatus.Found)?.mood?.let { mood ->
@@ -86,7 +88,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         // Gutscheine (über die gespeicherte BonBon-Sitzung, ohne neuen Login)
         val bonbon = SessionStore(ctx).loadBonBonSession()
         // Mit gewähltem Push-Zustellweg kommen Gutschein-Meldungen live, die Prüfung hier würde sie doppelt melden
-        if (!pushOn && bonbon != null && bonbon.expiresAt > System.currentTimeMillis()) {
+        if (!voucherPushOn && bonbon != null && bonbon.expiresAt > System.currentTimeMillis()) {
             val result = runCatching { BonBonApiClient(bonbon.baseUrl).vouchers(bonbon.token, bonbon.groupId, null) }.getOrNull()
             if (result is BonBonResult.Ok) {
                 val known = state.voucherKeys

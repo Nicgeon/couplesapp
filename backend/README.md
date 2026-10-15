@@ -265,6 +265,11 @@ eingebaut**: Jede Person wählt in der App (Konto > Mitteilungen) ihren Zustellw
   Projekteinstellungen > Dienstkonten > „Neuen privaten Schlüssel generieren“). Datei nach `backend/secrets/fcm.json` legen,
   in der `.env` `FCM_SERVICE_ACCOUNT_FILE=/run/secrets/fcm.json` setzen. Der Schlüssel ist ein Geheimnis: nie ins Git, nie in
   Logs. Ohne ihn antwortet `GET /push/status` mit `"fcm": false`, und die App blendet den Google-Weg aus.
+  **Die Datei muss für den Container lesbar sein:** Der Container läuft mit `cap_drop: ALL` und liest sie als anderer Benutzer als
+  dem Besitzer auf dem Host. Eine Datei mit Modus 600 bleibt deshalb unlesbar (FCM ist dann stumm aus, `GET /push/status`
+  liefert `"fcm": false`); `chmod 644 secrets/fcm.json` behebt das. Ob FCM an ist, steht beim Start im Log
+  („FCM ist eingerichtet“, „FCM_SERVICE_ACCOUNT_FILE ist leer“ oder „konnte nicht gelesen werden“); fehlgeschlagene
+  Zustellungen stehen dort ebenfalls (nur Weg und Ergebnis, nie Token, Ziel oder Inhalt).
 
 Endpunkte (Bearer-Token; gleicher Vertrag wie bei BonBon):
 

@@ -257,11 +257,12 @@ Die Startseite hat zwei Räume, zwischen denen man wischt, über die Tür in der
 
 ## Bekannte Probleme
 
-- **Keine Meldung bei geschlossener App (2026-10-15): Betrieb behoben, Absicherung in der App offen.** Mit dem Google-Weg (FCM) kamen Stimmung, Berührung und Co. nicht an, die Testmeldung aber schon.
-  **Ursache:** Das Couples-Backend hatte FCM nicht aktiv (`GET /push/status` lieferte `"fcm": false`): Die Dienstkonto-Datei hatte Modus 600 und gehörte dem Host-Benutzer, der Container läuft mit `cap_drop: ALL` und kann sie deshalb nicht lesen (`chmod 644` auf der Datei hat es behoben).
-  Die App bot den Google-Weg trotzdem an (`fcmOffered = own || bonbon` in `AccountPages.kt`: ein Dienst genügt), trug das Token bei BonBon ein, das Couples-Backend lehnte mit 400 ab, und `PushRegistration.sync` wertete das als „angemeldet“. Damit war die lokale Rückfall-Prüfung aus (`pushOn` im `ReminderWorker`) und es kam gar nichts.
-  **Offen (Absicherung):** (1) Google-Weg nur anbieten, wenn das Couples-Backend FCM kann; (2) „angemeldet“ nur, wenn auch das Couples-Backend den Weg angenommen hat, sonst Hinweis auf der Seite und Rückfall-Prüfung bleibt an (getrennt je Dienst);
-  (3) `PushDispatcher` und `FcmTransport.fromFile` loggen, wenn FCM wegen leerer Variable aus bleibt oder eine Zustellung fehlschlägt (nur Art und Ergebnis, nie Ziel oder Inhalt; heute bleibt beides stumm); (4) README: Datei muss für den Container lesbar sein.
+_Zurzeit keine offenen Probleme._
+
+**Behoben:** Keine Meldung bei geschlossener App (2026-10-15). Mit dem Google-Weg (FCM) kamen Stimmung, Berührung und Co. nicht an, die Testmeldung aber schon.
+- **Ursache:** Das Couples-Backend hatte FCM nicht aktiv (`GET /push/status` lieferte `"fcm": false`): Die Dienstkonto-Datei hatte Modus 600, der Container läuft mit `cap_drop: ALL` und konnte sie nicht lesen (`chmod 644`). Die App bot den Google-Weg trotzdem an (ein Dienst genügte), trug das Token bei BonBon ein, das Couples-Backend lehnte ab, und die App wertete das als „angemeldet“; damit war die lokale Rückfall-Prüfung aus.
+- **Absicherung (App):** Der Google-Weg wird nur angeboten, wenn das Couples-Backend FCM kann (`PushBackend.primary`). „Angemeldet“ gilt je Dienst: `PushPrefs.registered` nur, wenn das Couples-Backend den Weg angenommen hat (Stimmung, Quiz, Jahrestag), `registeredVouchers` für BonBon; fällt ein Dienst aus oder lehnt ab, prüft die App für ihn weiter selbst (`ReminderWorker`) und die Seite zeigt einen Hinweis („Angemeldet ✓ (Server). Gutscheine prüft die App weiter im Hintergrund.“ bzw. „Noch nicht angemeldet“). Kann das Couples-Backend kein FCM, wird die Auswahl zurückgesetzt und der Eintrag bei BonBon wieder abgemeldet.
+- **Absicherung (Backend):** Beim Start steht im Log, ob FCM an ist („eingerichtet“, „Variable leer“ oder „Datei nicht lesbar“ samt Hinweis auf die Rechte); fehlgeschlagene Zustellungen (Zugriffstoken, abgelehnt, überlastet) und „Gerät für FCM angemeldet, aber FCM aus“ (höchstens einmal je Stunde) werden geloggt, nur Weg und Ergebnis, nie Token, Ziel oder Inhalt. `backend/README.md` nennt die Dateirechte.
 
 ## Zukünftig
 

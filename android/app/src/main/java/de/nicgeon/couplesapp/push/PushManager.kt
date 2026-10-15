@@ -94,7 +94,7 @@ object PushManager {
         val store = NotifStore(context.applicationContext)
         val old = store.loadPush()
         if (old.provider != provider) stopTransports(context)
-        store.savePush(old.copy(provider = provider, upEndpoint = null, upPubKey = null, upAuth = null, fcmToken = null, notice = null, registered = false))
+        store.savePush(old.copy(provider = provider, upEndpoint = null, upPubKey = null, upAuth = null, fcmToken = null, notice = null, registered = false, registeredVouchers = false))
         store.clearPartnerBaselines()
         enqueueSync(context)
     }

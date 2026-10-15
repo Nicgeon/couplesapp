@@ -327,12 +327,10 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?)
     LaunchedEffect(Unit) {
         prefs = store.loadPush()
         refreshDistributor()
-        // Google-Weg nur anbieten, wenn Firebase konfiguriert ist, Play-Dienste da sind und der Server FCM kann
-        // (BonBon und das Couples-Backend melden es getrennt; ein Dienst genügt)
+        // Google-Weg nur anbieten, wenn Firebase konfiguriert ist, Play-Dienste da sind und das Couples-Backend FCM kann
+        // (von dort kommen Stimmung, Quiz, Haustier …; BonBon allein genügt nicht)
         if (PushManager.isFcmUsable(context)) {
-            val own = viewModel.token?.let { viewModel.apiClient.pushFcmAvailable(it) } == true
-            val bonbon = partner?.let { (viewModel.voucherRepository.pushStatus(it) as? de.nicgeon.couplesapp.voucher.BonBonResult.Ok)?.value?.fcm } == true
-            fcmOffered = own || bonbon
+            fcmOffered = viewModel.token?.let { viewModel.apiClient.pushFcmAvailable(it) } == true
         }
     }
 
@@ -443,7 +441,11 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?)
         }
         if (prefs.provider != PushProvider.OFF) {
             Text(
-                if (prefs.registered) t(R.string.account_angemeldet_server_und_gutscheine) else t(R.string.account_noch_nicht_angemeldet_das_passiert),
+                when {
+                    prefs.registered && prefs.registeredVouchers -> t(R.string.account_angemeldet_server_und_gutscheine)
+                    prefs.registered -> t(R.string.account_angemeldet_nur_server)
+                    else -> t(R.string.account_noch_nicht_angemeldet_das_passiert)
+                },
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

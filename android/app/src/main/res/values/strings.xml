@@ -381,6 +381,7 @@
     <string name="account_android_erlaubt_der_app_noch">Android doesn\'t allow the app to show notifications yet. Without permission it can\'t show live alerts.</string>
     <string name="account_angemeldet_als">Signed in as</string>
     <string name="account_angemeldet_server_und_gutscheine">Signed in ✓ (server and vouchers)</string>
+    <string name="account_angemeldet_nur_server">Signed in ✓ (server). Vouchers are still checked in the background.</string>
     <string name="account_antworten_und_stimmungen_die_ohne">Answers and moods created while offline are sent automatically later.</string>
     <string name="account_anzeigename">Display name</string>
     <string name="account_aus">Off</string>

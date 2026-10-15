@@ -381,6 +381,7 @@
     <string name="account_android_erlaubt_der_app_noch">Android erlaubt der App noch keine Mitteilungen. Ohne Erlaubnis kann sie Live-Meldungen nicht anzeigen.</string>
     <string name="account_angemeldet_als">Angemeldet als</string>
     <string name="account_angemeldet_server_und_gutscheine">Angemeldet ✓ (Server und Gutscheine)</string>
+    <string name="account_angemeldet_nur_server">Angemeldet ✓ (Server). Gutscheine prüft die App weiter im Hintergrund.</string>
     <string name="account_antworten_und_stimmungen_die_ohne">Antworten und Stimmungen, die ohne Verbindung entstehen, werden automatisch nachgesendet.</string>
     <string name="account_anzeigename">Anzeigename</string>
     <string name="account_aus">Aus</string>

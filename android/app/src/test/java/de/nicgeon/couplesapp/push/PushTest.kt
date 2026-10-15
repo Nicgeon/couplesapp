@@ -104,7 +104,7 @@ private class FakePrefs(var prefs: PushPrefs = PushPrefs()) : PushPrefsStore {
     override suspend fun savePush(prefs: PushPrefs) { this.prefs = prefs }
 }
 
-private class FakeBackend : PushBackend {
+private class FakeBackend(override val primary: Boolean = false) : PushBackend {
     var result: PushCall = PushCall.Ok
     val registered = mutableListOf<BonBonPushRegistration>()
     val unregistered = mutableListOf<String>()
@@ -251,6 +251,77 @@ class PushRegistrationMultiTest {
         val (store, _, reg) = setup(PushCall.NoSession, PushCall.Ok)
         assertEquals(PushSyncResult.Done, reg.sync())
         assertTrue(store.prefs.registered)
+    }
+}
+
+/** Das Couples-Backend ist der Hauptdienst, BonBon der zweite: Anmeldung und Google-Weg richten sich nach dem Hauptdienst. */
+class PushRegistrationPrimaryTest {
+    @org.junit.Before fun strings() = de.nicgeon.couplesapp.TestStrings.install()
+
+    private val fcm = PushPrefs(PushProvider.FCM, fcmToken = "t".repeat(30))
+
+    /** [couples] ist der Hauptdienst, [bonbon] der andere. */
+    private fun setup(couples: PushCall, bonbon: PushCall, prefs: PushPrefs = fcm): Triple<FakePrefs, Pair<FakeBackend, FakeBackend>, PushRegistration> {
+        val store = FakePrefs(prefs)
+        val c = FakeBackend(primary = true).also { it.result = couples }
+        val b = FakeBackend().also { it.result = bonbon }
+        return Triple(store, c to b, PushRegistration(store, listOf(b, c)))
+    }
+
+    @Test
+    fun `beide Dienste bestaetigen, beides ist angemeldet`() = runBlocking {
+        val (store, _, reg) = setup(PushCall.Ok, PushCall.Ok)
+        assertEquals(PushSyncResult.Done, reg.sync())
+        assertTrue(store.prefs.registered)
+        assertTrue(store.prefs.registeredVouchers)
+    }
+
+    @Test
+    fun `Couples-Backend kann kein FCM, BonBon schon, die Auswahl wird zurueckgesetzt und BonBon abgemeldet`() = runBlocking {
+        val (store, backends, reg) = setup(PushCall.Rejected(FCM_UNAVAILABLE_ERROR_EN), PushCall.Ok)
+        assertTrue(reg.sync() is PushSyncResult.Gave)
+        assertEquals(PushProvider.OFF, store.prefs.provider)
+        assertNull(store.prefs.fcmToken)
+        assertFalse(store.prefs.registered)
+        assertFalse(store.prefs.registeredVouchers)
+        assertNotNull(store.prefs.notice)
+        assertEquals(1, backends.second.unregistered.size) // der Eintrag bei BonBon wird wieder entfernt
+    }
+
+    @Test
+    fun `BonBon kann kein FCM, das Couples-Backend schon, Gutscheine bleiben bei der lokalen Pruefung`() = runBlocking {
+        val (store, _, reg) = setup(PushCall.Ok, PushCall.Rejected(FCM_UNAVAILABLE_ERROR))
+        assertEquals(PushSyncResult.Done, reg.sync())
+        assertEquals(PushProvider.FCM, store.prefs.provider)
+        assertTrue(store.prefs.registered)
+        assertFalse(store.prefs.registeredVouchers)
+        assertNull(store.prefs.notice)
+    }
+
+    @Test
+    fun `lehnt das Couples-Backend ab, gilt es nicht als angemeldet, auch wenn BonBon zusagt`() = runBlocking {
+        val (store, _, reg) = setup(PushCall.Rejected("Der Server kennt Live-Meldungen noch nicht."), PushCall.Ok, prefs = PushPrefs(PushProvider.UNIFIEDPUSH, upEndpoint = "https://ntfy.sh/x"))
+        assertTrue(reg.sync() is PushSyncResult.Gave)
+        assertFalse(store.prefs.registered) // damit prueft die App Stimmung, Quiz und Jahrestag weiter selbst
+        assertTrue(store.prefs.registeredVouchers)
+        assertEquals(PushProvider.UNIFIEDPUSH, store.prefs.provider)
+        assertNotNull(store.prefs.notice)
+    }
+
+    @Test
+    fun `ohne Sitzung bei BonBon bleibt der Hauptdienst angemeldet`() = runBlocking {
+        val (store, _, reg) = setup(PushCall.Ok, PushCall.NoSession, prefs = PushPrefs(PushProvider.UNIFIEDPUSH, upEndpoint = "https://ntfy.sh/x"))
+        assertEquals(PushSyncResult.Done, reg.sync())
+        assertTrue(store.prefs.registered)
+        assertFalse(store.prefs.registeredVouchers)
+    }
+
+    @Test
+    fun `Abmelden nimmt beide Vermerke zurueck`() = runBlocking {
+        val (store, _, reg) = setup(PushCall.Ok, PushCall.Ok, prefs = PushPrefs(PushProvider.OFF, registered = true, registeredVouchers = true))
+        reg.sync()
+        assertFalse(store.prefs.registered)
+        assertFalse(store.prefs.registeredVouchers)
     }
 }
 

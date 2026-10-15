@@ -12,6 +12,7 @@ class CouplesPushBackend(
     private val api: de.nicgeon.couplesapp.core.network.ApiClient,
     private val token: String
 ) : PushBackend {
+    override val primary = true
     override suspend fun register(body: BonBonPushRegistration): PushCall = map(api.registerPush(token, body))
     override suspend fun unregister(deviceId: String): PushCall = map(api.deletePush(token, deviceId))
 

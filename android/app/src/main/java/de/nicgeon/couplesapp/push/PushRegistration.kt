@@ -15,8 +15,10 @@ data class PushPrefs(
     val fcmToken: String? = null,
     /** Hinweis für die Einstellungsseite, z. B. wenn der Server FCM nicht anbietet */
     val notice: String? = null,
-    /** Der Zustellweg ist bei BonBon eingetragen (letzter Abgleich erfolgreich) */
-    val registered: Boolean = false
+    /** Der Zustellweg ist beim Couples-Backend eingetragen (letzter Abgleich erfolgreich): Stimmung, Quiz, Haustier, Jahrestag … kommen live */
+    val registered: Boolean = false,
+    /** Der Zustellweg ist bei BonBon eingetragen: Gutschein-Meldungen kommen live. Getrennt, weil beide Dienste einzeln ausfallen können. */
+    val registeredVouchers: Boolean = false
 )
 
 interface PushPrefsStore {
@@ -36,6 +38,8 @@ sealed interface PushCall {
 }
 
 interface PushBackend {
+    /** Der Hauptdienst (das Couples-Backend): Nur er entscheidet, ob der Google-Weg gilt und ob [PushPrefs.registered] stimmt. */
+    val primary: Boolean get() = false
     suspend fun register(body: BonBonPushRegistration): PushCall
     suspend fun unregister(deviceId: String): PushCall
 }
@@ -85,30 +89,52 @@ class PushRegistration(
             PushProvider.FCM -> prefs.fcmToken?.let { BonBonPushRegistration("fcm", it, deviceId) }
         }
         // Ohne Ziel (aus, Verteil-App abgemeldet, noch kein Token): die Einträge bei den Diensten entfernen
-        val calls = backends.map { if (body == null) it.unregister(deviceId) else it.register(body) }
+        val results = backends.map { it to (if (body == null) it.unregister(deviceId) else it.register(body)) }
 
-        if (calls.any { it is PushCall.Transient }) return PushSyncResult.Retry
-        val rejected = calls.filterIsInstance<PushCall.Rejected>()
-        val anyOk = calls.any { it == PushCall.Ok }
-        if (rejected.isNotEmpty()) {
-            // FCM bietet nicht jeder Dienst an. Nur wenn kein Dienst Google kann, die Auswahl zurücksetzen.
-            val fcmMissing = rejected.filter { it.message.isFcmUnavailable() }
-            if (fcmMissing.size == rejected.size && !anyOk && prefs.provider == PushProvider.FCM) {
+        if (results.any { it.second is PushCall.Transient }) return PushSyncResult.Retry
+        val rejected = results.filter { it.second is PushCall.Rejected }
+        fun message(r: Pair<PushBackend, PushCall>) = (r.second as PushCall.Rejected).message
+        fun ok(r: Pair<PushBackend, PushCall>) = r.second == PushCall.Ok
+        val primary = results.firstOrNull { it.first.primary }
+
+        // Der Google-Weg gilt nur, wenn der Hauptdienst ihn kann: Meldungen zu Stimmung, Quiz und Haustier kommen von dort.
+        // Ohne Hauptdienst (nur BonBon im Spiel) gilt: wenn keiner Google kann.
+        if (prefs.provider == PushProvider.FCM && body != null) {
+            val fcmMissing = if (primary != null) primary.second.let { it is PushCall.Rejected && it.message.isFcmUnavailable() }
+            else rejected.isNotEmpty() && rejected.all { message(it).isFcmUnavailable() } && results.none { ok(it) }
+            if (fcmMissing) {
+                // Was ein anderer Dienst schon angenommen hat, wieder abmelden, sonst käme dort weiter etwas an
+                results.filter { ok(it) }.forEach { runCatching { it.first.unregister(deviceId) } }
                 val msg = t(R.string.push_dieser_server_bietet_google_meldunge)
-                store.savePush(store.loadPush().copy(provider = PushProvider.OFF, fcmToken = null, notice = msg, registered = false))
-                return PushSyncResult.Gave(msg)
-            }
-            val real = rejected.firstOrNull { !it.message.isFcmUnavailable() }
-            if (real != null || anyOk.not()) {
-                val msg = real?.message ?: rejected.first().message
-                store.savePush(store.loadPush().copy(registered = false, notice = msg))
+                store.savePush(store.loadPush().copy(provider = PushProvider.OFF, fcmToken = null, notice = msg, registered = false, registeredVouchers = false))
                 return PushSyncResult.Gave(msg)
             }
         }
-        // „Angemeldet“ nur, wenn kein Dienst etwas abgelehnt hat und mindestens einer es bestätigt hat (sonst läuft die
-        // lokale Prüfung als Rückfall weiter)
-        val registered = body != null && anyOk && rejected.none { !it.message.isFcmUnavailable() }
-        if (prefs.registered != registered || prefs.notice != null) store.savePush(store.loadPush().copy(registered = registered, notice = null))
+
+        // „Angemeldet“ je Dienst, sonst läuft die lokale Prüfung als Rückfall weiter: der Hauptdienst steht für alles außer Gutscheinen,
+        // BonBon für Gutscheine. Ohne Hauptdienst (z. B. nur ein Dienst) zählt ein bestätigter Dienst für beides.
+        val real = rejected.firstOrNull { !message(it).isFcmUnavailable() }
+        val anyOk = results.any { ok(it) }
+        val registered: Boolean
+        val vouchers: Boolean
+        if (body == null) {
+            registered = false; vouchers = false
+        } else if (primary != null) {
+            registered = ok(primary)
+            vouchers = results.any { !it.first.primary && ok(it) }
+        } else {
+            registered = anyOk && real == null; vouchers = registered
+        }
+        // Eine echte Ablehnung (oder nur Ablehnungen und nichts bestätigt) meldet die Seite als Hinweis
+        val failure = (real ?: rejected.firstOrNull().takeIf { !anyOk })?.let { message(it) }
+        val current = store.loadPush()
+        if (failure != null) {
+            store.savePush(current.copy(registered = registered, registeredVouchers = vouchers, notice = failure))
+            return PushSyncResult.Gave(failure)
+        }
+        if (current.registered != registered || current.registeredVouchers != vouchers || current.notice != null) {
+            store.savePush(current.copy(registered = registered, registeredVouchers = vouchers, notice = null))
+        }
         return PushSyncResult.Done
     }
 }

@@ -67,6 +67,7 @@ object Texts {
             "Aktuelles Passwort ist falsch" to "Current password is wrong",
             "Konto nicht gefunden" to "Account not found",
             "Passwort ist falsch" to "Password is wrong",
+            "Der Export ist gerade ausgelastet. Bitte in ein paar Minuten erneut versuchen." to "The export is busy right now. Please try again in a few minutes.",
             "Du hast bereits einen verknüpften Partner" to "You already have a linked partner",
             "Code ungültig oder abgelaufen" to "Code invalid or expired",
             "Du kannst nicht deinen eigenen Code einlösen" to "You can't redeem your own code",

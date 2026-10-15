@@ -73,7 +73,7 @@ private suspend fun notifyPartner(partnerId: UUID) = CountdownSocketRegistry.sen
 
 private fun isYearly(r: ResultRow) = r[Countdowns.kind] == KIND_ANNIVERSARY || r[Countdowns.yearly]
 
-private fun toDto(r: ResultRow, viewer: UUID, today: LocalDate): CountdownDto {
+internal fun countdownDto(r: ResultRow, viewer: UUID, today: LocalDate): CountdownDto {
     val date = r[Countdowns.eventDate]
     val yearly = isYearly(r)
     val next = CountdownMath.nextOccurrence(date, yearly, today)
@@ -138,7 +138,7 @@ fun Route.countdownRoutes() {
             val access = countdownAccessOf(userId) ?: return@get call.respond(HttpStatusCode.BadRequest, ErrorResponse("Du brauchst einen verknüpften Partner für Countdowns"))
             ensureAnniversary(access.coupleId)
             val today = streakToday()
-            val items = transaction { Countdowns.select { Countdowns.coupleId eq access.coupleId }.map { toDto(it, userId, today) } }
+            val items = transaction { Countdowns.select { Countdowns.coupleId eq access.coupleId }.map { countdownDto(it, userId, today) } }
             call.respond(CountdownsResponse(sorted(items), today.toString()))
         }
 
@@ -162,7 +162,7 @@ fun Route.countdownRoutes() {
             recordEvent(access.coupleId, userId, "countdown_created")
             notifyPartner(access.partnerId)
             val row = rowOf(id, access.coupleId)!!
-            call.respond(HttpStatusCode.Created, toDto(row, userId, streakToday()))
+            call.respond(HttpStatusCode.Created, countdownDto(row, userId, streakToday()))
         }
 
         route("/{id}") {
@@ -193,7 +193,7 @@ fun Route.countdownRoutes() {
                     }
                 }
                 notifyPartner(access.partnerId)
-                call.respond(toDto(rowOf(id, access.coupleId)!!, userId, streakToday()))
+                call.respond(countdownDto(rowOf(id, access.coupleId)!!, userId, streakToday()))
             }
 
             delete {

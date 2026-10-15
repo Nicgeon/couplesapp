@@ -73,7 +73,7 @@ private fun parseUuid(s: String?) = runCatching { UUID.fromString(s) }.getOrNull
 
 private fun clean(s: String?, max: Int): String? = s?.trim()?.takeIf { it.isNotEmpty() }?.let { if (it.length > max) null else it }
 
-private fun toDto(row: org.jetbrains.exposed.sql.ResultRow, kind: String, viewer: UUID): ListItemDto {
+internal fun listItemDto(row: org.jetbrains.exposed.sql.ResultRow, kind: String, viewer: UUID): ListItemDto {
     val owner = row[ListItems.ownerId]
     val mine = kind == "wish" && owner == viewer
     val reservedBy = row[ListItems.reservedBy]
@@ -157,7 +157,7 @@ fun Route.listRoutes() {
                 val access = accessOf(userId) ?: return@get call.respond(HttpStatusCode.NotFound, ErrorResponse("Liste nicht gefunden"))
                 val row = parseUuid(call.parameters["id"])?.let { listRow(it, access.coupleId) } ?: return@get call.respond(HttpStatusCode.NotFound, ErrorResponse("Liste nicht gefunden"))
                 val kind = row[SharedLists.kind]
-                val items = transaction { ListItems.select { ListItems.listId eq row[SharedLists.id].value }.orderBy(ListItems.createdAt to SortOrder.DESC).map { toDto(it, kind, userId) } }
+                val items = transaction { ListItems.select { ListItems.listId eq row[SharedLists.id].value }.orderBy(ListItems.createdAt to SortOrder.DESC).map { listItemDto(it, kind, userId) } }
                 call.respond(ListDetail(row[SharedLists.id].value.toString(), kind, row[SharedLists.title], items))
             }
 
@@ -191,7 +191,7 @@ fun Route.listRoutes() {
                 val row = parseUuid(call.parameters["id"])?.let { listRow(it, access.coupleId) } ?: return@get call.respond(HttpStatusCode.NotFound, ErrorResponse("Liste nicht gefunden"))
                 val kind = row[SharedLists.kind]
                 if (kind == "wish") return@get call.respond(HttpStatusCode.BadRequest, ErrorResponse("Ungültige Liste"))
-                val pick = transaction { ListItems.select { (ListItems.listId eq row[SharedLists.id].value) and ListItems.doneAt.isNull() }.toList().randomOrNull()?.let { toDto(it, kind, userId) } }
+                val pick = transaction { ListItems.select { (ListItems.listId eq row[SharedLists.id].value) and ListItems.doneAt.isNull() }.toList().randomOrNull()?.let { listItemDto(it, kind, userId) } }
                 if (pick == null) call.respond(HttpStatusCode.NoContent) else call.respond(pick)
             }
 
@@ -215,7 +215,7 @@ fun Route.listRoutes() {
                     }[ListItems.id].value
                 }
                 touch(listId); notifyPartner(access.partnerId, listId)
-                val dto = transaction { toDto(ListItems.select { ListItems.id eq newId }.single(), kind, userId) }
+                val dto = transaction { listItemDto(ListItems.select { ListItems.id eq newId }.single(), kind, userId) }
                 call.respond(HttpStatusCode.Created, dto)
             }
 
@@ -256,7 +256,7 @@ fun Route.listRoutes() {
                     }
                     if (req.done == true && item[ListItems.doneAt] == null) findPartner(userId)?.let { recordEvent(it.coupleId, userId, "list_item_done", "kind" to kind) }
                     touch(list[SharedLists.id].value); notifyPartner(access.partnerId, list[SharedLists.id].value)
-                    call.respond(transaction { toDto(ListItems.select { ListItems.id eq itemId }.single(), kind, userId) })
+                    call.respond(transaction { listItemDto(ListItems.select { ListItems.id eq itemId }.single(), kind, userId) })
                 }
 
                 delete {
@@ -281,7 +281,7 @@ fun Route.listRoutes() {
                     val itemId = item[ListItems.id].value
                     transaction { ListItems.update({ ListItems.id eq itemId }) { it[reservedBy] = if (want) userId else null } }
                     // Bewusst keine Live-Meldung an die wünschende Person: Sie soll von der Reservierung nichts merken
-                    call.respond(transaction { toDto(ListItems.select { ListItems.id eq itemId }.single(), "wish", userId) })
+                    call.respond(transaction { listItemDto(ListItems.select { ListItems.id eq itemId }.single(), "wish", userId) })
                 }
             }
         }

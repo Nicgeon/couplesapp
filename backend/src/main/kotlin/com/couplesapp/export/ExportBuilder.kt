@@ -1,0 +1,392 @@
+package com.couplesapp.export
+
+import com.couplesapp.models.CoupleDailyQuestions
+import com.couplesapp.models.DailyActivities
+import com.couplesapp.models.DailyAnswers
+import com.couplesapp.models.DailyQuestionTexts
+import com.couplesapp.models.DailyQuestions
+import com.couplesapp.models.Couples
+import com.couplesapp.models.Countdowns
+import com.couplesapp.models.Events
+import com.couplesapp.models.ListItems
+import com.couplesapp.models.Moods
+import com.couplesapp.models.Pets
+import com.couplesapp.models.PhotoSources
+import com.couplesapp.models.Photos
+import com.couplesapp.models.QuizAnswers
+import com.couplesapp.models.QuizPacks
+import com.couplesapp.models.QuizQuestions
+import com.couplesapp.models.SharedLists
+import com.couplesapp.models.Users
+import com.couplesapp.routes.countdownDto
+import com.couplesapp.routes.findPartner
+import com.couplesapp.routes.listItemDto
+import com.couplesapp.routes.streakToday
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import org.jetbrains.exposed.sql.ResultRow
+import org.jetbrains.exposed.sql.SortOrder
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNull
+import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.or
+import org.jetbrains.exposed.sql.select
+import org.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.sql.transactions.transaction
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.UUID
+
+/** Ein Foto, das in die ZIP-Datei kommt. [path] ist der Pfad in der ZIP, [bytes] die Größe laut Datenbank. */
+class ExportPhoto(val id: UUID, val path: String, val bytes: Long)
+
+/** Alles, was in den Export kommt: die JSON-Dateien (Name → Text), die Fotos und die Paar-ID (null ohne Partner). */
+class ExportBundle(val files: List<Pair<String, String>>, val photos: List<ExportPhoto>, val coupleId: UUID?) {
+    val jsonBytes: Long get() = files.sumOf { it.second.toByteArray().size.toLong() }
+    val photoBytes: Long get() = photos.sumOf { it.bytes }
+}
+
+/**
+ * Stellt den Export eines Nutzers zusammen. Grundsatz: nur das, was die Person auch in der App sieht. Antworten des Partners (Frage des Tages, Quiz)
+ * kommen erst dazu, wenn sie selbst geantwortet hat, und die Reservierung eigener Wünsche bleibt verborgen (gleiche Regeln wie in den Routen).
+ * Gutscheine liegen bei BonBon, Immich-Fotos bei Immich; beides ist nicht dabei.
+ */
+object ExportBuilder {
+    private val json = Json { prettyPrint = true; prettyPrintIndent = "  " }
+
+    fun pretty(element: JsonElement): String = json.encodeToString(JsonElement.serializer(), element)
+
+    private fun who(id: UUID?, me: UUID): JsonElement = when (id) {
+        null -> JsonPrimitive("system")
+        me -> JsonPrimitive("me")
+        else -> JsonPrimitive("partner")
+    }
+
+    private fun str(value: String?): JsonElement = value?.let { JsonPrimitive(it) } ?: JsonNull
+
+    /** Pfad eines Fotos in der ZIP: nach Monat geordnet, mit Datum im Namen. */
+    fun photoPath(takenAt: Instant, id: UUID): String {
+        val d = takenAt.atZone(ZoneOffset.UTC).toLocalDate()
+        return "photos/%04d-%02d/%s_%s.jpg".format(d.year, d.monthValue, d, id.toString().take(8))
+    }
+
+    fun collect(userId: UUID, language: String, now: Instant = Instant.now()): ExportBundle {
+        val files = ArrayList<Pair<String, String>>()
+        val photos = ArrayList<ExportPhoto>()
+        val partner = findPartner(userId)
+
+        val user = transaction { Users.select { Users.id eq userId }.single() }
+        files += "account.json" to pretty(buildJsonObject {
+            put("exportedAt", now.toString())
+            put("email", user[Users.email])
+            put("displayName", str(user[Users.displayName]))
+            put("notificationsEnabled", user[Users.notificationsEnabled])
+            put("createdAt", user[Users.createdAt].toString())
+        })
+
+        if (partner == null) {
+            files += "couple.json" to pretty(buildJsonObject { put("paired", false) })
+            files += "README.txt" to readme(language, paired = false)
+            return ExportBundle(files, photos, null)
+        }
+        val coupleId = partner.coupleId
+        val partnerId = partner.partnerId
+        val partnerRow = transaction { Users.select { Users.id eq partnerId }.single() }
+        files += "couple.json" to pretty(buildJsonObject {
+            put("paired", true)
+            put("pairedSince", partner.pairedAt.toString())
+            put("anniversaryDate", str(partner.anniversaryDate?.toString()))
+            put("partner", buildJsonObject {
+                put("displayName", str(partnerRow[Users.displayName]))
+                put("email", partnerRow[Users.email])
+            })
+        })
+
+        val events = transaction {
+            Events.select { Events.coupleId eq coupleId }.orderBy(Events.createdAt, SortOrder.ASC).toList()
+        }
+        files += "moods.json" to pretty(moods(userId, partnerId, events))
+        files += "daily-questions.json" to pretty(dailyQuestions(coupleId, userId, partnerId, language))
+        files += "quiz.json" to pretty(quiz(coupleId, userId, partnerId))
+        files += "lists.json" to pretty(lists(coupleId, userId))
+        files += "countdowns.json" to pretty(countdowns(coupleId, userId))
+        files += "pet.json" to pretty(pet(coupleId, userId))
+        files += "streak.json" to pretty(activeDays(userId, partnerId))
+        files += "activity.json" to pretty(activity(events, userId))
+
+        val (photoIndex, photoRefs) = photos(coupleId, userId)
+        photos += photoRefs
+        files += "photos/index.json" to pretty(photoIndex)
+        files += "README.txt" to readme(language, paired = true)
+        return ExportBundle(files, photos, coupleId)
+    }
+
+    private fun moods(me: UUID, partnerId: UUID, events: List<ResultRow>): JsonElement {
+        val current = transaction { Moods.select { Moods.userId inList listOf(me, partnerId) }.associateBy { it[Moods.userId].value } }
+        fun cur(id: UUID): JsonElement = current[id]?.let { buildJsonObject { put("mood", it[Moods.mood]); put("updatedAt", it[Moods.updatedAt].toString()) } } ?: JsonNull
+        return buildJsonObject {
+            put("current", buildJsonObject { put("me", cur(me)); put("partner", cur(partnerId)) })
+            putJsonArray("history") {
+                events.filter { it[Events.kind] == "mood_set" }.forEach { e ->
+                    val mood = e[Events.dataJson]?.let { runCatching { Json.parseToJsonElement(it) as JsonObject }.getOrNull() }?.get("mood")
+                    add(buildJsonObject { put("at", e[Events.createdAt].toString()); put("by", who(e[Events.userId], me)); put("mood", mood ?: JsonNull) })
+                }
+            }
+        }
+    }
+
+    private fun dailyQuestions(coupleId: UUID, me: UUID, partnerId: UUID, language: String): JsonElement {
+        val days = transaction { CoupleDailyQuestions.select { CoupleDailyQuestions.coupleId eq coupleId }.orderBy(CoupleDailyQuestions.day, SortOrder.DESC).toList() }
+        val dayIds = days.map { it[CoupleDailyQuestions.id].value }
+        val answers = if (dayIds.isEmpty()) emptyMap() else transaction {
+            DailyAnswers.select { DailyAnswers.coupleDayId inList dayIds }.groupBy { it[DailyAnswers.coupleDayId] }
+        }
+        val texts: Map<String, List<Pair<String, String>>> = transaction { DailyQuestionTexts.selectAll().map { it[DailyQuestionTexts.questionKey] to (it[DailyQuestionTexts.language] to it[DailyQuestionTexts.text]) } }.groupBy({ it.first }, { it.second })
+        val categories = transaction { DailyQuestions.selectAll().associate { it[DailyQuestions.key] to it[DailyQuestions.category] } }
+        return buildJsonArray {
+            days.forEach { d ->
+                val byUser = answers[d[CoupleDailyQuestions.id].value].orEmpty().associateBy { it[DailyAnswers.userId] }
+                val mine = byUser[me]
+                val theirs = byUser[partnerId]
+                if (mine == null && theirs == null) return@forEach
+                val key = d[CoupleDailyQuestions.questionKey]
+                val forKey = texts[key].orEmpty().toMap()
+                val text = forKey[language] ?: forKey["de"] ?: forKey.values.firstOrNull() ?: key
+                add(buildJsonObject {
+                    put("day", d[CoupleDailyQuestions.day].toString())
+                    put("category", categories[key] ?: "daily")
+                    put("question", text)
+                    put("myAnswer", str(mine?.get(DailyAnswers.text)))
+                    put("myAnsweredAt", str(mine?.get(DailyAnswers.updatedAt)?.toString()))
+                    put("partnerAnswered", theirs != null)
+                    // Die Antwort des Partners erst, wenn man selbst geantwortet hat (wie in der App)
+                    put("partnerAnswer", str(if (mine != null) theirs?.get(DailyAnswers.text) else null))
+                    put("partnerAnsweredAt", str(if (mine != null) theirs?.get(DailyAnswers.updatedAt)?.toString() else null))
+                })
+            }
+        }
+    }
+
+    private fun quiz(coupleId: UUID, me: UUID, partnerId: UUID): JsonElement {
+        val packs = transaction { QuizPacks.select { QuizPacks.coupleId.isNull() or (QuizPacks.coupleId eq coupleId) }.orderBy(QuizPacks.position).toList() }
+        val packIds = packs.map { it[QuizPacks.id].value }
+        val questions = if (packIds.isEmpty()) emptyList() else transaction { QuizQuestions.select { QuizQuestions.packId inList packIds }.orderBy(QuizQuestions.position).toList() }
+        val qIds = questions.map { it[QuizQuestions.id].value }
+        val answers = if (qIds.isEmpty()) emptyList() else transaction { QuizAnswers.select { (QuizAnswers.questionId inList qIds) and (QuizAnswers.userId inList listOf(me, partnerId)) }.toList() }
+        val byQuestion = answers.groupBy { it[QuizAnswers.questionId].value }
+        return buildJsonArray {
+            packs.forEach { p ->
+                val custom = p[QuizPacks.coupleId] != null
+                val own = questions.filter { it[QuizQuestions.packId].value == p[QuizPacks.id].value }.filter { q ->
+                    // Eigene Quizzes komplett, die allgemeinen nur mit den Fragen, die man selbst beantwortet hat
+                    custom || byQuestion[q[QuizQuestions.id].value].orEmpty().any { it[QuizAnswers.userId].value == me }
+                }
+                if (own.isEmpty()) return@forEach
+                add(buildJsonObject {
+                    put("title", p[QuizPacks.title])
+                    put("description", str(p[QuizPacks.description]))
+                    put("custom", custom)
+                    putJsonArray("questions") {
+                        own.forEach { q ->
+                            val options = q[QuizQuestions.optionsJson]?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() } as? JsonArray
+                            val mine = byQuestion[q[QuizQuestions.id].value].orEmpty().firstOrNull { it[QuizAnswers.userId].value == me }
+                            val theirs = byQuestion[q[QuizQuestions.id].value].orEmpty().firstOrNull { it[QuizAnswers.userId].value == partnerId }
+                            fun answer(a: ResultRow?): JsonElement = a?.let {
+                                buildJsonObject {
+                                    put("optionIndex", it[QuizAnswers.selectedOptionIndex]?.let { i -> JsonPrimitive(i) } ?: JsonNull)
+                                    put("option", it[QuizAnswers.selectedOptionIndex]?.let { i -> options?.getOrNull(i) } ?: JsonNull)
+                                    put("freeText", str(it[QuizAnswers.freeText]))
+                                    put("answeredAt", it[QuizAnswers.answeredAt].toString())
+                                }
+                            } ?: JsonNull
+                            add(buildJsonObject {
+                                put("prompt", q[QuizQuestions.prompt])
+                                put("type", q[QuizQuestions.type])
+                                put("options", options ?: JsonNull)
+                                put("myAnswer", answer(mine))
+                                put("partnerAnswer", if (mine != null) answer(theirs) else JsonNull)
+                            })
+                        }
+                    }
+                })
+            }
+        }
+    }
+
+    private fun lists(coupleId: UUID, me: UUID): JsonElement {
+        val lists = transaction { SharedLists.select { SharedLists.coupleId eq coupleId }.orderBy(SharedLists.createdAt).toList() }
+        return buildJsonArray {
+            lists.forEach { l ->
+                val kind = l[SharedLists.kind]
+                val items = transaction { ListItems.select { ListItems.listId eq l[SharedLists.id].value }.orderBy(ListItems.createdAt).map { listItemDto(it, kind, me) } }
+                add(buildJsonObject {
+                    put("kind", kind)
+                    put("title", l[SharedLists.title])
+                    put("createdBy", who(l[SharedLists.createdBy], me))
+                    put("createdAt", l[SharedLists.createdAt].toString())
+                    putJsonArray("items") {
+                        items.forEach { i ->
+                            add(buildJsonObject {
+                                put("text", i.text)
+                                put("note", str(i.note))
+                                // Bei Wunschlisten: wessen Wunsch es ist; die Reservierung nur bei Wünschen des Partners (wie in der App)
+                                if (kind == "wish") put("owner", if (i.mine) "me" else "partner")
+                                put("addedBy", i.by)
+                                put("done", i.done)
+                                put("doneAt", str(i.doneAt))
+                                put("doneBy", str(i.doneBy))
+                                put("photoId", str(i.photoId))
+                                if (kind == "wish" && !i.mine) put("reservedBy", str(i.reserved))
+                                put("createdAt", i.createdAt)
+                            })
+                        }
+                    }
+                })
+            }
+        }
+    }
+
+    private fun countdowns(coupleId: UUID, me: UUID): JsonElement {
+        val today = streakToday()
+        val rows = transaction { Countdowns.select { Countdowns.coupleId eq coupleId }.map { countdownDto(it, me, today) } }
+        return buildJsonArray {
+            rows.sortedBy { it.date }.forEach { c ->
+                add(buildJsonObject {
+                    put("kind", c.kind)
+                    put("title", c.title)
+                    put("date", c.date)
+                    put("yearly", c.yearly)
+                    put("icon", c.icon)
+                    put("remindDaysBefore", buildJsonArray { c.remind.forEach { add(JsonPrimitive(it)) } })
+                    put("createdBy", str(c.by))
+                    put("createdAt", c.createdAt)
+                })
+            }
+        }
+    }
+
+    private fun pet(coupleId: UUID, me: UUID): JsonElement {
+        val row = transaction { Pets.select { Pets.coupleId eq coupleId }.singleOrNull() } ?: return buildJsonObject { put("pet", false) }
+        fun at(c: org.jetbrains.exposed.sql.Column<Instant?>) = str(row[c]?.toString())
+        return buildJsonObject {
+            put("pet", true)
+            put("name", row[Pets.name]); put("species", row[Pets.species])
+            put("hunger", row[Pets.hunger]); put("happiness", row[Pets.happiness])
+            put("lastFedAt", at(Pets.lastFedAt)); put("lastPlayedAt", at(Pets.lastPlayedAt)); put("lastPetAt", at(Pets.lastPetAt))
+            put("lastCareAt", at(Pets.lastCareAt)); put("awaySince", at(Pets.awaySince))
+        }
+    }
+
+    private fun activeDays(me: UUID, partnerId: UUID): JsonElement {
+        val rows = transaction { DailyActivities.select { DailyActivities.userId inList listOf(me, partnerId) }.toList() }
+        val byDay = rows.groupBy({ it[DailyActivities.day] }, { it[DailyActivities.userId].value })
+        return buildJsonObject {
+            putJsonArray("days") {
+                byDay.keys.sorted().forEach { d ->
+                    val users = byDay.getValue(d)
+                    add(buildJsonObject { put("day", d.toString()); put("me", me in users); put("partner", partnerId in users) })
+                }
+            }
+        }
+    }
+
+    private fun activity(events: List<ResultRow>, me: UUID): JsonElement = buildJsonArray {
+        events.forEach { e ->
+            add(buildJsonObject {
+                put("at", e[Events.createdAt].toString())
+                put("by", who(e[Events.userId], me))
+                put("kind", e[Events.kind])
+                put("data", e[Events.dataJson]?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() } ?: JsonNull)
+            })
+        }
+    }
+
+    private fun photos(coupleId: UUID, me: UUID): Pair<JsonElement, List<ExportPhoto>> {
+        val rows = transaction { Photos.select { Photos.coupleId eq coupleId }.orderBy(Photos.createdAt, SortOrder.ASC).toList() }
+        val source = transaction { PhotoSources.select { PhotoSources.coupleId eq coupleId }.singleOrNull()?.get(PhotoSources.type) } ?: "own"
+        val refs = ArrayList<ExportPhoto>()
+        val index = buildJsonObject {
+            put("source", source)
+            if (source == "immich") put("note", "Ein Immich-Album ist verbunden. Diese Fotos liegen bei Immich und sind hier nicht enthalten; unten stehen nur Fotos aus dem eigenen Speicher der App.")
+            putJsonArray("photos") {
+                rows.forEach { r ->
+                    val takenAt = r[Photos.takenAt] ?: r[Photos.createdAt]
+                    val path = photoPath(takenAt, r[Photos.id].value)
+                    refs += ExportPhoto(r[Photos.id].value, path, r[Photos.bytes])
+                    add(buildJsonObject {
+                        put("file", path)
+                        put("takenAt", takenAt.toString())
+                        put("uploadedAt", r[Photos.createdAt].toString())
+                        put("by", who(r[Photos.uploadedBy], me))
+                        put("caption", str(r[Photos.caption]))
+                        put("width", r[Photos.width]); put("height", r[Photos.height]); put("bytes", r[Photos.bytes])
+                    })
+                }
+            }
+        }
+        return index to refs
+    }
+
+    fun readme(language: String, paired: Boolean): String = if (language == "en") README_EN(paired) else README_DE(paired)
+
+    private fun README_DE(paired: Boolean) = buildString {
+        appendLine("Dein Export aus der Paar-App")
+        appendLine("============================")
+        appendLine()
+        appendLine("Diese ZIP-Datei enthält deine Daten und, was du mit deinem Partner teilst, soweit du es auch in der App siehst.")
+        appendLine("Alle Zeiten sind UTC (ISO 8601). \"me\" ist deine Person, \"partner\" dein Partner, \"system\" die App selbst.")
+        appendLine()
+        appendLine("account.json         Dein Konto (E-Mail, Name, seit wann)")
+        if (paired) {
+            appendLine("couple.json          Dein Partner und seit wann ihr verknüpft seid")
+            appendLine("moods.json           Aktuelle Stimmung beider und der Verlauf")
+            appendLine("daily-questions.json Fragen des Tages mit den Antworten (die des Partners erst, nachdem du geantwortet hast)")
+            appendLine("quiz.json            Quizfragen, die du beantwortet hast, und eure eigenen Quizzes")
+            appendLine("lists.json           Eure Listen mit allen Punkten (ohne Reservierungen eigener Wünsche)")
+            appendLine("countdowns.json      Eure Countdowns")
+            appendLine("pet.json             Euer Haustier")
+            appendLine("streak.json          Tage, an denen jemand von euch etwas getan hat")
+            appendLine("activity.json        Alles, was in der App passiert ist (wer, was, wann), ohne Inhalte von Nachrichten")
+            appendLine("photos/              Eure Fotos aus dem eigenen Speicher der App, nach Monat geordnet, mit photos/index.json")
+            appendLine()
+            appendLine("Nicht enthalten: Gutscheine (liegen bei BonBon) und Fotos aus Immich (liegen bei Immich).")
+        }
+        appendLine()
+        appendLine("Die Datei enthält persönliche Daten. Bewahre sie sicher auf und gib sie nicht unverschlüsselt weiter.")
+    }
+
+    private fun README_EN(paired: Boolean) = buildString {
+        appendLine("Your export from the couples app")
+        appendLine("================================")
+        appendLine()
+        appendLine("This ZIP file contains your data and what you share with your partner, as far as you can see it in the app.")
+        appendLine("All times are UTC (ISO 8601). \"me\" is you, \"partner\" is your partner, \"system\" is the app itself.")
+        appendLine()
+        appendLine("account.json         Your account (email, name, since when)")
+        if (paired) {
+            appendLine("couple.json          Your partner and since when you are connected")
+            appendLine("moods.json           Both current moods and the history")
+            appendLine("daily-questions.json Questions of the day with the answers (your partner's only after you answered)")
+            appendLine("quiz.json            Quiz questions you answered, and your own quizzes")
+            appendLine("lists.json           Your lists with all items (without reservations of your own wishes)")
+            appendLine("countdowns.json      Your countdowns")
+            appendLine("pet.json             Your pet")
+            appendLine("streak.json          Days on which one of you did something")
+            appendLine("activity.json        Everything that happened in the app (who, what, when), without message contents")
+            appendLine("photos/              Your photos from the app's own storage, sorted by month, with photos/index.json")
+            appendLine()
+            appendLine("Not included: vouchers (kept by BonBon) and photos from Immich (kept by Immich).")
+        }
+        appendLine()
+        appendLine("The file contains personal data. Keep it safe and do not pass it on unencrypted.")
+    }
+}

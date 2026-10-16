@@ -69,7 +69,7 @@ Dann `./gradlew :app:assembleRelease [-PversionName=1.0.0]` und `android/app/bui
 - [ ] `docs/privacy.de.md` und `privacy.en.md`: Platzhalter in eckigen Klammern ausfüllen und lesen (Verantwortliche Person, Kontakt, Log-Dauer des Reverse-Proxys).
 - [ ] Einen Lizenztext für den Quellcode wählen (`LICENSE`); ohne Lizenz gilt „alle Rechte vorbehalten“, auch im öffentlichen Repo.
 - [ ] Schlüssel erzeugt und gesichert, Secrets eingetragen.
-- [ ] CI auf `main` grün (Android: Tests, Release-Build mit R8, Lint; Backend: Tests und e2e).
+- [x] CI auf `main` grün (Android: Tests, Release-Build mit R8, Lint; Backend: Tests und e2e).
 - [ ] Release-Test-APK (`assembleReleaseTest`) auf dem Gerät: Start, Anmelden, Wohnzimmer und Küche, Stimmung, Meldung mit geschlossener App, Widgets, Export.
 - [ ] Der vorgegebene Server (`DEFAULT_SERVER_URL`) läuft mit dem neuesten Stand und mit SMTP.
 

@@ -1,7 +1,14 @@
-# Veröffentlichung: Tag `v1.2.3` pushen -> signierte APK, SHA-256-Summe und mapping.txt als GitHub-Release (Anleitung: docs/RELEASE.md).
+# Veröffentlichung: auf GitHub unter Actions > Release > „Run workflow“ die Version eintragen (oder einen Tag `v1.2.3` pushen) ->
+# signierte APK, SHA-256-Summe und mapping.txt als GitHub-Release (Anleitung: docs/RELEASE.md).
 name: Release
 
 on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, z. B. 1.0.0 (wird als Tag v1.0.0 angelegt)"
+        required: true
+        type: string
   push:
     tags: ["v*.*.*"]
 
@@ -16,8 +23,14 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@v4
-      - name: Version aus dem Tag
-        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - name: Version bestimmen
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          VERSION="${INPUT_VERSION:-${GITHUB_REF_NAME#v}}"
+          VERSION="${VERSION#v}"
+          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then echo "::error::Ungültige Version '$VERSION' (erwartet: 1.2.3)"; exit 1; fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
       - name: Schlüssel und Firebase-Konfiguration bereitstellen
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -44,6 +57,8 @@ jobs:
           "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "dist/CouplesApp-${VERSION}.apk" | head -5
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
           files: dist/*
           generate_release_notes: true
           fail_on_unmatched_files: true

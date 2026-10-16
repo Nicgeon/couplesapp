@@ -21,7 +21,7 @@ Eigenen Server aufsetzen: [`backend/README.md`](backend/README.md), Updates: [`d
 ## Weiterlesen
 
 - [`ROADMAP.md`](ROADMAP.md): Stand, Reihenfolge und Leitlinien
-- [`docs/RELEASE.md`](docs/RELEASE.md): Veröffentlichen, Signieren, Updates
+- [`docs/RELEASE.md`](docs/RELEASE.md): Veröffentlichen in zwei Schritten (Schlüssel einmal einrichten, dann ein Klick)
 - [`docs/SERVER.md`](docs/SERVER.md): Server aktualisieren und betreiben
 - Datenschutz: [`docs/privacy.de.md`](docs/privacy.de.md), [`docs/privacy.en.md`](docs/privacy.en.md)
 - [`CLAUDE.md`](CLAUDE.md): Architektur und Arbeitsweise (auch für Mitwirkende nützlich)

@@ -39,6 +39,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +62,7 @@ import de.nicgeon.couplesapp.quiz.QuizBuilderScreen
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.R
 
-private enum class AccountPage(@androidx.annotation.StringRes val labelRes: Int, @androidx.annotation.StringRes val subtitleRes: Int, val icon: ImageVector) {
+internal enum class AccountPage(@androidx.annotation.StringRes val labelRes: Int, @androidx.annotation.StringRes val subtitleRes: Int, val icon: ImageVector) {
     PROFILE(R.string.account_profil, R.string.account_name_und_e_mail, Icons.Outlined.Person),
     COUPLE(R.string.account_paar, R.string.account_jahrestag_verknuepfung, Icons.Outlined.Favorite),
     APPEARANCE(R.string.account_darstellung, R.string.account_theme_und_startseite, Icons.Outlined.Brush),
@@ -75,8 +77,8 @@ private enum class AccountPage(@androidx.annotation.StringRes val labelRes: Int,
     ABOUT(R.string.common_ueber, R.string.account_version_lizenzen, Icons.Outlined.Info)
 }
 
-private val AccountPage.label: String get() = t(labelRes)
-private val AccountPage.subtitle: String get() = t(subtitleRes)
+internal val AccountPage.label: String get() = t(labelRes)
+internal val AccountPage.subtitle: String get() = t(subtitleRes)
 
 /** Name der Unterseite „Paar“ (Jahrestag, Verknüpfung), damit andere Seiten sie direkt öffnen können (siehe AppViewModel.requestAccountPage). */
 const val ACCOUNT_PAGE_COUPLE = "COUPLE"
@@ -143,14 +145,32 @@ private fun Overview(viewModel: AppViewModel, partner: PartnerResponse?, onOpen:
                 }
             }
         }
-        AccountPage.entries.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                row.forEach { p -> Tile(p, Modifier.weight(1f)) { onOpen(p) } }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
+        AccountTiles(onOpen)
         OutlinedButton(onClick = { viewModel.logout() }, shape = CircleShape, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(t(R.string.account_abmelden)) }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+/**
+ * Die Kacheln der Übersicht: zwei Spalten, **alle** gleich hoch. Eine eigene Anordnung misst jede Kachel in der Spaltenbreite und gibt
+ * dann allen die Höhe der höchsten (längere Texte, größere Schrift oder schmale Geräte machen so keine Kachel größer als die anderen).
+ */
+@Composable
+internal fun AccountTiles(onOpen: (AccountPage) -> Unit) {
+    val gap = 12.dp
+    Layout(
+        content = { AccountPage.entries.forEach { p -> Tile(p, Modifier) { onOpen(p) } } },
+        modifier = Modifier.fillMaxWidth()
+    ) { measurables, constraints ->
+        val gapPx = gap.roundToPx()
+        val columnWidth = ((constraints.maxWidth - gapPx) / 2).coerceAtLeast(0)
+        // Jede Kachel darf nur einmal gemessen werden: die natürliche Höhe kommt aus der Intrinsic-Messung
+        val rowHeight = maxOf(measurables.maxOfOrNull { it.minIntrinsicHeight(columnWidth) } ?: 0, 128.dp.roundToPx())
+        val placeables = measurables.map { it.measure(Constraints.fixed(columnWidth, rowHeight)) }
+        val rows = (placeables.size + 1) / 2
+        layout(constraints.maxWidth, rows * rowHeight + (rows - 1).coerceAtLeast(0) * gapPx) {
+            placeables.forEachIndexed { i, pl -> pl.place((i % 2) * (columnWidth + gapPx), (i / 2) * (rowHeight + gapPx)) }
+        }
     }
 }
 
@@ -172,7 +192,7 @@ private fun Tile(page: AccountPage, modifier: Modifier, onClick: () -> Unit) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier.clip(MaterialTheme.shapes.large).clickable(role = Role.Button, onClick = onClick)
     ) {
-        Column(modifier = Modifier.padding(16.dp).heightIn(min = 96.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(page.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.weight(1f, fill = false).height(4.dp))
             Text(page.label, style = MaterialTheme.typography.titleMedium)

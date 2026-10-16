@@ -1,50 +1,67 @@
-# App veröffentlichen (GitHub-Releases)
+# App veröffentlichen
 
-Die App erscheint als signierte APK in den GitHub-Releases. Eine Veröffentlichung ist ein Tag: `git tag v1.0.0 && git push origin v1.0.0` baut die CI die APK, signiert sie und legt das Release samt Prüfsumme und `mapping.txt` an (`.github/workflows/release.yml`).
+Die App erscheint als signierte APK in den GitHub-Releases. Du brauchst dafür **einmal** einen Release-Schlüssel (Schritt 1) und danach nur noch einen Klick auf GitHub (Schritt 2).
 
-## Einmalig einrichten
+## Einmalig: Schlüssel einrichten
 
-### 1. Release-Schlüssel erzeugen
+Der Schlüssel ist die Identität der App. **Geht er verloren, lässt sich die App nicht mehr aktualisieren** (alle müssten neu installieren und verlören ihre Anmeldung). Er gehört deshalb in den Passwortmanager plus eine Offline-Kopie, und niemals ins Git.
 
-Der Schlüssel ist die Identität der App: **Geht er verloren, lässt sich die App nicht mehr aktualisieren** (Nutzer müssten neu installieren und verlören ihre Anmeldung). Deshalb zweimal sichern, getrennt vom Repo (Passwortmanager und eine Offline-Kopie). Niemals ins Git.
+### Weg A: Skript (empfohlen, 2 Minuten)
+
+Auf einem Rechner mit Android Studio und installierter [GitHub-CLI](https://cli.github.com) (`gh`):
 
 ```bash
-keytool -genkeypair -v -keystore couplesapp-release.jks -alias couplesapp \
-  -keyalg RSA -keysize 4096 -validity 10950
+gh auth login                      # einmalig anmelden, Repository-Rechte erlauben
+git clone https://github.com/Nicgeon/couplesapp && cd couplesapp
+./scripts/setup-release.sh
 ```
 
-Name und Organisation dürfen leer oder ein Pseudonym sein (sie stehen im Zertifikat jeder APK). Den SHA-256-Fingerabdruck notieren (`keytool -list -v -keystore couplesapp-release.jks`): Er hilft Nutzern beim Prüfen und gehört in die Einschränkung des Firebase-Schlüssels (siehe unten).
+Das Skript erzeugt den Schlüssel in `~/couplesapp-release/`, trägt die vier GitHub-Secrets selbst ein und zeigt, was zu sichern ist. **Sichere danach den Ordner `~/couplesapp-release`.**
 
-### 2. Secrets im GitHub-Repo eintragen
+`keytool` nicht gefunden? Es liegt in Android Studio: Auf Windows in Git Bash `export PATH="/c/Program Files/Android/Android Studio/jbr/bin:$PATH"`, auf macOS `export PATH="/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin:$PATH"`, auf Linux `<Android-Studio-Ordner>/jbr/bin`.
+Ohne `gh` druckt das Skript die Werte und legt `keystore.base64` an; die vier Secrets trägst du dann auf GitHub von Hand ein (Weg B, Schritt 3).
 
-Repository > Settings > Secrets and variables > Actions:
+### Weg B: nur mit Android Studio und dem Browser
 
-| Secret | Inhalt |
+1. Android Studio > **Build > Generate Signed App Bundle / APK…** > APK > **Create new…**: Datei `couplesapp-release.jks`, ein Passwort (für Speicher und Schlüssel dasselbe), Alias `couplesapp`, Gültigkeit 30 Jahre, Name beliebig. Dann den Dialog schließen (gebaut wird später auf GitHub).
+2. Die Datei in Text umwandeln: Windows PowerShell `[Convert]::ToBase64String([IO.File]::ReadAllBytes("couplesapp-release.jks")) | Set-Clipboard`, macOS/Linux `base64 -w0 couplesapp-release.jks`.
+3. GitHub > Repository > **Settings > Secrets and variables > Actions > New repository secret**, viermal:
+
+| Name | Inhalt |
 |---|---|
-| `ANDROID_KEYSTORE_BASE64` | `base64 -w0 couplesapp-release.jks` |
-| `ANDROID_KEYSTORE_PASSWORD` | Passwort des Schlüsselspeichers |
+| `ANDROID_KEYSTORE_BASE64` | der Text aus Schritt 2 |
+| `ANDROID_KEYSTORE_PASSWORD` | dein Passwort |
 | `ANDROID_KEY_ALIAS` | `couplesapp` |
-| `ANDROID_KEY_PASSWORD` | Passwort des Schlüssels |
-| `GOOGLE_SERVICES_JSON_BASE64` | _optional:_ `base64 -w0 google-services.json` aus der Firebase-Konsole; ohne sie fehlt der Google-Weg (FCM), UnifiedPush geht weiter |
+| `ANDROID_KEY_PASSWORD` | dein Passwort (dasselbe) |
 
-### 3. Firebase-Schlüssel einschränken (nur mit Google-Weg)
+### Optional: Google-Weg (FCM) in der Release-App
 
-Google-Cloud-Konsole > APIs & Dienste > Anmeldedaten: Den Android-API-Schlüssel auf das Paket `de.nicgeon.couplesapp` und den SHA-1-Fingerabdruck des **Release**-Zertifikats beschränken (zusätzlich zum Debug-Zertifikat, solange du Debug-Builds mit FCM testest).
+Ohne weiteres Zutun baut die Release-App **ohne** den Google-Weg (nur UnifiedPush). Mit FCM: die Datei `google-services.json` aus der Firebase-Konsole als Text in ein fünftes Secret `GOOGLE_SERVICES_JSON_BASE64` legen (`base64 -w0 google-services.json`) und in der Google-Cloud-Konsole (APIs & Dienste > Anmeldedaten) den Android-API-Schlüssel auf das Paket `de.nicgeon.couplesapp` und den SHA-1-Fingerabdruck des Release-Zertifikats beschränken (steht in `zugangsdaten.txt`).
 
 ## Eine Version veröffentlichen
 
-1. Auf `main` muss die CI grün sein (Actions > CI).
-2. `ROADMAP.md` und die Änderungen prüfen, was neu ist. Das Release bekommt automatisch Notizen aus den Commits.
-3. Tag setzen und pushen:
-   ```bash
-   git tag v1.0.0
-   git push origin v1.0.0
-   ```
-   Versionsname und -code kommen aus dem Tag (`1.2.3` wird Code `10203`, er steigt mit jeder Version). Ohne Tag (lokaler Build) gilt der Standard in `android/app/build.gradle.kts`.
-4. Nach etwa zehn Minuten steht unter Releases: `CouplesApp-1.0.0.apk`, `CouplesApp-1.0.0.apk.sha256` und `mapping-1.0.0.txt` (übersetzt R8-Absturzberichte zurück; aufbewahren).
-5. Die APK auf einem Gerät installieren und prüfen (Anmelden, Stimmung, Meldung, Widget). Fehlerhafte Version: Release löschen, Tag löschen (`git push --delete origin v1.0.0`), korrigieren, mit **neuer** Versionsnummer wiederholen.
+1. Auf GitHub: **Actions > Release > Run workflow**, Version eintragen (z. B. `1.0.0`), starten.
+2. Nach etwa zehn Minuten steht unter **Releases**: `CouplesApp-1.0.0.apk`, die Prüfsumme `….apk.sha256` und `mapping-1.0.0.txt` (übersetzt Absturzberichte zurück; aufbewahren).
+3. Die APK auf dem Gerät installieren und kurz prüfen (Anmelden, Stimmung, Meldung, Widget).
 
-### Lokal bauen und signieren
+Die Versionsnummer muss bei jeder Veröffentlichung **steigen** (1.0.0, 1.0.1, 1.1.0 …), sonst lässt sich die App nicht über die alte installieren. War eine Version fehlerhaft: das Release und den Tag `v1.0.0` auf GitHub löschen, den Fehler beheben und mit einer **neuen** Nummer wiederholen. (Alternativ löst auch ein gepushter Tag `v1.0.0` den Ablauf aus.)
+
+## Vorher einmal erledigen
+
+- [ ] Schlüssel eingerichtet und gesichert (oben).
+- [ ] `docs/privacy.de.md` und `privacy.en.md`: Platzhalter in eckigen Klammern ausfüllen (verantwortliche Person, Kontakt, Log-Dauer des Reverse-Proxys) und lesen.
+- [ ] Einen Lizenztext für den Quellcode wählen (`LICENSE`); ohne Lizenz gilt „alle Rechte vorbehalten“, auch im öffentlichen Repo.
+- [ ] Der Server läuft mit dem neuesten Stand (`docs/SERVER.md`).
+- [ ] Probelauf: die Release-Test-APK (`./gradlew :app:assembleReleaseTest`, mit Debug-Schlüssel signiert, installiert sich über die Debug-App) auf dem Gerät: Start, Anmelden, Wohnzimmer und Küche, Stimmung, Meldung bei geschlossener App, Widgets, Export.
+- [x] Die CI (`ci.yml`) ist grün: App-Tests, Release-Build mit R8, Lint, Backend-Tests und e2e.
+
+## Für Nutzer
+
+- Die neueste APK aus den Releases laden und installieren (einmalig „Aus unbekannten Quellen installieren“ für den Browser oder die Dateien-App erlauben). Die Prüfsumme steht daneben.
+- Updates: neue APK über die alte installieren (nur mit dem gleichen Schlüssel möglich) oder eine App wie Obtainium das Repo beobachten lassen.
+- **Reihenfolge bei Änderungen am Server:** erst den Server aktualisieren (`docs/SERVER.md`), dann die App veröffentlichen. Das Schema wächst nur additiv, ältere Apps laufen am neuen Server weiter.
+
+## Lokal bauen (nur wenn nötig)
 
 `android/app/keystore.properties` (steht in `.gitignore`):
 
@@ -55,26 +72,10 @@ keyAlias=couplesapp
 keyPassword=…
 ```
 
-Dann `./gradlew :app:assembleRelease [-PversionName=1.0.0]` und `android/app/build/outputs/apk/release/app-release.apk`. Ohne Schlüssel entsteht `app-release-unsigned.apk` (lässt sich nicht installieren).
-`./gradlew :app:assembleReleaseTest` baut dieselbe R8-Version mit dem Debug-Schlüssel: Sie lässt sich über eine Debug-Installation spielen und zeigt, ob R8 etwas Nötiges entfernt hat.
-
-## Updates für Nutzer
-
-- Die App hat keine eigene Update-Funktion. Nutzer laden die neue APK aus den Releases (oder nutzen eine App wie Obtainium, die das Repo beobachtet) und installieren sie über die alte; das geht nur mit dem **gleichen Schlüssel**.
-- **Reihenfolge bei Änderungen am Server:** erst den Server aktualisieren (siehe `docs/SERVER.md`), dann die App veröffentlichen. Das Schema wächst nur additiv, ältere Apps laufen am neuen Server weiter; eine neue App an einem alten Server kann neue Funktionen nicht nutzen.
-- Auf dem Gerät einmalig nötig: „Aus unbekannten Quellen installieren“ für den Browser oder die Dateien-App erlauben.
-
-## Vor dem ersten Release
-
-- [ ] `docs/privacy.de.md` und `privacy.en.md`: Platzhalter in eckigen Klammern ausfüllen und lesen (Verantwortliche Person, Kontakt, Log-Dauer des Reverse-Proxys).
-- [ ] Einen Lizenztext für den Quellcode wählen (`LICENSE`); ohne Lizenz gilt „alle Rechte vorbehalten“, auch im öffentlichen Repo.
-- [ ] Schlüssel erzeugt und gesichert, Secrets eingetragen.
-- [x] CI auf `main` grün (Android: Tests, Release-Build mit R8, Lint; Backend: Tests und e2e).
-- [ ] Release-Test-APK (`assembleReleaseTest`) auf dem Gerät: Start, Anmelden, Wohnzimmer und Küche, Stimmung, Meldung mit geschlossener App, Widgets, Export.
-- [ ] Der vorgegebene Server (`DEFAULT_SERVER_URL`) läuft mit dem neuesten Stand und mit SMTP.
+Dann `cd android && ./gradlew :app:assembleRelease [-PversionName=1.0.0]` und `app/build/outputs/apk/release/app-release.apk`. Ohne Schlüssel entsteht `app-release-unsigned.apk` (lässt sich nicht installieren).
 
 ## Später bedenken
 
-- Zweite Variante ohne Firebase-Bibliotheken (Product Flavor `foss`) für F-Droid, sobald dieser Weg gewünscht ist.
-- Google Play: Entwicklerkonto, Store-Eintrag (Texte und Bilder aus `branding/`, Screenshots aus dem Render-Prüfstand), Datenschutzerklärung als Webseite, Formular „Datensicherheit“.
+- Zweite Variante ohne Firebase-Bibliotheken (Product Flavor `foss`) für F-Droid.
+- Google Play: Entwicklerkonto, Store-Eintrag (Texte und Bilder aus `branding/`), Datenschutzerklärung als Webseite, Formular „Datensicherheit“.
 - Lizenzliste der Bibliotheken in der Über-Seite (Apache-2.0-Hinweise).

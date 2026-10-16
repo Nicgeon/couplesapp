@@ -102,17 +102,17 @@ import java.time.format.TextStyle
 private val Caveat = FontFamily(Font(R.font.caveat_medium, FontWeight.Medium), Font(R.font.caveat_bold, FontWeight.Bold))
 
 /** Farben des Briefs (Entwurf „Wochenrückblick als Brief“), hell und dunkel. */
-private class Ink(
+internal class Ink(
     val wall: Color, val paper1: Color, val paper2: Color, val ink: Color, val soft: Color, val line: Color, val ink1: Color, val ink2: Color,
     val rose: Color, val sage: Color, val honey: Color, val honeySoft: Color, val highlight: Color, val env: Color, val envIn: Color, val stamp: Color, val seal: Color, val shadow: Color
 )
 
-private val LightInk = Ink(
+internal val LightInk = Ink(
     wall = Color(0xFFEADFF7), paper1 = Color(0xFFFFFBF2), paper2 = Color(0xFFFFF6E4), ink = Color(0xFF3A2A1A), soft = Color(0xFF7A6650), line = Color(0xFFE8DCC2),
     ink1 = Color(0xFF4B2F94), ink2 = Color(0xFF1F6B7A), rose = Color(0xFFB8325F), sage = Color(0xFF4F8A66), honey = Color(0xFFE9A23B), honeySoft = Color(0xFFFFF1C9),
     highlight = Color(0xFFFFE08A), env = Color(0xFFE9DFC9), envIn = Color(0xFFD9CCB0), stamp = Color(0xFF7A52D6), seal = Color(0xFFB8325F), shadow = Color(0x383C1E5A)
 )
-private val DarkInk = Ink(
+internal val DarkInk = Ink(
     wall = Color(0xFF1A1230), paper1 = Color(0xFF2E2650), paper2 = Color(0xFF2A2248), ink = Color(0xFFF1ECFF), soft = Color(0xFFB9AEDB), line = Color(0xFF443A7A),
     ink1 = Color(0xFFC9B6FF), ink2 = Color(0xFF8FD6E4), rose = Color(0xFFF28BA8), sage = Color(0xFF8CC4A0), honey = Color(0xFFF2B75B), honeySoft = Color(0xFF4A3A2A),
     highlight = Color(0xFF6B5520), env = Color(0xFF3A3160), envIn = Color(0xFF2A2248), stamp = Color(0xFFB79CFF), seal = Color(0xFFF28BA8), shadow = Color(0x80000000)
@@ -268,11 +268,11 @@ private fun Postmark(c: Ink, weekEnd: String, modifier: Modifier) {
 }
 
 @Composable
-private fun Hand(text: String, color: Color, size: Int, bold: Boolean = false, modifier: Modifier = Modifier, rotate: Float = 0f) =
+internal fun Hand(text: String, color: Color, size: Int, bold: Boolean = false, modifier: Modifier = Modifier, rotate: Float = 0f) =
     Text(text, color = color, fontFamily = Caveat, fontSize = size.sp, lineHeight = (size * 1.08f).sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium, modifier = modifier.rotate(rotate))
 
 @Composable
-private fun Prose(text: AnnotatedString, c: Ink, modifier: Modifier = Modifier) =
+internal fun Prose(text: AnnotatedString, c: Ink, modifier: Modifier = Modifier) =
     Text(text, color = c.ink, fontSize = 16.sp, lineHeight = 24.sp, modifier = modifier.padding(top = 10.dp))
 
 @Composable
@@ -391,10 +391,13 @@ private fun LetterBody(d: ReviewWeek, c: Ink, myName: String, partnerName: Strin
         }
         story?.let { Prose(AnnotatedString(it), c) }
     }
+    LetterTouch(d, c, myName, partnerName)
     if (d.quizzesFinished > 0) {
         Label(t(R.string.common_quiz), c)
         Prose(AnnotatedString(tPlural(R.plurals.review_quiz_count, d.quizzesFinished)), c)
     }
+
+    LetterListsAndCountdown(d, c)
 
     // P.S. und Gruß
     if (d.starter.isNotBlank()) {
@@ -413,11 +416,53 @@ private fun LetterBody(d: ReviewWeek, c: Ink, myName: String, partnerName: Strin
     }
 }
 
+/** Kleine Zeichen im Brief: Zahlen je Art und ein Satz; ohne Zeichen ein gestrichelter Hinweis. */
 @Composable
-private fun Label(text: String, c: Ink) = Hand(text, c.ink1, 24, bold = true, modifier = Modifier.padding(top = 18.dp), rotate = -1.5f)
+internal fun LetterTouch(d: ReviewWeek, c: Ink, myName: String, partnerName: String) {
+    // Kleine Zeichen
+    Label(t(R.string.review_touch_title), c)
+    val touchTotal = RecapPlan.touchTotal(d)
+    if (touchTotal == 0) {
+        Dashed(c.line) { Text(t(R.string.review_touch_empty), color = c.soft, fontSize = 15.sp, lineHeight = 21.sp) }
+    } else {
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(d.touches.kiss to R.string.review_touch_kiss, d.touches.hug to R.string.review_touch_hug, d.touches.nudge to R.string.review_touch_nudge, d.touches.think to R.string.review_touch_think).forEach { (n, label) ->
+                Column(Modifier.weight(1f).drawBehind { drawRoundRect(c.line, cornerRadius = CornerRadius(14.dp.toPx()), style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f)))) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Hand("$n", c.rose, 34)
+                    Text(t(label), color = c.soft, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                }
+            }
+        }
+        ReviewTexts.touchStory(d, myName, partnerName)?.let { Prose(AnnotatedString(it), c) }
+    }
+}
+
+/** Erledigtes aus den Listen (höchstens drei Punkte) und die Countdowns der Woche; beides entfällt, wenn es nichts zu sagen gibt. */
+@Composable
+internal fun LetterListsAndCountdown(d: ReviewWeek, c: Ink) {
+    // Gemeinsam erledigt: nur, wenn etwas abgehakt wurde; höchstens drei Punkte (zuerst mit Foto, dann am längsten gewartet)
+    if (d.lists.done > 0) {
+        Label(t(R.string.review_lists_title), c)
+        Prose(AnnotatedString(tPlural(R.plurals.review_lists_done, d.lists.done) + ReviewTexts.listKinds(d).takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()), c)
+        d.lists.highlights.forEach { h ->
+            Hand("– ${h.text}", c.ink1, 23, modifier = Modifier.padding(top = 6.dp))
+            ReviewTexts.highlightNote(h)?.let { Text(it, color = c.soft, fontSize = 13.sp, modifier = Modifier.padding(start = 14.dp)) }
+        }
+    }
+
+    // Countdowns: in der Woche erreicht und, in der laufenden Woche, der nächste Termin
+    if (RecapPlan.hasCountdown(d)) {
+        Label(t(R.string.review_countdown_title), c)
+        d.countdowns.reached.forEach { Prose(AnnotatedString(ReviewTexts.reachedLine(it)), c) }
+        d.countdowns.next?.let { Prose(AnnotatedString(ReviewTexts.nextLine(it)), c) }
+    }
+}
 
 @Composable
-private fun Dashed(color: Color, content: @Composable () -> Unit) {
+internal fun Label(text: String, c: Ink) = Hand(text, c.ink1, 24, bold = true, modifier = Modifier.padding(top = 18.dp), rotate = -1.5f)
+
+@Composable
+internal fun Dashed(color: Color, content: @Composable () -> Unit) {
     Box(Modifier.padding(top = 8.dp).fillMaxWidth().drawBehind { drawRoundRect(color, cornerRadius = CornerRadius(12.dp.toPx()), style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f)))) }.padding(horizontal = 14.dp, vertical = 12.dp)) { content() }
 }
 

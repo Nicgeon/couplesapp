@@ -1214,4 +1214,53 @@
         <item quantity="other">Etwa %2$s bei %1$d Fotos</item>
     </plurals>
     <string name="export_share_chooser">Export teilen</string>
+    <string name="review_touch_title">Kleine Zeichen</string>
+    <string name="review_touch_kiss">Küsse</string>
+    <string name="review_touch_hug">Umarmungen</string>
+    <string name="review_touch_nudge">Stupser</string>
+    <string name="review_touch_think">Gedanken</string>
+    <plurals name="review_touch_total">
+        <item quantity="one">Ihr habt euch %1$d kleines Zeichen geschickt (%2$s %3$d, %4$s %5$d).</item>
+        <item quantity="other">Ihr habt euch %1$d kleine Zeichen geschickt (%2$s %3$d, %4$s %5$d).</item>
+    </plurals>
+    <plurals name="review_touch_hugs_together">
+        <item quantity="one">%1$d Umarmung habt ihr gemeinsam bis zum Ende gehalten.</item>
+        <item quantity="other">%1$d Umarmungen habt ihr gemeinsam bis zum Ende gehalten.</item>
+    </plurals>
+    <string name="review_touch_empty">Diese Woche kein Zeichen geschickt. Ein Kuss ist nur ein Fingertipp entfernt.</string>
+    <string name="review_lists_title">Gemeinsam erledigt</string>
+    <plurals name="review_lists_done">
+        <item quantity="one">%1$d Punkt abgehakt.</item>
+        <item quantity="other">%1$d Punkte abgehakt.</item>
+    </plurals>
+    <string name="review_lists_photo">mit einem Foto in euren Erinnerungen</string>
+    <plurals name="review_lists_waited_weeks">
+        <item quantity="one">stand %1$d Woche auf eurer Liste</item>
+        <item quantity="other">stand %1$d Wochen auf eurer Liste</item>
+    </plurals>
+    <plurals name="review_lists_waited_months">
+        <item quantity="one">stand %1$d Monat auf eurer Liste</item>
+        <item quantity="other">stand %1$d Monate auf eurer Liste</item>
+    </plurals>
+    <string name="review_countdown_title">Worauf ihr euch freut</string>
+    <string name="review_countdown_reached">Es war so weit: %1$s.</string>
+    <string name="review_countdown_reached_anniv">%1$s: %2$s</string>
+    <plurals name="review_countdown_years_together">
+        <item quantity="one">Ihr seid jetzt %1$d Jahr zusammen.</item>
+        <item quantity="other">Ihr seid jetzt %1$d Jahre zusammen.</item>
+    </plurals>
+    <string name="review_countdown_next">Als Nächstes: %1$s, %2$s.</string>
+    <string name="recap_touch_lead">Kleine Zeichen</string>
+    <string name="recap_touch_unit">für den\nanderen</string>
+    <string name="recap_lists_lead">Gemeinsam erledigt</string>
+    <string name="recap_lists_unit">Punkte\nabgehakt</string>
+    <string name="recap_lists_tail">Was kommt als Nächstes auf die Liste?</string>
+    <string name="recap_countdown_lead">Worauf ihr euch freut</string>
+    <string name="recap_countdown_today">Heute ist es so weit</string>
+    <string name="recap_row_touches">Kleine Zeichen</string>
+    <string name="recap_row_lists">Punkte erledigt</string>
+    <string name="card_row_touches">Kleine Zeichen</string>
+    <string name="card_row_lists">Punkte erledigt</string>
+    <string name="recap_countdown_until">bis %1$s</string>
+    <string name="review_countdown_reached_private">Ein Termin, auf den ihr gewartet habt, war so weit.</string>
 </resources>

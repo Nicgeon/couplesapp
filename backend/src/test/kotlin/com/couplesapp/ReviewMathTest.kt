@@ -55,4 +55,43 @@ class ReviewMathTest {
         assertTrue(a in items)
         assertNull(ReviewMath.pickStable(emptyList<Int>(), "x"))
     }
+
+    private fun item(text: String, photo: Boolean, waited: Int, kind: String = "dates") = ReviewMath.DoneItem(text, kind, photo, waited)
+
+    @Test
+    fun `Hervorgehoben werden zuerst Punkte mit Foto, dann die laengsten Wartezeiten, hoechstens drei`() {
+        val items = listOf(
+            item("Kino", false, 90), item("Minigolf", true, 5), item("Picknick", false, 200), item("Sterne ansehen", true, 40),
+            item("Brunch", false, 10), item("Tanzkurs", false, 90)
+        )
+        val picked = ReviewMath.pickListHighlights(items).map { it.text }
+        assertEquals(listOf("Sterne ansehen", "Minigolf", "Picknick"), picked) // erst Fotos (länger gewartet zuerst), dann der am längsten wartende ohne Foto
+        assertEquals(listOf("Picknick", "Kino", "Tanzkurs"), ReviewMath.pickListHighlights(items.filterNot { it.hasPhoto }).map { it.text }) // Gleichstand: nach Text
+        assertTrue(ReviewMath.pickListHighlights(emptyList()).isEmpty())
+        assertEquals(1, ReviewMath.pickListHighlights(items, max = 1).size)
+    }
+
+    @Test
+    fun `Wartezeit eines Punktes in ganzen Tagen und nie negativ`() {
+        val created = java.time.Instant.parse("2026-01-01T10:00:00Z")
+        assertEquals(0, ReviewMath.waitedDays(created, created.plusSeconds(3600)))
+        assertEquals(31, ReviewMath.waitedDays(created, created.plus(java.time.Duration.ofDays(31)).plusSeconds(100)))
+        assertEquals(0, ReviewMath.waitedDays(created, created.minusSeconds(1000)))
+    }
+
+    @Test
+    fun `Countdown in der Woche erreicht, einmalig und jaehrlich`() {
+        val from = LocalDate.of(2026, 10, 5); val to = LocalDate.of(2026, 10, 11)
+        assertEquals(LocalDate.of(2026, 10, 8), ReviewMath.occurrenceBetween(LocalDate.of(2026, 10, 8), false, from, to))
+        assertNull(ReviewMath.occurrenceBetween(LocalDate.of(2026, 10, 12), false, from, to))
+        // jährlich: Jahrestag am 9. Oktober, begonnen 2023
+        assertEquals(LocalDate.of(2026, 10, 9), ReviewMath.occurrenceBetween(LocalDate.of(2023, 10, 9), true, from, to))
+        assertNull(ReviewMath.occurrenceBetween(LocalDate.of(2023, 10, 12), true, from, to))
+        // ein Termin, der erst im nächsten Jahr beginnt, hat sich in dieser Woche noch nicht gejährt
+        assertNull(ReviewMath.occurrenceBetween(LocalDate.of(2027, 10, 9), true, from, to))
+        // Jahreswechsel mitten in der Woche
+        assertEquals(LocalDate.of(2027, 1, 1), ReviewMath.occurrenceBetween(LocalDate.of(2020, 1, 1), true, LocalDate.of(2026, 12, 28), LocalDate.of(2027, 1, 3)))
+        // 29. Februar fällt in Jahren ohne Schalttag auf den 28.
+        assertEquals(LocalDate.of(2027, 2, 28), ReviewMath.occurrenceBetween(LocalDate.of(2024, 2, 29), true, LocalDate.of(2027, 2, 22), LocalDate.of(2027, 2, 28)))
+    }
 }

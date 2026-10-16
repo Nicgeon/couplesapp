@@ -1,0 +1,61 @@
+package de.nicgeon.couplesapp
+
+import de.nicgeon.couplesapp.core.network.ReviewCountdown
+import de.nicgeon.couplesapp.core.network.ReviewListHighlight
+import de.nicgeon.couplesapp.core.network.ReviewLists
+import de.nicgeon.couplesapp.core.network.ReviewTouches
+import de.nicgeon.couplesapp.core.network.ReviewWeek
+import de.nicgeon.couplesapp.review.ReviewTexts
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+class ReviewTextsTest {
+    @Before fun strings() = TestStrings.install()
+
+    private fun week(touches: ReviewTouches = ReviewTouches(), lists: ReviewLists = ReviewLists()) =
+        ReviewWeek(weekStart = "2026-10-05", weekEnd = "2026-10-11", weekNumber = 41, touches = touches, lists = lists)
+
+    @Test
+    fun `ohne Zeichen kein Satz, mit Zeichen Summe, Verteilung und gemeinsame Umarmungen`() {
+        assertNull(ReviewTexts.touchStory(week(), "Anna", "Ben"))
+        val s = ReviewTexts.touchStory(week(touches = ReviewTouches(sentMe = 17, sentPartner = 15, hugsTogether = 2)), "Anna", "Ben")!!
+        assertEquals("Ihr habt euch 32 kleine Zeichen geschickt (Anna 17, Ben 15). 2 Umarmungen habt ihr gemeinsam bis zum Ende gehalten.", s)
+        assertEquals("Ihr habt euch 1 kleines Zeichen geschickt (Anna 1, Ben 0).", ReviewTexts.touchStory(week(touches = ReviewTouches(sentMe = 1)), "Anna", "Ben"))
+    }
+
+    @Test
+    fun `Listenarten, nur was erledigt wurde`() {
+        assertEquals("", ReviewTexts.listKinds(week()))
+        assertEquals("3× Date-Ideen · 1× Wunschliste", ReviewTexts.listKinds(week(lists = ReviewLists(done = 4, dates = 3, wish = 1))))
+    }
+
+    @Test
+    fun `Wartezeit erst ab einer Woche, ab 60 Tagen in Monaten`() {
+        assertNull(ReviewTexts.waited(6))
+        assertEquals("stand 1 Woche auf eurer Liste", ReviewTexts.waited(7))
+        assertEquals("stand 3 Wochen auf eurer Liste", ReviewTexts.waited(25))
+        assertEquals("stand 2 Monate auf eurer Liste", ReviewTexts.waited(60))
+        assertEquals("stand 5 Monate auf eurer Liste", ReviewTexts.waited(170))
+    }
+
+    @Test
+    fun `Zusatz zu einem hervorgehobenen Punkt`() {
+        assertNull(ReviewTexts.highlightNote(ReviewListHighlight("Brunch", "dates", hasPhoto = false, waitedDays = 2)))
+        assertEquals("mit einem Foto in euren Erinnerungen", ReviewTexts.highlightNote(ReviewListHighlight("Minigolf", "dates", hasPhoto = true, waitedDays = 3)))
+        assertEquals("mit einem Foto in euren Erinnerungen, stand 2 Wochen auf eurer Liste", ReviewTexts.highlightNote(ReviewListHighlight("Minigolf", "dates", hasPhoto = true, waitedDays = 15)))
+    }
+
+    @Test
+    fun `erreichte Termine und der naechste`() {
+        assertEquals("Es war so weit: Konzert.", ReviewTexts.reachedLine(ReviewCountdown(title = "Konzert")))
+        val anniv = ReviewTexts.reachedLine(ReviewCountdown(kind = "anniversary", title = "", years = 3))
+        assertTrue(anniv, anniv.contains("Jahrestag") && anniv.contains("3 Jahre"))
+        assertEquals("Es war so weit: Jahrestag.", ReviewTexts.reachedLine(ReviewCountdown(kind = "anniversary", title = "", years = 0)))
+        assertEquals("Als Nächstes: Urlaub, in 17 Tagen.", ReviewTexts.nextLine(ReviewCountdown(title = "Urlaub", daysLeft = 17)))
+        assertNotNull(ReviewTexts.countdownTitle(ReviewCountdown()))
+    }
+}

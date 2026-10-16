@@ -44,6 +44,16 @@ req("POST", "/pet/feed", a)  # danach ist das Tier ein paar Sekunden beschäftig
 bd = "----rv" + uuid.uuid4().hex
 body = f'--{bd}\r\nContent-Disposition: form-data; name="file"; filename="a.png"\r\nContent-Type: image/png\r\n\r\n'.encode() + png() + f"\r\n--{bd}--\r\n".encode()
 s, _ = req("POST", "/photos", a, raw=body, ctype=f"multipart/form-data; boundary={bd}"); chk("Foto hochgeladen", s in (200, 201), s)
+# Berührungen (der Abstand von 429 gilt je Person: A sendet einen Kuss, B einen Stups), Listen und Countdowns
+req("POST", "/touch/send", a, {"kind": "kiss"}); req("POST", "/touch/send", b, {"kind": "nudge"})
+s, dl = req("POST", "/lists", a, {"kind": "dates", "title": "Date-Ideen"}); lid = dl["id"]
+done_texts = []
+for txt in ("Minigolf spielen", "Sterne ansehen", "Picknick", "Tanzkurs", "Brunch"):
+    s, it = req("POST", f"/lists/{lid}/items", a, {"text": txt}); req("PATCH", f"/lists/{lid}/items/{it['id']}", a, {"done": True}); done_texts.append(txt)
+req("POST", f"/lists/{lid}/items", a, {"text": "Noch offen"})
+today_d = datetime.date.today()
+s, cd = req("POST", "/countdowns", a, {"title": "Urlaub", "date": (today_d + datetime.timedelta(days=17)).isoformat(), "icon": "plane"}); chk("Countdown angelegt", s == 201, cd)
+s, cd2 = req("POST", "/countdowns", a, {"title": "Konzert", "date": today_d.isoformat(), "icon": "ticket"}); chk("Countdown von heute angelegt", s == 201, cd2)
 
 s, r = req("GET", "/review/week", a)
 chk("Rückblick lädt", s == 200 and len(r["days"]) == 7, r)
@@ -63,6 +73,17 @@ if s == 200:
     chk("Partner sieht dieselben Antworten gespiegelt", s2 == 200 and r2["daily"]["highlight"]["myAnswer"].startswith("Deine Art") and r2["daily"]["highlight"]["partnerAnswer"].startswith("Dein Lachen"), r2)
     chk("Foto bleibt stabil", r2["photos"]["featured"]["id"] == r["photos"]["featured"]["id"])
     s3, en = req("GET", "/review/week", a, lang="en"); chk("englische Frage", s3 == 200 and en["starter"] != r["starter"], en["starter"])
+    t = r["touches"]
+    chk("Berührungen: je Person und Art", t["sentMe"] == 1 and t["sentPartner"] == 1 and t["kiss"] == 1 and t["nudge"] == 1 and t["think"] == 0 and t["hug"] == 0 and t["hugsTogether"] == 0, t)
+    chk("Berührungen des Partners gespiegelt", r2["touches"]["sentMe"] == 1 and r2["touches"]["sentPartner"] == 1, r2["touches"])
+    l = r["lists"]
+    chk("Listen: erledigte Punkte gezählt (offene nicht)", l["done"] == 5 and l["dates"] == 5 and l["wish"] == 0, l)
+    chk("Listen: höchstens drei hervorgehoben", len(l["highlights"]) == 3 and all(h["text"] in done_texts and not h["hasPhoto"] and h["waitedDays"] == 0 for h in l["highlights"]), l["highlights"])
+    chk("Listen: offener Punkt nie dabei", all(h["text"] != "Noch offen" for h in l["highlights"]), l["highlights"])
+    c = r["countdowns"]
+    chk("Countdown von heute gilt als erreicht", [x["title"] for x in c["reached"]] == ["Konzert"] and c["reached"][0]["daysLeft"] == 0, c)
+    chk("nächster Termin in der laufenden Woche", c["next"] and c["next"]["title"] == "Urlaub" and c["next"]["daysLeft"] == 17, c)
+    chk("Rückblick enthält keinen Standard-Jahrestag ohne Datum", all(x["kind"] != "anniversary" for x in c["reached"]), c)
     chk("erste Woche des Paars", r["weekIndex"] == 1 and not r["hasPrev"], r)
     prev = (datetime.date.fromisoformat(r["weekStart"]) - datetime.timedelta(days=7)).isoformat()
     chk("Woche vor der Verbindung abgelehnt", req("GET", f"/review/week?week={prev}", a)[0] == 400)

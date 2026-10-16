@@ -2,10 +2,15 @@ package de.nicgeon.couplesapp
 
 import de.nicgeon.couplesapp.core.network.PhotoItem
 import de.nicgeon.couplesapp.core.network.ReviewDaily
+import de.nicgeon.couplesapp.core.network.ReviewCountdown
+import de.nicgeon.couplesapp.core.network.ReviewCountdowns
 import de.nicgeon.couplesapp.core.network.ReviewDay
 import de.nicgeon.couplesapp.core.network.ReviewHighlight
+import de.nicgeon.couplesapp.core.network.ReviewListHighlight
+import de.nicgeon.couplesapp.core.network.ReviewLists
 import de.nicgeon.couplesapp.core.network.ReviewPet
 import de.nicgeon.couplesapp.core.network.ReviewPhotos
+import de.nicgeon.couplesapp.core.network.ReviewTouches
 import de.nicgeon.couplesapp.core.network.ReviewWeek
 import de.nicgeon.couplesapp.core.theme.MoodFamily
 import de.nicgeon.couplesapp.review.RecapPlan
@@ -17,8 +22,12 @@ import org.junit.Test
 class RecapPlanTest {
     private fun week(
         days: List<ReviewDay> = emptyList(), daily: ReviewDaily = ReviewDaily(), photos: ReviewPhotos = ReviewPhotos(),
-        pet: ReviewPet = ReviewPet(), quizzes: Int = 0, starter: String = ""
-    ) = ReviewWeek(weekStart = "2026-10-05", weekEnd = "2026-10-11", weekNumber = 41, days = days, daily = daily, photos = photos, pet = pet, quizzesFinished = quizzes, starter = starter)
+        pet: ReviewPet = ReviewPet(), quizzes: Int = 0, starter: String = "", touches: ReviewTouches = ReviewTouches(), lists: ReviewLists = ReviewLists(),
+        countdowns: ReviewCountdowns = ReviewCountdowns()
+    ) = ReviewWeek(
+        weekStart = "2026-10-05", weekEnd = "2026-10-11", weekNumber = 41, days = days, daily = daily, photos = photos, pet = pet, quizzesFinished = quizzes, starter = starter,
+        touches = touches, lists = lists, countdowns = countdowns
+    )
 
     @Test
     fun `leere Woche hat nur Intro, Pflanze und Abschluss`() {
@@ -31,7 +40,8 @@ class RecapPlanTest {
             days = listOf(ReviewDay("2026-10-05", complete = true, moodMine = "HAPPY")),
             daily = ReviewDaily(1, 1, ReviewHighlight("2026-10-06", "Frage?", "a", "b")),
             photos = ReviewPhotos(1, PhotoItem("x", "2026-10-10T10:00:00Z")),
-            pet = ReviewPet(name = "Mimi", fed = 1), quizzes = 2, starter = "Was war schön?"
+            pet = ReviewPet(name = "Mimi", fed = 1), quizzes = 2, starter = "Was war schön?",
+            touches = ReviewTouches(sentMe = 1), lists = ReviewLists(done = 1), countdowns = ReviewCountdowns(next = ReviewCountdown(title = "Urlaub", daysLeft = 3))
         )
         assertEquals(RecapSlide.entries.toList(), RecapPlan.slides(w))
     }
@@ -49,5 +59,18 @@ class RecapPlanTest {
         ))
         assertEquals(MoodFamily.AFFECTION, RecapPlan.topFamily(w))
         assertNull(RecapPlan.topFamily(week()))
+    }
+
+    @Test
+    fun `Berührungen, Listen und Countdowns bekommen nur mit Inhalt eine Folie, in der Reihenfolge des Entwurfs`() {
+        val base = RecapPlan.slides(week())
+        assertEquals(false, RecapSlide.TOUCH in base || RecapSlide.LISTS in base || RecapSlide.COUNTDOWN in base)
+        assertEquals(true, RecapSlide.TOUCH in RecapPlan.slides(week(touches = ReviewTouches(sentPartner = 2))))
+        assertEquals(true, RecapSlide.LISTS in RecapPlan.slides(week(lists = ReviewLists(done = 1, highlights = listOf(ReviewListHighlight("Minigolf", "dates"))))))
+        // ein erreichter Termin oder ein bevorstehender genügt
+        assertEquals(true, RecapSlide.COUNTDOWN in RecapPlan.slides(week(countdowns = ReviewCountdowns(reached = listOf(ReviewCountdown(title = "Konzert"))))))
+        assertEquals(true, RecapSlide.COUNTDOWN in RecapPlan.slides(week(countdowns = ReviewCountdowns(next = ReviewCountdown(title = "Urlaub", daysLeft = 17)))))
+        val all = RecapPlan.slides(week(pet = ReviewPet(name = "Mimi", fed = 1), quizzes = 1, touches = ReviewTouches(sentMe = 1), lists = ReviewLists(done = 1), countdowns = ReviewCountdowns(next = ReviewCountdown(daysLeft = 2))))
+        assertEquals(listOf(RecapSlide.PET, RecapSlide.TOUCH, RecapSlide.QUIZ, RecapSlide.LISTS, RecapSlide.COUNTDOWN), all.filter { it in setOf(RecapSlide.PET, RecapSlide.TOUCH, RecapSlide.QUIZ, RecapSlide.LISTS, RecapSlide.COUNTDOWN) })
     }
 }

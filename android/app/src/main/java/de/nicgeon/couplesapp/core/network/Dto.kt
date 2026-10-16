@@ -321,6 +321,36 @@ data class ReviewPet(
 )
 
 @Serializable
+data class ReviewTouches(
+    val sentMe: Int = 0,
+    val sentPartner: Int = 0,
+    val kiss: Int = 0,
+    val nudge: Int = 0,
+    val think: Int = 0,
+    val hug: Int = 0,
+    val hugsTogether: Int = 0
+)
+
+@Serializable
+data class ReviewListHighlight(val text: String, val kind: String, val hasPhoto: Boolean = false, val waitedDays: Int = 0)
+
+@Serializable
+data class ReviewLists(
+    val done: Int = 0,
+    val wish: Int = 0,
+    val dates: Int = 0,
+    val bucket: Int = 0,
+    val free: Int = 0,
+    val highlights: List<ReviewListHighlight> = emptyList()
+)
+
+@Serializable
+data class ReviewCountdown(val kind: String = "custom", val title: String = "", val icon: String = "heart", val date: String = "", val daysLeft: Int = 0, val years: Int = 0)
+
+@Serializable
+data class ReviewCountdowns(val reached: List<ReviewCountdown> = emptyList(), val next: ReviewCountdown? = null)
+
+@Serializable
 data class ReviewWeek(
     val weekStart: String,
     val weekEnd: String,
@@ -336,7 +366,10 @@ data class ReviewWeek(
     val photos: ReviewPhotos = ReviewPhotos(),
     val pet: ReviewPet = ReviewPet(),
     val quizzesFinished: Int = 0,
-    val starter: String = ""
+    val starter: String = "",
+    val touches: ReviewTouches = ReviewTouches(),
+    val lists: ReviewLists = ReviewLists(),
+    val countdowns: ReviewCountdowns = ReviewCountdowns()
 )
 
 @Serializable

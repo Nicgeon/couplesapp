@@ -152,7 +152,7 @@ Eigener Durchgang über Backend, App und Betrieb mit Bericht und Behebung. Ergeb
 - **Noch manuell:** Firebase-API-Schlüssel auf Paket und SHA-1 beschränken (Google-Cloud-Konsole), `SECRETS_KEY` auf dem Server setzen, Backup-Schlüssel anlegen und cron einrichten,
   Dependabot im GitHub-Repository aktivieren. Datenexport und Auskunft (DSGVO) folgen mit Punkt 13.
 
-### 8. Wochenrückblick (M bis L, Design) – ✅ umgesetzt (Countdown im Rückblick noch offen)
+### 8. Wochenrückblick (M bis L, Design) – ✅ umgesetzt (mit Berührungen, Listen und Countdowns)
 Am Sonntag eine Zusammenfassung der Woche als Seite und Push: Streak, Stimmungsfarben, beantwortete Fragen des Tages (die
 schönsten Antworten), ein Foto der Woche, Haustier-Ereignisse, Countdown. Mit Texten, Fragen und Bildern, wie gewünscht.
 - **Braucht** Fotos und Erinnerungen, Frage des Tages und das Ereignisprotokoll aus „Haustier realistischer“ (Leitlinie 8).
@@ -160,7 +160,8 @@ schönsten Antworten), ein Foto der Woche, Haustier-Ereignisse, Countdown. Mit T
   Antwort der Woche, Foto der Woche, Haustier, Quiz und einer Frage fürs Wochenende; Vogel auf dem Bilderrahmen auf der Startseite (Brief im Schnabel ab Sonntag 18 Uhr; nach 20 Sekunden Ruhe springt er auf dem Rahmen hin und her und bringt ihn zum Schaukeln), Push `weekly_review` einmal je Woche.
 - **Brief und Teilen:** Die ausführliche Seite ist ein Brief des Vogels (Umschlag, Siegel, Briefmarke, Handschrift in Caveat, Polaroid; „Hallo A und B“, bewusst ohne Geschlechterform). „Teilen“ erzeugt auf dem Gerät eine Karte (PNG) oder den Brief als PDF und gibt sie über das Android-Teilen-Menü weiter; Antworten und Foto sind nur dabei, wenn der Schalter an ist (Standard: aus). Es gibt bewusst keinen öffentlichen Link.
 - **Story:** Der Vogel öffnet zuerst eine Story im Stil von „Wrapped“ (bis zu neun Vollbild-Folien: Intro, Pflanze, Stimmungen, Antwort der Woche, Foto, Haustier, Quiz, Frage fürs Wochenende, Abschluss; Folien ohne Inhalt entfallen). Tippen rechts/links, gedrückt halten pausiert, nach unten wischen schließt; „Alle Details ansehen“ führt zur ausführlichen Seite.
-- **Später bedenken:** Rückblick als geteilte Karte zum Aufbewahren, Monats- und Jahresrückblick mit denselben Bausteinen, Countdown im Rückblick (Punkt 11), Stimmungsverlauf.
+- **Ergänzt (nach Punkt 10, 11 und 9):** **Kleine Zeichen** (Küsse, Umarmungen, Stupser, Gedanken, wer wie viel geschickt hat, gemeinsam gehaltene Umarmungen), **Gemeinsam erledigt** (Anzahl je Listenart, dazu höchstens drei Punkte: zuerst die mit Foto aus den Erinnerungen, dann die, die am längsten auf der Liste standen) und **Worauf ihr euch freut** (in der Woche erreichte Termine, beim Jahrestag mit den Jahren; der nächste Termin in der laufenden Woche). Im Brief je ein Abschnitt, in der Story drei neue Folien (nur mit Inhalt; die Story hat bis zu zwölf), auf der Karte und im PDF Zahlen (die Texte der Punkte und die Namen der Termine nur mit dem Schalter „Antworten und Foto“). Backend: `touches`, `lists`, `countdowns` in `GET /review/week`.
+- **Später bedenken:** Rückblick als geteilte Karte zum Aufbewahren, Monats- und Jahresrückblick mit denselben Bausteinen, Stimmungsverlauf.
 
 ### 9. Gemeinsame Listen (M, Design) – ✅ umgesetzt (Gutscheine einlösen aus Wunschlisten und Push folgen)
 Wunschliste, Date-Ideen, Bucket List und freie Listen. Beide bearbeiten live, Punkte lassen sich abhaken.
@@ -169,7 +170,7 @@ Wunschliste, Date-Ideen, Bucket List und freie Listen. Beide bearbeiten live, Pu
 - **Date-Ideen:** Zufallsauswahl („Heute machen wir …“); erledigte Punkte können ein Foto oder eine Erinnerung bekommen
   (Verbindung zu „Fotos und Erinnerungen“).
 - **Umgesetzt:** Übersicht, vier Arten, Live-Abgleich per WebSocket, Wunschliste mit Reservierung (die wünschende Person sieht sie nie), Zufallsidee „Heute machen wir …“, Foto aus den Erinnerungen an erledigten Punkten, Vorschläge in Deutsch und Englisch; Ideenglas neben dem Teppich in der Szene.
-- **Später bedenken:** Export, Gutscheine einlösen aus einer Wunschliste, Meldung bei neuen Punkten (gedrosselt), erledigte Date-Ideen im Wochenrückblick.
+- **Später bedenken:** Export, Gutscheine einlösen aus einer Wunschliste, Meldung bei neuen Punkten (gedrosselt).
 
 ### 10. Berührung senden („Kuss“, „Umarmung“) (M, Design) – ✅ umgesetzt
 Kleine Gesten per Tipp, die beim Partner live ankommen (Push wie bisher, mit kleiner Animation).
@@ -195,7 +196,7 @@ Countdown zum Jahrestag, Urlaub, Treffen oder eigenen Terminen, von beiden bearb
   Konfetti mit kleinen Herzen, Partyhüte auf Haustier (passend zu jeder Pose von Katze und Hund, auch in der Zimmerecke der Detail-Seite und der Quiz-Warteseite) und Vogel und in der Küche ein Kuchen auf dem Tisch neben dem Geschenk. Feststehend (nichts blinkt), am Tag danach ist alles weg. Schaltbar unter Konto > Darstellung („Zuhause schmücken“, Standard an);
   das Jahrestag-Blatt weist darauf hin. Nur der Jahrestag schmückt, eigene Termine nicht.
 - **Datenmodell** `countdowns` (Titel, Datum, Symbol, wiederkehrend, Erinnerungen, Urheber), Endpunkte und Push-Stufen siehe `backend/README.md`.
-- **Später bedenken:** Export (Punkt 13), Countdown im Wochenrückblick, gemeinsamer Kalender (baut auf `countdowns` auf), Dekoration auch für andere Termine (z. B. Geburtstage).
+- **Später bedenken:** Export (Punkt 13), gemeinsamer Kalender (baut auf `countdowns` auf), Dekoration auch für andere Termine (z. B. Geburtstage).
 
 ### 12. Mehr Widgets (M, Design) – ✅ umgesetzt
 Sieben Widgets auf Glance-Basis (`widget/`), Entwurf „Widgets“ im Design-Artifact:

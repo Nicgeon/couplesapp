@@ -2,6 +2,7 @@ package com.couplesapp.routes
 
 import com.couplesapp.i18n.Localization
 import com.couplesapp.models.CoupleDailyQuestions
+import com.couplesapp.models.Countdowns
 import com.couplesapp.models.Couples
 import com.couplesapp.models.DailyActivities
 import com.couplesapp.models.DailyAnswers
@@ -9,6 +10,8 @@ import com.couplesapp.models.DailyQuestionTexts
 import com.couplesapp.models.DailyQuestions
 import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.Events
+import com.couplesapp.models.ListItems
+import com.couplesapp.models.SharedLists
 import com.couplesapp.models.Pets
 import com.couplesapp.photos.PhotoItem
 import com.couplesapp.push.PushDispatcher
@@ -77,6 +80,46 @@ data class ReviewPet(
     val luredBy: String? = null
 )
 
+/** Zeichen der Woche: gesendet (je Art und je Person) und gemeinsam gehaltene Umarmungen. */
+@Serializable
+data class ReviewTouches(
+    val sentMe: Int = 0,
+    val sentPartner: Int = 0,
+    val kiss: Int = 0,
+    val nudge: Int = 0,
+    val think: Int = 0,
+    val hug: Int = 0,
+    /** Umarmungen, die ihr beide bis zum Ende gehalten habt */
+    val hugsTogether: Int = 0
+)
+
+/** Ein erledigter Punkt, der im Rückblick hervorgehoben wird. */
+@Serializable
+data class ReviewListHighlight(val text: String, val kind: String, val hasPhoto: Boolean, val waitedDays: Int)
+
+/** Erledigtes der Woche: Anzahl je Listenart und höchstens [ReviewMath.MAX_LIST_HIGHLIGHTS] hervorgehobene Punkte. */
+@Serializable
+data class ReviewLists(
+    val done: Int = 0,
+    val wish: Int = 0,
+    val dates: Int = 0,
+    val bucket: Int = 0,
+    val free: Int = 0,
+    val highlights: List<ReviewListHighlight> = emptyList()
+)
+
+/** Ein Countdown im Rückblick; [years] nur beim Jahrestag und bei jährlichen Terminen (0 sonst). */
+@Serializable
+data class ReviewCountdown(val kind: String, val title: String, val icon: String, val date: String, val daysLeft: Int, val years: Int = 0)
+
+@Serializable
+data class ReviewCountdowns(
+    /** Termine, die in dieser Woche (bis heute) erreicht wurden */
+    val reached: List<ReviewCountdown> = emptyList(),
+    /** Nächster Termin; nur in der laufenden Woche, sonst null */
+    val next: ReviewCountdown? = null
+)
+
 @Serializable
 data class ReviewResponse(
     val weekStart: String,
@@ -94,7 +137,10 @@ data class ReviewResponse(
     val photos: ReviewPhotos,
     val pet: ReviewPet,
     val quizzesFinished: Int,
-    val starter: String
+    val starter: String,
+    val touches: ReviewTouches = ReviewTouches(),
+    val lists: ReviewLists = ReviewLists(),
+    val countdowns: ReviewCountdowns = ReviewCountdowns()
 )
 
 /** Reine Rechenregeln des Rückblicks (getrennt von der Datenbank, damit sie sich testen lassen). */
@@ -121,6 +167,28 @@ object ReviewMath {
         pairs.filter { it.second.isNotBlank() && it.third.isNotBlank() }
             .sortedWith(compareByDescending<Triple<LocalDate, String, String>> { it.second.length + it.third.length }.thenBy { it.first })
             .firstOrNull()
+
+    const val MAX_LIST_HIGHLIGHTS = 3
+
+    /** Ein in der Woche erledigter Listenpunkt. */
+    data class DoneItem(val text: String, val kind: String, val hasPhoto: Boolean, val waitedDays: Int)
+
+    /**
+     * Hervorgehoben werden höchstens [max] Punkte: zuerst die mit einem Foto aus den Erinnerungen, dann die, die am längsten auf der Liste
+     * standen (bei Gleichstand der Text, damit die Auswahl stabil bleibt).
+     */
+    fun pickListHighlights(items: List<DoneItem>, max: Int = MAX_LIST_HIGHLIGHTS): List<DoneItem> =
+        items.sortedWith(compareByDescending<DoneItem> { it.hasPhoto }.thenByDescending { it.waitedDays }.thenBy { it.text }).take(max)
+
+    /** Tage, die ein Punkt auf der Liste stand, bevor er erledigt wurde (nie negativ). */
+    fun waitedDays(created: Instant, done: Instant): Int = Duration.between(created, done).toDays().coerceAtLeast(0).toInt()
+
+    /** Der Termin, der in [from]..[to] fällt, sonst null (einmalige Termine am eigenen Datum, jährliche und der Jahrestag an ihrem Tag im Jahr). */
+    fun occurrenceBetween(date: LocalDate, yearly: Boolean, from: LocalDate, to: LocalDate): LocalDate? {
+        if (!yearly) return date.takeIf { it in from..to }
+        // Nur Jahre ab dem Datum des Termins zählen (ein Termin in der Zukunft hat sich noch nicht gejährt)
+        return (from.year..to.year).map { CountdownMath.occurrenceIn(date, it) }.firstOrNull { it in from..to && it >= date }
+    }
 
     /** Stabile Auswahl: dasselbe Paar sieht in derselben Woche immer dasselbe Foto bzw. dieselbe Frage. */
     fun <T> pickStable(items: List<T>, seed: String): T? = if (items.isEmpty()) null else items[abs(seed.hashCode().toLong() % items.size).toInt()]
@@ -220,13 +288,65 @@ private fun buildReview(coupleId: UUID, viewerId: UUID, partnerId: UUID, pairedW
         luredBy = lure?.let { if (it[1] == viewerId) "me" else "partner" }
     )
 
+    // Berührungen: gesendet je Art und Person, gemeinsam gehaltene Umarmungen
+    val touchEvents = ev("touch")
+    fun touchKind(e: List<Any?>) = dataOf(e[3] as String?, "kind")
+    val touches = ReviewTouches(
+        sentMe = touchEvents.count { it[1] == viewerId }, sentPartner = touchEvents.count { it[1] == partnerId },
+        kiss = touchEvents.count { touchKind(it) == "kiss" }, nudge = touchEvents.count { touchKind(it) == "nudge" },
+        think = touchEvents.count { touchKind(it) == "think" }, hug = touchEvents.count { touchKind(it) == "hug" },
+        hugsTogether = ev("hug_done").size
+    )
+
+    // Listen: in der Woche erledigte Punkte (Stand heute: wer einen Haken wieder entfernt, zählt nicht mehr)
+    val doneItems = transaction {
+        val kinds = SharedLists.select { SharedLists.coupleId eq coupleId }.associate { it[SharedLists.id].value to it[SharedLists.kind] }
+        if (kinds.isEmpty()) emptyList() else ListItems.select {
+            (ListItems.listId inList kinds.keys) and ListItems.doneAt.isNotNull() and (ListItems.doneAt greaterEq from) and (ListItems.doneAt less to)
+        }.map {
+            ReviewMath.DoneItem(
+                text = it[ListItems.text], kind = kinds.getValue(it[ListItems.listId]), hasPhoto = it[ListItems.photoId] != null,
+                waitedDays = ReviewMath.waitedDays(it[ListItems.createdAt], it[ListItems.doneAt]!!)
+            )
+        }
+    }
+    val lists = ReviewLists(
+        done = doneItems.size,
+        wish = doneItems.count { it.kind == "wish" }, dates = doneItems.count { it.kind == "dates" },
+        bucket = doneItems.count { it.kind == "bucket" }, free = doneItems.count { it.kind == "free" },
+        highlights = ReviewMath.pickListHighlights(doneItems).map { ReviewListHighlight(it.text, it.kind, it.hasPhoto, it.waitedDays) }
+    )
+
+    // Countdowns: in der Woche erreicht (bis heute) und, nur in der laufenden Woche, der nächste Termin
+    val countdownRows = transaction { Countdowns.select { Countdowns.coupleId eq coupleId }.toList() }
+    fun countdownDto(row: org.jetbrains.exposed.sql.ResultRow, occurrence: LocalDate): ReviewCountdown {
+        val date = row[Countdowns.eventDate]
+        val yearly = row[Countdowns.yearly] || row[Countdowns.kind] == "anniversary"
+        return ReviewCountdown(
+            kind = row[Countdowns.kind], title = row[Countdowns.title], icon = row[Countdowns.icon], date = occurrence.toString(),
+            daysLeft = CountdownMath.daysLeft(occurrence, today), years = if (yearly) CountdownMath.years(date, occurrence) else 0
+        )
+    }
+    val reachedUntil = minOf(weekEnd, today)
+    val reached = countdownRows.mapNotNull { row ->
+        val yearly = row[Countdowns.yearly] || row[Countdowns.kind] == "anniversary"
+        ReviewMath.occurrenceBetween(row[Countdowns.eventDate], yearly, weekStart, reachedUntil)?.let { countdownDto(row, it) }
+    }.sortedBy { it.date }
+    val next = if (weekStart != currentWeekStart) null else countdownRows.mapNotNull { row ->
+        val yearly = row[Countdowns.yearly] || row[Countdowns.kind] == "anniversary"
+        val occ = CountdownMath.nextOccurrence(row[Countdowns.eventDate], yearly, today.plusDays(1))
+        if (occ > today) countdownDto(row, occ) else null
+    }.minByOrNull { it.daysLeft }
+    val countdowns = ReviewCountdowns(reached = reached, next = next)
+
     return ReviewResponse(
         weekStart = weekStart.toString(), weekEnd = weekEnd.toString(), weekNumber = ReviewMath.weekNumber(weekStart), weekIndex = ReviewMath.weekIndex(pairedWeek, weekStart),
         isCurrent = weekStart == currentWeekStart,
         hasPrev = weekStart > pairedWeek,
         hasNext = weekStart < currentWeekStart,
         days = days, daysComplete = days.count { it.complete }, streak = streak, daily = daily, photos = photos, pet = pet,
-        quizzesFinished = ev("quiz_finished").size, starter = starterFor(coupleId, weekStart, language)
+        quizzesFinished = ev("quiz_finished").size, starter = starterFor(coupleId, weekStart, language),
+        touches = touches, lists = lists, countdowns = countdowns
     )
 }
 

@@ -128,6 +128,8 @@ object ReviewExport {
                 add(Triple(ICON_SPROUT, "${w.daysComplete} / 7", t(R.string.card_row_days)))
                 if (w.streak > 0) add(Triple(ICON_HEART, "${w.streak}", t(R.string.card_row_streak)))
                 if (w.daily.answered > 0) add(Triple(ICON_CHAT, "${w.daily.answered}", t(R.string.card_row_questions)))
+                if (RecapPlan.touchTotal(w) > 0) add(Triple(ICON_HEART, "${RecapPlan.touchTotal(w)}", t(R.string.card_row_touches)))
+                if (w.lists.done > 0) add(Triple(ICON_CHAT, "${w.lists.done}", t(R.string.card_row_lists)))
                 val care = RecapPlan.petTotal(w)
                 if (w.pet.name != null && care > 0) add(Triple(ICON_PAW, "$care×", t(R.string.card_row_pet, w.pet.name)))
             }
@@ -287,9 +289,31 @@ object ReviewExport {
             story?.let { text(it, body, gap = 4f) }
             y += 8f
         }
+        // Kleine Zeichen, Listen, Countdowns: Zahlen immer, Texte (Punkte, Namen der Termine) nur mit Zustimmung
+        ReviewTexts.touchStory(w, myName, partnerName)?.let {
+            text(t(R.string.review_touch_title), head, gap = 4f)
+            text("${w.touches.kiss}× ${t(R.string.review_touch_kiss)}  ·  ${w.touches.hug}× ${t(R.string.review_touch_hug)}  ·  ${w.touches.nudge}× ${t(R.string.review_touch_nudge)}  ·  ${w.touches.think}× ${t(R.string.review_touch_think)}", body, gap = 4f)
+            text(it, body, gap = 12f)
+        }
         if (w.quizzesFinished > 0) {
             text(t(R.string.common_quiz), head, gap = 4f)
             text(de.nicgeon.couplesapp.core.i18n.tPlural(R.plurals.review_quiz_count, w.quizzesFinished), body, gap = 12f)
+        }
+
+        if (w.lists.done > 0) {
+            text(t(R.string.review_lists_title), head, gap = 4f)
+            text(de.nicgeon.couplesapp.core.i18n.tPlural(R.plurals.review_lists_done, w.lists.done) + ReviewTexts.listKinds(w).takeIf { s -> s.isNotBlank() }?.let { s -> " $s" }.orEmpty(), body, gap = 4f)
+            if (includePrivate) w.lists.highlights.forEach { hl ->
+                text("– ${hl.text}", handText(ink1), gap = 0f)
+                ReviewTexts.highlightNote(hl)?.let { n -> text(n, TextStyle(color = soft, fontSize = 10.sp, fontFamily = cv.sans), x = M + 10f, gap = 2f) }
+            }
+            y += 8f
+        }
+        if (RecapPlan.hasCountdown(w)) {
+            text(t(R.string.review_countdown_title), head, gap = 4f)
+            w.countdowns.reached.forEach { c -> text(if (includePrivate) ReviewTexts.reachedLine(c) else t(R.string.review_countdown_reached_private), body, gap = 4f) }
+            if (includePrivate) w.countdowns.next?.let { c -> text(ReviewTexts.nextLine(c), body, gap = 4f) }
+            y += 8f
         }
 
         // P.S. und Gruß

@@ -174,6 +174,7 @@ Inhalt der ZIP: `account.json`, `couple.json`, `moods.json`, `daily-questions.js
 ## Wochenrückblick
 - `GET /review/week?week=JJJJ-MM-TT` (Montag der Woche, ohne Angabe die laufende; höchstens 52 Wochen zurück): Tage mit gemeinsamer Aktivität, zuletzt gesetzte Stimmung je Tag und Person,
   Fragen des Tages (beide beantwortet, „Antwort der Woche“), Foto der Woche aus der gewählten Quelle, Haustier-Zähler, fertige Quizze, Streak und eine Frage fürs Wochenende (in der Sprache der Anfrage).
+  Dazu `touches` (gesendete Zeichen je Art und Person, gemeinsam gehaltene Umarmungen), `lists` (in der Woche erledigte Punkte je Listenart und höchstens drei hervorgehobene: zuerst mit Foto aus den Erinnerungen, dann die, die am längsten auf der Liste standen) und `countdowns` (in der Woche erreichte Termine samt Jahren beim Jahrestag; der nächste Termin nur in der laufenden Woche).
 - Alles wird bei Abruf aus vorhandenen Daten berechnet (Ereignisprotokoll, `daily_activities`, Fragen, Fotos); es gibt keine eigene Tabelle. Wochengrenze und Tageszeit richten sich nach `STREAK_ZONE`.
 - Push `weekly_review` (ohne Inhalt) einmal je Woche ab Sonntag 18 Uhr; der Versand wird im Ereignisprotokoll (`review_notified`) vermerkt.
 - Prüfung: `BASE_URL=... python3 e2e/review_e2e.py`.

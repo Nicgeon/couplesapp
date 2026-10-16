@@ -5,11 +5,17 @@ import de.nicgeon.couplesapp.core.theme.MoodFamily
 import de.nicgeon.couplesapp.core.theme.moodFamilyOf
 
 /** Folien der Story in ihrer Reihenfolge (Entwurf „Wochenrückblick als Story“). */
-enum class RecapSlide { INTRO, PLANT, MOODS, DAILY, PHOTO, PET, QUIZ, STARTER, OUTRO }
+enum class RecapSlide { INTRO, PLANT, MOODS, DAILY, PHOTO, PET, TOUCH, QUIZ, LISTS, COUNTDOWN, STARTER, OUTRO }
 
 /** Welche Folien eine Woche bekommt: Folien ohne Inhalt entfallen. */
 object RecapPlan {
     fun petTotal(w: ReviewWeek) = w.pet.fed + w.pet.played + w.pet.patted
+
+    /** Zeichen, die sich beide in der Woche geschickt haben. */
+    fun touchTotal(w: ReviewWeek) = w.touches.sentMe + w.touches.sentPartner
+
+    /** Ob die Woche etwas zu den Countdowns zu erzählen hat (ein Termin war erreicht oder einer steht bevor). */
+    fun hasCountdown(w: ReviewWeek) = w.countdowns.reached.isNotEmpty() || w.countdowns.next != null
 
     fun slides(w: ReviewWeek): List<RecapSlide> = buildList {
         add(RecapSlide.INTRO)
@@ -18,7 +24,10 @@ object RecapPlan {
         if (w.daily.highlight != null) add(RecapSlide.DAILY)
         if (w.photos.featured != null) add(RecapSlide.PHOTO)
         if (w.pet.name != null && (petTotal(w) > 0 || w.pet.away > 0)) add(RecapSlide.PET)
+        if (touchTotal(w) > 0) add(RecapSlide.TOUCH)
         if (w.quizzesFinished > 0) add(RecapSlide.QUIZ)
+        if (w.lists.done > 0) add(RecapSlide.LISTS)
+        if (hasCountdown(w)) add(RecapSlide.COUNTDOWN)
         if (w.starter.isNotBlank()) add(RecapSlide.STARTER)
         add(RecapSlide.OUTRO)
     }

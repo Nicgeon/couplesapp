@@ -12,6 +12,9 @@ android/.idea/assetWizardSettings.xml
 android/build
 android/app/build
 android/captures
+android/app/keystore.properties
+*.jks
+*.keystore
 android/.externalNativeBuild
 android/.cxx
 

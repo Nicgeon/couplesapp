@@ -46,6 +46,8 @@ object Notifier {
         return permission && NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
+    // Die Berechtigung prüft canPost() gleich zu Beginn (Lint erkennt das nicht), ein SecurityException fängt runCatching ab
+    @android.annotation.SuppressLint("MissingPermission")
     fun post(
         context: Context, channel: NotifChannel, id: Int, title: String, text: String,
         publicText: String? = null, openAction: String? = null, publicTitle: String = title

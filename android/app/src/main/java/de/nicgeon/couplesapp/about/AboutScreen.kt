@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -86,6 +87,19 @@ fun AboutScreen(onBack: () -> Unit) {
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             modifier = Modifier.fillMaxWidth()
         ) {
+            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                AboutLink(t(R.string.about_datenschutz), t(R.string.about_datenschutz_url)) { uriHandler.openUri(it) }
+                AboutLink(t(R.string.about_quellcode), t(R.string.about_quellcode_url)) { uriHandler.openUri(it) }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        Card(
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(t(R.string.about_lizenzen), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
@@ -117,5 +131,17 @@ fun AboutScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** Zeile mit Link: Tippfläche mindestens 48 dp, für den Bildschirmleser als Link gekennzeichnet. */
+@Composable
+private fun AboutLink(title: String, url: String, open: (String) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = title) { open(url) }
+    ) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
     }
 }

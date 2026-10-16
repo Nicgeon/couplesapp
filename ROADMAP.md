@@ -240,10 +240,13 @@ Zwei Pendelleuchten (Honig und Rosé) im Abendviolett, die sich einander zuneige
 - **Export:** `branding/logo.svg` und `branding/store-icon-512.png` (Store-Symbol, später auch Favicon). Die Vektoren und das SVG stammen aus einem Generatorskript des Entwurfs; wer das Logo ändert, ändert beide.
 - **Später bedenken:** Store-Grafiken (Feature-Grafik 1024 × 500, Screenshots) und ein Wortbild für die Über-Seite; eigene Vorschaubilder für das Widget-Auswahlmenü.
 
-### 15. Release-Vorbereitung (M)
-Wenn alle nicht-zukünftigen Funktionen fertig sind: signierter Release-Build, Verkleinerung (R8), Firebase als eigene
-Variante (z. B. F-Droid ohne Google), Store-Eintrag, Datenschutzerklärung, CI (Build und Tests bei jedem Push),
-Update-Anleitung für Server.
+### 15. Release-Vorbereitung (M) – ✅ vorbereitet, Veröffentlichung wartet auf Schlüssel und Datenschutz-Angaben
+Vertrieb: **GitHub-Releases** (signierte APK), **eine** App (FCM bleibt drin und wird nur genutzt, wenn `google-services.json` beim Bauen da war). Eine Veröffentlichung ist ein Tag `vX.Y.Z`.
+- **Build:** `android/app/build.gradle.kts` liest den Release-Schlüssel aus `android/app/keystore.properties` (in `.gitignore`) oder den Umgebungsvariablen `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`; ohne Schlüssel bleibt der Release-Build unsigniert. Versionsname aus `-PversionName` (Standard 1.0.0), der Versionscode folgt daraus (1.2.3 → 10203). R8 ist an, `assembleReleaseTest` prüft sie mit dem Debug-Schlüssel auf dem Gerät.
+- **CI** (`.github/workflows/ci.yml`, bei jedem Push und PR): App-Tests, Debug-Build, Release-Build mit R8 und Lint; Backend-Tests, Fat-JAR und alle e2e-Skripte gegen Postgres. **Release** (`release.yml`, bei Tag `v*.*.*`): Tests, signierte APK, `CouplesApp-X.Y.Z.apk`, SHA-256-Summe und `mapping-X.Y.Z.txt` als GitHub-Release. Secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, optional `GOOGLE_SERVICES_JSON_BASE64`.
+- **Doku:** `README.md` (Einstieg), `docs/RELEASE.md` (Schlüssel erzeugen, Secrets, Veröffentlichen, Checkliste), `docs/SERVER.md` (Server aktualisieren und prüfen, Reihenfolge mit der App), `docs/privacy.de.md` und `docs/privacy.en.md` (Datenschutzerklärung als Entwurf mit Platzhaltern für Verantwortliche Person, Kontakt und Log-Dauer). In der App verlinkt die Über-Seite Datenschutzerklärung und Quellcode.
+- **Noch zu tun vor dem ersten Release (siehe Checkliste in `docs/RELEASE.md`):** Schlüssel erzeugen und Secrets eintragen, Platzhalter der Datenschutzerklärung ausfüllen, Lizenz für den Quellcode wählen, `assembleReleaseTest` auf dem Gerät prüfen, die CI einmal grün sehen.
+- **Später bedenken:** Variante ohne Firebase für F-Droid (Product Flavor), Google Play (Konto, Store-Texte und Bilder aus `branding/`, Datenschutz als Webseite, Datensicherheit-Formular), Lizenzliste der Bibliotheken in der Über-Seite, eigene Update-Hinweise in der App.
 
 ### Räume statt voller Startseite – ✅ umgesetzt (Wohnzimmer und Küche)
 Die Startseite hat zwei Räume, zwischen denen man wischt, über die Tür in der Rückwand geht oder oben in der Raum-Leiste wählt:

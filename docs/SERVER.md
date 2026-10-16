@@ -1,0 +1,35 @@
+# Server aktualisieren und betreiben
+
+Kurzfassung für den Betrieb mit Docker Compose; Einrichtung, Sicherheit und alle Einstellungen stehen in [`backend/README.md`](../backend/README.md) (Abschnitt „Betrieb und Sicherheit“).
+
+## Update
+
+```bash
+cd /pfad/zu/couplesapp/backend
+./backup.sh                     # vorher sichern (verschlüsselt, siehe README)
+git pull
+docker compose up -d --build    # bauen und neu starten
+docker compose logs -f backend  # Start prüfen
+```
+
+- **Neu bauen, nicht nur neu starten:** Ein Neustart (`restart`) startet das alte Image. Weder `down` noch `--no-cache` sind nötig; der Gradle-Cache bleibt erhalten, ein Build dauert 1 bis 2 Minuten.
+- **Neue Einstellungen:** Jede neue Variable steht in `.env.example` und `docker-compose.example.yml`. Nach dem Pull die Vorlagen mit deinen Dateien vergleichen (`diff .env.example .env`) und Neues übernehmen; `.env` und `docker-compose.yml` überschreibt ein `git pull` nie.
+- **Datenbank:** Das Schema wird beim Start automatisch ergänzt (nur Tabellen und Spalten kommen hinzu, nichts wird entfernt oder umgebaut). Ein Zurückspielen eines alten Standes ist deshalb ohne Backup nicht vorgesehen: `./backup.sh` vorher macht es möglich.
+- **Schlüssel nie ändern:** `JWT_SECRET` und `SECRETS_KEY` sichern Fotos und Zugangsdaten. Ändert sich der Schlüssel, startet das Backend nicht mehr, solange Fotos liegen (siehe README, „Datenschutz“).
+
+## Prüfen nach dem Update
+
+1. `curl https://dein-server/ping` antwortet.
+2. Im Log steht „Application started“ und, falls eingerichtet, „FCM ist eingerichtet“ (sonst „FCM_SERVICE_ACCOUNT_FILE ist leer“ oder „konnte nicht gelesen werden“: Die Datei muss für den Container lesbar sein, `chmod 644`).
+3. `GET /push/status` zeigt `"fcm": true`, wenn der Google-Weg gebraucht wird.
+4. In der App anmelden und eine Stimmung setzen.
+
+## Reihenfolge mit der App
+
+Erst den Server aktualisieren, dann die neue App-Version freigeben (`docs/RELEASE.md`). Ältere Apps laufen am neuen Server weiter. Löst eine neue Funktion einen neuen Endpunkt aus, kennt ein alter Server ihn nicht; die App zeigt dann einen Fehler an der betroffenen Stelle.
+
+## Regelmäßig
+
+- **Täglich:** `./backup.sh` per cron; Backups auch extern ablegen. Einmal im Quartal eine Probe-Wiederherstellung.
+- **Wöchentlich:** Dependabot-Vorschläge (Pull-Requests) prüfen: CI muss grün sein.
+- **Monatlich:** Basis-Images neu ziehen (`docker compose pull && docker compose up -d --build`) und den Host aktualisieren.

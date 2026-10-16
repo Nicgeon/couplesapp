@@ -1,0 +1,86 @@
+# Baut und prüft bei jedem Push und Pull-Request: App (Tests, Debug- und Release-Build mit R8, Lint) und Backend (Tests, e2e gegen Postgres).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Der Gradle-Daemon braucht JDK 25 (android/gradle/gradle-daemon-jvm.properties)
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 25 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Tests, Debug-Build, Release-Build (R8, unsigniert) und Lint
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintRelease
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-reports
+          path: |
+            android/app/build/reports/lint-results-release.html
+            android/app/build/reports/tests/testDebugUnitTest
+          if-no-files-found: ignore
+          retention-days: 7
+
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: couples_app
+          POSTGRES_USER: couples
+          POSTGRES_PASSWORD: ci_only_password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U couples -d couples_app" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      # Wie im Dockerfile: Gradle 8.8 (das Backend hat keinen Wrapper)
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.8" }
+      - name: Tests
+        run: gradle test
+      - name: Fat-JAR bauen (wie im Dockerfile)
+        run: gradle shadowJar -x test
+      - name: Backend starten und die e2e-Skripte laufen lassen
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/couples_app
+          DB_USER: couples
+          DB_PASSWORD: ci_only_password
+          ALLOW_INSECURE_DEV: "true"
+          PUSH_ALLOW_HTTP: "1"
+          PUSH_ALLOW_PRIVATE: "1"
+          PHOTO_DIR: ${{ runner.temp }}/photos
+          BASE_URL: http://localhost:8080
+        run: |
+          mkdir -p "$PHOTO_DIR"
+          java -jar build/libs/*-all.jar > "$RUNNER_TEMP/backend.log" 2>&1 &
+          for i in $(seq 1 60); do curl -fsS "$BASE_URL/ping" >/dev/null 2>&1 && break; sleep 2; done
+          curl -fsS "$BASE_URL/ping"
+          status=0
+          for t in security lists review touch countdown mood export; do
+            echo "== ${t}_e2e.py"; python3 "e2e/${t}_e2e.py" || status=1
+          done
+          exit $status
+      - name: Backend-Log bei Fehlern
+        if: failure()
+        run: tail -n 200 "$RUNNER_TEMP/backend.log" || true

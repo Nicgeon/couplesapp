@@ -1,0 +1,67 @@
+# CouplesApp privacy policy
+
+_Last updated: [DATE]. Draft with placeholders in square brackets: fill in and review before publishing (not legal advice)._
+
+## 1. Who is responsible?
+
+CouplesApp consists of the Android app and a server (backend) that anyone can run themselves. The app shows which server it talks to under Account > Connection.
+
+- **The default server** (`https://cp-be.g3on.de`) is operated by:
+  [NAME], [ADDRESS], [EMAIL]. This person is the controller under the GDPR.
+- **If you connect the app to another server,** its operator is the controller. This policy then describes what the app and the server software do, not what that operator adds.
+
+The app contains no advertising, no analytics and no crash-reporting services, and sends nothing to the developer.
+
+## 2. What data is processed and why?
+
+The only purpose is running the app for you and your partner (Art. 6(1)(b) GDPR, providing the service).
+
+| Data | Purpose | Who sees it |
+|---|---|---|
+| Email address, password (stored only as a hash), display name | Account, sign-in, password reset | you; your partner sees the display name |
+| Link with your partner (invite code, anniversary) | Couple features | both of you |
+| Mood, answers (daily question, quiz), lists, countdowns, touches, pet and streak state, weekly review | App features | both of you (your partner's answers only after your own) |
+| Photos ("Memories") with caption | Memories; encrypted on the server with AES-256-GCM | both of you |
+| Credentials for your own Immich server (only if you set it up) | Show photos from there; stored encrypted | the server only |
+| Sessions (device name, timestamps, hash of the refresh token) | Sign-in on several devices, remote sign-out | you |
+| Delivery address for notifications (UnifiedPush address or Google token), device ID | Live notifications | the server and the delivery service you chose (section 3) |
+| Event log (kind and time of actions, no texts) | Pet history, weekly review | both of you, as an evaluation |
+
+The server software writes no content (texts, photos, moods, delivery addresses) to its log. A reverse proxy in front of it (e.g. a web server) may log IP addresses and request times; that is up to the operator ([STATE LOG RETENTION]). Without a configured mail service (SMTP), the password-reset code and address end up in the server log.
+
+## 3. Disclosure to third parties
+
+- **Delivery service for live notifications (optional, off by default):** With **UnifiedPush**, the notification passes through the distributor app and the server you chose for it (e.g. ntfy). With **Google (FCM)**, Google receives the device token and the notification type. A notification never contains texts, names or moods, only type and action; the app then fetches the content from the server itself and shows the notification. With neither, the app checks in the background by itself.
+- **Email:** For password-reset codes the server uses the SMTP service its operator configured; it receives your address and the code.
+- **BonBon (vouchers, `https://gift.g3on.de`):** When you open vouchers, the server issues a short-lived credential containing your account ID, display name and the IDs of you and your partner. Vouchers you create there (title, description, status) are stored by BonBon. If you don't use vouchers, nothing is sent.
+- **Open-source fonts** ship with the app and are not downloaded.
+
+Data is never sold, tracked or passed on for advertising.
+
+## 4. Retention
+
+- Your data stays until you delete your account. **Delete account** (Account > Data and storage) removes your data, including sessions and delivery addresses. When a couple separates, the shared data is deleted for good after 30 days; a couple without members is removed entirely.
+- Invite and reset codes are deleted after they expire; sessions expire after 90 days without use.
+- Server backups (if the operator makes any) are encrypted and deleted after 14 days.
+
+## 5. Your rights
+
+You can request access, rectification, erasure, restriction, portability and object (Art. 15 to 21 GDPR), and complain to a data-protection authority. In the app:
+
+- **Access and take-out:** Account > Data and storage > "Take your data with you" (ZIP with JSON and photos).
+- **Rectification:** display name, email and password under Account.
+- **Erasure:** Account > Data and storage > Delete account.
+
+For anything else: [EMAIL].
+
+## 6. On your device
+
+The app stores access tokens encrypted (Android Keystore) and a cache (mood, partner, quiz, pet, vouchers) on the device. It takes nothing into Android backups. Signing out deletes the tokens and the cache. Permissions: internet, notifications (only if you want them), vibration.
+
+## 7. Security
+
+Connections are encrypted (https). Passwords are stored only as hashes, photos encrypted. The source code of app and server is open: `https://github.com/Nicgeon/couplesapp`.
+
+## 8. Changes
+
+If the app gains features that use other data, this policy is updated first; the date above shows its version.

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -15,6 +17,19 @@ if (file("google-services.json").exists()) {
 // Ohne die Eigenschaft ändert sich am Build nichts: keine Zusatz-Abhängigkeit und keine zusätzlichen Quellen.
 val renderTest = providers.gradleProperty("renderTest").isPresent
 
+// Version: `versionName` (Standard unten) bestimmt auch den Versionscode (1.2.3 -> 10203); die CI setzt beides aus dem Tag (-PversionName=1.2.3).
+// Der Code muss mit jeder Veröffentlichung steigen, sonst lässt sich die App nicht darüber installieren.
+val appVersionName = providers.gradleProperty("versionName").getOrElse("1.0.0")
+val appVersionCode = providers.gradleProperty("versionCode").map { it.toInt() }.getOrElse(
+    appVersionName.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }.let { (it.getOrElse(0) { 0 }) * 10000 + it.getOrElse(1) { 0 } * 100 + it.getOrElse(2) { 0 } }
+)
+
+// Release-Schlüssel: aus `keystore.properties` (neben dieser Datei, in .gitignore) oder den Umgebungsvariablen KEYSTORE_FILE,
+// KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD (CI). Fehlt beides, bleibt der Release-Build unsigniert (Forks, normale Builds): Anleitung in docs/RELEASE.md.
+val keystoreProps = Properties().apply { file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+fun signingValue(prop: String, env: String): String? = keystoreProps.getProperty(prop) ?: System.getenv(env)?.takeIf { it.isNotBlank() }
+val releaseKeystore = signingValue("storeFile", "KEYSTORE_FILE")
+
 android {
     namespace = "de.nicgeon.couplesapp"
     compileSdk {
@@ -25,14 +40,25 @@ android {
         applicationId = "de.nicgeon.couplesapp"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = signingValue("storePassword", "KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
             // R8: Code verkleinern, verschleiern und optimieren (Regeln in proguard-rules.pro; mapping.txt entschlüsselt Absturzberichte)
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

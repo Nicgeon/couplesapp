@@ -214,7 +214,7 @@ drei Sekunden am Stück, endet die Sitzung mit `{"type":"hug","state":"done"}` a
 Ereignisprotokoll. Zustände aus Sicht einer Person: `none`, `sent`, `invited`, `holding`, `both`, `done`.
 `partnerHere` sagt, ob der Partner gerade auf dem Umarmungs-Bildschirm ist: Die App meldet dafür alle paar Sekunden `here` (Halten zählt mit,
 nach 12 Sekunden ohne Meldung oder beim Trennen der Verbindung gilt er als weg). Die Einladung bleibt trotzdem 30 Minuten offen; die App zeigt dann
-„Umarmung noch offen, … ist gerade nicht dabei“ statt „wartet“. **Erinnerung:** Hält jemand und der Partner ist nicht auf dem Bildschirm, geht
+„Umarmung noch offen, … ist gerade nicht dabei“ statt „wartet“. Die Einladung geht **immer** auch als Push raus (eine offene Live-Verbindung heißt nicht, dass die App sichtbar ist); die App zeigt sie bei sichtbarem Fenster nicht an. Auch „here“ sendet die App nur bei sichtbarem Fenster. **Erinnerung:** Hält jemand und der Partner ist nicht auf dem Bildschirm, geht
 `type=touch`, `action=hug_wait` als Push an ihn (frühestens 45 Sekunden nach der Einladung bzw. der letzten Erinnerung, höchstens dreimal je Einladung).
 `GET /touch/hug` liefert den aktuellen Zustand. Test: `python3 e2e/touch_e2e.py`.
 

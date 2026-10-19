@@ -199,7 +199,7 @@ fun TouchOverlays(controller: TouchController, viewModel: AppViewModel, token: S
     }
     LaunchedEffect(controller.sentNote) { if (controller.sentNote != null) { delay(2200); controller.sentNote = null } }
     // Der Partner lädt ein oder fängt an zu halten: deutlich spürbar, nicht nur ein Bild
-    LaunchedEffect(controller.attention) { if (controller.attention > 0L) Haptics.call(context) }
+    LaunchedEffect(controller.attention) { if (controller.attention > 0L && de.nicgeon.couplesapp.notify.AppForeground.visible) Haptics.call(context) }
     // Eine Umarmungs-Meldung in der Leiste ist überholt, sobald die App offen ist
     LaunchedEffect(controller.hug.state) { de.nicgeon.couplesapp.push.PushHandler.cancelHug(context) }
     // Tippen auf „Mitmachen“ in der Meldung: Umarmung öffnen, sobald feststeht, dass die Einladung noch offen ist
@@ -374,7 +374,8 @@ internal fun HugScreen(c: TouchController, partnerName: String) {
         try { while (true) { c.sendHold(true); delay(1000) } } finally { c.sendHold(false) }
     }
     // Solange der Bildschirm offen ist, sieht der Partner, dass man da ist (auch ohne zu halten)
-    LaunchedEffect(Unit) { while (true) { c.sendHere(); delay(4000) } }
+    // (Nur wenn die App wirklich sichtbar ist: Im Hintergrund läuft die Oberfläche weiter, aber niemand schaut hin.)
+    LaunchedEffect(Unit) { while (true) { if (de.nicgeon.couplesapp.notify.AppForeground.visible) c.sendHere(); delay(4000) } }
     // Gemeinsames Vibrationsmuster, solange beide halten; zum Schluss ein kräftiger Abschluss
     LaunchedEffect(both) { if (both) Haptics.heartbeat(context) else Haptics.cancel(context) }
     LaunchedEffect(done) { if (done) { Haptics.cancel(context); Haptics.done(context) } }

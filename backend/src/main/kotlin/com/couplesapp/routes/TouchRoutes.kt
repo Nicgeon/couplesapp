@@ -93,7 +93,9 @@ fun Route.touchRoutes() {
                 // Gibt es schon eine offene Einladung, ändert sich nichts (dann kann man einfach mithalten)
                 if (hugStore.invite(p.coupleId, userId)) {
                     recordEvent(p.coupleId, userId, "touch", "kind" to "hug")
-                    if (!TouchSocketRegistry.isOnline(p.partnerId)) PushDispatcher.notify(p.partnerId, "touch", "action" to "hug")
+                    // Immer als Meldung schicken: Eine offene Live-Verbindung heißt nicht, dass die App sichtbar ist (sie läuft auch im Hintergrund weiter).
+                    // Ist die App sichtbar, zeigt sie die Meldung nicht an (PushHandler), man sieht die Einladung ja live.
+                    PushDispatcher.notify(p.partnerId, "touch", "action" to "hug")
                 }
                 broadcastHug(p.coupleId, userId, p.partnerId)
                 return@post call.respond(TouchSendResponse(hug = hugStore.snapshot(p.coupleId, userId, p.partnerId).dto()))

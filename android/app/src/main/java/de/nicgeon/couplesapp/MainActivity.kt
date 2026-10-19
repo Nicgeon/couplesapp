@@ -89,6 +89,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         AppForeground.visible = true
+        // Eine Umarmungs-Meldung in der Leiste ist überholt, sobald die App wieder offen ist (die Einladung steht dann in der App)
+        PushHandler.cancelHug(applicationContext)
     }
 
     override fun onStop() {

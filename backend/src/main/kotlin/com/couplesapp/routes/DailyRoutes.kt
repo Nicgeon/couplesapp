@@ -145,6 +145,8 @@ internal fun ownQuestionAskedBy(id: UUID?, viewer: UUID): String? = id?.let {
 }
 
 /** Text in der Sprache der Anfrage; fehlt sie, Englisch, sonst irgendeine. */
+internal fun questionTextFor(key: String, language: String): String = textFor(key, language)
+
 private fun textFor(key: String, language: String): String = transaction {
     val rows = DailyQuestionTexts.select { DailyQuestionTexts.questionKey eq key }.associate { it[DailyQuestionTexts.language] to it[DailyQuestionTexts.text] }
     rows[language] ?: rows[Localization.FALLBACK] ?: rows.values.firstOrNull() ?: key

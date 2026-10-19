@@ -74,6 +74,23 @@ chk("Ben hat noch seine eine Frage offen, Anna drei", req("GET", "/daily/questio
 s, ans = req("PUT", "/daily/answer", a, {"text": "Unser Urlaub"}); chk("antworten wie bei jeder Frage", s == 200 and ans["own"] is True and ans["myAnswer"] == "Unser Urlaub", ans)
 s, ans = req("PUT", "/daily/answer", b, {"text": "Der Sonnenaufgang"}); chk("Ben antwortet, Anna sieht die Antwort", s == 200 and req("GET", "/daily", a)[1]["partnerAnswer"] == "Der Sonnenaufgang")
 
+# --- Erinnerungen: die Zeitleiste bekommt beantwortete Fragen und Meilensteine ---
+chk("Momente ohne Partner 400", req("GET", "/moments", solo)[0] == 400)
+chk("Momente ohne Token 401", req("GET", "/moments")[0] == 401)
+s, mo = req("GET", "/moments", a)
+chk("Momente: Frage des Tages mit beiden Antworten und Absender", s == 200 and any(i["kind"] == "daily" and i["myAnswer"] == "Unser Urlaub" and i["partnerAnswer"] == "Der Sonnenaufgang" and i["askedBy"] == "me" and i["text"] == "Frage 0?" for i in mo["items"]), mo)
+chk("Momente: der Tag der Verknüpfung", any(i["kind"] == "milestone" and i["code"] == "joined" for i in mo["items"]), mo)
+_, mb = req("GET", "/moments", b)
+chk("Momente: Ben sieht dieselbe Frage mit vertauschten Antworten und Absender Anna", any(i["kind"] == "daily" and i["myAnswer"] == "Der Sonnenaufgang" and i["partnerAnswer"] == "Unser Urlaub" and i["askedBy"] == "partner" for i in mb["items"]), mb)
+chk("Momente: limit wird begrenzt", req("GET", "/moments?limit=0", a)[0] == 200 and req("GET", "/moments?limit=9999", a)[0] == 200)
+chk("Momente: kaputtes Datum wird ignoriert", req("GET", "/moments?before=morgen", a)[0] == 200)
+d1, d2 = pair("d")
+req("GET", "/daily", d1); req("PUT", "/daily/answer", d2, {"text": "GEHEIME ANTWORT VON D2"})
+_, md = req("GET", "/moments", d1)
+chk("Momente: eine Frage, die man selbst nicht beantwortet hat, steht nicht drin (Antwort des Partners bleibt verborgen)", not any(i["kind"] == "daily" for i in md["items"]) and "GEHEIME" not in json.dumps(md), md)
+_, md2 = req("GET", "/moments", d2)
+chk("Momente: wer geantwortet hat, sieht die Frage", any(i["kind"] == "daily" and i["myAnswer"] == "GEHEIME ANTWORT VON D2" and i["partnerAnswer"] is None for i in md2["items"]), md2)
+
 # --- Anderes Paar sieht nichts davon ---
 c1, c2 = pair("c")
 _, rc = req("GET", "/daily/questions", c1)

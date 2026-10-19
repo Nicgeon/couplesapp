@@ -234,6 +234,19 @@ data class PhotoItem(
     val height: Int = 0
 )
 
+/**
+ * Ein Moment der Zeitleiste neben den Fotos: [kind] „daily“ (beantwortete Frage des Tages), „milestone“ ([code] „streak“, „anniversary“, „joined“; [n] Tage oder Jahre)
+ * oder „pet“ ([code] „away“ oder „returned“). Die Antwort des Partners kommt erst, wenn man selbst geantwortet hat (das regelt der Server).
+ */
+@Serializable
+data class MomentItem(
+    val kind: String, val day: String, val code: String? = null, val n: Int = 0,
+    val text: String? = null, val myAnswer: String? = null, val partnerAnswer: String? = null, val askedBy: String? = null, val petName: String? = null
+)
+
+@Serializable
+data class MomentsResponse(val items: List<MomentItem> = emptyList(), val hasMore: Boolean = false)
+
 @Serializable
 data class PhotoListResponse(val items: List<PhotoItem> = emptyList(), val hasMore: Boolean = false)
 

@@ -1,0 +1,145 @@
+package com.couplesapp.routes
+
+import com.couplesapp.models.CoupleDailyQuestions
+import com.couplesapp.models.Couples
+import com.couplesapp.models.DailyActivities
+import com.couplesapp.models.DailyAnswers
+import com.couplesapp.models.ErrorResponse
+import com.couplesapp.models.Events
+import com.couplesapp.models.Pets
+import com.couplesapp.security.RateLimiter
+import com.couplesapp.security.currentUserId
+import com.couplesapp.security.respondRateLimited
+import io.ktor.http.*
+import io.ktor.server.application.*
+import io.ktor.server.response.*
+import io.ktor.server.routing.*
+import kotlinx.serialization.Serializable
+import org.jetbrains.exposed.sql.SortOrder
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
+import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.or
+import org.jetbrains.exposed.sql.select
+import org.jetbrains.exposed.sql.transactions.transaction
+import java.time.Duration
+import java.time.LocalDate
+import java.util.UUID
+
+/**
+ * Ein Moment der Zeitleiste in den Erinnerungen (neben den Fotos): eine beantwortete Frage des Tages, ein Meilenstein oder ein Haustier-Ereignis.
+ * [kind] "daily" | "milestone" | "pet"; [code] bei Meilensteinen "streak" | "anniversary" | "joined", beim Haustier "away" | "returned"; [n] die Tage in Folge
+ * oder die Jahre. Antworten und Fragen stehen nur für das eigene Paar da, die Antwort des Partners erst, wenn man selbst geantwortet hat.
+ */
+@Serializable
+data class MomentDto(
+    val kind: String, val day: String, val code: String? = null, val n: Int = 0,
+    val text: String? = null, val myAnswer: String? = null, val partnerAnswer: String? = null, val askedBy: String? = null,
+    val petName: String? = null
+)
+
+@Serializable
+data class MomentsResponse(val items: List<MomentDto>, val hasMore: Boolean)
+
+/** Reine Rechenregeln der Momente (getrennt von der Datenbank, damit sie sich testen lassen). */
+object MomentsMath {
+    /** Serien, die als Meilenstein in die Zeitleiste kommen. */
+    val STREAK_MILESTONES = listOf(7, 14, 30, 50, 100, 150, 200, 365, 500, 730, 1000)
+
+    /**
+     * Wann eine Serie gemeinsamer Tage welche Länge erreicht hat; dieselben Regeln wie [computeStreak] (ausgefallene Tage bis zum Zerfall
+     * unterbrechen die Serie nicht und zählen nicht mit). Ergebnis: (Tag, Länge), älteste zuerst.
+     */
+    fun streakMilestones(jointDays: Set<LocalDate>, thresholds: List<Int> = STREAK_MILESTONES): List<Pair<LocalDate, Int>> {
+        val out = mutableListOf<Pair<LocalDate, Int>>()
+        var run = 0
+        var previous: LocalDate? = null
+        for (day in jointDays.sorted()) {
+            val gap = previous?.let { java.time.temporal.ChronoUnit.DAYS.between(it, day) }
+            run = if (gap == null || gap > WILT_DAYS + 1) 1 else run + 1
+            if (run in thresholds) out += day to run
+            previous = day
+        }
+        return out
+    }
+
+    /** Die Jahrestage seit [date] bis einschließlich [today]: (Tag, Jahre ab 1), älteste zuerst. */
+    fun anniversaries(date: LocalDate, today: LocalDate): List<Pair<LocalDate, Int>> =
+        ((date.year + 1)..today.year).map { CountdownMath.occurrenceIn(date, it) to (it - date.year) }.filter { it.first <= today }
+
+    private fun order(kind: String) = when (kind) { "daily" -> 0; "milestone" -> 1; else -> 2 }
+
+    /**
+     * Eine Seite der Zeitleiste, neueste zuerst. Es werden nur Momente vor [before] genommen, und die Seite endet an einer Tagesgrenze
+     * (ein Tag wird nie zerschnitten), sobald mindestens [limit] Momente da sind. Zweiter Wert: ob noch ältere folgen.
+     */
+    fun page(all: List<MomentDto>, before: LocalDate?, limit: Int): Pair<List<MomentDto>, Boolean> {
+        val sorted = all.filter { before == null || LocalDate.parse(it.day) < before }
+            .sortedWith(compareByDescending<MomentDto> { it.day }.thenBy { order(it.kind) }.thenBy { it.n })
+        if (sorted.size <= limit) return sorted to false
+        var end = limit
+        while (end < sorted.size && sorted[end].day == sorted[end - 1].day) end++
+        return sorted.take(end) to (end < sorted.size)
+    }
+}
+
+private val momentsLimiter = RateLimiter(60, Duration.ofMinutes(10))
+
+private fun momentsOf(coupleId: UUID, viewerId: UUID, partnerId: UUID, language: String): List<MomentDto> {
+    val today = streakToday()
+    val out = mutableListOf<MomentDto>()
+
+    // Fragen des Tages, die man selbst beantwortet hat (die Antwort des Partners dazu, wenn sie da ist)
+    val days = transaction { CoupleDailyQuestions.select { (CoupleDailyQuestions.coupleId eq coupleId) and (CoupleDailyQuestions.day less today.plusDays(1)) }.orderBy(CoupleDailyQuestions.day, SortOrder.DESC).toList() }
+    val answers = if (days.isEmpty()) emptyMap() else transaction {
+        DailyAnswers.select { DailyAnswers.coupleDayId inList days.map { it[CoupleDailyQuestions.id].value } }
+            .groupBy({ it[DailyAnswers.coupleDayId] }, { it[DailyAnswers.userId] to it[DailyAnswers.text] })
+    }
+    days.forEach { d ->
+        val byUser = answers[d[CoupleDailyQuestions.id].value].orEmpty().toMap()
+        val mine = byUser[viewerId] ?: return@forEach
+        val ownId = d[CoupleDailyQuestions.ownQuestionId]
+        out += MomentDto(
+            kind = "daily", day = d[CoupleDailyQuestions.day].toString(),
+            text = ownQuestionText(ownId) ?: questionTextFor(d[CoupleDailyQuestions.questionKey], language),
+            myAnswer = mine, partnerAnswer = byUser[partnerId], askedBy = ownQuestionAskedBy(ownId, viewerId)
+        )
+    }
+
+    // Meilensteine: Serien gemeinsamer Tage, Jahrestage, der Tag der Verknüpfung
+    val joint = transaction {
+        val a = DailyActivities.select { DailyActivities.userId eq viewerId }.map { it[DailyActivities.day] }.toSet()
+        val b = DailyActivities.select { DailyActivities.userId eq partnerId }.map { it[DailyActivities.day] }.toSet()
+        a intersect b
+    }
+    MomentsMath.streakMilestones(joint).forEach { (day, n) -> out += MomentDto(kind = "milestone", day = day.toString(), code = "streak", n = n) }
+    val couple = transaction { Couples.select { Couples.id eq coupleId }.singleOrNull() }
+    if (couple != null) {
+        val joined = couple[Couples.createdAt].atZone(STREAK_ZONE).toLocalDate()
+        out += MomentDto(kind = "milestone", day = joined.toString(), code = "joined")
+        val anniversary = couple[Couples.anniversaryDate] ?: joined
+        MomentsMath.anniversaries(anniversary, today).forEach { (day, years) -> out += MomentDto(kind = "milestone", day = day.toString(), code = "anniversary", n = years) }
+    }
+
+    // Haustier: weggelaufen und zurückgekommen
+    val petName = transaction { Pets.select { Pets.coupleId eq coupleId }.singleOrNull()?.get(Pets.name) }
+    transaction { Events.select { (Events.coupleId eq coupleId) and ((Events.kind eq "pet_away") or (Events.kind eq "pet_returned")) }.toList() }.forEach { e ->
+        out += MomentDto(kind = "pet", day = e[Events.createdAt].atZone(STREAK_ZONE).toLocalDate().toString(), code = if (e[Events.kind] == "pet_away") "away" else "returned", petName = petName)
+    }
+    return out
+}
+
+fun Route.momentsRoutes() {
+    route("/moments") {
+        get {
+            val userId = call.currentUserId()
+            val partner = findPartner(userId) ?: return@get call.respond(HttpStatusCode.BadRequest, ErrorResponse("Du brauchst einen verknüpften Partner für die Erinnerungen"))
+            momentsLimiter.hit(userId.toString())?.let { call.respondRateLimited(it); return@get }
+            val before = call.request.queryParameters["before"]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            val limit = (call.request.queryParameters["limit"]?.toIntOrNull() ?: 30).coerceIn(1, 60)
+            val (items, more) = MomentsMath.page(momentsOf(partner.coupleId, userId, partner.partnerId, com.couplesapp.i18n.Localization.languageOf(call)), before, limit)
+            call.respond(MomentsResponse(items, more))
+        }
+    }
+}

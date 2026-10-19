@@ -1607,4 +1607,23 @@
     <string name="daily_own_rule">The oldest question goes first. A question of your own comes at most every other day, in between come the usual ones.</string>
     <string name="daily_own_label_me">Your question</string>
     <string name="daily_own_label_partner">Question from %1$s</string>
+    <string name="moment_streak">%1$d days in a row</string>
+    <string name="moment_streak_note">The plant keeps growing</string>
+    <plurals name="moment_anniversary">
+        <item quantity="one">1 year together</item>
+        <item quantity="other">%1$d years together</item>
+    </plurals>
+    <string name="moment_anniversary_note">Anniversary</string>
+    <string name="moment_joined">You connected in the app</string>
+    <string name="moment_joined_note">Your story starts here</string>
+    <string name="moment_pet_away">%1$s ran away</string>
+    <string name="moment_pet_returned">%1$s came back</string>
+    <string name="moment_pet_default">The pet</string>
+    <string name="moment_toggle">Show or hide the full answers</string>
+    <string name="memories_filter_all">All</string>
+    <string name="memories_filter_photos">Photos</string>
+    <string name="memories_filter_questions">Questions</string>
+    <string name="memories_filter_milestones">Milestones</string>
+    <string name="memories_questions_empty">Answered questions of the day show up here.</string>
+    <string name="memories_milestones_empty">Milestones like 100 days in a row show up here.</string>
 </resources>

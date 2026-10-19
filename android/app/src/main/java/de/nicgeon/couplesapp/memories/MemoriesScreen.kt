@@ -70,6 +70,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import de.nicgeon.couplesapp.R
+import de.nicgeon.couplesapp.core.network.MomentItem
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import de.nicgeon.couplesapp.core.i18n.AppLocale
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.i18n.tPlural
@@ -101,17 +106,6 @@ fun AuthImage(
     }
 }
 
-private sealed interface Row_ {
-    data class Header(val key: String, val label: String, val count: Int) : Row_
-    data class Photos(val key: String, val items: List<PhotoItem>) : Row_
-}
-
-private fun rows(items: List<PhotoItem>): List<Row_> =
-    groupByMonth(items, AppLocale.locale()).flatMap { group ->
-        listOf<Row_>(Row_.Header(group.key, group.label, group.items.size)) +
-            group.items.chunked(3).mapIndexed { i, chunk -> Row_.Photos("${group.key}#$i", chunk) }
-    }
-
 /** Erinnerungen: Zeitleiste der gemeinsamen Fotos, Hochladen, Ansicht und Einstellungen der Quelle. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -122,6 +116,11 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
 
     val items = remember { mutableStateListOf<PhotoItem>() }
     var hasMore by remember { mutableStateOf(false) }
+    // Neben den Fotos: beantwortete Fragen, Meilensteine und Haustier-Ereignisse
+    val moments = remember { mutableStateListOf<MomentItem>() }
+    var momentsMore by remember { mutableStateOf(false) }
+    var filter by rememberSaveable { mutableStateOf(TimelineFilter.ALL) }
+    var expandedMoment by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var problem by remember { mutableStateOf("") }
     var source by remember { mutableStateOf<PhotoSourceInfo?>(null) }
@@ -145,6 +144,8 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
         api.photos(token).onSuccess {
             items.clear(); items.addAll(it.items); hasMore = it.hasMore
         }.onFailure { problem = it.userMessage() }
+        // Die Momente sind eine Beigabe: scheitern sie, bleibt die Zeitleiste mit den Fotos
+        api.moments(token).onSuccess { moments.clear(); moments.addAll(it.items); momentsMore = it.hasMore }
         loading = false
     }
 
@@ -203,22 +204,41 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
                 Text(problem, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
             }
 
-            if (items.isEmpty() && !loading) {
+            if (items.isEmpty() && moments.isEmpty() && !loading) {
                 EmptyState(canAdd = source?.canUpload != false, source = source, onAdd = ::onAdd)
             } else {
-                val entries = rows(items)
+                // Filter: alles zusammen oder nur Fotos, Fragen, Meilensteine
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        TimelineFilter.ALL to R.string.memories_filter_all, TimelineFilter.PHOTOS to R.string.memories_filter_photos,
+                        TimelineFilter.QUESTIONS to R.string.memories_filter_questions, TimelineFilter.MILESTONES to R.string.memories_filter_milestones
+                    ).forEach { (f, label) ->
+                        FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(t(label)) })
+                    }
+                }
+                val entries = buildTimeline(items, moments, filter, AppLocale.locale())
+                val anyMore = (hasMore && filter != TimelineFilter.QUESTIONS && filter != TimelineFilter.MILESTONES) || (momentsMore && filter != TimelineFilter.PHOTOS)
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    item(key = "info") { InfoRow(items.size, hasMore, source) }
-                    items(entries, key = { if (it is Row_.Header) "h" + it.key else (it as Row_.Photos).key }) { entry ->
+                    if (filter == TimelineFilter.ALL || filter == TimelineFilter.PHOTOS) item(key = "info") { InfoRow(items.size, hasMore, source) }
+                    if (entries.isEmpty() && !loading && filter != TimelineFilter.ALL) item(key = "empty") {
+                        Text(
+                            t(when (filter) { TimelineFilter.QUESTIONS -> R.string.memories_questions_empty; TimelineFilter.MILESTONES -> R.string.memories_milestones_empty; else -> R.string.memories_photos_label }),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 24.dp)
+                        )
+                    }
+                    items(entries, key = { (if (it is TimelineRow.Header) "h" else "") + it.key }) { entry ->
                         when (entry) {
-                            is Row_.Header -> Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 5.dp), verticalAlignment = Alignment.Bottom) {
+                            is TimelineRow.Header -> Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 5.dp), verticalAlignment = Alignment.Bottom) {
                                 Text(entry.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                                 Text(entry.count.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            is Row_.Photos -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            is TimelineRow.Moment -> Box(Modifier.padding(vertical = 4.dp)) {
+                                MomentCard(entry.item, partnerName, expandedMoment == entry.key, { expandedMoment = if (expandedMoment == entry.key) null else entry.key })
+                            }
+                            is TimelineRow.Photos -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                                 entry.items.forEach { photo ->
                                     AuthImage(
                                         api, token, photo.id, thumb = true,
@@ -230,11 +250,12 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
                             }
                         }
                     }
-                    if (hasMore) item(key = "more") {
+                    if (anyMore) item(key = "more") {
                         TextButton(
                             onClick = {
                                 scope.launch {
-                                    api.photos(token, before = items.lastOrNull()?.takenAt).onSuccess { items.addAll(it.items); hasMore = it.hasMore }
+                                    if (hasMore) api.photos(token, before = items.lastOrNull()?.takenAt).onSuccess { items.addAll(it.items); hasMore = it.hasMore }
+                                    if (momentsMore) api.moments(token, before = moments.lastOrNull()?.day).onSuccess { moments.addAll(it.items); momentsMore = it.hasMore }
                                 }
                             },
                             modifier = Modifier.fillMaxWidth()

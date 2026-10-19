@@ -67,6 +67,7 @@ object Texts {
             "Die Frage muss zwischen 1 und 200 Zeichen lang sein" to "The question must be between 1 and 200 characters long",
             "Du hast schon 5 Fragen vorbereitet. Warte, bis eine gestellt wurde." to "You already have 5 questions prepared. Wait until one has been asked.",
             "Frage nicht gefunden" to "Question not found",
+            "Du brauchst einen verknüpften Partner für die Erinnerungen" to "You need a linked partner for memories",
             "Heute sind keine weiteren Buchungen mehr möglich" to "No more bookings are possible today",
             "Es sind schon zu viele Wiedergutmachungen offen" to "There are already too many open amends",
             "Es gibt nichts zurückzunehmen" to "There is nothing to take back",

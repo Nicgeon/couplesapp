@@ -12,6 +12,7 @@ import com.couplesapp.routes.accountRoutes
 import com.couplesapp.routes.authRoutes
 import com.couplesapp.routes.bonbonRoutes
 import com.couplesapp.routes.exportRoutes
+import com.couplesapp.routes.momentsRoutes
 import com.couplesapp.routes.streakRoutes
 import com.couplesapp.routes.pushRoutes
 import com.couplesapp.routes.moodRoutes
@@ -156,6 +157,7 @@ fun Application.module() {
             sessionRoutes()
             photoRoutes()
             dailyRoutes()
+            momentsRoutes()
             reviewRoutes()
             listRoutes()
             touchRoutes()

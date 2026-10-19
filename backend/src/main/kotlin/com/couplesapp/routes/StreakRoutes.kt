@@ -68,7 +68,7 @@ data class StreakResult(
 )
 
 /** Mehr als so viele Tage ohne gemeinsamen Tag in Folge zerfällt die Pflanze (2 welke Tage, am dritten zerfällt sie). */
-private const val WILT_DAYS = 2L
+internal const val WILT_DAYS = 2L
 
 /**
  * Streak aus den gemeinsamen Tagen (beide haben etwas getan). Fällt ein Tag aus, welkt die Pflanze: erster ausgefallener

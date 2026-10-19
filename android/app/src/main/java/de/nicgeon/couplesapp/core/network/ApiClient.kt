@@ -680,6 +680,13 @@ class ApiClient(
 
     // --- Erinnerungen (Fotos) ---
 
+    suspend fun moments(token: String, before: String? = null): Result<MomentsResponse> = runCatching {
+        client.get("$baseUrl/moments") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            if (before != null) parameter("before", before)
+        }.body()
+    }
+
     suspend fun photoSource(token: String): Result<PhotoSourceInfo> = runCatching {
         client.get("$baseUrl/photos/source") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
     }

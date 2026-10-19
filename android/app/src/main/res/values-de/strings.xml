@@ -1607,4 +1607,23 @@
     <string name="daily_own_rule">Die älteste Frage kommt zuerst. Eine eigene Frage kommt höchstens jeden zweiten Tag, dazwischen kommen die gewohnten.</string>
     <string name="daily_own_label_me">Deine Frage</string>
     <string name="daily_own_label_partner">Frage von %1$s</string>
+    <string name="moment_streak">%1$d Tage in Folge</string>
+    <string name="moment_streak_note">Die Pflanze wächst weiter</string>
+    <plurals name="moment_anniversary">
+        <item quantity="one">1 Jahr zusammen</item>
+        <item quantity="other">%1$d Jahre zusammen</item>
+    </plurals>
+    <string name="moment_anniversary_note">Jahrestag</string>
+    <string name="moment_joined">Ihr habt euch in der App verbunden</string>
+    <string name="moment_joined_note">Hier beginnt eure Geschichte</string>
+    <string name="moment_pet_away">%1$s ist weggelaufen</string>
+    <string name="moment_pet_returned">%1$s ist zurückgekommen</string>
+    <string name="moment_pet_default">Das Haustier</string>
+    <string name="moment_toggle">Antworten ganz zeigen oder einklappen</string>
+    <string name="memories_filter_all">Alles</string>
+    <string name="memories_filter_photos">Fotos</string>
+    <string name="memories_filter_questions">Fragen</string>
+    <string name="memories_filter_milestones">Meilensteine</string>
+    <string name="memories_questions_empty">Beantwortete Fragen des Tages erscheinen hier.</string>
+    <string name="memories_milestones_empty">Meilensteine wie 100 Tage in Folge erscheinen hier.</string>
 </resources>

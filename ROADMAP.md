@@ -182,7 +182,8 @@ Kleine Gesten per Tipp, die beim Partner live ankommen (Push wie bisher, mit kle
 - **Technik:** kurzlebige „Berührungs-Sitzung“ im Backend (TTL, Zeitstempel beider Seiten) über die vorhandene WebSocket-
   Verbindung und Push; Vibration über die Haptik-API; „Bewegung reduzieren“ beachten; Ratenbegrenzung gegen Spam.
 - **Umgesetzt:** runder Knopf zwischen Teppich und Navigation, Auswahl mit Kuss, Umarmung, Anstupsen und „Ich denk an dich“, Live per WebSocket plus Push (eigener Schalter unter Mitteilungen), Umarmung mit gemeinsamem Halten (3 Sekunden, Herzschlag-Vibration bei beiden), Ratenbegrenzung.
-- **Später bedenken:** Schnellzugriff als Widget („Mehr Widgets“), Ereignisse landen im Protokoll und im Wochenrückblick.
+- **Nachgeschärft (Rückmeldung nach dem Test mit dem Testpartner):** Die App zeigt nur „… wartet auf dich“, solange der Partner wirklich auf dem Umarmungs-Bildschirm ist (`partnerHere`); sonst „Umarmung noch offen“ mit „vor N Min. eingeladen“. Umarmungs-Meldungen haben einen eigenen, auffälligen Kanal „Umarmungen“ (Heads-up, zwei deutliche Herzschläge als Vibration, kein Licht) mit der Schaltfläche „Mitmachen“, verschwinden nach 30 Minuten von selbst und werden entfernt, sobald die App offen ist. Wer hält und wartet, schickt dem Partner bis zu drei Erinnerungen (`hug_wait`, mit Abstand). Fängt der Partner bei offener App an zu halten, öffnet sich die Umarmung von selbst und vibriert.
+- **Später bedenken:** Schnellzugriff als Widget („Mehr Widgets“), Ereignisse landen im Protokoll und im Wochenrückblick; dieselbe Behandlung (eigener Kanal, Erinnerung) für andere „Ich warte auf dich“-Interaktionen, falls welche dazukommen (Minispiele: „du bist dran“).
 
 ### 11. Countdown (S bis M, Design) – ✅ umgesetzt (App, Backend und Widget; Export und Rückblick folgen)
 Countdown zum Jahrestag, Urlaub, Treffen oder eigenen Terminen, von beiden bearbeitbar.

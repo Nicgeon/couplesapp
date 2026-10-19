@@ -64,6 +64,8 @@ data class PushEvent(
     val key: String? get() = voucherId?.let { "${type?.wire ?: "unknown"}:$it" }
 
     val isCountdown: Boolean get() = type == PushEventType.COUNTDOWN
+    /** Einladung zur Umarmung oder Erinnerung, dass der Partner schon hält und wartet: das soll man bemerken. */
+    val isHug: Boolean get() = type == PushEventType.TOUCH && (action == "hug" || action == "hug_wait")
     val isAnniversary: Boolean get() = isCountdown && kind == "anniversary"
 
     /** Überschrift der Mitteilung: bei Countdowns die Stufe („Noch 7 Tage“), sonst der App-Name. */
@@ -107,6 +109,7 @@ data class PushEvent(
                 "nudge" -> R.string.push_touch_nudge
                 "think" -> R.string.push_touch_think
                 "hug" -> R.string.push_touch_hug
+                "hug_wait" -> R.string.push_touch_hug_wait
                 else -> R.string.push_touch_kiss
             }
             PushEventType.PET_STATE -> when (action) {

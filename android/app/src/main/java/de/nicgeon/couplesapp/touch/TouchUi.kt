@@ -198,6 +198,16 @@ fun TouchOverlays(controller: TouchController, viewModel: AppViewModel, token: S
         if (controller.banner?.id == b.id) controller.banner = null
     }
     LaunchedEffect(controller.sentNote) { if (controller.sentNote != null) { delay(2200); controller.sentNote = null } }
+    // Der Partner lädt ein oder fängt an zu halten: deutlich spürbar, nicht nur ein Bild
+    LaunchedEffect(controller.attention) { if (controller.attention > 0L) Haptics.call(context) }
+    // Eine Umarmungs-Meldung in der Leiste ist überholt, sobald die App offen ist
+    LaunchedEffect(controller.hug.state) { de.nicgeon.couplesapp.push.PushHandler.cancelHug(context) }
+    // Tippen auf „Mitmachen“ in der Meldung: Umarmung öffnen, sobald feststeht, dass die Einladung noch offen ist
+    LaunchedEffect(viewModel.pendingHugOpen, controller.synced, controller.hug.state) {
+        if (!viewModel.pendingHugOpen || !controller.synced) return@LaunchedEffect
+        viewModel.consumeHugOpenRequest()
+        if (controller.hug.state in setOf("invited", "holding", "both")) controller.hugOpen = true
+    }
 
     if (controller.sheetOpen) TouchSheet(controller, viewModel, token, partnerName)
     controller.banner?.let { b -> TouchBanner(b.kind, partnerName, onBack = { controller.banner = null; send(viewModel, token, controller, b.kind) }, onClose = { controller.banner = null }) }
@@ -240,8 +250,16 @@ private fun TouchSheet(c: TouchController, viewModel: AppViewModel, token: Strin
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         TwoHeartsIcon(honey(dark), 30)
                         Column(Modifier.weight(1f)) {
-                            Text(t(R.string.hug_waiting_title), fontWeight = FontWeight.ExtraBold)
-                            Text(t(R.string.hug_waiting_sub, partnerName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            // Wartet der Partner wirklich (Bildschirm offen), oder ist die Einladung nur noch offen und er ist längst weg?
+                            if (c.hug.partnerHere) {
+                                Text(t(R.string.hug_waiting_title), fontWeight = FontWeight.ExtraBold)
+                                Text(t(R.string.hug_waiting_sub_here, partnerName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            } else {
+                                val left = ((c.hug.expiresInSec + 59) / 60).toInt().coerceAtLeast(1)
+                                val ago = ((1800 - c.hug.expiresInSec) / 60).toInt().coerceAtLeast(0)
+                                Text(t(R.string.hug_open_title), fontWeight = FontWeight.ExtraBold)
+                                Text(t(R.string.hug_open_sub, partnerName, ago, left), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                         Text(t(R.string.hug_join), color = honey(dark), fontWeight = FontWeight.Bold)
                     }
@@ -339,7 +357,7 @@ private fun KissOverlay(partnerName: String, onBack: () -> Unit, onClose: () -> 
 // Umarmung
 // ----------------------------------------------------------------------------------------------------------------------------
 @Composable
-private fun HugScreen(c: TouchController, partnerName: String) {
+internal fun HugScreen(c: TouchController, partnerName: String) {
     val context = LocalContext.current
     val dark = CouplesTheme.extras.isDark
     val reduce = LocalCouplesUi.current.reduceMotion
@@ -355,6 +373,8 @@ private fun HugScreen(c: TouchController, partnerName: String) {
         if (!pressing || done) return@LaunchedEffect
         try { while (true) { c.sendHold(true); delay(1000) } } finally { c.sendHold(false) }
     }
+    // Solange der Bildschirm offen ist, sieht der Partner, dass man da ist (auch ohne zu halten)
+    LaunchedEffect(Unit) { while (true) { c.sendHere(); delay(4000) } }
     // Gemeinsames Vibrationsmuster, solange beide halten; zum Schluss ein kräftiger Abschluss
     LaunchedEffect(both) { if (both) Haptics.heartbeat(context) else Haptics.cancel(context) }
     LaunchedEffect(done) { if (done) { Haptics.cancel(context); Haptics.done(context) } }
@@ -367,7 +387,9 @@ private fun HugScreen(c: TouchController, partnerName: String) {
     val pulse = if (both && !reduce) rememberInfiniteTransition(label = "hugPulse").animateFloat(0f, 1f, infiniteRepeatable(tween(850), RepeatMode.Reverse), label = "hugPulse").value else 0f
 
     val (title, sub) = when (hug.state) {
-        "invited" -> t(R.string.hug_invited_title, partnerName) to t(R.string.hug_invited_sub)
+        "invited" ->
+            if (hug.partnerHere) t(R.string.hug_invited_title, partnerName) to t(R.string.hug_invited_sub)
+            else t(R.string.hug_away_title, partnerName) to t(R.string.hug_away_sub, partnerName)
         "holding" -> t(R.string.hug_hold_title) to t(R.string.hug_hold_sub, partnerName)
         "both" -> t(R.string.hug_both_title) to t(R.string.hug_both_sub)
         "done" -> t(R.string.hug_done_title) to t(R.string.hug_done_sub)

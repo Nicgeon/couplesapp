@@ -26,7 +26,18 @@ object PushHandler {
 
     /** Tippen auf eine Countdown-Meldung öffnet die Countdown-Seite. */
     const val ACTION_OPEN_COUNTDOWN = "de.nicgeon.couplesapp.action.OPEN_COUNTDOWN"
+
+    /** Nimmt eine offene Umarmungs-Meldung weg (der Bildschirm ist offen oder die Umarmung ist vorbei). */
+    fun cancelHug(context: Context) {
+        runCatching { androidx.core.app.NotificationManagerCompat.from(context).cancel(ID_HUG) }
+    }
+
+    /** Tippen auf die Umarmungs-Meldung öffnet den Umarmungs-Bildschirm. */
+    const val ACTION_OPEN_HUG = "de.nicgeon.couplesapp.action.OPEN_HUG"
     private const val ID_PUSH = 3001
+    private const val ID_HUG = ID_PUSH + 500
+    /** So lange bleibt eine Einladung offen (siehe HugStore im Backend): danach verschwindet die Meldung von selbst. */
+    private const val HUG_TIMEOUT_MS = 30 * 60_000L
 
     /**
      * Eine Meldung, die nicht von BonBon stammt (z. B. die „Test-Benachrichtigung“ der ntfy-App): Sie beweist, dass der
@@ -65,18 +76,22 @@ object PushHandler {
         event.key?.let { if (!store.markPushSeen(it)) return }
         val isVoucher = event.type?.isVoucher != false
         val channel = when {
+            event.isHug -> NotifChannel.HUG
             isVoucher -> NotifChannel.VOUCHERS
             event.type == PushEventType.STREAK_COMPLETE || event.type == PushEventType.STREAK_STATE || event.isCountdown -> NotifChannel.REMINDER
             else -> NotifChannel.PARTNER
         }
         // Eine eigene ID je Art: eine neue Stimmung ersetzt die alte Meldung, statt sie zu stapeln
         // (Jahrestag und eigene Termine bekommen je eine eigene Meldung, damit sie sich nicht gegenseitig ersetzen.)
-        val id = ID_PUSH + 10 + (event.type?.ordinal ?: 99) + if (event.isAnniversary) 100 else 0
+        // (Eine Umarmung hat eine feste ID: die Erinnerung ersetzt die Einladung und meldet sich dabei erneut.)
+        val id = if (event.isHug) ID_HUG else ID_PUSH + 10 + (event.type?.ordinal ?: 99) + if (event.isAnniversary) 100 else 0
         Notifier.post(
             context, channel, id, event.title(), event.body(),
             publicText = t(if (isVoucher) R.string.push_voucher_public else R.string.push_public),
             publicTitle = t(R.string.app_name),
-            openAction = when { isVoucher -> ACTION_OPEN_VOUCHERS; event.isCountdown -> ACTION_OPEN_COUNTDOWN; else -> null }
+            openAction = when { isVoucher -> ACTION_OPEN_VOUCHERS; event.isCountdown -> ACTION_OPEN_COUNTDOWN; event.isHug -> ACTION_OPEN_HUG; else -> null },
+            timeoutMs = if (event.isHug) HUG_TIMEOUT_MS else 0,
+            actionLabel = if (event.isHug) t(R.string.hug_join) else null
         )
     }
 }

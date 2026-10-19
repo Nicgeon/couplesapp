@@ -37,6 +37,12 @@ class TouchController(private val api: ApiClient, private val token: String) {
     var hug by mutableStateOf(HugState())
     var hugOpen by mutableStateOf(false)
     var sentNote by mutableStateOf<String?>(null)
+    /** Die erste Umarmungs-Meldung nach dem Verbinden ist da: erst dann weiß die App, ob eine Einladung offen ist. */
+    var synced by mutableStateOf(false)
+        private set
+    /** Zählt hoch, wenn der Partner gerade eingeladen hat oder zu halten beginnt: die Oberfläche macht dann auf sich aufmerksam. */
+    var attention by mutableStateOf(0L)
+        private set
     /** Wird kurz vor dem Anzeigen einer Berührung gesetzt, damit die Oberfläche dazu vibrieren kann. */
     var lastKind by mutableStateOf<String?>(null)
 
@@ -52,19 +58,26 @@ class TouchController(private val api: ApiClient, private val token: String) {
                 if (e.message?.contains("401") == true) api.refreshToken(token)
             }
             gotFirst = false
+            synced = false
             delay(backoff); backoff = (backoff * 2).coerceAtMost(8000L)
         }
     }
 
     fun sendHold(on: Boolean) { outbox.trySend(if (on) "hold" else "release") }
 
+    /** Meldet dem Server, dass der Umarmungs-Bildschirm offen ist (auch ohne zu halten), damit der Partner sieht, dass man da ist. */
+    fun sendHere() { outbox.trySend("here") }
+
     fun applyHug(h: HugState) { onHug(h) }
 
     private fun onHug(h: HugState) {
         val old = hug.state
+        val oldPartnerHolding = hug.partnerHolding
         hug = h
         // Eine neue Einladung, die live ankommt, öffnet die Umarmung gleich; beim Verbinden bleibt es beim Hinweis am Knopf
-        if (h.state == "invited" && old == "none" && gotFirst) hugOpen = true
+        if (h.state == "invited" && old == "none" && gotFirst) { hugOpen = true; attention++ }
+        // Der Partner fängt an zu halten und wartet: auch dann gleich öffnen (und aufmerksam machen), nicht nur beim ersten Einladen
+        else if (h.state == "invited" && h.partnerHolding && !oldPartnerHolding && gotFirst) { hugOpen = true; attention++ }
         if (h.state == "done") hugOpen = true
         if (h.state == "none" && old != "done") hugOpen = false
     }
@@ -84,10 +97,12 @@ class TouchController(private val api: ApiClient, private val token: String) {
                     meHolding = o["meHolding"]?.jsonPrimitive?.boolean ?: false,
                     partnerHolding = o["partnerHolding"]?.jsonPrimitive?.boolean ?: false,
                     bothMs = o["bothMs"]?.jsonPrimitive?.long ?: 0L,
-                    expiresInSec = o["expiresInSec"]?.jsonPrimitive?.long ?: 0L
+                    expiresInSec = o["expiresInSec"]?.jsonPrimitive?.long ?: 0L,
+                    partnerHere = o["partnerHere"]?.jsonPrimitive?.boolean ?: false
                 )
                 onHug(h)
                 gotFirst = true
+                synced = true
             }
         }
     }
@@ -113,4 +128,6 @@ object Haptics {
     fun think(context: Context) = pattern(context, longArrayOf(0, 25))
     fun heartbeat(context: Context) = pattern(context, longArrayOf(0, 60, 140, 60, 700), 0)
     fun done(context: Context) = pattern(context, longArrayOf(0, 120, 100, 200))
+    /** Zwei Herzschläge, die deutlich spürbar sind: der Partner wartet auf dich (ohne Blinken, nur Vibration). */
+    fun call(context: Context) = pattern(context, longArrayOf(0, 90, 130, 90, 600, 90, 130, 90))
 }

@@ -413,7 +413,9 @@ data class TouchBody(val kind: String)
 @Serializable
 data class HugState(
     val state: String = "none", val meHolding: Boolean = false, val partnerHolding: Boolean = false,
-    val bothMs: Long = 0, val expiresInSec: Long = 0
+    val bothMs: Long = 0, val expiresInSec: Long = 0,
+    /** Der Partner ist gerade auf dem Umarmungs-Bildschirm (nicht nur irgendwann eingeladen). */
+    val partnerHere: Boolean = false
 )
 
 @Serializable

@@ -29,12 +29,12 @@ private val gapLimiter = RateLimiter(1, Duration.ofSeconds(3))
 private val hugStore = HugStore()
 
 @Serializable data class TouchSendRequest(val kind: String)
-@Serializable data class HugDto(val state: String, val meHolding: Boolean = false, val partnerHolding: Boolean = false, val bothMs: Long = 0, val expiresInSec: Long = 0)
+@Serializable data class HugDto(val state: String, val meHolding: Boolean = false, val partnerHolding: Boolean = false, val bothMs: Long = 0, val expiresInSec: Long = 0, val partnerHere: Boolean = false)
 @Serializable data class TouchSendResponse(val ok: Boolean = true, val hug: HugDto? = null)
 
-private fun HugSnapshot.dto() = HugDto(state, meHolding, partnerHolding, bothMs, expiresInSec)
+private fun HugSnapshot.dto() = HugDto(state, meHolding, partnerHolding, bothMs, expiresInSec, partnerHere)
 private fun HugSnapshot.json() =
-    """{"type":"hug","state":"$state","meHolding":$meHolding,"partnerHolding":$partnerHolding,"bothMs":$bothMs,"expiresInSec":$expiresInSec}"""
+    """{"type":"hug","state":"$state","meHolding":$meHolding,"partnerHolding":$partnerHolding,"bothMs":$bothMs,"expiresInSec":$expiresInSec,"partnerHere":$partnerHere}"""
 
 private suspend fun broadcastHug(coupleId: UUID, a: UUID, b: UUID) {
     TouchSocketRegistry.sendToUser(a, hugStore.snapshot(coupleId, a, b).json())
@@ -48,7 +48,7 @@ fun Route.touchRoutes() {
         TouchSocketRegistry.register(userId, this)
         try {
             if (partner != null) send(Frame.Text(hugStore.snapshot(partner.coupleId, userId, partner.partnerId).json()))
-            // Die App meldet jede Sekunde „hold“ und beim Loslassen „release“; mehr erwarten wir nicht.
+            // Die App meldet jede Sekunde „hold“, beim Loslassen „release“ und alle paar Sekunden „here“, solange der Umarmungs-Bildschirm offen ist.
             for (frame in incoming) {
                 val text = (frame as? Frame.Text)?.readText()?.take(16) ?: continue
                 val p = findPartner(userId) ?: continue
@@ -58,14 +58,19 @@ fun Route.touchRoutes() {
                         if (snap.state == "done") {
                             recordEvent(p.coupleId, userId, "hug_done")
                             TouchSocketRegistry.sendToUser(userId, snap.json()); TouchSocketRegistry.sendToUser(p.partnerId, snap.json())
-                        } else broadcastHug(p.coupleId, userId, p.partnerId)
+                        } else {
+                            // Ich halte und warte, der Partner ist nicht auf dem Bildschirm: eine auffällige Erinnerung (mit Abstand, höchstens dreimal)
+                            if (hugStore.waitDue(p.coupleId, userId, p.partnerId)) PushDispatcher.notify(p.partnerId, "touch", "action" to "hug_wait")
+                            broadcastHug(p.coupleId, userId, p.partnerId)
+                        }
                     }
+                    "here" -> { hugStore.here(p.coupleId, userId, p.partnerId); broadcastHug(p.coupleId, userId, p.partnerId) }
                     "release" -> { hugStore.release(p.coupleId, userId, p.partnerId); broadcastHug(p.coupleId, userId, p.partnerId) }
                 }
             }
         } finally {
             TouchSocketRegistry.unregister(userId, this)
-            findPartner(userId)?.let { p -> hugStore.release(p.coupleId, userId, p.partnerId); broadcastHug(p.coupleId, userId, p.partnerId) }
+            findPartner(userId)?.let { p -> hugStore.leave(p.coupleId, userId, p.partnerId); broadcastHug(p.coupleId, userId, p.partnerId) }
         }
     }
 

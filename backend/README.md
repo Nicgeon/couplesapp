@@ -212,6 +212,10 @@ Gedanke 20, Umarmung 10) und zwischen zwei Berührungen mindestens drei Sekunden
 weg). Beide Apps melden über denselben WebSocket jede Sekunde `hold` und beim Loslassen `release`. Halten beide gleichzeitig
 drei Sekunden am Stück, endet die Sitzung mit `{"type":"hug","state":"done"}` an beide und einem Eintrag `hug_done` im
 Ereignisprotokoll. Zustände aus Sicht einer Person: `none`, `sent`, `invited`, `holding`, `both`, `done`.
+`partnerHere` sagt, ob der Partner gerade auf dem Umarmungs-Bildschirm ist: Die App meldet dafür alle paar Sekunden `here` (Halten zählt mit,
+nach 12 Sekunden ohne Meldung oder beim Trennen der Verbindung gilt er als weg). Die Einladung bleibt trotzdem 30 Minuten offen; die App zeigt dann
+„Umarmung noch offen, … ist gerade nicht dabei“ statt „wartet“. **Erinnerung:** Hält jemand und der Partner ist nicht auf dem Bildschirm, geht
+`type=touch`, `action=hug_wait` als Push an ihn (frühestens 45 Sekunden nach der Einladung bzw. der letzten Erinnerung, höchstens dreimal je Einladung).
 `GET /touch/hug` liefert den aktuellen Zustand. Test: `python3 e2e/touch_e2e.py`.
 
 ## Betrieb und Sicherheit (Checkliste)

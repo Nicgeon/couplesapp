@@ -125,6 +125,9 @@ class MainActivity : ComponentActivity() {
         if (intent.action == PushHandler.ACTION_OPEN_COUNTDOWN) {
             viewModel.requestCountdownOpen()
         }
+        if (intent.action == PushHandler.ACTION_OPEN_HUG) {
+            viewModel.requestHugOpen()
+        }
     }
 }
 

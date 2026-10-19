@@ -160,6 +160,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return requested
     }
 
+    // Tippen auf die Umarmungs-Meldung („Mitmachen“): öffnet den Umarmungs-Bildschirm, sobald die App weiß, ob die Einladung noch offen ist
+    var pendingHugOpen by mutableStateOf(false)
+        private set
+
+    fun requestHugOpen() {
+        pendingHugOpen = true
+    }
+
+    fun consumeHugOpenRequest() {
+        pendingHugOpen = false
+    }
+
     // Tippen auf ein Widget: wohin die App öffnen soll (siehe widget/WidgetTarget). HomeScreen liest das Ziel und räumt es ab; für Ziele, die erst
     // eine bestimmte Seite braucht (Streak-Karte, Berührungs-Auswahl, Raum), setzt er dort die Anfrage, die diese Seite abholt.
     var pendingTarget by mutableStateOf<String?>(null)

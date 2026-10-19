@@ -24,18 +24,27 @@ object AppForeground {
 enum class NotifChannel(val id: String, @androidx.annotation.StringRes val labelRes: Int, @androidx.annotation.StringRes val descriptionRes: Int) {
     REMINDER("reminders", R.string.notify_erinnerungen, R.string.notify_streak_haustier_und_jahrestag),
     PARTNER("partner", R.string.notify_von_deinem_partner, R.string.notify_stimmung_quiz_und_gutscheine),
-    VOUCHERS("vouchers", R.string.common_gutscheine, R.string.notify_live_meldungen_zu_gutscheinen)
+    VOUCHERS("vouchers", R.string.common_gutscheine, R.string.notify_live_meldungen_zu_gutscheinen),
+    /** Umarmungen: der Partner wartet auf dich. Eigener, auffälliger Kanal (Heads-up und zwei deutliche Herzschläge als Vibration, kein Licht). */
+    HUG("hug", R.string.notify_hug_channel, R.string.notify_hug_channel_desc)
 }
 
 val NotifChannel.label: String get() = t(labelRes)
 val NotifChannel.description: String get() = t(descriptionRes)
+
+/** Zwei Herzschläge, dann Pause, noch zwei: deutlich, aber ohne Dauerton. */
+private val HUG_VIBRATION = longArrayOf(0, 90, 130, 90, 600, 90, 130, 90)
 
 object Notifier {
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java)
         NotifChannel.entries.forEach {
-            manager.createNotificationChannel(NotificationChannel(it.id, it.label, NotificationManager.IMPORTANCE_DEFAULT).apply { description = it.description })
+            val importance = if (it == NotifChannel.HUG) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT
+            manager.createNotificationChannel(NotificationChannel(it.id, it.label, importance).apply {
+                description = it.description
+                if (it == NotifChannel.HUG) { enableVibration(true); vibrationPattern = HUG_VIBRATION; enableLights(false) }
+            })
         }
     }
 
@@ -50,7 +59,9 @@ object Notifier {
     @android.annotation.SuppressLint("MissingPermission")
     fun post(
         context: Context, channel: NotifChannel, id: Int, title: String, text: String,
-        publicText: String? = null, openAction: String? = null, publicTitle: String = title
+        publicText: String? = null, openAction: String? = null, publicTitle: String = title,
+        /** > 0: die Meldung verschwindet nach dieser Zeit von selbst (z. B. wenn die Einladung abläuft) */
+        timeoutMs: Long = 0, /** Beschriftung einer Schaltfläche in der Meldung, die die App wie ein Tippen öffnet (z. B. „Mitmachen“) */ actionLabel: String? = null
     ) {
         if (!canPost(context)) return
         ensureChannels(context)
@@ -67,6 +78,9 @@ object Notifier {
             .setContentIntent(open)
             .setAutoCancel(true)
             .apply {
+                if (channel == NotifChannel.HUG) { priority = NotificationCompat.PRIORITY_HIGH; setCategory(NotificationCompat.CATEGORY_MESSAGE) }
+                if (timeoutMs > 0) setTimeoutAfter(timeoutMs)
+                if (actionLabel != null) addAction(0, actionLabel, open)
                 // Sperrbildschirm: nur eine allgemeine Kurzfassung, Details erst nach dem Entsperren
                 if (publicText != null) {
                     setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

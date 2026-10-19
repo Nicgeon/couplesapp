@@ -11,7 +11,9 @@ data class HugSnapshot(
     val partnerHolding: Boolean = false,
     /** wie lange beide schon gleichzeitig halten (ms), nur bei "both" */
     val bothMs: Long = 0,
-    val expiresInSec: Long = 0
+    val expiresInSec: Long = 0,
+    /** der Partner ist gerade auf dem Umarmungs-Bildschirm (hält oder hat sich in den letzten Sekunden dort gemeldet) */
+    val partnerHere: Boolean = false
 ) {
     companion object { val NONE = HugSnapshot("none") }
 }
@@ -26,12 +28,20 @@ class HugStore(private val clock: () -> Long = System::currentTimeMillis) {
         const val TTL_MS = 30 * 60_000L
         const val FRESH_MS = 2_500L
         const val NEEDED_MS = 3_000L
+        /** Wer auf dem Umarmungs-Bildschirm ist, meldet sich alle paar Sekunden („here“); danach gilt er noch so lange als da. */
+        const val HERE_MS = 12_000L
+        /** Erinnerungen an den wartenden Partner: höchstens alle [WAIT_GAP_MS], insgesamt höchstens [WAIT_MAX] je Einladung. */
+        const val WAIT_GAP_MS = 45_000L
+        const val WAIT_MAX = 3
     }
 
     private class Session(val from: UUID, val createdAt: Long) {
         val holdAt = HashMap<UUID, Long>()
+        val hereAt = HashMap<UUID, Long>()
         var bothSince: Long? = null
         var done = false
+        var lastWaitPush = createdAt
+        var waitPushes = 0
     }
 
     private val sessions = ConcurrentHashMap<UUID, Session>()
@@ -49,10 +59,32 @@ class HugStore(private val clock: () -> Long = System::currentTimeMillis) {
         return true
     }
 
+    /** Die Person ist auf dem Umarmungs-Bildschirm (auch ohne zu halten). */
+    @Synchronized fun here(coupleId: UUID, user: UUID, partner: UUID): HugSnapshot {
+        val s = live(coupleId) ?: return HugSnapshot.NONE
+        val now = clock()
+        s.hereAt[user] = now
+        return view(s, user, partner, now)
+    }
+
+    /**
+     * Ob jetzt eine Erinnerung an [partner] fällig ist, weil [user] hält und wartet, der Partner aber nicht auf dem Bildschirm ist.
+     * Zählt selbst mit (Abstand und Höchstzahl), ruft man also nur einmal je Anlass auf.
+     */
+    @Synchronized fun waitDue(coupleId: UUID, user: UUID, partner: UUID): Boolean {
+        val s = live(coupleId) ?: return false
+        val now = clock()
+        if (!fresh(s, user, now) || isHere(s, partner, now)) return false
+        if (s.waitPushes >= WAIT_MAX || now - s.lastWaitPush < WAIT_GAP_MS) return false
+        s.waitPushes++; s.lastWaitPush = now
+        return true
+    }
+
     @Synchronized fun hold(coupleId: UUID, user: UUID, partner: UUID): HugSnapshot {
         val s = live(coupleId) ?: return HugSnapshot.NONE
         val now = clock()
         s.holdAt[user] = now
+        s.hereAt[user] = now
         evaluate(s, user, partner, now)
         if (s.done) { sessions.remove(coupleId); return HugSnapshot("done", true, true) }
         return view(s, user, partner, now)
@@ -61,6 +93,13 @@ class HugStore(private val clock: () -> Long = System::currentTimeMillis) {
     @Synchronized fun release(coupleId: UUID, user: UUID, partner: UUID): HugSnapshot {
         val s = live(coupleId) ?: return HugSnapshot.NONE
         s.holdAt.remove(user); s.bothSince = null
+        return view(s, user, partner, clock())
+    }
+
+    /** Die Person hat die Verbindung beendet: weder „hier“ noch „hält“. */
+    @Synchronized fun leave(coupleId: UUID, user: UUID, partner: UUID): HugSnapshot {
+        val s = live(coupleId) ?: return HugSnapshot.NONE
+        s.holdAt.remove(user); s.hereAt.remove(user); s.bothSince = null
         return view(s, user, partner, clock())
     }
 
@@ -75,6 +114,8 @@ class HugStore(private val clock: () -> Long = System::currentTimeMillis) {
     @Synchronized fun clear(coupleId: UUID) { sessions.remove(coupleId) }
 
     private fun fresh(s: Session, id: UUID, now: Long) = s.holdAt[id]?.let { now - it <= FRESH_MS } == true
+
+    private fun isHere(s: Session, id: UUID, now: Long) = fresh(s, id, now) || s.hereAt[id]?.let { now - it <= HERE_MS } == true
 
     private fun evaluate(s: Session, a: UUID, b: UUID, now: Long) {
         if (fresh(s, a, now) && fresh(s, b, now)) {
@@ -92,6 +133,6 @@ class HugStore(private val clock: () -> Long = System::currentTimeMillis) {
             s.from == me -> "sent"
             else -> "invited"
         }
-        return HugSnapshot(state, mine, theirs, if (state == "both") now - (s.bothSince ?: now) else 0, left)
+        return HugSnapshot(state, mine, theirs, if (state == "both") now - (s.bothSince ?: now) else 0, left, partnerHere = isHere(s, partner, now))
     }
 }

@@ -949,7 +949,6 @@
     <string name="hug_done_sub">That was a lovely moment.</string>
     <string name="hug_finish">Done</string>
     <string name="hug_waiting_title">Hug waiting</string>
-    <string name="hug_waiting_sub">%1$s invited you. It stays open for 30 minutes.</string>
     <string name="hug_join">Join</string>
     <string name="hug_circle_desc">Press and hold to hug</string>
     <string name="account_touch_switch_hint">Kisses, nudges, thoughts and hugs from your partner</string>
@@ -1263,4 +1262,12 @@
     <string name="card_row_lists">Items done</string>
     <string name="recap_countdown_until">until %1$s</string>
     <string name="review_countdown_reached_private">A date you were waiting for has come.</string>
+    <string name="notify_hug_channel">Hugs</string>
+    <string name="notify_hug_channel_desc">When your partner invites you to a hug or is waiting for you. Noticeable: it pops up and buzzes twice.</string>
+    <string name="push_touch_hug_wait">Your sweetheart is holding the circle and waiting for you</string>
+    <string name="hug_waiting_sub_here">%1$s is waiting for you right now.</string>
+    <string name="hug_open_title">Hug still open</string>
+    <string name="hug_open_sub">%1$s invited you %2$d min ago and isn\'t here right now. Open for %3$d more min.</string>
+    <string name="hug_away_title">%1$s invited you</string>
+    <string name="hug_away_sub">%1$s isn\'t here right now. Hold the circle anyway: %1$s gets a notification.</string>
 </resources>

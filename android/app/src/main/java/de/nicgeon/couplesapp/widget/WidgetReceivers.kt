@@ -30,4 +30,5 @@ class PetWidgetReceiver : CouplesWidgetReceiver() { override val glanceAppWidget
 class CountdownWidgetReceiver : CouplesWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = CountdownWidget() }
 class QuestionWidgetReceiver : CouplesWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = QuestionWidget() }
 class TouchWidgetReceiver : CouplesWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = TouchWidget() }
+class PointsWidgetReceiver : CouplesWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = PointsWidget() }
 class RoomWidgetReceiver : CouplesWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = RoomWidget() }

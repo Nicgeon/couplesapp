@@ -12,7 +12,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
- * Die sieben Widgets. [previewWidth] und [previewHeight] sind die Maße (dp) der Vorschau beim Einrichten und in der Widgets-Seite der App;
+ * Die acht Widgets. [previewWidth] und [previewHeight] sind die Maße (dp) der Vorschau beim Einrichten und in der Widgets-Seite der App;
  * [sizes] nennt die Größen in Zellen für die Liste.
  */
 enum class WidgetKind(
@@ -29,7 +29,8 @@ enum class WidgetKind(
     COUNTDOWN(CountdownWidgetReceiver::class.java, R.string.widget_name_countdown, R.string.widget_desc_countdown, "2×2, 4×2", 170, 170),
     QUESTION(QuestionWidgetReceiver::class.java, R.string.widget_name_daily, R.string.widget_desc_daily, "2×2, 4×2", 340, 170),
     TOUCH(TouchWidgetReceiver::class.java, R.string.widget_name_touch, R.string.widget_desc_touch, "2×1, 4×1, 4×2", 340, 80),
-    ROOM(RoomWidgetReceiver::class.java, R.string.widget_name_room, R.string.widget_desc_room, "4×4, 4×5", 340, 260);
+    ROOM(RoomWidgetReceiver::class.java, R.string.widget_name_room, R.string.widget_desc_room, "4×4, 4×5", 340, 260),
+    POINTS(PointsWidgetReceiver::class.java, R.string.widget_name_points, R.string.widget_desc_points, "2×2, 4×1", 170, 170);
 
     val label: String get() = t(nameRes)
     val description: String get() = t(descRes)
@@ -42,6 +43,7 @@ enum class WidgetKind(
         QUESTION -> QuestionWidget()
         TOUCH -> TouchWidget()
         ROOM -> RoomWidget()
+        POINTS -> PointsWidget()
     }
 
     /** Ob das Widget beim Anlegen gleich eingerichtet werden muss (echte Wahl: Tasten, Termin) oder mit den Voreinstellungen starten darf. */
@@ -63,6 +65,7 @@ internal fun WidgetKind.Content(input: WidgetInput, settings: WidgetSettings, fe
         WidgetKind.QUESTION -> QuestionContent(input, settings)
         WidgetKind.TOUCH -> TouchContent(input, settings, feedback)
         WidgetKind.ROOM -> RoomContent(input, settings)
+        WidgetKind.POINTS -> PointsContent(input, settings)
     }
 }
 

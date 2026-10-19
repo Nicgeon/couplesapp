@@ -1509,8 +1509,8 @@
     <string name="onboarding_look_sub">Hell oder dunkel, Szene oder Liste. Du siehst jede Wahl sofort.</string>
     <string name="onboarding_widgets_title_page">Widgets</string>
     <string name="onboarding_widgets_sub">Dein Partner und eure Tage direkt auf dem Startbildschirm.</string>
-    <string name="onboarding_widgets_title">Sieben Widgets für den Startbildschirm</string>
-    <string name="onboarding_widgets_text">Stimmung, Streak, Haustier, Countdown, Frage des Tages, Berührung und das Wohnzimmer.</string>
+    <string name="onboarding_widgets_title">Acht Widgets für den Startbildschirm</string>
+    <string name="onboarding_widgets_text">Stimmung, Streak, Haustier, Countdown, Frage des Tages, Berührung, das Wohnzimmer und dein Punktestand.</string>
     <string name="onboarding_widgets_add">Stimmungs-Widget hinzufügen</string>
     <string name="onboarding_widgets_more">Der Startbildschirm fragt dich, wohin das Widget soll. Alle anderen findest du unter Konto > Widgets.</string>
     <string name="onboarding_partner_title">Du und dein Partner</string>
@@ -1550,4 +1550,12 @@
     <string name="onboarding_short_done">Fertig</string>
     <string name="onboarding_restart">Rundgang erneut starten</string>
     <string name="onboarding_restart_hint">Die Einrichtung vom ersten Start: Sprache, Mitteilungen, Darstellung, Widgets, Partner und Haustier</string>
+    <string name="widget_name_points">Punkte</string>
+    <string name="widget_desc_points">Euer Sparschwein und dein Punktestand.</string>
+    <string name="widget_points_desc">%1$d Punkte, tippen zum Öffnen</string>
+    <string name="widget_points_loading_desc">Punkte, tippen zum Öffnen</string>
+    <plurals name="widget_points_unit">
+        <item quantity="one">Punkt</item>
+        <item quantity="other">Punkte</item>
+    </plurals>
 </resources>

@@ -33,7 +33,7 @@ object WidgetRefresh {
     private const val WORK_RENDER = "widget_render_later"
 
     /** Alle Arten von Widgets der App; jede aktualisiert alle ihre Exemplare. */
-    fun allWidgets(): List<GlanceAppWidget> = listOf(MoodWidget(), StreakWidget(), PetWidget(), CountdownWidget(), QuestionWidget(), TouchWidget(), RoomWidget())
+    fun allWidgets(): List<GlanceAppWidget> = listOf(MoodWidget(), StreakWidget(), PetWidget(), CountdownWidget(), QuestionWidget(), TouchWidget(), RoomWidget(), PointsWidget())
 
     /** Liegt irgendein Widget der App auf einem Startbildschirm? */
     fun hasWidgets(context: Context): Boolean = runCatching {
@@ -103,7 +103,7 @@ object WidgetRefresh {
         val api = ApiClient(session.serverUrl ?: DEFAULT_SERVER_URL, refresher = { failed -> TokenRefresher.refresh(app, failed) })
         try {
             val partner = api.partnerStatus(token)
-            // Kein Netz oder kein Partner: gar nicht erst sechs weitere Anfragen in Zeitüberschreitungen laufen lassen
+            // Kein Netz oder kein Partner: gar nicht erst sieben weitere Anfragen in Zeitüberschreitungen laufen lassen
             val fetch = if (partner !is PartnerStatus.Found) WidgetFetch(partner, null, null, null, null, null, null) else coroutineScope {
                 val myMood = async { api.myMood(token) }
                 val partnerMood = async { api.partnerMood(token) }
@@ -111,7 +111,8 @@ object WidgetRefresh {
                 val pet = async { api.getPet(token) }
                 val countdowns = async { api.countdowns(token) }
                 val daily = async { api.dailyQuestion(token) }
-                WidgetFetch(partner, myMood.await(), partnerMood.await(), streak.await(), pet.await(), countdowns.await(), daily.await())
+                val points = async { api.pointsSummary(token) }
+                WidgetFetch(partner, myMood.await(), partnerMood.await(), streak.await(), pet.await(), countdowns.await(), daily.await(), points.await())
             }
             // Wurde man währenddessen abgemeldet, darf der Durchgang nichts vom alten Konto zurückschreiben
             if (SessionStore(app).load().token != null) store.update { mergeSnapshot(it, fetch, System.currentTimeMillis()) }

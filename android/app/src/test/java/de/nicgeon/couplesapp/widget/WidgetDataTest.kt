@@ -9,6 +9,7 @@ import de.nicgeon.couplesapp.core.network.PartnerResponse
 import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.network.PetResponse
 import de.nicgeon.couplesapp.core.network.StreakResponse
+import de.nicgeon.couplesapp.points.PointsSummary
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -53,6 +54,39 @@ class WidgetDataTest {
         assertEquals(3, mergeSnapshot(WidgetSnapshot(), crumbled, 1L).streak?.wilt)
         val wilting = full.copyWithStreak(Result.success(StreakResponse(12, 31, false, false, wilt = 1, recentDays = emptyList())))
         assertEquals(1, mergeSnapshot(WidgetSnapshot(), wilting, 1L).streak?.wilt)
+    }
+
+    @Test fun `der Punktestand kommt aus der Zusammenfassung, nur der eigene`() {
+        val withPoints = WidgetFetch(partner, null, null, null, null, null, null, Result.success(PointsSummary(balance = 85, items = listOf("lights"))))
+        val s = mergeSnapshot(WidgetSnapshot(), withPoints, 1L)
+        assertEquals(WidgetPoints(85), s.points)
+        // Gutgeschriebene Dinge des Paars (Zubehör) und der Stand des Partners gehören nicht in den Stand der Widgets
+        assertFalse(json.encodeToString(WidgetSnapshot.serializer(), s).contains("lights"))
+    }
+
+    @Test fun `ein gescheiterter Abruf der Punkte laesst den alten Stand, ein negativer Stand bleibt negativ`() {
+        val before = mergeSnapshot(WidgetSnapshot(), WidgetFetch(partner, null, null, null, null, null, null, Result.success(PointsSummary(20))), 1L)
+        val failed = mergeSnapshot(before, WidgetFetch(partner, null, null, null, null, null, null, Result.failure(Exception("x"))), 2L)
+        assertEquals(20, failed.points?.balance)
+        val debt = mergeSnapshot(failed, WidgetFetch(partner, null, null, null, null, null, null, Result.success(PointsSummary(-30))), 3L)
+        assertEquals(-30, debt.points?.balance)
+    }
+
+    @Test fun `ohne Partner verschwindet auch der Punktestand`() {
+        val before = mergeSnapshot(WidgetSnapshot(), WidgetFetch(partner, null, null, null, null, null, null, Result.success(PointsSummary(20))), 1L)
+        assertNull(mergeSnapshot(before, WidgetFetch(PartnerStatus.None, null, null, null, null, null, null), 2L).points)
+    }
+
+    @Test fun `die Zahl wird mit mehr Stellen kleiner`() {
+        assertTrue(pointsNumberSize("85", true) > pointsNumberSize("850", true))
+        assertTrue(pointsNumberSize("850", true) > pointsNumberSize("8500", true))
+        assertTrue(pointsNumberSize("8500", true) > pointsNumberSize("85000", true))
+        assertTrue(pointsNumberSize("85", true) > pointsNumberSize("85", false))
+    }
+
+    @Test fun `das Punkte-Widget ist als Ziel und als Art bekannt`() {
+        assertTrue(WidgetTarget.isValid(WidgetTarget.POINTS))
+        assertEquals(WidgetKind.POINTS, WidgetKind.fromProvider(PointsWidgetReceiver::class.java.name))
     }
 
     @Test fun `ohne Partner ist alles leer`() {

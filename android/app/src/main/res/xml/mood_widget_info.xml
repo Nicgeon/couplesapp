@@ -9,7 +9,7 @@
     android:minResizeHeight="40dp"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
-    android:previewImage="@mipmap/ic_launcher"
+    android:previewImage="@drawable/widget_preview_mood"
     android:description="@string/widget_desc_mood"
     android:configure="de.nicgeon.couplesapp.widget.WidgetConfigActivity"
     android:widgetFeatures="reconfigurable|configuration_optional"

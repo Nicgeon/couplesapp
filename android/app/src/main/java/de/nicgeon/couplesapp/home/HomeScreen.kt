@@ -92,6 +92,7 @@ fun HomeScreen(viewModel: AppViewModel) {
             de.nicgeon.couplesapp.widget.WidgetTarget.COUNTDOWN -> TAB_COUNTDOWN
             de.nicgeon.couplesapp.widget.WidgetTarget.QUIZ -> TAB_QUIZ
             de.nicgeon.couplesapp.widget.WidgetTarget.MEMORIES -> TAB_MEMORIES
+            de.nicgeon.couplesapp.widget.WidgetTarget.POINTS -> TAB_POINTS
             else -> TAB_START
         }
         when (target) {

@@ -9,7 +9,7 @@
     android:minResizeHeight="40dp"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
-    android:previewImage="@mipmap/ic_launcher"
+    android:previewImage="@drawable/widget_preview_touch"
     android:description="@string/widget_desc_touch"
     android:configure="de.nicgeon.couplesapp.widget.WidgetConfigActivity"
     android:widgetFeatures="reconfigurable"

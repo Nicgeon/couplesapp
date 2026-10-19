@@ -12,6 +12,7 @@ import de.nicgeon.couplesapp.core.network.MoodStatus
 import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.network.PetResponse
 import de.nicgeon.couplesapp.core.network.StreakResponse
+import de.nicgeon.couplesapp.points.PointsSummary
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -26,6 +27,10 @@ data class WidgetStreak(val current: Int = 0, val best: Int = 0, val wilt: Int =
  */
 @Serializable
 data class WidgetDaily(val day: String, val text: String, val mine: Boolean, val partner: Boolean)
+
+/** Der Punktestand der Person (nur der eigene, nie der des Partners). */
+@Serializable
+data class WidgetPoints(val balance: Int = 0)
 
 /**
  * Alles, was die Widgets anzeigen, in einem kleinen Stand auf dem Gerät (nicht gesichert, beim Abmelden gelöscht). Die Widgets lesen
@@ -42,6 +47,7 @@ data class WidgetSnapshot(
     val pet: PetResponse? = null,
     val countdowns: List<CountdownItem>? = null,
     val daily: WidgetDaily? = null,
+    val points: WidgetPoints? = null,
     /** Wann zuletzt etwas geladen werden konnte (Millisekunden); 0 = noch nie. */
     val updatedAt: Long = 0L,
     /** Der letzte Versuch ist gescheitert (kein Netz): die Widgets zeigen dann „Stand 14:02“. */
@@ -84,7 +90,8 @@ class WidgetFetch(
     val streak: Result<StreakResponse>?,
     val pet: Result<PetResponse>?,
     val countdowns: Result<CountdownsResponse>?,
-    val daily: Result<DailyQuestion>?
+    val daily: Result<DailyQuestion>?,
+    val points: Result<PointsSummary>? = null
 )
 
 /**
@@ -95,7 +102,7 @@ fun mergeSnapshot(prev: WidgetSnapshot, fetch: WidgetFetch, now: Long): WidgetSn
     val any = fetch.partner is PartnerStatus.Found || fetch.partner is PartnerStatus.None ||
         fetch.myMood is MoodStatus.Found || fetch.myMood is MoodStatus.NotSet ||
         fetch.partnerMood is MoodStatus.Found || fetch.partnerMood is MoodStatus.NotSet ||
-        fetch.streak?.isSuccess == true || fetch.pet?.isSuccess == true || fetch.countdowns?.isSuccess == true || fetch.daily?.isSuccess == true
+        fetch.streak?.isSuccess == true || fetch.pet?.isSuccess == true || fetch.countdowns?.isSuccess == true || fetch.daily?.isSuccess == true || fetch.points?.isSuccess == true
 
     if (fetch.partner is PartnerStatus.None) {
         return WidgetSnapshot(loggedIn = true, hasPartner = false, updatedAt = now)
@@ -108,5 +115,6 @@ fun mergeSnapshot(prev: WidgetSnapshot, fetch: WidgetFetch, now: Long): WidgetSn
     fetch.pet?.getOrNull()?.let { next = next.copy(pet = it) }
     fetch.countdowns?.getOrNull()?.let { next = next.copy(countdowns = it.countdowns) }
     fetch.daily?.getOrNull()?.let { next = next.copy(daily = WidgetDaily(it.day, it.text, mine = it.myAnswer != null, partner = it.partnerAnswered)) }
+    fetch.points?.getOrNull()?.let { next = next.copy(points = WidgetPoints(it.balance)) }
     return next.copy(updatedAt = if (any) now else prev.updatedAt, offline = !any)
 }

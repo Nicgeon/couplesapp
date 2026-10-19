@@ -200,7 +200,7 @@ Countdown zum Jahrestag, Urlaub, Treffen oder eigenen Terminen, von beiden bearb
 - **Später bedenken:** Export (Punkt 13), gemeinsamer Kalender (baut auf `countdowns` auf), Dekoration auch für andere Termine (z. B. Geburtstage).
 
 ### 12. Mehr Widgets (M, Design) – ✅ umgesetzt
-Sieben Widgets auf Glance-Basis (`widget/`), Entwurf „Widgets“ im Design-Artifact:
+Acht Widgets auf Glance-Basis (`widget/`), Entwurf „Widgets“ im Design-Artifact:
 - **Stimmung** (die beiden Lampen; „Du“ öffnet die Stimmungswahl), **Streak** (Pflanze und Tage in Folge, welkend honigfarben), **Haustier** (Zimmerecke mit Name und Laune, breit mit Hunger- und Verspieltheits-Balken, ruhiger Punkt bei Hunger),
   **Countdown** (Abreißkalender mit dem nächsten oder einem gewählten Termin, breit mit den folgenden), **Frage des Tages** (Zettel, vier Zustände; die Antworten zeigt es nie, der Fragetext lässt sich ausblenden),
   **Berührung senden** (zwei bis drei Schnelltasten: Kuss, Anstupsen und „Ich denk an dich“ senden direkt, die Umarmung öffnet die Berührungs-Auswahl; die Bestätigung steht vier Sekunden ruhig auf der Taste) und das **Wohnzimmer** (die Szene als Bild mit Tageszeit, Lampen, Pflanze, Haustier, Kalender und Jahrestag-Dekoration, jedes Möbel eine Tippfläche).
@@ -210,7 +210,8 @@ Sieben Widgets auf Glance-Basis (`widget/`), Entwurf „Widgets“ im Design-Art
   bei Live-Meldungen, beim Verlassen der App und beim Anlegen; nach Mitternacht zeichnet ein Job ohne Netz neu (die Tage rechnet das Widget nach der Uhr des Geräts). Ohne Netz bleibt der alte Stand mit „Stand 14:02“.
 - **Technik:** Glance kann nur fertige Bilder und Layouts: Pflanze, Haustier-Ecke, Kalender, Wohnzimmer, Lampen, Zahlen und die Handschrift des Zettels werden mit denselben Zeichenfunktionen wie in der App zu Bildern (`WidgetArt`, begrenzt auf rund 4 MB je Bild). Runde Flächen sind
   getönte Bilder (`RoundBox`), weil `cornerRadius` erst ab Android 12 greift. Tippziele: `MainActivity.ACTION_OPEN_TARGET` mit `WidgetTarget` (Stimmungswahl, Streak-Karte, Haustier, Frage, Countdown, Quiz, Küche, Erinnerungen, Berührungs-Auswahl).
-- **Noch offen:** Vorschaubilder im Widget-Auswahlmenü des Startbildschirms (zurzeit das App-Logo), Widgets auf dem Sperrbildschirm.
+- **Dazugekommen:** Widget **Punkte** (Sparschwein mit dem eigenen Stand, im Minus honigfarben, ohne Kommentar; nur der eigene Stand liegt im `WidgetSnapshot`) und **Vorschaubilder** im Widget-Auswahlmenü (je Widget ein Bild, deutsch und englisch, erzeugt vom Render-Prüfstand, siehe CLAUDE.md).
+- **Noch offen:** Widgets auf dem Sperrbildschirm.
 
 ### 12a. Gefühle überarbeiten (S bis M, Design) – ✅ umgesetzt
 Auf Wunsch zwischen Punkt 12 und 13 eingeschoben: Die Stimmungswahl hatte 21 Gefühle in einem Raster, ohne Ordnung nach Farbe.
@@ -262,7 +263,7 @@ Statt „Dein Schatz hat seine Stimmung geändert“ nennt die Meldung den Namen
 - **Später bedenken:** Anrede im Brief, das Haustier „kennt“ den Spitznamen.
 
 ### 17. Punktesystem mit Shop (L, Design) – ✅ umgesetzt (Gutscheine über BonBon folgen)
-**Stand:** Backend (Tabellen `point_entries`, `shop_offers`, `shop_purchases`, `couple_items`, `amends`; Routen unter `/points`; Aktivitäts-Punkte für gemeinsamen Tag, Frage des Tages, Quiz, Haustier und Umarmung mit Tagesdeckel; Meldungen `points`; Export `points.json`; Löschung; `e2e/points_e2e.py`) und App (Sparschwein links am Teppichrand mit Stand, Punkte-Seite mit Verlauf, Schenken und Abziehen mit Wiedergutmachung, Zurücksetzen nur durch den Partner auf den Stand von vor 24 Stunden, Shop mit Angeboten des Partners, eigenes Angebot, Zubehör im Wohnzimmer (Lichterkette, Monstera, Kerzen, Teppich in Rosé, Rahmen, Kissen, Ball, Kaktus), Regeln, Meldungen und Schalter). **Offen:** Reiter „Gutscheine“ (BonBon, nur als „Kommt später“), Widget „Punktestand“, „Punkte der Woche“ im Rückblick. Die Zeile „Zurücksetzen“ nimmt nur eigene Geschenke, Abzüge und Wiedergutmachungen der letzten 24 Stunden zurück, Aktivitäten und Käufe bleiben.
+**Stand:** Backend (Tabellen `point_entries`, `shop_offers`, `shop_purchases`, `couple_items`, `amends`; Routen unter `/points`; Aktivitäts-Punkte für gemeinsamen Tag, Frage des Tages, Quiz, Haustier und Umarmung mit Tagesdeckel; Meldungen `points`; Export `points.json`; Löschung; `e2e/points_e2e.py`) und App (Sparschwein links am Teppichrand mit Stand, Punkte-Seite mit Verlauf, Schenken und Abziehen mit Wiedergutmachung, Zurücksetzen nur durch den Partner auf den Stand von vor 24 Stunden, Shop mit Angeboten des Partners, eigenes Angebot, Zubehör im Wohnzimmer (Lichterkette, Monstera, Kerzen, Teppich in Rosé, Rahmen, Kissen, Ball, Kaktus), Regeln, Meldungen und Schalter). **Offen:** Reiter „Gutscheine“ (BonBon, nur als „Kommt später“), „Punkte der Woche“ im Rückblick. Das Widget „Punkte“ gibt es (siehe Punkt 12). Die Zeile „Zurücksetzen“ nimmt nur eigene Geschenke, Abzüge und Wiedergutmachungen der letzten 24 Stunden zurück, Aktivitäten und Käufe bleiben.
 **Eine Währung: Punkte.** Man bekommt sie von seinem Partner, durch gemeinsame Aktivitäten (Streak, Frage des Tages, Quiz, Haustier …) und verliert sie als „Strafe“. Mit Punkten kauft man Dinge.
 - **Quellen:** (1) **Geschenk des Partners** mit kurzem Grund („Danke fürs Kochen“, Text begrenzt), (2) **Aktivitäten** (der Wert steht im Ereignisprotokoll, Leitlinie 8: ein Ereignis bekommt einen Punktewert), (3) **Abzug** als Strafe.
   Der Punktestand gehört **einer Person**; er darf **negativ** werden.

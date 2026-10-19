@@ -56,6 +56,7 @@ import de.nicgeon.couplesapp.home.drawPetHatInImage
 import de.nicgeon.couplesapp.home.lampLook
 import de.nicgeon.couplesapp.pet.PetPose
 import de.nicgeon.couplesapp.pet.poseDrawable
+import de.nicgeon.couplesapp.points.drawPiggy
 import de.nicgeon.couplesapp.streak.PLANT_H
 import de.nicgeon.couplesapp.streak.PLANT_W
 import de.nicgeon.couplesapp.streak.drawPlant
@@ -125,6 +126,16 @@ internal object WidgetArt {
         val k = pxPerDp(context, heightDp * PLANT_W / PLANT_H, heightDp)
         return bitmap((heightDp * PLANT_W / PLANT_H * k).roundToInt(), (heightDp * k).roundToInt()) {
             scale(size.height / PLANT_H, pivot = Offset.Zero) { drawPlant(stage, dark, wilt) }
+        }
+    }
+
+    // ---------------------------------------------------------------- Sparschwein
+    /** Das Sparschwein der Punkte (110 x 88 Raster, ohne fallende Münze) in der Höhe [heightDp]. */
+    fun piggy(context: Context, dark: Boolean, heightDp: Float): Bitmap {
+        val widthDp = heightDp * 110f / 88f
+        val k = pxPerDp(context, widthDp, heightDp)
+        return bitmap((widthDp * k).roundToInt(), (heightDp * k).roundToInt()) {
+            scale(size.height / 88f, pivot = Offset.Zero) { drawPiggy(dark, coin = false) }
         }
     }
 

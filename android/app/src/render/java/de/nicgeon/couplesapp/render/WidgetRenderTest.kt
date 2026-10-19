@@ -21,6 +21,7 @@ import de.nicgeon.couplesapp.widget.WIDGET_THEME_LIGHT
 import de.nicgeon.couplesapp.widget.WidgetDaily
 import de.nicgeon.couplesapp.widget.WidgetInput
 import de.nicgeon.couplesapp.widget.WidgetKind
+import de.nicgeon.couplesapp.widget.WidgetPoints
 import de.nicgeon.couplesapp.widget.WidgetSettings
 import de.nicgeon.couplesapp.widget.WidgetSnapshot
 import de.nicgeon.couplesapp.widget.WidgetStreak
@@ -120,6 +121,12 @@ class WidgetRenderTest {
     @Test fun roomSmall() = both("room_small", WidgetKind.ROOM, 358, 250)
     @Test fun room() = both("room", WidgetKind.ROOM, 358, 440)
     @Test fun roomEnglish() = both("room_en", WidgetKind.ROOM, 358, 440, lang = "en")
+    @Test fun pointsSquare() = both("points_square", WidgetKind.POINTS, 173, 173, snap = snap { copy(points = WidgetPoints(120)) })
+    @Test fun pointsWide() = both("points_wide", WidgetKind.POINTS, 358, 80, snap = snap { copy(points = WidgetPoints(120)) })
+    @Test fun pointsThousands() = both("points_thousands", WidgetKind.POINTS, 173, 173, snap = snap { copy(points = WidgetPoints(1250)) })
+    @Test fun pointsDebt() = both("points_debt", WidgetKind.POINTS, 173, 173, snap = snap { copy(points = WidgetPoints(-30)) })
+    @Test fun pointsEnglish() = both("points_en", WidgetKind.POINTS, 173, 173, lang = "en", snap = snap { copy(points = WidgetPoints(1)) })
+    @Test fun pointsLoading() = both("points_loading", WidgetKind.POINTS, 173, 173, snap = snap { copy(points = null) })
     @Test fun notLoggedIn() = both("gate_login", WidgetKind.STREAK, 173, 173, snap = { WidgetSnapshot() })
     @Test fun loading() = both("gate_loading", WidgetKind.PET, 173, 173, snap = { WidgetSnapshot(loggedIn = true) })
     @Test fun noPartner() = both("gate_partner", WidgetKind.MOOD, 358, 80, snap = { WidgetSnapshot(loggedIn = true, hasPartner = false, updatedAt = 1) })

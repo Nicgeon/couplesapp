@@ -91,7 +91,8 @@ object WidgetTarget {
     const val KITCHEN = "kitchen"
     const val TOUCH = "touch"
     const val MEMORIES = "memories"
-    val ALL = setOf(HOME, MOOD, STREAK, PET, DAILY, COUNTDOWN, QUIZ, KITCHEN, TOUCH, MEMORIES)
+    const val POINTS = "points"
+    val ALL = setOf(HOME, MOOD, STREAK, PET, DAILY, COUNTDOWN, QUIZ, KITCHEN, TOUCH, MEMORIES, POINTS)
     fun isValid(target: String?): Boolean = target != null && target in ALL
 }
 

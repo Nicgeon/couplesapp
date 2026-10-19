@@ -1509,8 +1509,8 @@
     <string name="onboarding_look_sub">Light or dark, scene or list. You see every choice right away.</string>
     <string name="onboarding_widgets_title_page">Widgets</string>
     <string name="onboarding_widgets_sub">Your partner and your days, right on the home screen.</string>
-    <string name="onboarding_widgets_title">Seven widgets for the home screen</string>
-    <string name="onboarding_widgets_text">Mood, streak, pet, countdown, question of the day, touch and the living room.</string>
+    <string name="onboarding_widgets_title">Eight widgets for the home screen</string>
+    <string name="onboarding_widgets_text">Mood, streak, pet, countdown, question of the day, touch, the living room and your points.</string>
     <string name="onboarding_widgets_add">Add the mood widget</string>
     <string name="onboarding_widgets_more">Your launcher asks where the widget should go. All the others are under Account > Widgets.</string>
     <string name="onboarding_partner_title">You and your partner</string>
@@ -1550,4 +1550,12 @@
     <string name="onboarding_short_done">Done</string>
     <string name="onboarding_restart">Start the tour again</string>
     <string name="onboarding_restart_hint">The setup from the first start: language, notifications, appearance, widgets, partner and pet</string>
+    <string name="widget_name_points">Points</string>
+    <string name="widget_desc_points">Your piggy bank and your points.</string>
+    <string name="widget_points_desc">%1$d points, tap to open</string>
+    <string name="widget_points_loading_desc">Points, tap to open</string>
+    <plurals name="widget_points_unit">
+        <item quantity="one">point</item>
+        <item quantity="other">points</item>
+    </plurals>
 </resources>

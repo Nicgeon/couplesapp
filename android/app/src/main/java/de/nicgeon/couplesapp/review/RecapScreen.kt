@@ -97,6 +97,7 @@ internal fun slideBrush(slide: RecapSlide, w: ReviewWeek): Brush = when (slide) 
     RecapSlide.QUIZ -> Brush.verticalGradient(listOf(Color(0xFF26233A), Color(0xFF3B4C9B), Color(0xFF5B6FB5)))
     RecapSlide.TOUCH -> Brush.linearGradient(listOf(Color(0xFFB8325F), Color(0xFFD9547E), Color(0xFFE9A23B)), Offset.Zero, Offset(500f, 1800f))
     RecapSlide.LISTS -> Brush.verticalGradient(listOf(Color(0xFF1F5A44), Color(0xFF2F7A57), Color(0xFF5FA77C)))
+    RecapSlide.POINTS -> Brush.linearGradient(listOf(Color(0xFFB8325F), Color(0xFFD9547E), Color(0xFFE9A23B)), Offset.Zero, Offset(500f, 1800f))
     RecapSlide.COUNTDOWN -> Brush.verticalGradient(listOf(Color(0xFF26233A), Color(0xFF4B2F94), Color(0xFF7A52D6)))
     RecapSlide.STARTER -> Brush.verticalGradient(listOf(Color(0xFFFFF3DD), Color(0xFFFFD98A)))
 }
@@ -245,6 +246,7 @@ internal fun SlideBody(slide: RecapSlide, d: ReviewWeek, myName: String, partner
             RecapSlide.TOUCH -> Touch(d, myName, partnerName, reduce, fg)
             RecapSlide.QUIZ -> Quiz(d, reduce, fg)
             RecapSlide.LISTS -> Lists(d, reduce, fg)
+            RecapSlide.POINTS -> PointsSlide(d, partnerName, reduce, fg)
             RecapSlide.COUNTDOWN -> CountdownSlide(d, reduce, fg)
             RecapSlide.STARTER -> Starter(d, reduce, fg)
             RecapSlide.OUTRO -> Outro(d, reduce, onDetails, onClose)
@@ -500,6 +502,23 @@ private fun Lists(d: ReviewWeek, reduce: Boolean, fg: Color) = Centered {
 }
 
 @Composable
+private fun PointsSlide(d: ReviewWeek, partnerName: String, reduce: Boolean, fg: Color) = Centered {
+    val count = reveal(reduce, 200, 1000)
+    val p = d.points
+    // Die große Zahl ist, was die gemeinsamen Aktivitäten eingebracht haben; ohne sie steht das Geschenkte und Bekommene im Vordergrund
+    val big = if (p.earned > 0) p.earned else p.gave + p.received
+    Text(t(R.string.recap_points_lead), color = fg.copy(alpha = 0.92f), style = MaterialTheme.typography.titleMedium)
+    if (big > 0) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Big("${(big * count).roundToInt()}", 190, fg)
+        Text(tPlural(R.plurals.review_points_unit, big), color = fg, fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(bottom = 30.dp))
+    }
+    ReviewTexts.pointsStory(d, partnerName)?.let {
+        Spacer(Modifier.height(26.dp))
+        Text(it, color = fg, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.widthIn(max = 310.dp))
+    }
+}
+
+@Composable
 private fun CountdownSlide(d: ReviewWeek, reduce: Boolean, fg: Color) = Centered {
     val count = reveal(reduce, 200, 1000)
     val next = d.countdowns.next
@@ -562,6 +581,7 @@ private fun Outro(d: ReviewWeek, reduce: Boolean, onDetails: () -> Unit, onClose
             if (d.daily.answered > 0) add(Triple(Icons.Outlined.ChatBubbleOutline, "${d.daily.answered}", t(R.string.recap_row_questions)))
             if (RecapPlan.touchTotal(d) > 0) add(Triple(Icons.Filled.Favorite, "${RecapPlan.touchTotal(d)}", t(R.string.recap_row_touches)))
             if (d.lists.done > 0) add(Triple(Icons.Outlined.Checklist, "${d.lists.done}", t(R.string.recap_row_lists)))
+            if (RecapPlan.hasPoints(d)) add(Triple(Icons.Filled.Favorite, "${d.points.earned + d.points.gave + d.points.received}", t(R.string.recap_row_points)))
             if (d.photos.count > 0) add(Triple(Icons.Outlined.Image, "${d.photos.count}", t(R.string.recap_row_photos)))
             val care = RecapPlan.petTotal(d)
             if (d.pet.name != null && care > 0) add(Triple(Icons.Outlined.Pets, "$care×", t(R.string.recap_row_pet, d.pet.name)))

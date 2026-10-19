@@ -3,6 +3,7 @@ package de.nicgeon.couplesapp
 import de.nicgeon.couplesapp.core.network.ReviewCountdown
 import de.nicgeon.couplesapp.core.network.ReviewListHighlight
 import de.nicgeon.couplesapp.core.network.ReviewLists
+import de.nicgeon.couplesapp.core.network.ReviewPoints
 import de.nicgeon.couplesapp.core.network.ReviewTouches
 import de.nicgeon.couplesapp.core.network.ReviewWeek
 import de.nicgeon.couplesapp.review.ReviewTexts
@@ -57,5 +58,18 @@ class ReviewTextsTest {
         assertEquals("Es war so weit: Jahrestag.", ReviewTexts.reachedLine(ReviewCountdown(kind = "anniversary", title = "", years = 0)))
         assertEquals("Als Nächstes: Urlaub, in 17 Tagen.", ReviewTexts.nextLine(ReviewCountdown(title = "Urlaub", daysLeft = 17)))
         assertNotNull(ReviewTexts.countdownTitle(ReviewCountdown()))
+    }
+
+    @Test
+    fun `Punkte der Woche - nur was es gibt, nie ein Grund`() {
+        fun story(p: ReviewPoints) = ReviewTexts.pointsStory(week().copy(points = p), "Ben")
+        assertNull(story(ReviewPoints()))
+        assertEquals("Eure gemeinsamen Tage haben dir 23 Punkte gebracht.", story(ReviewPoints(earned = 23)))
+        assertEquals("Eure gemeinsamen Tage haben dir 1 Punkt gebracht.", story(ReviewPoints(earned = 1)))
+        assertEquals("Du hast Ben 20 geschenkt, und Ben dir 7.", story(ReviewPoints(gave = 20, received = 7)))
+        assertEquals("Du hast Ben 20 Punkte geschenkt.", story(ReviewPoints(gave = 20)))
+        assertEquals("Ben hat dir 7 Punkte geschenkt.", story(ReviewPoints(received = 7)))
+        assertEquals("Eure gemeinsamen Tage haben dir 5 Punkte gebracht. Ben hat dir 3 Punkte geschenkt. 2 Käufe im Shop.", story(ReviewPoints(earned = 5, received = 3, purchases = 2)))
+        assertEquals("1 Kauf im Shop.", story(ReviewPoints(purchases = 1)))
     }
 }

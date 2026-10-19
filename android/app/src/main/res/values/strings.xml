@@ -1575,4 +1575,23 @@
     <string name="wish_gift_title">Gift “%1$s” as a voucher?</string>
     <string name="wish_gift_text">%1$s gets a voucher in the Vouchers section and can redeem it. The wish is marked as taken for you.</string>
     <string name="wish_gift_confirm">Gift voucher</string>
+    <string name="review_points_title">Points</string>
+    <plurals name="review_points_earned">
+        <item quantity="one">Your days together brought you 1 point.</item>
+        <item quantity="other">Your days together brought you %1$d points.</item>
+    </plurals>
+    <string name="review_points_both">You gave %1$s %2$d, and %1$s gave you %3$d.</string>
+    <string name="review_points_gave">You gave %1$s %2$d points.</string>
+    <string name="review_points_received">%1$s gave you %2$d points.</string>
+    <plurals name="review_points_purchases">
+        <item quantity="one">1 purchase in the shop.</item>
+        <item quantity="other">%1$d purchases in the shop.</item>
+    </plurals>
+    <plurals name="review_points_unit">
+        <item quantity="one">point</item>
+        <item quantity="other">points</item>
+    </plurals>
+    <string name="recap_points_lead">Your piggy bank this week</string>
+    <string name="recap_row_points">Points</string>
+    <string name="card_row_points">Points</string>
 </resources>

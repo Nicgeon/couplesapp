@@ -21,6 +21,24 @@ object ReviewTexts {
         }
     }
 
+    /**
+     * „Eure gemeinsamen Tage haben dir 23 Punkte gebracht. Du hast Ben 20 geschenkt, Ben dir 7. 2 Käufe im Shop.“ – nur die Teile, zu denen es
+     * etwas gibt; null ohne Punkte. Nie ein Grund und nie der Name eines Angebots.
+     */
+    fun pointsStory(w: ReviewWeek, partnerName: String): String? {
+        if (!RecapPlan.hasPoints(w)) return null
+        val p = w.points
+        return buildList {
+            if (p.earned > 0) add(tPlural(R.plurals.review_points_earned, p.earned))
+            when {
+                p.gave > 0 && p.received > 0 -> add(t(R.string.review_points_both, partnerName, p.gave, p.received))
+                p.gave > 0 -> add(t(R.string.review_points_gave, partnerName, p.gave))
+                p.received > 0 -> add(t(R.string.review_points_received, partnerName, p.received))
+            }
+            if (p.purchases > 0) add(tPlural(R.plurals.review_points_purchases, p.purchases))
+        }.joinToString(" ")
+    }
+
     /** Anzahl je Listenart: „3× Date-Ideen · 1× Wunschliste“; leer, wenn nichts erledigt ist. */
     fun listKinds(w: ReviewWeek): String = listOf(
         w.lists.dates to R.string.lists_kind_dates, w.lists.wish to R.string.lists_kind_wish,

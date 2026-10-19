@@ -393,6 +393,7 @@ private fun LetterBody(d: ReviewWeek, c: Ink, myName: String, partnerName: Strin
         story?.let { Prose(AnnotatedString(it), c) }
     }
     LetterTouch(d, c, myName, partnerName)
+    LetterPoints(d, c, partnerName)
     if (d.quizzesFinished > 0) {
         Label(t(R.string.common_quiz), c)
         Prose(AnnotatedString(tPlural(R.plurals.review_quiz_count, d.quizzesFinished)), c)
@@ -436,6 +437,14 @@ internal fun LetterTouch(d: ReviewWeek, c: Ink, myName: String, partnerName: Str
         }
         ReviewTexts.touchStory(d, myName, partnerName)?.let { Prose(AnnotatedString(it), c) }
     }
+}
+
+/** Die Punkte der Woche: ein Satz, nur wenn es etwas gibt (nie ein Grund oder Angebotsname). */
+@Composable
+internal fun LetterPoints(d: ReviewWeek, c: Ink, partnerName: String) {
+    val story = ReviewTexts.pointsStory(d, partnerName) ?: return
+    Label(t(R.string.review_points_title), c)
+    Prose(AnnotatedString(story), c)
 }
 
 /** Erledigtes aus den Listen (höchstens drei Punkte) und die Countdowns der Woche; beides entfällt, wenn es nichts zu sagen gibt. */

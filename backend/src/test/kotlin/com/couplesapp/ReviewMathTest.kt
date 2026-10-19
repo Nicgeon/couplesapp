@@ -94,4 +94,22 @@ class ReviewMathTest {
         // 29. Februar fällt in Jahren ohne Schalttag auf den 28.
         assertEquals(LocalDate.of(2027, 2, 28), ReviewMath.occurrenceBetween(LocalDate.of(2024, 2, 29), true, LocalDate.of(2027, 2, 22), LocalDate.of(2027, 2, 28)))
     }
+
+    @Test fun `Punkte der Woche aus Sicht einer Person`() {
+        val me = java.util.UUID.randomUUID(); val partner = java.util.UUID.randomUUID()
+        val rows = listOf(
+            ReviewMath.PointRow(me, null, "activity", 5, false), ReviewMath.PointRow(me, null, "activity", 3, false), ReviewMath.PointRow(partner, null, "activity", 5, false),
+            ReviewMath.PointRow(partner, me, "gift", 20, false), ReviewMath.PointRow(me, partner, "gift", 7, false),
+            ReviewMath.PointRow(partner, me, "gift", 50, true), // zurückgesetzt: zählt nicht
+            ReviewMath.PointRow(me, partner, "deduct", -10, false), ReviewMath.PointRow(me, null, "purchase", -40, false), ReviewMath.PointRow(me, partner, "amends", 15, false)
+        )
+        val p = ReviewMath.pointsOf(rows, me, purchases = 2)
+        assertEquals(8, p.earned)       // nur meine Aktivitäten
+        assertEquals(20, p.gave)        // ich habe geschenkt
+        assertEquals(7, p.received)     // ich habe bekommen
+        assertEquals(2, p.purchases)
+        val q = ReviewMath.pointsOf(rows, partner, purchases = 2)
+        assertEquals(5, q.earned); assertEquals(7, q.gave); assertEquals(20, q.received)
+        assertEquals(com.couplesapp.routes.ReviewPoints(), ReviewMath.pointsOf(emptyList(), me, 0))
+    }
 }

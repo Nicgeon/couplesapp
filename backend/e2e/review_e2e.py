@@ -72,6 +72,10 @@ if s == 200:
     s2, r2 = req("GET", "/review/week", b)
     chk("Partner sieht dieselben Antworten gespiegelt", s2 == 200 and r2["daily"]["highlight"]["myAnswer"].startswith("Deine Art") and r2["daily"]["highlight"]["partnerAnswer"].startswith("Dein Lachen"), r2)
     chk("Foto bleibt stabil", r2["photos"]["featured"]["id"] == r["photos"]["featured"]["id"])
+    chk("Punkte: Aktivitäten dieser Woche", r["points"]["earned"] >= 5 and r["points"]["gave"] == 0 and r["points"]["received"] == 0 and r["points"]["purchases"] == 0, r["points"])
+    s4, _ = req("POST", "/points/give", a, {"kind": "gift", "amount": 11, "reason": "GEHEIMER GRUND"})
+    _, ra = req("GET", "/review/week", a); _, rb = req("GET", "/review/week", b)
+    chk("Punkte: Geschenk gespiegelt, nie mit Grund", s4 == 200 and ra["points"]["gave"] == 11 and rb["points"]["received"] == 11 and ra["points"]["received"] == 0 and "GEHEIMER" not in str(ra), (ra["points"], rb["points"]))
     s3, en = req("GET", "/review/week", a, lang="en"); chk("englische Frage", s3 == 200 and en["starter"] != r["starter"], en["starter"])
     t = r["touches"]
     chk("Berührungen: je Person und Art", t["sentMe"] == 1 and t["sentPartner"] == 1 and t["kiss"] == 1 and t["nudge"] == 1 and t["think"] == 0 and t["hug"] == 0 and t["hugsTogether"] == 0, t)

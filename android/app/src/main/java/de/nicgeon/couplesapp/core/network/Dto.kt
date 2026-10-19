@@ -356,6 +356,10 @@ data class ReviewCountdown(val kind: String = "custom", val title: String = "", 
 @Serializable
 data class ReviewCountdowns(val reached: List<ReviewCountdown> = emptyList(), val next: ReviewCountdown? = null)
 
+/** Die Punkte der Woche aus Sicht der Person: eigene Aktivitäts-Punkte, geschenkt, bekommen und Käufe im Shop (beider). */
+@Serializable
+data class ReviewPoints(val earned: Int = 0, val gave: Int = 0, val received: Int = 0, val purchases: Int = 0)
+
 @Serializable
 data class ReviewWeek(
     val weekStart: String,
@@ -375,7 +379,8 @@ data class ReviewWeek(
     val starter: String = "",
     val touches: ReviewTouches = ReviewTouches(),
     val lists: ReviewLists = ReviewLists(),
-    val countdowns: ReviewCountdowns = ReviewCountdowns()
+    val countdowns: ReviewCountdowns = ReviewCountdowns(),
+    val points: ReviewPoints = ReviewPoints()
 )
 
 @Serializable

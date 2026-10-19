@@ -15,10 +15,12 @@ import de.nicgeon.couplesapp.core.network.ReviewCountdowns
 import de.nicgeon.couplesapp.core.network.ReviewDay
 import de.nicgeon.couplesapp.core.network.ReviewListHighlight
 import de.nicgeon.couplesapp.core.network.ReviewLists
+import de.nicgeon.couplesapp.core.network.ReviewPoints
 import de.nicgeon.couplesapp.core.network.ReviewTouches
 import de.nicgeon.couplesapp.core.network.ReviewWeek
 import de.nicgeon.couplesapp.review.DarkInk
 import de.nicgeon.couplesapp.review.LetterListsAndCountdown
+import de.nicgeon.couplesapp.review.LetterPoints
 import de.nicgeon.couplesapp.review.LetterTouch
 import de.nicgeon.couplesapp.review.LightInk
 import de.nicgeon.couplesapp.review.RecapSlide
@@ -51,7 +53,8 @@ class ReviewRenderTest : RenderTestBase() {
         countdowns = ReviewCountdowns(
             reached = listOf(ReviewCountdown(kind = "anniversary", title = "", date = "2026-10-07", daysLeft = -2, years = 3)),
             next = ReviewCountdown(kind = "custom", title = "Urlaub", icon = "plane", date = "2026-10-28", daysLeft = 17)
-        )
+        ),
+        points = ReviewPoints(earned = 23, gave = 20, received = 7, purchases = 2)
     )
     private val quiet = full.copy(touches = ReviewTouches(), lists = ReviewLists(), countdowns = ReviewCountdowns(next = full.countdowns.next))
 
@@ -70,6 +73,9 @@ class ReviewRenderTest : RenderTestBase() {
     @Test fun storyLists() = slide("review_story_lists", RecapSlide.LISTS)
     @Test fun storyCountdown() = slide("review_story_countdown", RecapSlide.COUNTDOWN)
     @Test fun storyCountdownOnlyReached() = slide("review_story_countdown_reached", RecapSlide.COUNTDOWN, full.copy(countdowns = full.countdowns.copy(next = null)))
+    @Test fun storyPoints() = slide("review_story_points", RecapSlide.POINTS)
+    @Test fun storyPointsOnlyGifts() = slide("review_story_points_gifts", RecapSlide.POINTS, full.copy(points = ReviewPoints(received = 7)))
+    @Test fun storyPointsEnglish() = slide("review_story_points_en", RecapSlide.POINTS, lang = "en")
     @Test fun storyTouchEnglish() = slide("review_story_touch_en", RecapSlide.TOUCH, lang = "en")
     @Test fun storyListsEnglish() = slide("review_story_lists_en", RecapSlide.LISTS, lang = "en")
     @Test fun storyCountdownEnglish() = slide("review_story_countdown_en", RecapSlide.COUNTDOWN, lang = "en")
@@ -79,6 +85,7 @@ class ReviewRenderTest : RenderTestBase() {
         Box(Modifier.fillMaxSize().background(c.wall).padding(16.dp)) {
             Column(Modifier.clip(RoundedCornerShape(12.dp)).background(c.paper1).padding(horizontal = 22.dp, vertical = 8.dp)) {
                 LetterTouch(w, c, "Anna", "Ben")
+                LetterPoints(w, c, "Ben")
                 LetterListsAndCountdown(w, c)
             }
         }

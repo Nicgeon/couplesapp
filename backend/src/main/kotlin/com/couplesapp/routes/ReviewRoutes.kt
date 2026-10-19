@@ -13,6 +13,8 @@ import com.couplesapp.models.Events
 import com.couplesapp.models.ListItems
 import com.couplesapp.models.SharedLists
 import com.couplesapp.models.Pets
+import com.couplesapp.models.PointEntries
+import com.couplesapp.models.ShopPurchases
 import com.couplesapp.photos.PhotoItem
 import com.couplesapp.push.PushDispatcher
 import com.couplesapp.security.RateLimiter
@@ -120,6 +122,13 @@ data class ReviewCountdowns(
     val next: ReviewCountdown? = null
 )
 
+/**
+ * Die Punkte der Woche aus Sicht der Person: was ihr gemeinsame Aktivitäten eingebracht haben, was sie ihrem Partner geschenkt hat und was sie
+ * von ihm bekam, dazu die Käufe im Shop (beider). Abzüge und Wiedergutmachungen kommen nicht vor, und nie ein Grund oder Angebotsname.
+ */
+@Serializable
+data class ReviewPoints(val earned: Int = 0, val gave: Int = 0, val received: Int = 0, val purchases: Int = 0)
+
 @Serializable
 data class ReviewResponse(
     val weekStart: String,
@@ -140,7 +149,8 @@ data class ReviewResponse(
     val starter: String,
     val touches: ReviewTouches = ReviewTouches(),
     val lists: ReviewLists = ReviewLists(),
-    val countdowns: ReviewCountdowns = ReviewCountdowns()
+    val countdowns: ReviewCountdowns = ReviewCountdowns(),
+    val points: ReviewPoints = ReviewPoints()
 )
 
 /** Reine Rechenregeln des Rückblicks (getrennt von der Datenbank, damit sie sich testen lassen). */
@@ -167,6 +177,20 @@ object ReviewMath {
         pairs.filter { it.second.isNotBlank() && it.third.isNotBlank() }
             .sortedWith(compareByDescending<Triple<LocalDate, String, String>> { it.second.length + it.third.length }.thenBy { it.first })
             .firstOrNull()
+
+    /** Eine Buchung des Zeitraums, soweit der Rückblick sie braucht. */
+    data class PointRow(val userId: UUID, val actorId: UUID?, val kind: String, val amount: Int, val reverted: Boolean)
+
+    /** Punkte der Woche aus Sicht von [viewer]; zurückgenommene Buchungen (Zurücksetzen) zählen nicht, nur Plus-Buchungen. */
+    fun pointsOf(rows: List<PointRow>, viewer: UUID, purchases: Int): ReviewPoints {
+        val live = rows.filter { !it.reverted && it.amount > 0 }
+        return ReviewPoints(
+            earned = live.filter { it.kind == "activity" && it.userId == viewer }.sumOf { it.amount },
+            gave = live.filter { it.kind == "gift" && it.actorId == viewer }.sumOf { it.amount },
+            received = live.filter { it.kind == "gift" && it.userId == viewer }.sumOf { it.amount },
+            purchases = purchases
+        )
+    }
 
     const val MAX_LIST_HIGHLIGHTS = 3
 
@@ -339,6 +363,16 @@ private fun buildReview(coupleId: UUID, viewerId: UUID, partnerId: UUID, pairedW
     }.minByOrNull { it.daysLeft }
     val countdowns = ReviewCountdowns(reached = reached, next = next)
 
+    // Punkte: Buchungen der Woche beider Personen; die Rechenregel steht in ReviewMath.pointsOf
+    val pointRows = transaction {
+        PointEntries.select { (PointEntries.coupleId eq coupleId) and (PointEntries.createdAt greaterEq from) and (PointEntries.createdAt less to) }
+            .map { ReviewMath.PointRow(it[PointEntries.userId], it[PointEntries.actorId], it[PointEntries.kind], it[PointEntries.amount], it[PointEntries.reverted]) }
+    }
+    val shopPurchases = transaction {
+        ShopPurchases.select { (ShopPurchases.coupleId eq coupleId) and (ShopPurchases.createdAt greaterEq from) and (ShopPurchases.createdAt less to) }.count().toInt()
+    }
+    val points = ReviewMath.pointsOf(pointRows, viewerId, shopPurchases)
+
     return ReviewResponse(
         weekStart = weekStart.toString(), weekEnd = weekEnd.toString(), weekNumber = ReviewMath.weekNumber(weekStart), weekIndex = ReviewMath.weekIndex(pairedWeek, weekStart),
         isCurrent = weekStart == currentWeekStart,
@@ -346,7 +380,7 @@ private fun buildReview(coupleId: UUID, viewerId: UUID, partnerId: UUID, pairedW
         hasNext = weekStart < currentWeekStart,
         days = days, daysComplete = days.count { it.complete }, streak = streak, daily = daily, photos = photos, pet = pet,
         quizzesFinished = ev("quiz_finished").size, starter = starterFor(coupleId, weekStart, language),
-        touches = touches, lists = lists, countdowns = countdowns
+        touches = touches, lists = lists, countdowns = countdowns, points = points
     )
 }
 

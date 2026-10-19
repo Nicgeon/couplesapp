@@ -1575,4 +1575,23 @@
     <string name="wish_gift_title">„%1$s“ als Gutschein schenken?</string>
     <string name="wish_gift_text">%1$s bekommt einen Gutschein bei den Gutscheinen und kann ihn einlösen. Der Wunsch ist für dich danach als vergeben markiert.</string>
     <string name="wish_gift_confirm">Gutschein schenken</string>
+    <string name="review_points_title">Punkte</string>
+    <plurals name="review_points_earned">
+        <item quantity="one">Eure gemeinsamen Tage haben dir 1 Punkt gebracht.</item>
+        <item quantity="other">Eure gemeinsamen Tage haben dir %1$d Punkte gebracht.</item>
+    </plurals>
+    <string name="review_points_both">Du hast %1$s %2$d geschenkt, und %1$s dir %3$d.</string>
+    <string name="review_points_gave">Du hast %1$s %2$d Punkte geschenkt.</string>
+    <string name="review_points_received">%1$s hat dir %2$d Punkte geschenkt.</string>
+    <plurals name="review_points_purchases">
+        <item quantity="one">1 Kauf im Shop.</item>
+        <item quantity="other">%1$d Käufe im Shop.</item>
+    </plurals>
+    <plurals name="review_points_unit">
+        <item quantity="one">Punkt</item>
+        <item quantity="other">Punkte</item>
+    </plurals>
+    <string name="recap_points_lead">Euer Sparschwein diese Woche</string>
+    <string name="recap_row_points">Punkte</string>
+    <string name="card_row_points">Punkte</string>
 </resources>

@@ -25,12 +25,12 @@ Sitzungen. „Design“ heißt: erst ein Entwurf mit Claude Design, dann die Ums
 ## Leitlinien für alles Neue (gilt ab jetzt für jeden Punkt unten)
 
 1. **Mehrsprachig von Anfang an.** Neue Texte kommen in `strings.xml` (de, später en), nicht fest in den Code. Texte, die
-   der Server liefert (Quizfragen, Fragen des Tages), tragen ein Sprachfeld. Push-Nutzlasten bleiben textfrei, die App
-   formuliert. „Andere Sprachen“ holt die alten Texte nach; je weniger fest verdrahtet ist, desto billiger wird er.
+   der Server liefert (Quizfragen, Fragen des Tages), tragen ein Sprachfeld. Push-Nutzlasten tragen Typ, Aktion und
+   (seit der Entscheidung zu Punkt 16) den **Namen**; freie Texte der Nutzer (Antworten, Listenpunkte, Gutschein-Titel, Terminnamen, Fotos) stehen weiterhin nie darin. „Andere Sprachen“ holt die alten Texte nach; je weniger fest verdrahtet ist, desto billiger wird er.
 2. **Design zuerst** (Claude Design, hell und dunkel), danach die Umsetzung.
 3. **Zukunftssicher entwerfen:** Daten so modellieren, dass der nächste Punkt darauf aufbaut (z. B. ein Ereignisprotokoll,
    das später Haustier-Verlauf, Erinnerungen und Streak speist), statt Einmal-Lösungen.
-4. **Sicherheit pro Feature:** Eingaben begrenzen, nur eigene Daten des Paars erreichbar, keine Inhalte in Logs oder Push,
+4. **Sicherheit pro Feature:** Eingaben begrenzen, nur eigene Daten des Paars erreichbar, keine Inhalte in Logs, keine freien Texte der Nutzer in Push,
    Rate-Limits bei neuen Endpunkten. Der Sicherheitsdurchgang (Teil B) ergänzt das, ersetzt es nicht.
 5. **Offline und Bedienhilfen:** Wie bisher offline-fähig, Bildschirmleser-Texte, 48-dp-Tippflächen, „Bewegung reduzieren“.
 6. **Tests und Doku:** Unit-Tests für Logik, README/Roadmap aktualisieren, direkt auf `main` arbeiten.
@@ -251,22 +251,26 @@ Vertrieb: **GitHub-Releases** (signierte APK), **eine** App (FCM bleibt drin und
 - **Später bedenken:** Variante ohne Firebase für F-Droid (Product Flavor), Google Play (Konto, Store-Texte und Bilder aus `branding/`, Datenschutz als Webseite, Datensicherheit-Formular), Lizenzliste der Bibliotheken in der Über-Seite, eigene Update-Hinweise in der App.
 
 ### 16. Namen in Benachrichtigungen und Spitznamen (S bis M, Design)
-Statt „Dein Schatz hat seine Stimmung geändert“ soll die Meldung den Namen nennen („Ben hat …“), und jede Person kann ihrem Partner einen Spitznamen geben.
-- **Namen in Meldungen, auch über Google (FCM):** Die Nutzlast bleibt **textfrei** (Leitlinie 1 und 4: Typ und Aktion, nie ein Name). Der Name kommt aus dem **lokalen Zwischenspeicher der App** (Partner, `partnerDao`), die App setzt ihn beim Formulieren ein. Das gilt deshalb für UnifiedPush und FCM gleich und braucht keine Änderung am Server. Fehlt der Name (leerer Zwischenspeicher), bleibt es bei „Dein Schatz“.
-  Auf dem **Sperrbildschirm** bleibt die neutrale Fassung (kein Name), dafür ein Schalter „Namen auch auf dem Sperrbildschirm“ (Standard: aus). Namen von Terminen und Listenpunkten stehen weiterhin **nie** in einer Meldung.
-- **Spitznamen:** Jede Person vergibt für ihren Partner einen eigenen Namen („Schatz“, „Bär“ …), der in der App und in den Meldungen **statt des Anzeigenamens** erscheint; ohne Spitznamen gilt der Anzeigename. Zu klären: nur für sich sichtbar (Empfehlung) oder zusätzlich als „So möchte ich genannt werden“ für den anderen? Speicherung auf dem Server (je Person und Paar, Länge begrenzt), damit er auf allen Geräten gilt, im Daten-Export und bei Konto- und Paarlöschung mit aufgeräumt.
+Statt „Dein Schatz hat seine Stimmung geändert“ nennt die Meldung den Namen („Ben hat …“), und jede Person kann ihrem Partner einen Spitznamen geben.
+- **Entscheidung zu den Meldungen:** Die App soll Open Source und von Google unabhängig sein, der Google-Weg (FCM) bleibt aber eine **ausdrückliche Wahl** für alle, die ihn wollen. Wer ihn wählt, nimmt in Kauf, dass Google die Meldung sieht. Deshalb müssen die Meldungen dort **nicht mehr bewusst vage** sein:
+  die Nutzlast trägt künftig den **Namen** (`name`: Spitzname, sonst Anzeigename) und die App formuliert daraus „Ben hat seine Stimmung geändert“. Bei **UnifiedPush** steht der Name nur in der Nutzlast, wenn sie Ende zu Ende verschlüsselt ankommt (Schlüsselsatz, RFC 8291); sonst setzt die App den Namen aus ihrem lokalen Zwischenspeicher ein. Fehlt auch der, bleibt es bei „Dein Schatz“.
+  **Grenze bleibt:** freie Texte der Nutzer (Antworten, Listenpunkte, Gutschein-Titel, Terminnamen, Bildunterschriften, Fotos) kommen nie in eine Meldung. Möglicher nächster Schritt, falls gewünscht: das Gefühl („Ben fühlt sich verliebt“, es ist ein fester Bezeichner, kein freier Text).
+  **Sperrbildschirm:** bleibt neutral (kein Name), dazu ein Schalter „Namen auch auf dem Sperrbildschirm“ (Standard: aus). **Technik:** `PushDispatcher.notify` bekommt ein Namensfeld, `PushPayload`/`PushEvent` lesen es, Leitlinien in `CLAUDE.md`, `backend/README.md` und `docs/privacy.*` werden angepasst (die Datenschutzerklärung nennt dann ausdrücklich, dass Google beim FCM-Weg den Namen sieht).
+- **Spitznamen (Entscheidung):** Eine Person gibt ihrem Partner einen Namen („Bärchen“, „Schatz“). Den **sieht nur die Person, die ihn vergeben hat**: er erscheint in **ihrer** App und in **ihren** Meldungen statt des Anzeigenamens des Partners; der Partner sieht ihn nie. Ohne Spitznamen gilt der Anzeigename. Gespeichert auf dem Server (je Person und Paar, Länge begrenzt, damit er auf allen Geräten gilt), im Export und bei Konto- und Paarlöschung mit aufgeräumt. In der Nutzlast an die vergebende Person steht der Spitzname als `name`.
 - **Berührt:** Mitteilungen (`PushEventType.body`), Widgets (Stimmung, Berührung, Haustier), Startseite (Namen unter den Lampen), Wochenrückblick („Hallo A und B“), Brief; ein Texthelfer `partnerLabel()` statt überall `displayName ?: email`.
-- **Später bedenken:** Anrede im Brief („Mein Schatz“), Name des Haustiers und Spitzname in einem Atemzug (Haustier erkennt „Schatz“).
+- **Später bedenken:** Anrede im Brief, das Haustier „kennt“ den Spitznamen.
 
-### 17. Punktesystem (L, Design)
-Man kann seinem Partner **Punkte geben**, etwa weil er eine Aufgabe gut gemacht hat oder als Belohnung, und auch **abziehen** („Strafe“). Mit den Punkten lässt sich etwas „kaufen“.
-- **Kern:** Punktestand je Person (der Partner sieht ihn), Buchung mit kurzem Grund (Text begrenzt), Verlauf („Ben hat dir 20 Punkte gegeben: Danke fürs Kochen“), Meldung ohne Inhalt (Typ `points`, Betrag und Grund holt die App). Alles im Ereignisprotokoll (Leitlinie 8), exportierbar und von Konto- und Paarlöschung erfasst (Leitlinie 7).
-- **Schutz vor Missbrauch und Druck:** Rate-Limits (Buchungen je Tag und Höchstbetrag je Buchung), **Abziehen nur, wenn beide es eingeschaltet haben** (Schalter im Paar, jederzeit abstellbar), der Partner kann Strafen **sehen und mit einem Tipp als Spaß kennzeichnen** oder melden. Zu klären: darf der Stand negativ werden?
-- **Einlösen, zwei Wege (Reihenfolge offen):**
-  1. **Eigener Shop im Paar:** Jede Person stellt eine Liste von Belohnungen ein, die sie dem anderen bietet („Massage 50 Punkte“, „Du suchst den Film aus 20 Punkte“); der Partner „kauft“, der Anbietende bestätigt und löst ein (derselbe Ablauf wie bei den Gutscheinen: anfragen, bestätigen).
-  2. **Über BonBon (Gutscheine):** Punkte werden zu Gutscheinen. Dafür muss **in BonBon gearbeitet werden** (Repo `Nicgeon/bonbon`, in diesem Repo nicht ändern): Punkte-Konto oder Währung, Preis je Gutschein, eine Schnittstelle, über die die Couples-App Punkte abbucht. Vorab zu klären: Wer führt den Kontostand (Couples-Backend, BonBon), und wie wird beides konsistent gehalten.
-- **Zusammenspiel:** Punkte (von Person zu Person gegeben) und die Münzen aus „Wohnzimmer personalisieren“ (aus Streak und Aktivitäten) sind **getrennte** Währungen; Empfehlung: nicht vermischen. Wochenrückblick bekommt einen Abschnitt „Punkte der Woche“, Widget „Punktestand“ später.
-- **Später bedenken:** wiederkehrende Aufgaben („Müll rausbringen: 10 Punkte“), Wochenziel mit gemeinsamer Belohnung, Punkte im Haustier-Zubehör einlösen.
+### 17. Punktesystem mit Shop (L, Design) – fasst „Wohnzimmer personalisieren“ mit ein
+**Eine Währung: Punkte.** Man bekommt sie von seinem Partner, durch gemeinsame Aktivitäten (Streak, Frage des Tages, Quiz, Haustier …) und verliert sie als „Strafe“. Mit Punkten kauft man Dinge.
+- **Quellen:** (1) **Geschenk des Partners** mit kurzem Grund („Danke fürs Kochen“, Text begrenzt), (2) **Aktivitäten** (der Wert steht im Ereignisprotokoll, Leitlinie 8: ein Ereignis bekommt einen Punktewert), (3) **Abzug** als Strafe.
+  Der Punktestand gehört **einer Person**; er darf **negativ** werden.
+- **Strafen als Wiedergutmachung (Idee):** Ein negativer Stand ist eine „Schuld“. Statt Punkte zu bekommen, kann man sie **wiedergutmachen** durch etwas Gutes für den Partner, das aus einem Katalog stammt („Date planen“, „Frühstück machen“, „Abwasch übernehmen“): Der Partner legt die Wiedergutmachung fest oder wählt sie aus, die Person erledigt sie, der Partner bestätigt, die Punkte kommen zurück (derselbe Ablauf wie Gutscheine: anfragen, bestätigen).
+- **Shop (eigener Shop zuerst, Entscheidung):** Zwei Arten von Angeboten: **Belohnungen des Partners** (jede Person stellt eine Liste ein, was sie dem anderen bietet: „Massage 50 Punkte“, „Du suchst den Film aus 20 Punkte“; der Partner „kauft“, der Anbietende bestätigt) und **Wohnzimmer-Zubehör** (Dekoration, Pflanzenarten, Tierzubehör, aus „Wohnzimmer personalisieren“; die Szene wird dafür austauschbar gebaut).
+- **BonBon (später, Entscheidung):** Der **Kontostand liegt allein im Couples-Backend**. BonBon bekommt **kein** Punktesystem; die Couples-App ist die Ebene dazwischen: Kauft jemand im Shop einen Eintrag „Gutschein“, bucht das Couples-Backend die Punkte ab und **legt den Gutschein über die vorhandene BonBon-Schnittstelle an** (SSO-Assertion wie heute). Nur falls dafür etwas in BonBon fehlt (z. B. Gutschein im Namen einer anderen Person anlegen), wird BonBon (Repo `Nicgeon/bonbon`, dort ändern, nicht hier) ergänzt.
+- **Schutz vor Missbrauch und Druck (Vorschlag, bitte bestätigen):** Rate-Limits (Buchungen je Tag, Höchstbetrag je Buchung), **Abziehen nur, wenn beide es im Paar eingeschaltet haben** (jederzeit abstellbar), Strafen lassen sich als Spaß kennzeichnen.
+- **Technik und Leitlinien:** Tabellen `point_entries` (Buchungen, nie überschreiben: Stand = Summe) und `shop_items`; jede Buchung im Ereignisprotokoll; Meldung `points` (mit Namen laut Punkt 16, ohne den Grund); Export und Löschung von Anfang an; Texte de und en; Entwurf mit Claude Design (Punktestand auf der Startseite, Verlauf, Shop, Wiedergutmachung; hell und dunkel).
+- **Offen:** Gilt für das Wohnzimmer-Zubehör ein persönlicher Stand oder eine **gemeinsame Kasse** (beide zahlen ein)? Empfehlung: persönlicher Stand, Zubehör zahlt, wer es kaufen will, und gehört dem Paar.
+- **Später bedenken:** wiederkehrende Aufgaben („Müll rausbringen: 10 Punkte“), Wochenziel mit gemeinsamer Belohnung, „Punkte der Woche“ im Wochenrückblick, Widget „Punktestand“.
 
 ### Räume statt voller Startseite – ✅ umgesetzt (Wohnzimmer und Küche)
 Die Startseite hat zwei Räume, zwischen denen man wischt, über die Tür in der Rückwand geht oder oben in der Raum-Leiste wählt:
@@ -289,10 +293,9 @@ _Zurzeit keine offenen Probleme._
 
 ## Zukünftig
 
-### Wohnzimmer personalisieren
-Sterne oder Münzen aus Streak und Aktivitäten schalten Dekoration, Pflanzenarten und Tierzubehör frei und geben der Streak
-einen Sinn über die Zahl hinaus. Setzt Haustier und Streak-Reset voraus. Abgrenzung zum Punktesystem (Punkt 17): Münzen kommen aus Aktivitäten, Punkte gibt man sich gegenseitig; getrennt halten. **Jetzt bedenken:** Aktivitäten
-im Ereignisprotokoll mit einem Wert versehen können, und die Szene so bauen, dass Gegenstände austauschbar sind.
+### Wohnzimmer personalisieren – jetzt Teil von Punkt 17
+Dekoration, Pflanzenarten und Tierzubehör kauft man im Shop des Punktesystems (Punkt 17), mit denselben Punkten, die man auch vom Partner bekommt. Setzt Haustier und Streak-Reset voraus.
+**Jetzt bedenken:** Aktivitäten im Ereignisprotokoll mit einem Punktewert versehen können, und die Szene so bauen, dass Gegenstände austauschbar sind.
 
 ### Minispiele
 Gemeinsame Spiele zu zweit. Vorab eine **gemeinsame Spielgrundlage** bauen (Lobby/Einladung, Zug- und Echtzeit-Nachrichten

@@ -40,7 +40,7 @@ private val licenses = listOf(
 )
 
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun AboutScreen(onBack: () -> Unit, onRestartTour: () -> Unit = {}) {
     val uriHandler = LocalUriHandler.current
 
     Column(
@@ -88,6 +88,14 @@ fun AboutScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                // Die Einrichtung vom ersten Start noch einmal durchgehen (schreibt nur in dieselben Einstellungen wie Konto)
+                Column(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 8.dp)
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = t(R.string.onboarding_restart), onClick = onRestartTour)
+                ) {
+                    Text(t(R.string.onboarding_restart), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(t(R.string.onboarding_restart_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 AboutLink(t(R.string.about_datenschutz), t(R.string.about_datenschutz_url)) { uriHandler.openUri(it) }
                 AboutLink(t(R.string.about_quellcode), t(R.string.about_quellcode_url)) { uriHandler.openUri(it) }
             }

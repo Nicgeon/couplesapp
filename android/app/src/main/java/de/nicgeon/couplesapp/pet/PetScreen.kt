@@ -82,8 +82,8 @@ import de.nicgeon.couplesapp.R
 
 /**
  * Zustand des Haustiers für die Wohnzimmer-Szene auf dem Start-Tab (nur bei verknüpftem Partner): hält die
- * Live-Verbindung offen, liefert das gecachte Tier (null, solange es noch lädt oder nicht ladbar ist) und
- * zeigt direkt nach dem Pairing einmalig den Onboarding-Dialog für Name und Tierart. Details, Aktionen und
+ * Live-Verbindung offen und liefert das gecachte Tier (null, solange es noch lädt oder nicht ladbar ist). Name und Tierart wählt man
+ * nach dem Verknüpfen in der Einrichtung (Schritt „Euer Haustier“, siehe onboarding/). Details, Aktionen und
  * Einstellungen leben im [PetDetailScreen] (eigener Tab).
  */
 @Composable
@@ -104,25 +104,6 @@ fun rememberHomePet(viewModel: AppViewModel, token: String): PetResponse? {
     val petResource by petFlow.collectAsState(initial = Resource.Loading(null))
     val pet = petResource.data ?: return null
 
-    // Direkt nach dem Pairing einmalig Name/Tierart abfragen - danach nie
-    // wieder ungefragt, jederzeit über den Detail-Screen erreichbar.
-    if (!viewModel.petOnboardingShown) {
-        PetSettingsDialog(
-            initialName = pet.name,
-            initialSpecies = pet.species,
-            title = t(R.string.pet_waehlt_euer_gemeinsames_haustier),
-            confirmLabel = t(R.string.pet_los_geht_s),
-            dismissLabel = t(R.string.pet_spaeter),
-            onDismiss = { viewModel.markPetOnboardingShown() },
-            onSave = { name, species ->
-                scope.launch {
-                    if (species != pet.species) petRepository.updateSpecies(token, species)
-                    if (name != pet.name) petRepository.updateName(token, name)
-                }
-                viewModel.markPetOnboardingShown()
-            }
-        )
-    }
     return pet
 }
 
@@ -582,7 +563,7 @@ private fun PetSettingsDialog(
 
 /** Auswahlkarte mit dem gezeichneten Tier statt Emoji; die gewählte Karte bekommt den Akzentrahmen. */
 @Composable
-private fun SpeciesCard(species: String, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun SpeciesCard(species: String, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = MaterialTheme.shapes.large
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,

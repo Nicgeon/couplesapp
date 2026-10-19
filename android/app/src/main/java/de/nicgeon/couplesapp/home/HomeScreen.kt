@@ -30,6 +30,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.account.AccountScreen
 import de.nicgeon.couplesapp.core.session.AppViewModel
+import de.nicgeon.couplesapp.onboarding.OnboardingPlan
+import de.nicgeon.couplesapp.onboarding.OnboardingScreen
 import de.nicgeon.couplesapp.pairing.PairingScreen
 import de.nicgeon.couplesapp.pet.PetDetailScreen
 import de.nicgeon.couplesapp.quiz.QuizScreen
@@ -133,6 +135,12 @@ fun HomeScreen(viewModel: AppViewModel) {
     // Die Berührungs-Auswahl öffnen, wenn ein Widget es verlangt (die Umarmung braucht die App)
     LaunchedEffect(viewModel.pendingTouchSheet, touch, touchPartnerInfo != null) {
         if (viewModel.pendingTouchSheet && touch != null && touchPartnerInfo != null && viewModel.consumeTouchSheetRequest()) touch.sheetOpen = true
+    }
+
+    // Verknüpft, aber das gemeinsame Haustier noch nicht gewählt (zum Beispiel weil der Rundgang ohne Partner endete): der einzelne Haustier-Schritt
+    if (OnboardingPlan.petStepDue(viewModel.onboardingMode, touchPartnerInfo != null, viewModel.petOnboardingShown)) {
+        OnboardingScreen(viewModel = viewModel, petOnly = true)
+        return
     }
 
     // Die Dekoration zum Jahrestag kennen auch die Seiten unter der Startseite (das Haustier trägt am Jahrestag seinen Hut)

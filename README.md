@@ -14,7 +14,7 @@ Keine Werbung, keine Analyse- oder Absturzberichts-Dienste. Live-Meldungen laufe
 
 1. Die neueste `CouplesApp-<Version>.apk` aus den [Releases](https://github.com/Nicgeon/couplesapp/releases) laden und installieren (einmalig „Aus unbekannten Quellen installieren“ erlauben). Die Prüfsumme steht in der `.sha256`-Datei daneben.
 2. In der App unter „Verbindung“ den Server wählen (Standard: der des Entwicklers) oder euren eigenen eintragen.
-3. Konto anlegen, Partner einladen (Code oder Link), fertig.
+3. Konto anlegen: ein kurzer Rundgang richtet Sprache, Mitteilungen, Darstellung und Widgets ein, dann verknüpft ihr euch (Code oder Link) und wählt euer Haustier. Jeder Schritt lässt sich überspringen, der Rundgang startet später unter Konto > Über erneut.
 
 Eigenen Server aufsetzen: [`backend/README.md`](backend/README.md), Updates: [`docs/SERVER.md`](docs/SERVER.md).
 

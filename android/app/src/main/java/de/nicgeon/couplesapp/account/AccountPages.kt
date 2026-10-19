@@ -65,12 +65,14 @@ import de.nicgeon.couplesapp.core.network.PartnerResponse
 import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.network.QuizPackResponse
 import de.nicgeon.couplesapp.core.session.AppViewModel
+import de.nicgeon.couplesapp.core.session.UiPrefs
 import de.nicgeon.couplesapp.pairing.partnerLabel
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import de.nicgeon.couplesapp.voucher.WebAccountSection
 import de.nicgeon.couplesapp.notify.NotifChannel
 import de.nicgeon.couplesapp.notify.NotifPrefs
 import de.nicgeon.couplesapp.notify.NotifStore
+import de.nicgeon.couplesapp.notify.applyNotifPrefs
 import de.nicgeon.couplesapp.notify.Notifier
 import androidx.compose.ui.platform.LocalContext
 import de.nicgeon.couplesapp.notify.ReminderWorker
@@ -208,13 +210,7 @@ internal fun NotificationsPage(viewModel: AppViewModel, partner: PartnerResponse
 
     fun update(next: NotifPrefs) {
         prefs = next
-        scope.launch {
-            store.savePrefs(next)
-            if (next.enabled) ReminderWorker.schedule(context.applicationContext) else ReminderWorker.cancel(context.applicationContext)
-            // Das Profil-Flag am Server bleibt gleich zum Schalter (für spätere Push-Mitteilungen)
-            viewModel.updateProfile(null, next.enabled)
-            viewModel.apiClient.updateProfile(token, notificationsEnabled = next.enabled)
-        }
+        scope.launch { applyNotifPrefs(context, viewModel, token, store, next) }
     }
 
     val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -261,17 +257,7 @@ internal fun NotificationsPage(viewModel: AppViewModel, partner: PartnerResponse
             SettingsCard {
                 Text(t(R.string.account_was_soll_gemeldet_werden), style = MaterialTheme.typography.titleMedium)
                 SwitchRow(t(R.string.account_streak_erinnerung), t(R.string.account_abends_wenn_euer_tag_noch), prefs.streak) { update(prefs.copy(streak = it)) }
-                if (prefs.streak) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(t(R.string.account_uhrzeit), style = MaterialTheme.typography.titleMedium)
-                            Text(t(R.string.account_ab_00_uhr, prefs.streakHour), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        OutlinedButton(onClick = { update(prefs.copy(streakHour = (prefs.streakHour - 1).coerceAtLeast(16))) }, enabled = prefs.streakHour > 16) { Text("−") }
-                        Spacer(Modifier.width(8.dp))
-                        OutlinedButton(onClick = { update(prefs.copy(streakHour = (prefs.streakHour + 1).coerceAtMost(21))) }, enabled = prefs.streakHour < 21) { Text("+") }
-                    }
-                }
+                if (prefs.streak) StreakHourRow(prefs.streakHour) { update(prefs.copy(streakHour = it)) }
                 SwitchRow(t(R.string.account_stimmung_des_partners), t(R.string.account_wenn_sich_seine_stimmung_aendert), prefs.partnerMood) { update(prefs.copy(partnerMood = it)) }
                 SwitchRow(t(R.string.common_quiz), t(R.string.account_wenn_dein_partner_fragen_beantwortet), prefs.partnerQuiz) { update(prefs.copy(partnerQuiz = it)) }
                 SwitchRow(t(R.string.common_gutscheine), t(R.string.account_geschenkt_oder_zum_einloesen_angefra), prefs.vouchers) { update(prefs.copy(vouchers = it)) }
@@ -297,10 +283,24 @@ internal fun NotificationsPage(viewModel: AppViewModel, partner: PartnerResponse
     }
 }
 
+/** Uhrzeit der abendlichen Streak-Erinnerung (16 bis 21 Uhr), mit zwei Knöpfen zum Verstellen. */
+@Composable
+internal fun StreakHourRow(hour: Int, onChange: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(t(R.string.account_uhrzeit), style = MaterialTheme.typography.titleMedium)
+            Text(t(R.string.account_ab_00_uhr, hour), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        OutlinedButton(onClick = { onChange((hour - 1).coerceAtLeast(16)) }, enabled = hour > 16) { Text("−") }
+        Spacer(Modifier.width(8.dp))
+        OutlinedButton(onClick = { onChange((hour + 1).coerceAtMost(21)) }, enabled = hour < 21) { Text("+") }
+    }
+}
+
 // Live-Meldungen zu Gutscheinen: jede Person wählt ihren Zustellweg selbst
 
 @Composable
-private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?) {
+internal fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val activity = remember(context) {
         var c = context
@@ -633,78 +633,89 @@ private fun formatDate(iso: String): String = runCatching {
 
 @Composable
 internal fun AppearancePage(viewModel: AppViewModel, onBack: () -> Unit) {
-    val ui = viewModel.ui
-    val context = LocalContext.current
     SettingsPage(t(R.string.account_darstellung), onBack) {
-        SettingsCard {
-            Text(t(R.string.account_language), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                listOf(AppLocale.SYSTEM to t(R.string.account_system), "de" to "Deutsch", "en" to "English").forEach { (id, label) ->
-                    ChoiceCard(
-                        label = label,
-                        selected = AppLocale.selected() == id,
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            if (AppLocale.selected() != id) {
-                                AppLocale.setLanguage(context, id)
-                                Notifier.ensureChannels(context.applicationContext)
-                                (context as? android.app.Activity)?.recreate()
-                            }
+        LanguageCard()
+        AppearanceBody(viewModel.ui) { viewModel.updateUi(it) }
+    }
+}
+
+/** Sprache der App (System, Deutsch, Englisch); der Wechsel startet die Activity neu, damit alle Texte greifen. */
+@Composable
+internal fun LanguageCard() {
+    val context = LocalContext.current
+    SettingsCard {
+        Text(t(R.string.account_language), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            listOf(AppLocale.SYSTEM to t(R.string.account_system), "de" to "Deutsch", "en" to "English").forEach { (id, label) ->
+                ChoiceCard(
+                    label = label,
+                    selected = AppLocale.selected() == id,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        if (AppLocale.selected() != id) {
+                            AppLocale.setLanguage(context, id)
+                            Notifier.ensureChannels(context.applicationContext)
+                            (context as? android.app.Activity)?.recreate()
                         }
-                    ) { Text(if (id == AppLocale.SYSTEM) "🌐" else id.uppercase(), style = MaterialTheme.typography.titleLarge) }
-                }
-            }
-        }
-        SettingsCard {
-            Text(t(R.string.account_design), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                listOf("system" to t(R.string.account_system), "light" to t(R.string.account_hell), "dark" to t(R.string.account_dunkel)).forEach { (id, label) ->
-                    ChoiceCard(
-                        label = label,
-                        selected = ui.themeMode == id,
-                        modifier = Modifier.weight(1f),
-                        onClick = { viewModel.updateUi { it.copy(themeMode = id) } }
-                    ) { ThemePreview(id) }
-                }
-            }
-        }
-        SettingsCard {
-            Text(t(R.string.account_startseite), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                listOf("room" to t(R.string.account_wohnzimmer), "list" to t(R.string.account_liste)).forEach { (id, label) ->
-                    ChoiceCard(
-                        label = label,
-                        selected = ui.homeLayout == id,
-                        modifier = Modifier.weight(1f),
-                        onClick = { viewModel.updateUi { it.copy(homeLayout = id) } }
-                    ) { LayoutPreview(id) }
-                }
-            }
-            Text(
-                t(R.string.account_die_liste_zeigt_stimmung_haustier),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        SettingsCard {
-            SwitchRow(t(R.string.account_lampen_leuchten_auf), t(R.string.account_eine_lampe_pulsiert_wenn_sich), ui.pulseLamps) { on ->
-                viewModel.updateUi { it.copy(pulseLamps = on) }
-            }
-            SwitchRow(t(R.string.account_tageszeit_im_fenster), t(R.string.account_das_fenster_zeigt_tag_abend), ui.windowTime) { on ->
-                viewModel.updateUi { it.copy(windowTime = on) }
-            }
-            SwitchRow(t(R.string.account_weniger_bewegung), t(R.string.account_schaltet_animationen_in_der_szene), ui.reduceMotion) { on ->
-                viewModel.updateUi { it.copy(reduceMotion = on) }
-            }
-            SwitchRow(t(R.string.account_deco_title), t(R.string.account_deco_hint), ui.anniversaryDeco) { on ->
-                viewModel.updateUi { it.copy(anniversaryDeco = on) }
+                    }
+                ) { Text(if (id == AppLocale.SYSTEM) "🌐" else id.uppercase(), style = MaterialTheme.typography.titleLarge) }
             }
         }
     }
 }
 
+/** Design, Startseite und die Schalter der Darstellung: gemeinsam für Konto > Darstellung und die Einrichtung beim ersten Start. */
 @Composable
-private fun ChoiceCard(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit, preview: @Composable () -> Unit) {
+internal fun AppearanceBody(ui: UiPrefs, update: ((UiPrefs) -> UiPrefs) -> Unit) {
+    SettingsCard {
+        Text(t(R.string.account_design), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            listOf("system" to t(R.string.account_system), "light" to t(R.string.account_hell), "dark" to t(R.string.account_dunkel)).forEach { (id, label) ->
+                ChoiceCard(
+                    label = label,
+                    selected = ui.themeMode == id,
+                    modifier = Modifier.weight(1f),
+                    onClick = { update { it.copy(themeMode = id) } }
+                ) { ThemePreview(id) }
+            }
+        }
+    }
+    SettingsCard {
+        Text(t(R.string.account_startseite), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            listOf("room" to t(R.string.account_wohnzimmer), "list" to t(R.string.account_liste)).forEach { (id, label) ->
+                ChoiceCard(
+                    label = label,
+                    selected = ui.homeLayout == id,
+                    modifier = Modifier.weight(1f),
+                    onClick = { update { it.copy(homeLayout = id) } }
+                ) { LayoutPreview(id) }
+            }
+        }
+        Text(
+            t(R.string.account_die_liste_zeigt_stimmung_haustier),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    SettingsCard {
+        SwitchRow(t(R.string.account_lampen_leuchten_auf), t(R.string.account_eine_lampe_pulsiert_wenn_sich), ui.pulseLamps) { on ->
+            update { it.copy(pulseLamps = on) }
+        }
+        SwitchRow(t(R.string.account_tageszeit_im_fenster), t(R.string.account_das_fenster_zeigt_tag_abend), ui.windowTime) { on ->
+            update { it.copy(windowTime = on) }
+        }
+        SwitchRow(t(R.string.account_weniger_bewegung), t(R.string.account_schaltet_animationen_in_der_szene), ui.reduceMotion) { on ->
+            update { it.copy(reduceMotion = on) }
+        }
+        SwitchRow(t(R.string.account_deco_title), t(R.string.account_deco_hint), ui.anniversaryDeco) { on ->
+            update { it.copy(anniversaryDeco = on) }
+        }
+    }
+}
+
+@Composable
+internal fun ChoiceCard(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit, preview: @Composable () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -722,7 +733,7 @@ private fun ChoiceCard(label: String, selected: Boolean, modifier: Modifier, onC
 }
 
 @Composable
-private fun ThemePreview(mode: String) {
+internal fun ThemePreview(mode: String) {
     val light = Color(0xFFF7F3FB)
     val dark = Color(0xFF1A1230)
     val bar = if (mode == "dark") Color(0xFFB79CFF) else Color(0xFF7A52D6)
@@ -748,7 +759,7 @@ private fun ThemePreview(mode: String) {
 }
 
 @Composable
-private fun LayoutPreview(layout: String) {
+internal fun LayoutPreview(layout: String) {
     val scheme = MaterialTheme.colorScheme
     Box(
         modifier = Modifier

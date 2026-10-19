@@ -27,6 +27,12 @@ private object Keys {
     val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
     val PET_ONBOARDING_SHOWN = booleanPreferencesKey("pet_onboarding_shown")
 
+    // Einrichtung beim ersten Start (Punkt 18): Durchgang und Schritt gehören zur Sitzung und werden beim Abmelden gelöscht,
+    // die Liste der schon eingerichteten Konten (Hashes) bleibt auf dem Gerät
+    val ONBOARDING_MODE = stringPreferencesKey("onboarding_mode")
+    val ONBOARDING_STEP = stringPreferencesKey("onboarding_step")
+    val ONBOARDED = stringPreferencesKey("onboarded_accounts")
+
     // Darstellung (bleibt beim Abmelden erhalten, gehört zum Gerät und nicht zum Konto)
     val THEME_MODE = stringPreferencesKey("theme_mode")
     val HOME_LAYOUT = stringPreferencesKey("home_layout")
@@ -64,7 +70,12 @@ data class PersistedSession(
     val notificationsEnabled: Boolean?,
     val petOnboardingShown: Boolean?,
     val ui: UiPrefs = UiPrefs(),
-    val recentMoods: List<String> = emptyList()
+    val recentMoods: List<String> = emptyList(),
+    /** Laufender Durchgang der Einrichtung ([de.nicgeon.couplesapp.onboarding.OnboardingMode.wire]); null = keiner, bereits eingerichtet */
+    val onboardingMode: String? = null,
+    val onboardingStep: String? = null,
+    /** Kurzschlüssel der Konten, die auf diesem Gerät schon eingerichtet wurden */
+    val onboardedAccounts: List<String> = emptyList()
 )
 
 /** Einstellungen der Darstellung, siehe Konto > Darstellung. */
@@ -166,7 +177,10 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
                 screenshotProtection = prefs[Keys.SCREENSHOT_PROTECTION] ?: false,
                 reviewSeenWeek = prefs[Keys.REVIEW_SEEN] ?: ""
             ),
-            recentMoods = de.nicgeon.couplesapp.mood.MoodRecents.decode(prefs[Keys.RECENT_MOODS])
+            recentMoods = de.nicgeon.couplesapp.mood.MoodRecents.decode(prefs[Keys.RECENT_MOODS]),
+            onboardingMode = prefs[Keys.ONBOARDING_MODE],
+            onboardingStep = prefs[Keys.ONBOARDING_STEP],
+            onboardedAccounts = (prefs[Keys.ONBOARDED] ?: "").split(',').filter { it.isNotEmpty() }
         )
     }
 
@@ -223,8 +237,20 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
         }
     }
 
-    suspend fun savePetOnboardingShown() {
-        context.sessionDataStore.edit { it[Keys.PET_ONBOARDING_SHOWN] = true }
+    suspend fun savePetOnboardingShown(shown: Boolean = true) {
+        context.sessionDataStore.edit { it[Keys.PET_ONBOARDING_SHOWN] = shown }
+    }
+
+    /** Merkt sich den laufenden Durchgang der Einrichtung samt Schritt; ohne [mode] (null) ist keiner offen. */
+    suspend fun saveOnboarding(mode: String?, step: String?) {
+        context.sessionDataStore.edit { prefs ->
+            if (mode == null) prefs.remove(Keys.ONBOARDING_MODE) else prefs[Keys.ONBOARDING_MODE] = mode
+            if (step == null) prefs.remove(Keys.ONBOARDING_STEP) else prefs[Keys.ONBOARDING_STEP] = step
+        }
+    }
+
+    suspend fun saveOnboardedAccounts(keys: List<String>) {
+        context.sessionDataStore.edit { it[Keys.ONBOARDED] = keys.joinToString(",") }
     }
 
     /** Löscht nur die Login-/Profildaten - die Server-Adresse bleibt erhalten. */
@@ -236,6 +262,8 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
             prefs.remove(Keys.DISPLAY_NAME)
             prefs.remove(Keys.NOTIFICATIONS_ENABLED)
             prefs.remove(Keys.RECENT_MOODS)
+            prefs.remove(Keys.ONBOARDING_MODE)
+            prefs.remove(Keys.ONBOARDING_STEP)
             Keys.BONBON_KEYS.forEach { prefs.remove(it) }
         }
     }

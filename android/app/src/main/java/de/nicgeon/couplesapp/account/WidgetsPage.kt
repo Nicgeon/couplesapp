@@ -88,7 +88,7 @@ internal fun WidgetsPage(onBack: () -> Unit) {
 }
 
 /** Bittet den Startbildschirm, das Widget abzulegen. Ohne Unterstützung (ältere oder fremde Startbildschirme) erklärt ein Hinweis den Weg von Hand. */
-private suspend fun <T : GlanceAppWidgetReceiver> pinWidget(context: android.content.Context, receiver: Class<T>, preview: GlanceAppWidget) {
+internal suspend fun <T : GlanceAppWidgetReceiver> pinWidget(context: android.content.Context, receiver: Class<T>, preview: GlanceAppWidget) {
     if (!AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported) {
         Toast.makeText(context, t(R.string.widget_pin_unsupported), Toast.LENGTH_LONG).show()
         return

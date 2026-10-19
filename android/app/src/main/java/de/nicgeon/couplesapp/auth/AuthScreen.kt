@@ -208,7 +208,7 @@ private fun RegisterForm(viewModel: AppViewModel) {
         scope.launch {
             statusText = t(R.string.auth_registriere)
             viewModel.apiClient.register(email, password)
-                .onSuccess { viewModel.onLoggedIn(it.token, it.email, it.refreshToken) }
+                .onSuccess { viewModel.onLoggedIn(it.token, it.email, it.refreshToken, registered = true) }
                 .onFailure { statusText = t(R.string.common_fehler, it.userMessage()) }
         }
     }) {

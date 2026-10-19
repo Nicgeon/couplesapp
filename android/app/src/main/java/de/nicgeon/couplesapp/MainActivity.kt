@@ -32,6 +32,8 @@ import de.nicgeon.couplesapp.push.PushProvider
 import de.nicgeon.couplesapp.notify.NotifStore
 import de.nicgeon.couplesapp.notify.Notifier
 import de.nicgeon.couplesapp.notify.ReminderWorker
+import de.nicgeon.couplesapp.onboarding.OnboardingMode
+import de.nicgeon.couplesapp.onboarding.OnboardingScreen
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 
@@ -172,7 +174,9 @@ fun AppNavHost(viewModel: AppViewModel) {
             AuthScreen(viewModel = viewModel)
         }
         composable(ROUTE_HOME) {
-            HomeScreen(viewModel = viewModel)
+            // Nach der Registrierung (oder einer Anmeldung auf einem neuen Gerät) führt erst die Einrichtung durch die Einstellungen
+            if (viewModel.onboardingMode != OnboardingMode.DONE) OnboardingScreen(viewModel = viewModel)
+            else HomeScreen(viewModel = viewModel)
         }
     }
 }

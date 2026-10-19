@@ -12,6 +12,9 @@ import de.nicgeon.couplesapp.core.data.NetworkMonitor
 import de.nicgeon.couplesapp.core.network.ApiClient
 import de.nicgeon.couplesapp.core.network.BonBonAssertionResult
 import de.nicgeon.couplesapp.mood.MoodRepository
+import de.nicgeon.couplesapp.onboarding.OnboardingMode
+import de.nicgeon.couplesapp.onboarding.OnboardingPlan
+import de.nicgeon.couplesapp.onboarding.OnboardingStep
 import de.nicgeon.couplesapp.pairing.PairingRepository
 import de.nicgeon.couplesapp.pet.PetRepository
 import de.nicgeon.couplesapp.quiz.QuizRepository
@@ -90,6 +93,56 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun markPetOnboardingShown() {
         petOnboardingShown = true
         viewModelScope.launch { sessionStore.savePetOnboardingShown() }
+    }
+
+    // Einrichtung beim ersten Start (Punkt 18): Durchgang und Schritt liegen hier (nicht in der Oberfläche), damit sie einen Sprachwechsel
+    // (die Activity startet neu) und das Beenden der App überstehen; gespeichert wird beides im SessionStore.
+    var onboardingMode by mutableStateOf(OnboardingMode.DONE)
+        private set
+
+    var onboardingStep by mutableStateOf(OnboardingStep.WELCOME)
+        private set
+
+    /** Schlüssel der Konten, die auf diesem Gerät schon eingerichtet wurden (siehe [OnboardingPlan.accountKey]). */
+    private var onboardedAccounts: List<String> = emptyList()
+
+    /** Beginnt einen Durchgang der Einrichtung am ersten seiner Schritte. */
+    fun startOnboarding(mode: OnboardingMode) {
+        val first = OnboardingPlan.start(mode)
+        if (first == null) { finishOnboarding(); return }
+        onboardingMode = mode
+        onboardingStep = first
+        persistOnboarding()
+        // Hat das System Animationen abgeschaltet, startet „Bewegung reduzieren“ an (nie umgekehrt: eine eigene Wahl bleibt)
+        if (mode == OnboardingMode.FULL) {
+            val scale = android.provider.Settings.Global.getFloat(appContext.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+            if (OnboardingPlan.systemReducesMotion(scale) && !ui.reduceMotion) updateUi { it.copy(reduceMotion = true) }
+        }
+    }
+
+    fun goToOnboardingStep(step: OnboardingStep) {
+        onboardingStep = step
+        persistOnboarding()
+    }
+
+    /** Beendet den Durchgang. Das Konto gilt danach auf diesem Gerät als eingerichtet (die Kurzfassung kommt nicht noch einmal). */
+    fun finishOnboarding() {
+        onboardingMode = OnboardingMode.DONE
+        persistOnboarding()
+        email?.let { mail ->
+            onboardedAccounts = OnboardingPlan.remember(onboardedAccounts, OnboardingPlan.accountKey(mail))
+            val keys = onboardedAccounts
+            viewModelScope.launch { sessionStore.saveOnboardedAccounts(keys) }
+        }
+    }
+
+    private fun persistOnboarding() {
+        val mode = onboardingMode
+        val step = onboardingStep
+        viewModelScope.launch {
+            if (mode == OnboardingMode.DONE) sessionStore.saveOnboarding(null, null)
+            else sessionStore.saveOnboarding(mode.wire, step.name)
+        }
     }
 
     // Solange true, wurde die persistierte Session noch nicht geladen - die
@@ -287,6 +340,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             displayName = persisted.displayName
             persisted.notificationsEnabled?.let { notificationsEnabled = it }
             persisted.petOnboardingShown?.let { petOnboardingShown = it }
+            onboardedAccounts = persisted.onboardedAccounts
+            // Ohne gespeicherten Durchgang (ältere Installation, schon eingerichtet) läuft keiner; ohne Anmeldung gibt es auch keinen
+            if (persisted.token != null) {
+                onboardingMode = OnboardingMode.fromWire(persisted.onboardingMode)
+                onboardingStep = persisted.onboardingStep
+                    ?.let { name -> OnboardingStep.entries.firstOrNull { it.name == name } }
+                    ?: OnboardingPlan.start(onboardingMode)
+                    ?: OnboardingStep.WELCOME
+            }
             ui = persisted.ui
             recentMoods = persisted.recentMoods
             isRestoringSession = false
@@ -402,7 +464,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { sessionStore.saveServerUrl(url) }
     }
 
-    fun onLoggedIn(newToken: String, newEmail: String, newRefreshToken: String? = null) {
+    /**
+     * [registered]: das Konto ist eben erst angelegt worden. Dann beginnt der ganze Rundgang der Einrichtung; beim bloßen Anmelden
+     * auf einem Gerät, das das Konto noch nicht kennt, die Kurzfassung (Mitteilungen und Darstellung), mit einem bekannten keiner.
+     */
+    fun onLoggedIn(newToken: String, newEmail: String, newRefreshToken: String? = null, registered: Boolean = false) {
         token = newToken
         refreshToken = newRefreshToken
         email = newEmail
@@ -410,6 +476,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             sessionStore.saveLogin(newToken, newEmail, newRefreshToken)
             de.nicgeon.couplesapp.widget.WidgetRefresh.request(appContext, delaySeconds = 1)
         }
+        val known = OnboardingPlan.accountKey(newEmail) in onboardedAccounts
+        val mode = OnboardingPlan.afterLogin(registered, known)
+        if (registered) {
+            // Ein neues Konto hat noch kein Haustier gewählt (das Merkzeichen gilt für das Gerät und kann vom vorigen Konto übrig sein)
+            petOnboardingShown = false
+            viewModelScope.launch { sessionStore.savePetOnboardingShown(false) }
+        } else {
+            // Ein bestehendes Konto, das schon verknüpft ist, hat sein Haustier längst gewählt: kein Haustier-Schritt auf dem neuen Gerät
+            viewModelScope.launch {
+                val found = apiClient.partnerStatus(newToken) is de.nicgeon.couplesapp.core.network.PartnerStatus.Found
+                if (found) markPetOnboardingShown()
+            }
+        }
+        if (mode != OnboardingMode.DONE) startOnboarding(mode)
         // Falls schon ein Zustellweg gewählt ist (z. B. nach erneutem Anmelden): wieder bei BonBon eintragen
         de.nicgeon.couplesapp.push.PushManager.scope.launch { de.nicgeon.couplesapp.push.PushManager.ensureActive(getApplication()) }
     }
@@ -459,6 +539,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val result = apiClient.deleteAccount(currentToken, password)
         if (result.isSuccess) {
             withContext(Dispatchers.IO) { database.clearAllTables() }
+            // Auch die Merkhilfe „auf diesem Gerät eingerichtet“ gehört zu den Daten des gelöschten Kontos
+            email?.let { mail ->
+                val key = OnboardingPlan.accountKey(mail)
+                onboardedAccounts = onboardedAccounts.filter { it != key }
+                sessionStore.saveOnboardedAccounts(onboardedAccounts)
+            }
             logout()
         }
         return result.map { }
@@ -474,6 +560,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         countdownCache = null
         pointsSummary = null
         recentMoods = emptyList()
+        onboardingMode = OnboardingMode.DONE
+        onboardingStep = OnboardingStep.WELCOME
         export.clear()
         viewModelScope.launch {
             // Erst die BonBon-Sitzung beenden und den Gutschein-Cache leeren (liest das Token noch),

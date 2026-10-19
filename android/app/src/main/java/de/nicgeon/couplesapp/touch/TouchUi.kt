@@ -201,7 +201,11 @@ fun TouchOverlays(controller: TouchController, viewModel: AppViewModel, token: S
     // Der Partner lädt ein oder fängt an zu halten: deutlich spürbar, nicht nur ein Bild
     LaunchedEffect(controller.attention) { if (controller.attention > 0L && de.nicgeon.couplesapp.notify.AppForeground.visible) Haptics.call(context) }
     // Eine Umarmungs-Meldung in der Leiste ist überholt, sobald die App offen ist
-    LaunchedEffect(controller.hug.state) { de.nicgeon.couplesapp.push.PushHandler.cancelHug(context) }
+    // (Nur bei sichtbarer App oder wenn die Umarmung vorbei ist: Im Hintergrund läuft die Oberfläche weiter, und die live eintreffende Einladung
+    // würde sonst die gerade gezeigte Meldung gleich wieder wegräumen.)
+    LaunchedEffect(controller.hug.state) {
+        if (de.nicgeon.couplesapp.notify.AppForeground.visible || controller.hug.state == "done") de.nicgeon.couplesapp.push.PushHandler.cancelHug(context)
+    }
     // Tippen auf „Mitmachen“ in der Meldung: Umarmung öffnen, sobald feststeht, dass die Einladung noch offen ist
     LaunchedEffect(viewModel.pendingHugOpen, controller.synced, controller.hug.state) {
         if (!viewModel.pendingHugOpen || !controller.synced) return@LaunchedEffect

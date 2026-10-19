@@ -250,6 +250,24 @@ Vertrieb: **GitHub-Releases** (signierte APK), **eine** App (FCM bleibt drin und
 - **Noch zu tun vor dem ersten Release (siehe Checkliste in `docs/RELEASE.md`):** Schlüssel erzeugen und Secrets eintragen, Platzhalter der Datenschutzerklärung ausfüllen, Lizenz für den Quellcode wählen, `assembleReleaseTest` auf dem Gerät prüfen. Die CI ist auf GitHub grün (Android und Backend inkl. e2e).
 - **Später bedenken:** Variante ohne Firebase für F-Droid (Product Flavor), Google Play (Konto, Store-Texte und Bilder aus `branding/`, Datenschutz als Webseite, Datensicherheit-Formular), Lizenzliste der Bibliotheken in der Über-Seite, eigene Update-Hinweise in der App.
 
+### 16. Namen in Benachrichtigungen und Spitznamen (S bis M, Design)
+Statt „Dein Schatz hat seine Stimmung geändert“ soll die Meldung den Namen nennen („Ben hat …“), und jede Person kann ihrem Partner einen Spitznamen geben.
+- **Namen in Meldungen, auch über Google (FCM):** Die Nutzlast bleibt **textfrei** (Leitlinie 1 und 4: Typ und Aktion, nie ein Name). Der Name kommt aus dem **lokalen Zwischenspeicher der App** (Partner, `partnerDao`), die App setzt ihn beim Formulieren ein. Das gilt deshalb für UnifiedPush und FCM gleich und braucht keine Änderung am Server. Fehlt der Name (leerer Zwischenspeicher), bleibt es bei „Dein Schatz“.
+  Auf dem **Sperrbildschirm** bleibt die neutrale Fassung (kein Name), dafür ein Schalter „Namen auch auf dem Sperrbildschirm“ (Standard: aus). Namen von Terminen und Listenpunkten stehen weiterhin **nie** in einer Meldung.
+- **Spitznamen:** Jede Person vergibt für ihren Partner einen eigenen Namen („Schatz“, „Bär“ …), der in der App und in den Meldungen **statt des Anzeigenamens** erscheint; ohne Spitznamen gilt der Anzeigename. Zu klären: nur für sich sichtbar (Empfehlung) oder zusätzlich als „So möchte ich genannt werden“ für den anderen? Speicherung auf dem Server (je Person und Paar, Länge begrenzt), damit er auf allen Geräten gilt, im Daten-Export und bei Konto- und Paarlöschung mit aufgeräumt.
+- **Berührt:** Mitteilungen (`PushEventType.body`), Widgets (Stimmung, Berührung, Haustier), Startseite (Namen unter den Lampen), Wochenrückblick („Hallo A und B“), Brief; ein Texthelfer `partnerLabel()` statt überall `displayName ?: email`.
+- **Später bedenken:** Anrede im Brief („Mein Schatz“), Name des Haustiers und Spitzname in einem Atemzug (Haustier erkennt „Schatz“).
+
+### 17. Punktesystem (L, Design)
+Man kann seinem Partner **Punkte geben**, etwa weil er eine Aufgabe gut gemacht hat oder als Belohnung, und auch **abziehen** („Strafe“). Mit den Punkten lässt sich etwas „kaufen“.
+- **Kern:** Punktestand je Person (der Partner sieht ihn), Buchung mit kurzem Grund (Text begrenzt), Verlauf („Ben hat dir 20 Punkte gegeben: Danke fürs Kochen“), Meldung ohne Inhalt (Typ `points`, Betrag und Grund holt die App). Alles im Ereignisprotokoll (Leitlinie 8), exportierbar und von Konto- und Paarlöschung erfasst (Leitlinie 7).
+- **Schutz vor Missbrauch und Druck:** Rate-Limits (Buchungen je Tag und Höchstbetrag je Buchung), **Abziehen nur, wenn beide es eingeschaltet haben** (Schalter im Paar, jederzeit abstellbar), der Partner kann Strafen **sehen und mit einem Tipp als Spaß kennzeichnen** oder melden. Zu klären: darf der Stand negativ werden?
+- **Einlösen, zwei Wege (Reihenfolge offen):**
+  1. **Eigener Shop im Paar:** Jede Person stellt eine Liste von Belohnungen ein, die sie dem anderen bietet („Massage 50 Punkte“, „Du suchst den Film aus 20 Punkte“); der Partner „kauft“, der Anbietende bestätigt und löst ein (derselbe Ablauf wie bei den Gutscheinen: anfragen, bestätigen).
+  2. **Über BonBon (Gutscheine):** Punkte werden zu Gutscheinen. Dafür muss **in BonBon gearbeitet werden** (Repo `Nicgeon/bonbon`, in diesem Repo nicht ändern): Punkte-Konto oder Währung, Preis je Gutschein, eine Schnittstelle, über die die Couples-App Punkte abbucht. Vorab zu klären: Wer führt den Kontostand (Couples-Backend, BonBon), und wie wird beides konsistent gehalten.
+- **Zusammenspiel:** Punkte (von Person zu Person gegeben) und die Münzen aus „Wohnzimmer personalisieren“ (aus Streak und Aktivitäten) sind **getrennte** Währungen; Empfehlung: nicht vermischen. Wochenrückblick bekommt einen Abschnitt „Punkte der Woche“, Widget „Punktestand“ später.
+- **Später bedenken:** wiederkehrende Aufgaben („Müll rausbringen: 10 Punkte“), Wochenziel mit gemeinsamer Belohnung, Punkte im Haustier-Zubehör einlösen.
+
 ### Räume statt voller Startseite – ✅ umgesetzt (Wohnzimmer und Küche)
 Die Startseite hat zwei Räume, zwischen denen man wischt, über die Tür in der Rückwand geht oder oben in der Raum-Leiste wählt:
 - **Wohnzimmer:** Stimmung (Lampen), Streak (Pflanze am Fenster), Erinnerungen (Bilderrahmen) samt Wochenrückblick (Vogel), Haustier
@@ -273,7 +291,7 @@ _Zurzeit keine offenen Probleme._
 
 ### Wohnzimmer personalisieren
 Sterne oder Münzen aus Streak und Aktivitäten schalten Dekoration, Pflanzenarten und Tierzubehör frei und geben der Streak
-einen Sinn über die Zahl hinaus. Setzt Haustier und Streak-Reset voraus. **Jetzt bedenken:** Aktivitäten
+einen Sinn über die Zahl hinaus. Setzt Haustier und Streak-Reset voraus. Abgrenzung zum Punktesystem (Punkt 17): Münzen kommen aus Aktivitäten, Punkte gibt man sich gegenseitig; getrennt halten. **Jetzt bedenken:** Aktivitäten
 im Ereignisprotokoll mit einem Wert versehen können, und die Szene so bauen, dass Gegenstände austauschbar sind.
 
 ### Minispiele

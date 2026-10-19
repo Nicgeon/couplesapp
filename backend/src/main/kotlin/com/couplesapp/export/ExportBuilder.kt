@@ -9,6 +9,7 @@ import com.couplesapp.models.ShopPurchases
 import com.couplesapp.routes.PointsEngine
 import com.couplesapp.models.DailyActivities
 import com.couplesapp.models.DailyAnswers
+import com.couplesapp.models.CoupleQuestions
 import com.couplesapp.models.DailyQuestionTexts
 import com.couplesapp.models.DailyQuestions
 import com.couplesapp.models.Couples
@@ -125,6 +126,7 @@ object ExportBuilder {
         }
         files += "moods.json" to pretty(moods(userId, partnerId, events))
         files += "daily-questions.json" to pretty(dailyQuestions(coupleId, userId, partnerId, language))
+        files += "own-questions.json" to pretty(ownQuestions(coupleId, userId))
         files += "quiz.json" to pretty(quiz(coupleId, userId, partnerId))
         files += "lists.json" to pretty(lists(coupleId, userId))
         files += "countdowns.json" to pretty(countdowns(coupleId, userId))
@@ -170,17 +172,33 @@ object ExportBuilder {
                 if (mine == null && theirs == null) return@forEach
                 val key = d[CoupleDailyQuestions.questionKey]
                 val forKey = texts[key].orEmpty().toMap()
-                val text = forKey[language] ?: forKey["de"] ?: forKey.values.firstOrNull() ?: key
+                val ownId = d[CoupleDailyQuestions.ownQuestionId]
+                val text = com.couplesapp.routes.ownQuestionText(ownId) ?: forKey[language] ?: forKey["de"] ?: forKey.values.firstOrNull() ?: key
                 add(buildJsonObject {
                     put("day", d[CoupleDailyQuestions.day].toString())
-                    put("category", categories[key] ?: "daily")
+                    put("category", if (ownId != null) "own" else categories[key] ?: "daily")
                     put("question", text)
+                    // Bei einer eigenen Frage: wer sie geschrieben hat
+                    if (ownId != null) put("askedBy", who(com.couplesapp.routes.ownQuestionAuthor(ownId) ?: me, me))
                     put("myAnswer", str(mine?.get(DailyAnswers.text)))
                     put("myAnsweredAt", str(mine?.get(DailyAnswers.updatedAt)?.toString()))
                     put("partnerAnswered", theirs != null)
                     // Die Antwort des Partners erst, wenn man selbst geantwortet hat (wie in der App)
                     put("partnerAnswer", str(if (mine != null) theirs?.get(DailyAnswers.text) else null))
                     put("partnerAnsweredAt", str(if (mine != null) theirs?.get(DailyAnswers.updatedAt)?.toString() else null))
+                })
+            }
+        }
+    }
+
+    /** Eigene Fragen für die Frage des Tages: nur die, die du selbst geschrieben hast (wartende und gestellte). Die des Partners bleiben seine Überraschung. */
+    private fun ownQuestions(coupleId: UUID, me: UUID): JsonElement {
+        val rows = transaction { CoupleQuestions.select { (CoupleQuestions.coupleId eq coupleId) and (CoupleQuestions.authorId eq me) }.orderBy(CoupleQuestions.createdAt, SortOrder.ASC).toList() }
+        return buildJsonArray {
+            rows.forEach { r ->
+                add(buildJsonObject {
+                    put("text", r[CoupleQuestions.text]); put("createdAt", r[CoupleQuestions.createdAt].toString())
+                    put("askedOn", str(r[CoupleQuestions.usedDay]?.toString()))
                 })
             }
         }
@@ -408,6 +426,7 @@ object ExportBuilder {
             appendLine("couple.json          Dein Partner (mit dem Spitznamen, den du ihm gegeben hast) und seit wann ihr verknüpft seid")
             appendLine("moods.json           Aktuelle Stimmung beider und der Verlauf")
             appendLine("daily-questions.json Fragen des Tages mit den Antworten (die des Partners erst, nachdem du geantwortet hast)")
+            appendLine("own-questions.json   Eigene Fragen, die du für die Frage des Tages geschrieben hast (wartende und gestellte)")
             appendLine("quiz.json            Quizfragen, die du beantwortet hast, und eure eigenen Quizzes")
             appendLine("lists.json           Eure Listen mit allen Punkten (ohne Reservierungen eigener Wünsche)")
             appendLine("countdowns.json      Eure Countdowns")
@@ -435,6 +454,7 @@ object ExportBuilder {
             appendLine("couple.json          Your partner (with the nickname you gave them) and since when you are connected")
             appendLine("moods.json           Both current moods and the history")
             appendLine("daily-questions.json Questions of the day with the answers (your partner's only after you answered)")
+            appendLine("own-questions.json   Your own questions for the question of the day (waiting and asked)")
             appendLine("quiz.json            Quiz questions you answered, and your own quizzes")
             appendLine("lists.json           Your lists with all items (without reservations of your own wishes)")
             appendLine("countdowns.json      Your countdowns")

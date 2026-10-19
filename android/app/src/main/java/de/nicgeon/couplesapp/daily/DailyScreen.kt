@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Button
@@ -107,6 +108,7 @@ fun DailyScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
     var question by remember { mutableStateOf<DailyQuestion?>(null) }
     var loadError by remember { mutableStateOf("") }
     var reload by remember { mutableIntStateOf(0) }
+    var showOwn by remember { mutableStateOf(false) }
 
     LaunchedEffect(reload, token) {
         api.dailyQuestion(token).onSuccess { question = it; loadError = "" }.onFailure { loadError = it.userMessage() }
@@ -116,7 +118,8 @@ fun DailyScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck)) }
             Text(t(R.string.daily_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            Spacer(Modifier.size(48.dp))
+            // Eigene Fragen für den Partner schreiben
+            IconButton(onClick = { showOwn = true }) { Icon(Icons.Filled.EditNote, contentDescription = t(R.string.daily_own_open)) }
         }
         Row(
             Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).padding(4.dp)
@@ -145,6 +148,7 @@ fun DailyScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
             HistoryTab(viewModel, token, partnerName, reload)
         }
     }
+    if (showOwn) OwnQuestionsSheet(viewModel, token, partnerName, onDismiss = { showOwn = false })
 }
 
 @Composable
@@ -157,7 +161,7 @@ private fun TodayTab(question: DailyQuestion?, loadError: String, partnerName: S
             )
             return@Column
         }
-        QuestionCard(question)
+        QuestionCard(question, partnerName)
         var editing by remember(question.day, question.myAnswer) { mutableStateOf(false) }
         var text by remember(question.day, question.myAnswer, editing) { mutableStateOf(question.myAnswer ?: "") }
         var sending by remember { mutableStateOf(false) }
@@ -193,12 +197,12 @@ private fun TodayTab(question: DailyQuestion?, loadError: String, partnerName: S
 }
 
 @Composable
-private fun QuestionCard(q: DailyQuestion) {
+private fun QuestionCard(q: DailyQuestion, partnerName: String) {
     Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 22.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
-                    Text(categoryLabel(q.category), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                    Text(ownQuestionLabel(q.own, q.askedBy, partnerName) ?: categoryLabel(q.category), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
                 }
                 Text(dateLabel(q.day), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
             }
@@ -307,7 +311,7 @@ private fun HistoryEntry(item: DailyHistoryItem, partnerName: String, open: Bool
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable(role = Role.Button, onClick = onToggle)
     ) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(dateLabel(item.day), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            Text(listOfNotNull(dateLabel(item.day), ownQuestionLabel(item.own, item.askedBy, partnerName)).joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             Text(item.text, style = MaterialTheme.typography.titleMedium)
             if (open || item.myAnswer != null) {
                 item.myAnswer?.let { Text(t(R.string.daily_history_you, it), style = MaterialTheme.typography.bodyMedium) }

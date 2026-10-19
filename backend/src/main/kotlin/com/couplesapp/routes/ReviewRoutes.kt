@@ -226,7 +226,9 @@ private fun dataOf(dataJson: String?, key: String): String? = runCatching {
     dataJson?.let { Json.parseToJsonElement(it).jsonObject[key]?.jsonPrimitive?.contentOrNull }
 }.getOrNull()
 
-private fun textFor(key: String, language: String): String = transaction {
+private fun textFor(key: String, language: String): String = if (key.startsWith("own:")) {
+    ownQuestionText(runCatching { UUID.fromString(key.removePrefix("own:")) }.getOrNull()) ?: key
+} else transaction {
     val rows = DailyQuestionTexts.select { DailyQuestionTexts.questionKey eq key }.associate { it[DailyQuestionTexts.language] to it[DailyQuestionTexts.text] }
     rows[language] ?: rows[Localization.FALLBACK] ?: rows.values.firstOrNull() ?: key
 }
@@ -277,7 +279,8 @@ private fun buildReview(coupleId: UUID, viewerId: UUID, partnerId: UUID, pairedW
     // Fragen des Tages: beantwortet = beide haben geantwortet; die Antwort der Woche sieht nur, wer selbst geantwortet hat (gilt hier immer)
     val questionDays = transaction {
         CoupleDailyQuestions.select { (CoupleDailyQuestions.coupleId eq coupleId) and (CoupleDailyQuestions.day greaterEq weekStart) and (CoupleDailyQuestions.day less weekEnd.plusDays(1)) }
-            .map { Triple(it[CoupleDailyQuestions.id].value, it[CoupleDailyQuestions.day], it[CoupleDailyQuestions.questionKey]) }
+            // Eine eigene Frage des Paars steht als "own:<Kennung>" da, damit textFor sie findet
+            .map { Triple(it[CoupleDailyQuestions.id].value, it[CoupleDailyQuestions.day], it[CoupleDailyQuestions.ownQuestionId]?.let { own -> "own:$own" } ?: it[CoupleDailyQuestions.questionKey]) }
     }
     val answers = if (questionDays.isEmpty()) emptyMap() else transaction {
         DailyAnswers.select { DailyAnswers.coupleDayId inList questionDays.map { it.first } }

@@ -125,7 +125,7 @@ Zuerst klären, **wo die Fotos liegen**:
 - **Später bedenken:** Verschlüsselung der Bilder auf dem Server, Backup-Hinweis, Kontolöschung muss Bilder entfernen,
   Datenschutzhinweis vor dem ersten Upload.
 
-### 6. Frage des Tages (M bis L, Design) – ✅ umgesetzt (120 Fragen; eigene Fragen der Paare offen)
+### 6. Frage des Tages (M bis L, Design) – ✅ umgesetzt (120 Fragen, eigene Fragen der Paare)
 Ein Chat, in dem beide jeden Tag dieselbe Frage bekommen. Nach dem eigenen Antworten sieht man die Antwort des Partners
 (wenn schon da, sonst sobald sie kommt), danach bleibt alles im Verlauf zur Erinnerung. Die nächste Frage kommt am nächsten Tag.
 - **Beispiele:** „Warum liebst du deinen Partner?“, „Was magst du an deinem Partner besonders?“, „Was könnte dir dein
@@ -135,6 +135,7 @@ Ein Chat, in dem beide jeden Tag dieselbe Frage bekommen. Nach dem eigenen Antwo
   geplant oder vom Backend) und „Dein Schatz hat geantwortet“.
 - **Zählt als Aktivität für die Streak.**
 - **Inhalt:** Mindestens ein Jahr Fragen in Deutsch und Englisch kuratieren; dazu eigene Fragen der Paare erlauben?
+- **Eigene Fragen der Paare (umgesetzt):** Beide können Fragen schreiben (Stift neben dem Titel der Seite): die am längsten wartende wird zur Frage des Tages, nie an zwei Tagen hintereinander, höchstens fünf wartende je Person; der Partner sieht sie erst, wenn sie dran sind (nur die Anzahl vorher). Über der Frage steht „Deine Frage“ oder „Frage von Ben“, auch im Verlauf; Export `own-questions.json`.
 - **Später bedenken:** Fragen als Gesprächsstoff in den Memories („Fotos und Erinnerungen“), Export des Verlaufs, Antworten sind sehr
   persönlich: strenge Zugriffsprüfung, keine Inhalte in Push oder Logs, ggf. Ende-zu-Ende-Verschlüsselung prüfen.
 

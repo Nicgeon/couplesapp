@@ -120,6 +120,9 @@ req("GET", "/daily", c1); req("PUT", "/daily/answer", c2, {"text": "Geheim von C
 req("POST", "/lists", d1, {"kind": "free", "title": "GEHEIM-D-LISTE"})
 req("PUT", "/daily/answer", d1, {"text": "GEHEIM-D-ANTWORT"})
 
+req("POST", "/daily/questions", a, {"text": "GEHEIME EIGENE FRAGE VON A"})
+req("POST", "/daily/questions", b, {"text": "GEHEIME EIGENE FRAGE VON B"})
+
 s, body, h = export(a)
 chk("Export A: 200 und ZIP", s == 200 and body[:2] == b"PK", (s, body[:80]))
 chk("Content-Disposition mit Dateiname", "couplesapp-export-" in h.get("Content-Disposition", "") and h.get("Content-Disposition", "").endswith(".zip"), h)
@@ -136,6 +139,9 @@ chk("moods.json: aktuell und Verlauf", mo["current"]["me"]["mood"] == "IN_LOVE" 
     and [(x["by"], x["mood"]) for x in mo["history"]] == [("me", "CURIOUS"), ("partner", "COZY"), ("me", "IN_LOVE")], mo)
 dl = j(z, "daily-questions.json")
 chk("daily: Antwort von B steht ohne eigene Antwort nicht drin, aber dass sie da ist", len(dl) == 1 and dl[0]["partnerAnswered"] and dl[0]["partnerAnswer"] is None and dl[0]["myAnswer"] is None, dl)
+oq = j(z, "own-questions.json")
+chk("own-questions.json: nur die eigenen wartenden Fragen, nie die des Partners", [q["text"] for q in oq] == ["GEHEIME EIGENE FRAGE VON A"] and oq[0]["askedOn"] is None and "FRAGE VON B" not in z.read("own-questions.json").decode(), oq)
+chk("README nennt own-questions.json", b"own-questions.json" in z.read("README.txt"))
 ls = j(z, "lists.json")
 items = {i["text"]: i for i in ls[0]["items"]}
 chk("lists: eigener Wunsch ohne Reservierung (Geheimnis)", "reservedBy" not in items["Wunsch von A"] and items["Wunsch von A"]["owner"] == "me", items["Wunsch von A"])

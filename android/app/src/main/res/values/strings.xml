@@ -1594,4 +1594,17 @@
     <string name="recap_points_lead">Your piggy bank this week</string>
     <string name="recap_row_points">Points</string>
     <string name="card_row_points">Points</string>
+    <string name="daily_own_open">Write your own question</string>
+    <string name="daily_own_title">Your own questions</string>
+    <string name="daily_own_intro">Write a question for %1$s and yourself. It becomes the question of the day when it\'s its turn, and %1$s only sees it then.</string>
+    <string name="daily_own_field">Your question</string>
+    <string name="daily_own_counter">%1$d / %2$d</string>
+    <string name="daily_own_add">Prepare question</string>
+    <string name="daily_own_full">The limit is reached</string>
+    <string name="daily_own_waiting">Waiting (%1$d of %2$d)</string>
+    <string name="daily_own_delete_cd">Withdraw question “%1$s”</string>
+    <string name="daily_own_partner_waiting">%1$s has prepared %2$d. You\'ll see them when it\'s their turn.</string>
+    <string name="daily_own_rule">The oldest question goes first. A question of your own comes at most every other day, in between come the usual ones.</string>
+    <string name="daily_own_label_me">Your question</string>
+    <string name="daily_own_label_partner">Question from %1$s</string>
 </resources>

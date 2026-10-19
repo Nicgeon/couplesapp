@@ -345,6 +345,7 @@ wiederholt, ein dauerhaft verschwundenes Ziel (404/410, FCM „UNREGISTERED“) 
 - Endpunkte: `GET /daily` (Text in der Sprache aus `Accept-Language`), `PUT /daily/answer` (`{text}`, 1–1000 Zeichen, erste Antwort zählt für die Streak),
   `GET /daily/history?before=&limit=`. Die Antwort des Partners wird erst nach der eigenen ausgeliefert, auch im Verlauf.
 - Push `daily_new` (ab 9 Uhr, einmal je Tag) und `partner_daily`, nie mit Inhalt; Kontolöschung entfernt alle Antworten.
+- **Eigene Fragen der Paare:** Tabelle `couple_questions` (Text ≤200 Zeichen, Autor, `used_day`), die gestellte Frage steht in `couple_daily_questions` mit Schlüssel `own` und `own_question_id`. Welche eigene Frage heute dran ist, regelt `DailyOwn.pick`: die am längsten wartende, **nie an zwei Tagen hintereinander** (dazwischen eine aus dem Pool), und höchstens fünf wartende je Person. Wartende Fragen sieht nur, wer sie geschrieben hat (vom Partner nur die Anzahl), kein Push beim Schreiben. `GET/POST /daily/questions`, `DELETE /daily/questions/{id}` (nur eigene, noch wartende; 20 neue je Stunde). `GET /daily` und der Verlauf tragen `own` und `askedBy` (`me`/`partner`). Export: `own-questions.json` (nur die eigenen), Löschung mit `deleteDailyData`. Prüfen: `e2e/daily_e2e.py`.
 
 ## Gutscheine (BonBon-Anbindung)
 

@@ -662,6 +662,22 @@ class ApiClient(
         }.body()
     }
 
+    suspend fun ownQuestions(token: String): Result<OwnQuestions> = runCatching {
+        client.get("$baseUrl/daily/questions") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
+    }
+
+    suspend fun addOwnQuestion(token: String, text: String): Result<OwnQuestions> = runCatching {
+        client.post("$baseUrl/daily/questions") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(OwnQuestionBody(text))
+        }.body()
+    }
+
+    suspend fun deleteOwnQuestion(token: String, id: String): Result<OwnQuestions> = runCatching {
+        client.delete("$baseUrl/daily/questions/$id") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
+    }
+
     // --- Erinnerungen (Fotos) ---
 
     suspend fun photoSource(token: String): Result<PhotoSourceInfo> = runCatching {

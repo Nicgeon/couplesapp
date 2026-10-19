@@ -1594,4 +1594,17 @@
     <string name="recap_points_lead">Euer Sparschwein diese Woche</string>
     <string name="recap_row_points">Punkte</string>
     <string name="card_row_points">Punkte</string>
+    <string name="daily_own_open">Eigene Frage schreiben</string>
+    <string name="daily_own_title">Eure eigenen Fragen</string>
+    <string name="daily_own_intro">Schreib eine Frage für %1$s und dich. Sie wird zur Frage des Tages, wenn sie an der Reihe ist, und %1$s sieht sie erst dann.</string>
+    <string name="daily_own_field">Deine Frage</string>
+    <string name="daily_own_counter">%1$d / %2$d</string>
+    <string name="daily_own_add">Frage vorbereiten</string>
+    <string name="daily_own_full">Die Grenze ist erreicht</string>
+    <string name="daily_own_waiting">Wartet (%1$d von %2$d)</string>
+    <string name="daily_own_delete_cd">Frage „%1$s“ zurückziehen</string>
+    <string name="daily_own_partner_waiting">%1$s hat %2$d vorbereitet. Du siehst sie, wenn sie dran sind.</string>
+    <string name="daily_own_rule">Die älteste Frage kommt zuerst. Eine eigene Frage kommt höchstens jeden zweiten Tag, dazwischen kommen die gewohnten.</string>
+    <string name="daily_own_label_me">Deine Frage</string>
+    <string name="daily_own_label_partner">Frage von %1$s</string>
 </resources>

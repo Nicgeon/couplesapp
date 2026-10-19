@@ -19,11 +19,25 @@ object DailyQuestionTexts : Table("daily_question_texts") {
     override val primaryKey = PrimaryKey(questionKey, language)
 }
 
+/**
+ * Eine eigene Frage, die eine Person für das Paar geschrieben hat. Sie wartet ([usedDay] null), bis sie an der Reihe ist; dann steht sie als Frage des
+ * Tages im Verlauf. Wartende Fragen sieht nur, wer sie geschrieben hat (der Partner soll sich nicht vorab spoilern lassen). Bewusst ohne Fremdschlüssel.
+ */
+object CoupleQuestions : UUIDTable("couple_questions") {
+    val coupleId = uuid("couple_id").index()
+    val authorId = uuid("author_id")
+    val text = varchar("text", 300)
+    val createdAt = timestamp("created_at").defaultExpression(CurrentTimestamp())
+    val usedDay = date("used_day").nullable()
+}
+
 /** Die Frage, die ein Paar an einem Tag bekommen hat. Bewusst ohne Fremdschlüssel (wie Events): Löschen räumt gezielt auf. */
 object CoupleDailyQuestions : UUIDTable("couple_daily_questions") {
     val coupleId = uuid("couple_id").index()
     val day = date("day")
     val questionKey = varchar("question_key", 16)
+    /** Bei einer eigenen Frage des Paars ([CoupleQuestions]) ist der Schlüssel "own" und hier steht ihre Kennung. */
+    val ownQuestionId = uuid("own_question_id").nullable()
     // Ob die Morgen-Meldung schon rausgegangen ist
     val notified = bool("notified").default(false)
     val createdAt = timestamp("created_at").defaultExpression(CurrentTimestamp())

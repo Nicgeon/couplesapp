@@ -277,7 +277,10 @@ data class DailyQuestion(
     val myAnsweredAt: String? = null,
     val partnerAnswered: Boolean = false,
     val partnerAnswer: String? = null,
-    val partnerAnsweredAt: String? = null
+    val partnerAnsweredAt: String? = null,
+    /** Eine eigene Frage des Paars; [askedBy] „me“ oder „partner“ */
+    val own: Boolean = false,
+    val askedBy: String? = null
 )
 
 @Serializable
@@ -290,8 +293,20 @@ data class DailyHistoryItem(
     val text: String,
     val myAnswer: String? = null,
     val partnerAnswered: Boolean = false,
-    val partnerAnswer: String? = null
+    val partnerAnswer: String? = null,
+    val own: Boolean = false,
+    val askedBy: String? = null
 )
+
+@Serializable
+data class OwnQuestion(val id: String, val text: String, val createdAt: String = "")
+
+@Serializable
+data class OwnQuestionBody(val text: String)
+
+/** Meine wartenden Fragen; vom Partner nur die Anzahl. */
+@Serializable
+data class OwnQuestions(val mine: List<OwnQuestion> = emptyList(), val partnerOpen: Int = 0, val maxOpen: Int = 5, val maxText: Int = 200)
 
 @Serializable
 data class DailyHistory(val items: List<DailyHistoryItem> = emptyList(), val hasMore: Boolean = false)

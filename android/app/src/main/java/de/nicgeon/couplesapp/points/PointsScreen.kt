@@ -62,6 +62,8 @@ fun PointsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
     var showReset by remember { mutableStateOf(false) }
     var buyOffer by remember { mutableStateOf<Offer?>(null) }
     var buyItem by remember { mutableStateOf<ShopItem?>(null) }
+    // Käufe, zu denen der Gutschein schon ausgestellt ist (nur die Bestätigung des Kaufs fehlt noch): sonst entstünde beim zweiten Tippen ein zweiter
+    var issued by remember { mutableStateOf(setOf<String>()) }
 
     suspend fun reload() {
         api.points(token).onSuccess { o -> overview = o; loadError = ""; viewModel.pointsSummary = PointsSummary(o.balance, o.items) }.onFailure { loadError = it.userMessage() }
@@ -80,6 +82,28 @@ fun PointsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
         }
     }
     fun go(next: Int) { page = next; error = "" }
+
+    /** Ein gekauftes Gutschein-Angebot: der Gutschein entsteht in BonBon (in der Sitzung des Anbietenden), danach wird der Kauf bestätigt. */
+    fun issueVoucher(purchase: Purchase) {
+        val partner = (partnerStatus.data as? PartnerStatus.Found)?.partner ?: return
+        if (busy) return
+        scope.launch {
+            busy = true; error = ""
+            when (val result = viewModel.voucherRepository.create(partner, voucherDraftFor(purchase.title))) {
+                is de.nicgeon.couplesapp.voucher.ActionResult.Done -> {
+                    issued = issued + purchase.id
+                    api.purchaseAction(token, purchase.id, "fulfill")
+                        .onSuccess { issued = issued - purchase.id }
+                        .onFailure { error = t(R.string.points_voucher_confirm_failed) }
+                    reload()
+                }
+                is de.nicgeon.couplesapp.voucher.ActionResult.Unsure -> error = result.message
+                is de.nicgeon.couplesapp.voucher.ActionResult.Conflict -> error = result.message
+                is de.nicgeon.couplesapp.voucher.ActionResult.Failed -> error = t(R.string.points_voucher_failed, result.message)
+            }
+            busy = false
+        }
+    }
 
     BackHandler(enabled = page != PAGE_MAIN) { go(PAGE_MAIN) }
 
@@ -105,8 +129,10 @@ fun PointsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
                     ShopActions(
                         onBack = { go(PAGE_MAIN) }, onTab = { tab = it; error = "" }, onBuyOffer = { error = ""; buyOffer = it }, onBuyItem = { error = ""; buyItem = it },
                         onOffers = { go(PAGE_OFFERS) },
-                        onPurchase = { id, action -> act({ api.purchaseAction(token, id, action) }) }
-                    )
+                        onPurchase = { id, action -> act({ api.purchaseAction(token, id, action) }, onOk = { issued = issued - id }) },
+                        onIssueVoucher = ::issueVoucher
+                    ),
+                    issued
                 )
             }
             PAGE_OFFERS -> {
@@ -115,7 +141,7 @@ fun PointsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
                     s, partnerName, busy, error,
                     OfferActions(
                         onBack = { go(PAGE_SHOP) },
-                        onSave = { id, title, price -> act({ if (id == null) api.createOffer(token, OfferRequest(title, price)) else api.updateOffer(token, id, OfferRequest(title, price)) }) },
+                        onSave = { id, title, price, voucher -> act({ if (id == null) api.createOffer(token, OfferRequest(title, price, voucher)) else api.updateOffer(token, id, OfferRequest(title, price, voucher)) }) },
                         onDelete = { id -> act({ api.deleteOffer(token, id) }) }
                     )
                 )

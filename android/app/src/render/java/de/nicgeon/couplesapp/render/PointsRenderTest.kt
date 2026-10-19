@@ -18,6 +18,7 @@ import de.nicgeon.couplesapp.points.PointRules
 import de.nicgeon.couplesapp.points.PointsActions
 import de.nicgeon.couplesapp.points.PointsMainPage
 import de.nicgeon.couplesapp.points.PointsOverview
+import de.nicgeon.couplesapp.points.Purchase
 import de.nicgeon.couplesapp.points.ResetPreview
 import de.nicgeon.couplesapp.points.RulesPage
 import de.nicgeon.couplesapp.points.ShopActions
@@ -65,6 +66,15 @@ class PointsRenderTest : RenderTestBase() {
     private val items = listOf("monstera" to 60, "lights" to 40, "candles" to 25, "rug" to 30, "frames" to 35, "cushion" to 30, "ball" to 15, "cactus" to 20)
         .map { (k, p) -> ShopItem(k, p, owned = k in setOf("candles", "ball"), boughtByMe = k == "ball") }
     private val shop = ShopOverview(120, offers, offers.take(3).map { it.copy(id = "m" + it.id) }, emptyList(), items, rules)
+    // Gutschein-Angebote und gekaufte Gutscheine: Ben bietet „Kinoabend“ an, Anna hat „Date-Abend“ als Gutschein gekauft (Ben stellt ihn aus) und Ben einen von ihr
+    private val voucherOffers = listOf(Offer("v1", "Kinoabend", 40, voucher = true), Offer("v2", "Essen gehen", 80, voucher = true))
+    private val voucherShop = shop.copy(
+        partnerOffers = offers + voucherOffers, myOffers = offers.take(2).map { it.copy(id = "m" + it.id) } + voucherOffers.take(1).map { it.copy(id = "mv1") },
+        purchases = listOf(
+            Purchase("p1", "Kinoabend", 40, "open", mine = false, voucher = true), Purchase("p2", "Date-Abend", 150, "open", mine = true, voucher = true),
+            Purchase("p3", "Massage", 50, "fulfilled", mine = true)
+        )
+    )
     private val noActions = PointsActions({}, {}, {}, {}, {}, {}, {}, {})
 
     private fun page(name: String, dark: Boolean, lang: String = "de", height: Int = 844, content: @androidx.compose.runtime.Composable () -> Unit) =
@@ -87,11 +97,17 @@ class PointsRenderTest : RenderTestBase() {
     @Test fun shopOffersDark() = page("points_shop_offers_dark", true, height = 900) { ShopPage(shop, "Ben", 0, false, "", shopActions) }
     @Test fun shopRoomLight() = page("points_shop_room_light", false, height = 1300) { ShopPage(shop, "Ben", 1, false, "", shopActions) }
     @Test fun shopRoomDark() = page("points_shop_room_dark", true, height = 1300) { ShopPage(shop, "Ben", 1, false, "", shopActions) }
-    @Test fun shopVouchersLight() = page("points_shop_vouchers_light", false, height = 700) { ShopPage(shop, "Ben", 2, false, "", shopActions) }
+    @Test fun shopVouchersEmptyLight() = page("points_shop_vouchers_empty_light", false, height = 700) { ShopPage(shop, "Ben", 2, false, "", shopActions) }
+    @Test fun shopVouchersLight() = page("points_shop_vouchers_light", false, height = 1200) { ShopPage(voucherShop, "Ben", 2, false, "", shopActions) }
+    @Test fun shopVouchersDark() = page("points_shop_vouchers_dark", true, height = 1200) { ShopPage(voucherShop, "Ben", 2, false, "", shopActions) }
+    @Test fun shopVouchersEnglish() = page("points_shop_vouchers_en", false, "en", height = 1200) { ShopPage(voucherShop, "Ben", 2, false, "", shopActions) }
+    @Test fun shopVoucherIssuedLight() = page("points_shop_voucher_issued_light", false, height = 1200) { ShopPage(voucherShop, "Ben", 0, false, "Der Gutschein ist ausgestellt, aber der Kauf ließ sich nicht bestätigen.", shopActions, issued = setOf("p1")) }
+    @Test fun buyVoucherLight() = page("points_buy_voucher_light", false, height = 560) { BuySheetContent(voucherOffers[0], 120, "Ben", false, "", {}, {}) }
 
     @Test fun buyLight() = page("points_buy_light", false, height = 520) { BuySheetContent(offers[2], 120, "Ben", false, "", {}, {}) }
-    @Test fun offersLight() = page("points_offers_light", false, height = 1000) { OffersPage(shop, "Ben", false, "", OfferActions({}, { _, _, _ -> }, {})) }
-    @Test fun offersDark() = page("points_offers_dark", true, height = 1000) { OffersPage(shop, "Ben", false, "", OfferActions({}, { _, _, _ -> }, {})) }
+    @Test fun offersVoucherLight() = page("points_offers_voucher_light", false, height = 1100) { OffersPage(voucherShop, "Ben", false, "", OfferActions({}, { _, _, _, _ -> }, {})) }
+    @Test fun offersLight() = page("points_offers_light", false, height = 1000) { OffersPage(shop, "Ben", false, "", OfferActions({}, { _, _, _, _ -> }, {})) }
+    @Test fun offersDark() = page("points_offers_dark", true, height = 1000) { OffersPage(shop, "Ben", false, "", OfferActions({}, { _, _, _, _ -> }, {})) }
     @Test fun rulesLight() = page("points_rules_light", false, height = 1000) { RulesPage(rules, "Ben") {} }
     @Test fun rulesEnglishDark() = page("points_rules_dark_en", true, "en", height = 1000) { RulesPage(rules, "Ben") {} }
 

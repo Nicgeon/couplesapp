@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CardGiftcard
+import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Delete
@@ -159,12 +160,12 @@ internal fun Hint(text: String) {
 
 internal class ShopActions(
     val onBack: () -> Unit, val onTab: (Int) -> Unit, val onBuyOffer: (Offer) -> Unit, val onBuyItem: (ShopItem) -> Unit, val onOffers: () -> Unit,
-    val onPurchase: (id: String, action: String) -> Unit
+    val onPurchase: (id: String, action: String) -> Unit, val onIssueVoucher: (Purchase) -> Unit = {}
 )
 
 /** Der Shop mit den Reitern „Von Ben“, „Zimmer“ und „Gutscheine“. */
 @Composable
-internal fun ShopPage(shop: ShopOverview, partnerName: String, tab: Int, busy: Boolean, error: String, actions: ShopActions) {
+internal fun ShopPage(shop: ShopOverview, partnerName: String, tab: Int, busy: Boolean, error: String, actions: ShopActions, issued: Set<String> = emptySet()) {
     PointsPage(title = t(R.string.points_shop_title), onBack = actions.onBack) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(t(R.string.points_your_balance), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
@@ -174,20 +175,21 @@ internal fun ShopPage(shop: ShopOverview, partnerName: String, tab: Int, busy: B
         PointsSegments(listOf(t(R.string.points_tab_offers, partnerName), t(R.string.points_tab_room), t(R.string.points_tab_vouchers)), tab, actions.onTab)
         Spacer(Modifier.height(6.dp))
         when (tab) {
-            0 -> OffersTab(shop, partnerName, busy, actions)
+            0 -> OffersTab(shop, partnerName, busy, actions, issued)
             1 -> RoomTab(shop, partnerName, actions)
-            else -> VouchersTab(partnerName)
+            else -> VouchersTab(shop, partnerName, busy, actions, issued)
         }
         ErrorLine(error)
     }
 }
 
 @Composable
-private fun OffersTab(shop: ShopOverview, partnerName: String, busy: Boolean, actions: ShopActions) {
+private fun OffersTab(shop: ShopOverview, partnerName: String, busy: Boolean, actions: ShopActions, issued: Set<String>) {
     val extras = CouplesTheme.extras
     PointsCard(padding = 16) {
-        if (shop.partnerOffers.isEmpty()) Text(t(R.string.points_shop_empty, partnerName), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        shop.partnerOffers.forEachIndexed { i, offer ->
+        val promises = shop.partnerOffers.promises()
+        if (promises.isEmpty()) Text(t(R.string.points_shop_empty, partnerName), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        promises.forEachIndexed { i, offer ->
             val missing = missingPoints(shop.balance, offer.price)
             if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
             Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
@@ -201,6 +203,13 @@ private fun OffersTab(shop: ShopOverview, partnerName: String, busy: Boolean, ac
         }
     }
     Text(t(R.string.points_shop_info, partnerName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+    PurchasesCard(shop, partnerName, busy, actions, issued)
+    MyOffersRow(shop, partnerName, actions)
+}
+
+/** Die letzten Käufe: der Anbietende löst ein oder gibt zurück, bei einem Gutschein stellt er ihn erst aus. */
+@Composable
+private fun PurchasesCard(shop: ShopOverview, partnerName: String, busy: Boolean, actions: ShopActions, issued: Set<String>) {
     if (shop.purchases.isNotEmpty()) {
         PointsCard(padding = 16) {
             Text(t(R.string.points_purchases), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
@@ -214,7 +223,9 @@ private fun OffersTab(shop: ShopOverview, partnerName: String, busy: Boolean, ac
                                 when {
                                     p.status == "fulfilled" -> t(R.string.points_purchase_fulfilled)
                                     p.status == "returned" -> t(R.string.points_purchase_returned)
+                                    p.mine && p.voucher -> t(R.string.points_purchase_open_mine_voucher, partnerName)
                                     p.mine -> t(R.string.points_purchase_open_mine, partnerName)
+                                    p.voucher -> t(R.string.points_purchase_open_theirs_voucher, partnerName)
                                     else -> t(R.string.points_purchase_open_theirs, partnerName)
                                 },
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -222,10 +233,11 @@ private fun OffersTab(shop: ShopOverview, partnerName: String, busy: Boolean, ac
                         }
                         Text(t(R.string.points_amount_cd, p.price), style = MaterialTheme.typography.labelLarge)
                     }
-                    // Wer es angeboten hat, löst ein oder gibt zurück
+                    // Wer es angeboten hat, löst ein oder gibt zurück; ein Gutschein wird erst ausgestellt (ist er es schon, fehlt nur noch die Bestätigung)
                     if (open && !p.mine) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                            PillButton(t(R.string.points_purchase_fulfill), modifier = Modifier.weight(1f), enabled = !busy) { actions.onPurchase(p.id, "fulfill") }
+                            if (p.voucher && p.id !in issued) PillButton(t(R.string.points_purchase_issue), modifier = Modifier.weight(1f), enabled = !busy) { actions.onIssueVoucher(p) }
+                            else PillButton(t(if (p.voucher) R.string.points_purchase_confirm else R.string.points_purchase_fulfill), modifier = Modifier.weight(1f), enabled = !busy) { actions.onPurchase(p.id, "fulfill") }
                             TonalPill(t(R.string.points_purchase_return), modifier = Modifier.weight(1f), enabled = !busy) { actions.onPurchase(p.id, "return") }
                         }
                     }
@@ -233,6 +245,11 @@ private fun OffersTab(shop: ShopOverview, partnerName: String, busy: Boolean, ac
             }
         }
     }
+}
+
+/** Die Zeile „Mein Angebot“, die zur Seite mit den eigenen Angeboten führt. */
+@Composable
+private fun MyOffersRow(shop: ShopOverview, partnerName: String, actions: ShopActions) {
     PointsCard(padding = 12) {
         Row(
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -297,19 +314,35 @@ private fun RoomTab(shop: ShopOverview, partnerName: String, actions: ShopAction
     Hint(t(R.string.points_room_info))
 }
 
+/** Gutscheine für Punkte: Angebote, die der Partner als Gutschein ausstellt (sie landen bei BonBon, die Punkte verwaltet die Couples-App). */
 @Composable
-private fun VouchersTab(partnerName: String) {
-    PointsCard {
-        Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(Icons.Outlined.CardGiftcard, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(44.dp))
-            Text(t(R.string.points_vouchers_title), style = MaterialTheme.typography.titleLarge)
-            Text(t(R.string.points_vouchers_text, partnerName), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                t(R.string.points_vouchers_soon), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 14.dp, vertical = 6.dp)
-            )
+private fun VouchersTab(shop: ShopOverview, partnerName: String, busy: Boolean, actions: ShopActions, issued: Set<String>) {
+    val extras = CouplesTheme.extras
+    val offers = shop.partnerOffers.voucherOffers()
+    PointsCard(padding = 16) {
+        if (offers.isEmpty()) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Outlined.ConfirmationNumber, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
+                Text(t(R.string.points_vouchers_title), style = MaterialTheme.typography.titleMedium)
+                Text(t(R.string.points_vouchers_empty, partnerName), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        offers.forEachIndexed { i, offer ->
+            val missing = missingPoints(shop.balance, offer.price)
+            if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+                IconBadge(Icons.Outlined.ConfirmationNumber, extras.violet, size = 44)
+                Column(Modifier.weight(1f)) {
+                    Text(offer.title, style = MaterialTheme.typography.titleSmall)
+                    if (missing > 0) Text(t(R.string.points_shop_missing, missing), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                PricePill(offer.price, enabled = missing == 0 && !busy, description = t(R.string.points_buy_title, offer.title)) { actions.onBuyOffer(offer) }
+            }
         }
     }
+    Hint(t(R.string.points_vouchers_info, partnerName))
+    PurchasesCard(shop, partnerName, busy, actions, issued)
+    MyOffersRow(shop, partnerName, actions)
 }
 
 /** Kaufen eines Angebots: Preis, Stand danach, Hinweis. */
@@ -343,7 +376,7 @@ internal fun BuySheetContent(offer: Offer, balance: Int, partnerName: String, bu
                 }
             }
         }
-        Hint(t(R.string.points_buy_info, partnerName))
+        Hint(t(if (offer.voucher) R.string.points_buy_info_voucher else R.string.points_buy_info, partnerName))
         ErrorLine(error)
         PillButton(t(R.string.points_buy_btn, offer.price), enabled = !busy) { onBuy() }
         TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t(R.string.common_abbrechen)) }
@@ -371,7 +404,7 @@ internal fun ItemBuyDialog(item: ShopItem, balance: Int, busy: Boolean, error: S
 
 // ---------------------------------------------------------------------------------------------------------------- Mein Angebot
 
-internal class OfferActions(val onBack: () -> Unit, val onSave: (id: String?, title: String, price: Int) -> Unit, val onDelete: (String) -> Unit)
+internal class OfferActions(val onBack: () -> Unit, val onSave: (id: String?, title: String, price: Int, voucher: Boolean) -> Unit, val onDelete: (String) -> Unit)
 
 @Composable
 internal fun OffersPage(shop: ShopOverview, partnerName: String, busy: Boolean, error: String, actions: OfferActions) {
@@ -379,6 +412,7 @@ internal fun OffersPage(shop: ShopOverview, partnerName: String, busy: Boolean, 
     var editing by remember { mutableStateOf<String?>(null) }
     var title by remember { mutableStateOf("") }
     var price by remember { mutableIntStateOf(30) }
+    var voucher by remember { mutableStateOf(false) }
     PointsPage(title = t(R.string.points_offers_title, partnerName), onBack = actions.onBack) {
         Text(t(R.string.points_offers_intro, partnerName), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
         PointsCard(padding = 16) {
@@ -386,10 +420,13 @@ internal fun OffersPage(shop: ShopOverview, partnerName: String, busy: Boolean, 
             shop.myOffers.forEachIndexed { i, o ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(o.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    Column(Modifier.weight(1f)) {
+                        Text(o.title, style = MaterialTheme.typography.titleSmall)
+                        if (o.voucher) Text(t(R.string.points_offer_is_voucher), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
                     CoinIcon(Modifier.size(17.dp)); Spacer(Modifier.width(5.dp))
                     Text(o.price.toString(), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold))
-                    IconButton(onClick = { editing = o.id; title = o.title; price = o.price }) { Icon(Icons.Outlined.Edit, contentDescription = t(R.string.points_offer_edit_cd, o.title)) }
+                    IconButton(onClick = { editing = o.id; title = o.title; price = o.price; voucher = o.voucher }) { Icon(Icons.Outlined.Edit, contentDescription = t(R.string.points_offer_edit_cd, o.title)) }
                     IconButton(onClick = { actions.onDelete(o.id) }, enabled = !busy) { Icon(Icons.Outlined.Delete, contentDescription = t(R.string.points_offer_delete_cd, o.title), tint = MaterialTheme.colorScheme.error) }
                 }
             }
@@ -406,12 +443,20 @@ internal fun OffersPage(shop: ShopOverview, partnerName: String, busy: Boolean, 
                         Text(t(R.string.points_offers_price), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                         PriceStepper(price, rules.priceMin, rules.priceMax) { price = it }
                     }
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(t(R.string.points_offers_voucher), style = MaterialTheme.typography.titleSmall)
+                            Text(t(R.string.points_offers_voucher_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        androidx.compose.material3.Switch(checked = voucher, onCheckedChange = { voucher = it })
+                    }
                     ErrorLine(error)
                     val clean = cleanText(title, rules.titleMax)
-                    val save = { actions.onSave(editing, clean, price); editing = null; title = "" }
+                    val save = { actions.onSave(editing, clean, price, voucher); editing = null; title = ""; voucher = false }
                     if (editing == null) TonalPill(t(R.string.points_offers_add), enabled = clean.isNotEmpty() && !busy) { save() }
                     else PillButton(t(R.string.points_offers_save), enabled = clean.isNotEmpty() && !busy) { save() }
-                    if (editing != null) TextButton(onClick = { editing = null; title = "" }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t(R.string.points_offers_cancel_edit)) }
+                    if (editing != null) TextButton(onClick = { editing = null; title = ""; voucher = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t(R.string.points_offers_cancel_edit)) }
                 }
             }
         }

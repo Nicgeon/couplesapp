@@ -64,14 +64,14 @@ import java.util.UUID
 @Serializable data class AmendsRequest(val kind: String, val title: String = "", val points: Int)
 @Serializable data class GiveRequest(val kind: String, val amount: Int, val reason: String = "", val joke: Boolean = false, val amends: AmendsRequest? = null)
 
-@Serializable data class OfferDto(val id: String, val title: String, val price: Int)
-@Serializable data class PurchaseDto(val id: String, val title: String, val price: Int, val status: String, val mine: Boolean, val createdAt: String)
+@Serializable data class OfferDto(val id: String, val title: String, val price: Int, val voucher: Boolean)
+@Serializable data class PurchaseDto(val id: String, val title: String, val price: Int, val status: String, val mine: Boolean, val createdAt: String, val voucher: Boolean)
 @Serializable data class ShopItemDto(val key: String, val price: Int, val owned: Boolean, val boughtByMe: Boolean)
 @Serializable data class ShopOverview(
     val balance: Int, val partnerOffers: List<OfferDto>, val myOffers: List<OfferDto>, val purchases: List<PurchaseDto>,
     val items: List<ShopItemDto>, val rules: PointRulesDto
 )
-@Serializable data class OfferRequest(val title: String, val price: Int)
+@Serializable data class OfferRequest(val title: String, val price: Int, val voucher: Boolean? = null)
 @Serializable data class BuyRequest(val offerId: String)
 
 // ---------------------------------------------------------------------------------------------------------------- Zugriff und Rechnen
@@ -185,14 +185,14 @@ private fun resetPreviewIn(access: PointsAccess, me: UUID, partnerBalance: Int, 
     return ResetPreviewDto(partnerBalance, partnerBalance - used.sumOf { it[PointEntries.amount] }, used.sortedByDescending { it[PointEntries.createdAt] }.map { entryDto(it, access.partnerId) })
 }
 
-private fun offerDto(row: ResultRow) = OfferDto(row[ShopOffers.id].value.toString(), row[ShopOffers.title], row[ShopOffers.price])
+private fun offerDto(row: ResultRow) = OfferDto(row[ShopOffers.id].value.toString(), row[ShopOffers.title], row[ShopOffers.price], row[ShopOffers.voucher])
 
 private fun shopOf(userId: UUID, access: PointsAccess): ShopOverview = transaction {
     val balance = balanceIn(access.coupleId, userId)
     val offers = ShopOffers.select { ShopOffers.coupleId eq access.coupleId }.orderBy(ShopOffers.createdAt, SortOrder.ASC).toList()
     val purchases = ShopPurchases.select { (ShopPurchases.coupleId eq access.coupleId) and ((ShopPurchases.buyerId eq userId) or (ShopPurchases.ownerId eq userId)) }
         .orderBy(ShopPurchases.createdAt, SortOrder.DESC).limit(30).map {
-            PurchaseDto(it[ShopPurchases.id].value.toString(), it[ShopPurchases.title], it[ShopPurchases.price], it[ShopPurchases.status], it[ShopPurchases.buyerId] == userId, it[ShopPurchases.createdAt].toString())
+            PurchaseDto(it[ShopPurchases.id].value.toString(), it[ShopPurchases.title], it[ShopPurchases.price], it[ShopPurchases.status], it[ShopPurchases.buyerId] == userId, it[ShopPurchases.createdAt].toString(), it[ShopPurchases.voucher])
         }
     val owned = CoupleItems.select { CoupleItems.coupleId eq access.coupleId }.associate { it[CoupleItems.itemKey] to it[CoupleItems.buyerId] }
     ShopOverview(
@@ -405,6 +405,7 @@ fun Route.pointsRoutes() {
                         it[ownerId] = userId
                         it[ShopOffers.title] = title
                         it[price] = request.price
+                        it[voucher] = request.voucher ?: false
                     }
                 }
                 call.respond(shopOf(userId, access))
@@ -421,6 +422,8 @@ fun Route.pointsRoutes() {
                     ShopOffers.update({ (ShopOffers.id eq id) and (ShopOffers.coupleId eq access.coupleId) and (ShopOffers.ownerId eq userId) }) {
                         it[ShopOffers.title] = title
                         it[price] = request.price
+                        // Ohne Angabe bleibt das Kennzeichen, wie es ist (ältere App-Versionen kennen es nicht)
+                        request.voucher?.let { v -> it[voucher] = v }
                     }
                 }
                 if (updated == 0) return@put call.bad("Angebot nicht gefunden", HttpStatusCode.NotFound)
@@ -455,6 +458,7 @@ fun Route.pointsRoutes() {
                         it[ownerId] = access.partnerId
                         it[ShopPurchases.title] = title
                         it[ShopPurchases.price] = price
+                        it[ShopPurchases.voucher] = offer[ShopOffers.voucher]
                     }[ShopPurchases.id].value
                     PointEntries.insert {
                         it[coupleId] = access.coupleId

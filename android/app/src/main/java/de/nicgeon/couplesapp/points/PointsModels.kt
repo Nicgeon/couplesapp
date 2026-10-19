@@ -39,11 +39,12 @@ data class AmendsRequest(val kind: String, val title: String = "", val points: I
 @Serializable
 data class GiveRequest(val kind: String, val amount: Int, val reason: String = "", val joke: Boolean = false, val amends: AmendsRequest? = null)
 
+/** [voucher]: beim Kauf stellt der Anbietende einen Gutschein bei BonBon aus (Reiter „Gutscheine“ des Shops). */
 @Serializable
-data class Offer(val id: String, val title: String, val price: Int)
+data class Offer(val id: String, val title: String, val price: Int, val voucher: Boolean = false)
 
 @Serializable
-data class Purchase(val id: String, val title: String, val price: Int, val status: String, val mine: Boolean, val createdAt: String = "")
+data class Purchase(val id: String, val title: String, val price: Int, val status: String, val mine: Boolean, val createdAt: String = "", val voucher: Boolean = false)
 
 @Serializable
 data class ShopItem(val key: String, val price: Int, val owned: Boolean = false, val boughtByMe: Boolean = false)
@@ -55,7 +56,7 @@ data class ShopOverview(
 )
 
 @Serializable
-data class OfferRequest(val title: String, val price: Int)
+data class OfferRequest(val title: String, val price: Int, val voucher: Boolean? = null)
 
 @Serializable
 data class BuyRequest(val offerId: String)

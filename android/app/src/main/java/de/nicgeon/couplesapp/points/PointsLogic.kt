@@ -128,3 +128,18 @@ fun List<Amends>.sortedForDisplay(): List<Amends> = sortedWith(compareByDescendi
 
 /** Die Anzahl der Wiedergutmachungen, bei denen ich etwas tun soll (melden oder bestätigen). */
 fun List<Amends>.actionCount(): Int = count { (it.mine && it.status == "open") || (!it.mine && it.status == "reported") }
+
+/**
+ * Der Gutschein, den der Anbietende bei einem gekauften Gutschein-Angebot in BonBon ausstellt: der Titel des Angebots (BonBon will mindestens zwei
+ * Zeichen), ein Geschenk als Zeichen, kein Ablaufdatum (die Punkte sind schon bezahlt).
+ */
+fun voucherDraftFor(title: String): de.nicgeon.couplesapp.voucher.VoucherDraft {
+    val clean = title.trim().let { if (it.codePointCount(0, it.length) < 2) "$it 🎁".trim() else it }
+    return de.nicgeon.couplesapp.voucher.VoucherDraft(
+        title = clean, description = "", emoji = "🎁", theme = de.nicgeon.couplesapp.voucher.VoucherTheme.ULTRA, validUntil = null
+    )
+}
+
+/** Die Gutschein-Angebote des Partners und die übrigen, getrennt für die Reiter des Shops. */
+fun List<Offer>.promises(): List<Offer> = filter { !it.voucher }
+fun List<Offer>.voucherOffers(): List<Offer> = filter { it.voucher }

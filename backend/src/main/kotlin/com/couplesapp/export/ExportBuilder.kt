@@ -308,13 +308,13 @@ object ExportBuilder {
                 }
             }
             putJsonArray("offers") {
-                offers.forEach { o -> add(buildJsonObject { put("by", who(o[ShopOffers.ownerId], me)); put("title", o[ShopOffers.title]); put("price", o[ShopOffers.price]) }) }
+                offers.forEach { o -> add(buildJsonObject { put("by", who(o[ShopOffers.ownerId], me)); put("title", o[ShopOffers.title]); put("price", o[ShopOffers.price]); put("voucher", o[ShopOffers.voucher]) }) }
             }
             putJsonArray("purchases") {
                 purchases.forEach { p ->
                     add(buildJsonObject {
                         put("at", p[ShopPurchases.createdAt].toString()); put("boughtBy", who(p[ShopPurchases.buyerId], me)); put("title", p[ShopPurchases.title])
-                        put("price", p[ShopPurchases.price]); put("status", p[ShopPurchases.status])
+                        put("price", p[ShopPurchases.price]); put("status", p[ShopPurchases.status]); put("voucher", p[ShopPurchases.voucher])
                     })
                 }
             }

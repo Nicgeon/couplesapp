@@ -103,4 +103,21 @@ class PointsLogicTest {
         assertEquals("a".repeat(60), de.nicgeon.couplesapp.points.cleanText("a".repeat(100), 60))
         assertEquals("💜".repeat(40), de.nicgeon.couplesapp.points.cleanText("💜".repeat(50), 40))
     }
+
+    @Test fun `Gutschein-Entwurf aus dem Titel des Angebots`() {
+        val d = voucherDraftFor("  Kinoabend  ")
+        assertEquals("Kinoabend", d.title)
+        assertEquals("", d.description)
+        assertEquals(null, d.validUntil)
+        // BonBon verlangt mindestens zwei Zeichen
+        assertTrue(voucherDraftFor("x").title.codePointCount(0, voucherDraftFor("x").title.length) >= 2)
+        assertEquals("Ab", voucherDraftFor("Ab").title)
+    }
+
+    @Test fun `Angebote nach Versprechen und Gutscheinen getrennt`() {
+        val offers = listOf(Offer("1", "Massage", 50), Offer("2", "Kino", 20, voucher = true), Offer("3", "Film", 10), Offer("4", "Essen", 30, voucher = true))
+        assertEquals(listOf("1", "3"), offers.promises().map { it.id })
+        assertEquals(listOf("2", "4"), offers.voucherOffers().map { it.id })
+        assertEquals(offers.size, offers.promises().size + offers.voucherOffers().size)
+    }
 }

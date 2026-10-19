@@ -178,6 +178,24 @@ p2 = req("GET", "/points/shop", ben)[1]["purchases"][0]
 s, o = req("POST", f"/points/shop/purchases/{p2['id']}/return", anna)
 chk("Zurückgeben: Punkte kommen zurück", s == 200 and bal(ben) == b1 + 50 and o["purchases"][0]["status"] == "returned", (s, bal(ben), b1))
 chk("fremder Kauf 404", req("POST", f"/points/shop/purchases/{uuid.uuid4()}/fulfill", anna)[0] == 404)
+# --- Gutschein-Angebote (die App des Anbietenden stellt den Gutschein bei BonBon aus, der Server merkt sich nur das Kennzeichen) ---
+req("DELETE", f"/points/shop/offers/{[x['id'] for x in req('GET', '/points/shop', anna)[1]['myOffers'] if x['title'] == 'Ding 0'][0]}", anna)
+s, o = req("POST", "/points/shop/offers", anna, {"title": "Gutschein Kino", "price": 20, "voucher": True})
+vo = [x for x in o["myOffers"] if x["title"] == "Gutschein Kino"][0]
+chk("Gutschein-Angebot trägt das Kennzeichen", s == 200 and vo["voucher"] is True, o)
+chk("normales Angebot ist kein Gutschein", [x for x in o["myOffers"] if x["id"] == oid][0]["voucher"] is False)
+chk("Ben sieht das Kennzeichen am Angebot", [x for x in req("GET", "/points/shop", ben)[1]["partnerOffers"] if x["id"] == vo["id"]][0]["voucher"] is True)
+s, o = req("PUT", f"/points/shop/offers/{vo['id']}", anna, {"title": "Gutschein Kino", "price": 25})
+chk("Ändern ohne Angabe lässt das Kennzeichen stehen", [x for x in o["myOffers"] if x["id"] == vo["id"]][0]["voucher"] is True)
+s, o = req("POST", "/points/shop/buy", ben, {"offerId": vo["id"]})
+pv = o["purchases"][0]
+chk("Kauf eines Gutschein-Angebots trägt das Kennzeichen", s == 200 and pv["voucher"] is True and pv["title"] == "Gutschein Kino", o)
+pva = req("GET", "/points/shop", anna)[1]["purchases"][0]
+chk("Anna sieht den Kauf als Gutschein, den sie ausstellen soll", pva["voucher"] is True and pva["mine"] is False and pva["status"] == "open")
+req("PUT", f"/points/shop/offers/{vo['id']}", anna, {"title": "Gutschein Kino", "price": 25, "voucher": False})
+chk("das Kennzeichen am Kauf bleibt, auch wenn das Angebot sich ändert", req("GET", "/points/shop", anna)[1]["purchases"][0]["voucher"] is True)
+chk("Ausstellen und bestätigen wie jeder Kauf", req("POST", f"/points/shop/purchases/{pv['id']}/fulfill", anna)[1]["purchases"][0]["status"] == "fulfilled")
+
 give(anna, "deduct", 40, "x"); give(anna, "deduct", 40, "x")
 low = bal(ben)
 chk("zu wenig Punkte: 409", low < 50 and req("POST", "/points/shop/buy", ben, {"offerId": oid})[0] == 409)

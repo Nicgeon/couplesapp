@@ -35,6 +35,8 @@ object ShopOffers : UUIDTable("shop_offers") {
     val ownerId = uuid("owner_id")
     val title = varchar("title", 40)
     val price = integer("price")
+    /** Ein Angebot, das beim Kauf als Gutschein (BonBon) ausgestellt wird; die Ausstellung macht die App des Anbietenden. */
+    val voucher = bool("voucher").default(false)
     val createdAt = timestamp("created_at").clientDefault { Instant.now() }
 }
 
@@ -46,6 +48,8 @@ object ShopPurchases : UUIDTable("shop_purchases") {
     val title = varchar("title", 40)
     val price = integer("price")
     val status = varchar("status", 12).default("open")
+    /** Stand des Angebots beim Kauf: ein Gutschein, den der Anbietende noch ausstellen muss. */
+    val voucher = bool("voucher").default(false)
     val createdAt = timestamp("created_at").clientDefault { Instant.now() }
     val resolvedAt = timestamp("resolved_at").nullable()
 }

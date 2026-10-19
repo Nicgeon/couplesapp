@@ -1430,8 +1430,6 @@
     <string name="points_item_owned_by">In the room, bought by %1$s</string>
     <string name="points_room_info">Accessories belong to both of you and show up in the living room. You pay with your own points.</string>
     <string name="points_vouchers_title">Vouchers for points</string>
-    <string name="points_vouchers_text">Soon you can buy vouchers for %1$s here. They end up in BonBon, and the Couples app keeps the balance.</string>
-    <string name="points_vouchers_soon">Coming later</string>
     <string name="points_offers_title">Your offer for %1$s</string>
     <string name="points_offers_intro">%1$s can buy this from you with their own points. You confirm once you have redeemed it.</string>
     <string name="points_offers_new">New offer</string>
@@ -1558,4 +1556,16 @@
         <item quantity="one">point</item>
         <item quantity="other">points</item>
     </plurals>
+    <string name="points_purchase_open_mine_voucher">%1$s issues the voucher for you</string>
+    <string name="points_purchase_open_theirs_voucher">%1$s bought this voucher</string>
+    <string name="points_purchase_issue">Issue</string>
+    <string name="points_purchase_confirm">Confirm purchase</string>
+    <string name="points_vouchers_empty">%1$s doesn\'t offer any vouchers yet.</string>
+    <string name="points_vouchers_info">You pay with points, %1$s issues the voucher in BonBon. You then find it under Vouchers and redeem it as usual.</string>
+    <string name="points_buy_info_voucher">%1$s gets a notification and issues the voucher. You find it under Vouchers. %1$s can also return the purchase, and the points come back.</string>
+    <string name="points_offers_voucher">Issue as a voucher</string>
+    <string name="points_offers_voucher_hint">When it\'s bought, you issue a voucher in the Vouchers section.</string>
+    <string name="points_offer_is_voucher">Voucher</string>
+    <string name="points_voucher_confirm_failed">The voucher was issued, but the purchase couldn\'t be confirmed. Tap “Confirm purchase” to finish.</string>
+    <string name="points_voucher_failed">The voucher couldn\'t be issued: %1$s</string>
 </resources>

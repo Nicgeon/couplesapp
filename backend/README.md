@@ -309,7 +309,7 @@ Eine Währung, **Punkte**, mit **persönlichem Stand** je Person (er darf negati
 | `GET /points/reset-preview`, `POST /points/reset` | **Nur die andere Person** setzt den Stand zurück: nimmt ihre **eigenen** Geschenke, Abzüge und bestätigten Wiedergutmachungen der letzten 24 Stunden zurück (Aktivitäten und Käufe bleiben), als Gegenbuchung `reset` sichtbar im Verlauf |
 | `POST /points/amends/{id}/report\|confirm\|decline\|cancel` | melden (schuldende Person), bestätigen (zahlt die Punkte), „noch nicht“ (zurück auf offen), zurückziehen (nur offene) |
 | `GET /points/shop` | Angebote des Partners und eigene, Käufe, Zubehör mit Preis und Besitz |
-| `POST/PUT/DELETE /points/shop/offers[/{id}]` | eigene Angebote (Titel ≤40, Preis 5 bis 500, höchstens 12) |
+| `POST/PUT/DELETE /points/shop/offers[/{id}]` | eigene Angebote (Titel ≤40, Preis 5 bis 500, höchstens 12); `voucher: true` kennzeichnet ein Angebot, das beim Kauf als Gutschein bei BonBon ausgestellt wird (die App des Anbietenden stellt ihn aus und bestätigt dann den Kauf, der Server speichert nur das Kennzeichen; beim Ändern ohne Angabe bleibt es) |
 | `POST /points/shop/buy` `{"offerId"}` | Angebot des Partners kaufen: sofort abgebucht (Stand muss reichen), der Anbietende bestätigt |
 | `POST /points/shop/purchases/{id}/fulfill\|return` | Anbietender löst ein oder gibt zurück (Punkte kommen zurück) |
 | `POST /points/shop/items/{key}/buy` | Zubehör kaufen (`monstera`, `lights`, `candles`, `rug`, `frames`, `cushion`, `ball`, `cactus`) |

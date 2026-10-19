@@ -1430,8 +1430,6 @@
     <string name="points_item_owned_by">Im Zimmer, gekauft von %1$s</string>
     <string name="points_room_info">Zubehör gehört euch beiden und erscheint im Wohnzimmer, bezahlt wird mit deinen eigenen Punkten.</string>
     <string name="points_vouchers_title">Gutscheine für Punkte</string>
-    <string name="points_vouchers_text">Bald kannst du hier Gutscheine für %1$s kaufen. Sie landen in BonBon, den Kontostand führt die Couples-App.</string>
-    <string name="points_vouchers_soon">Kommt später</string>
     <string name="points_offers_title">Dein Angebot für %1$s</string>
     <string name="points_offers_intro">Das kann %1$s mit den eigenen Punkten bei dir kaufen. Du bestätigst, sobald du es eingelöst hast.</string>
     <string name="points_offers_new">Neues Angebot</string>
@@ -1558,4 +1556,16 @@
         <item quantity="one">Punkt</item>
         <item quantity="other">Punkte</item>
     </plurals>
+    <string name="points_purchase_open_mine_voucher">%1$s stellt dir den Gutschein aus</string>
+    <string name="points_purchase_open_theirs_voucher">%1$s hat diesen Gutschein gekauft</string>
+    <string name="points_purchase_issue">Ausstellen</string>
+    <string name="points_purchase_confirm">Kauf bestätigen</string>
+    <string name="points_vouchers_empty">%1$s bietet noch keine Gutscheine an.</string>
+    <string name="points_vouchers_info">Du zahlst mit Punkten, %1$s stellt den Gutschein bei BonBon aus. Du findest ihn dann unter Gutscheine und löst ihn wie gewohnt ein.</string>
+    <string name="points_buy_info_voucher">%1$s bekommt eine Meldung und stellt den Gutschein aus. Du findest ihn unter Gutscheine. %1$s kann den Kauf auch zurückgeben, dann kommen die Punkte zurück.</string>
+    <string name="points_offers_voucher">Als Gutschein ausstellen</string>
+    <string name="points_offers_voucher_hint">Wird es gekauft, stellst du einen Gutschein unter Gutscheine aus.</string>
+    <string name="points_offer_is_voucher">Gutschein</string>
+    <string name="points_voucher_confirm_failed">Der Gutschein ist ausgestellt, aber der Kauf ließ sich nicht bestätigen. Tippe auf „Kauf bestätigen“, um abzuschließen.</string>
+    <string name="points_voucher_failed">Der Gutschein ließ sich nicht ausstellen: %1$s</string>
 </resources>

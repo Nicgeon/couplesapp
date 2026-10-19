@@ -41,6 +41,9 @@ object PushHandler {
             ?.let { it.toResponse().shownName() }?.takeIf { it.isNotEmpty() }
     }.getOrNull()
 
+    /** Tippen auf eine Punkte-Meldung öffnet die Punkte. */
+    const val ACTION_OPEN_POINTS = "de.nicgeon.couplesapp.action.OPEN_POINTS"
+
     /** Tippen auf die Umarmungs-Meldung öffnet den Umarmungs-Bildschirm. */
     const val ACTION_OPEN_HUG = "de.nicgeon.couplesapp.action.OPEN_HUG"
     private const val ID_PUSH = 3001
@@ -76,6 +79,7 @@ object PushHandler {
             PushEventType.DAILY_NEW, PushEventType.PARTNER_DAILY -> prefs.daily
             PushEventType.WEEKLY_REVIEW -> prefs.review
             PushEventType.TOUCH -> prefs.touch
+            PushEventType.POINTS -> prefs.points
             // Der Jahrestag hat seinen eigenen Schalter (er gilt auch für die Tage davor), eigene Termine den Schalter „Countdowns“
             PushEventType.COUNTDOWN -> if (event.isAnniversary) prefs.anniversary else prefs.countdown
             PushEventType.STREAK_COMPLETE, PushEventType.STREAK_STATE -> prefs.streak
@@ -101,7 +105,7 @@ object PushHandler {
             // Gesperrt nur die neutrale Kurzfassung, außer man hat „Namen auf dem Sperrbildschirm“ eingeschaltet
             publicText = if (prefs.lockNames) null else t(if (isVoucher) R.string.push_voucher_public else R.string.push_public),
             publicTitle = t(R.string.app_name),
-            openAction = when { isVoucher -> ACTION_OPEN_VOUCHERS; event.isCountdown -> ACTION_OPEN_COUNTDOWN; event.isHug -> ACTION_OPEN_HUG; else -> null },
+            openAction = when { isVoucher -> ACTION_OPEN_VOUCHERS; event.isCountdown -> ACTION_OPEN_COUNTDOWN; event.isHug -> ACTION_OPEN_HUG; event.type == PushEventType.POINTS -> ACTION_OPEN_POINTS; else -> null },
             showOnLockScreen = prefs.lockNames,
             timeoutMs = if (event.isHug) HUG_TIMEOUT_MS else 0,
             actionLabel = if (event.isHug) t(R.string.hug_join) else null

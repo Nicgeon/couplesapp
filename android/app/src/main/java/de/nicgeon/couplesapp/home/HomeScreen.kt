@@ -50,6 +50,7 @@ private const val TAB_REVIEW = 7
 private const val TAB_RECAP = 8
 private const val TAB_LISTS = 9
 private const val TAB_COUNTDOWN = 10
+private const val TAB_POINTS = 11
 
 @Composable
 fun HomeScreen(viewModel: AppViewModel) {
@@ -73,6 +74,11 @@ fun HomeScreen(viewModel: AppViewModel) {
     // Tippen auf eine Countdown-Meldung öffnet die Countdown-Seite
     LaunchedEffect(viewModel.pendingCountdownOpen) {
         if (viewModel.consumeCountdownOpenRequest()) selectedTab = TAB_COUNTDOWN
+    }
+
+    // Tippen auf eine Punkte-Meldung öffnet die Punkte
+    LaunchedEffect(viewModel.pendingPointsOpen) {
+        if (viewModel.consumePointsOpenRequest()) selectedTab = TAB_POINTS
     }
 
     // Tippen auf ein Widget: zur passenden Seite. Ziele, die eine Seite erst öffnen muss (Streak-Karte, Berührungs-Auswahl, Raum), legen dort eine Anfrage ab.
@@ -183,6 +189,7 @@ fun HomeScreen(viewModel: AppViewModel) {
                     onOpenDaily = { selectedTab = TAB_DAILY },
                     onOpenLists = { selectedTab = TAB_LISTS },
                     onOpenCountdown = { selectedTab = TAB_COUNTDOWN },
+                    onOpenPoints = { selectedTab = TAB_POINTS },
                     onOpenReview = { recapWeek = de.nicgeon.couplesapp.review.ReviewTiming.badgeWeek(java.time.LocalDateTime.now())?.toString(); selectedTab = TAB_RECAP }
                 )
                 TAB_REVIEW -> viewModel.token?.let { token ->
@@ -207,6 +214,9 @@ fun HomeScreen(viewModel: AppViewModel) {
                         viewModel = viewModel, token = token, onBack = { selectedTab = TAB_START },
                         onOpenCouple = { viewModel.requestAccountPage(de.nicgeon.couplesapp.account.ACCOUNT_PAGE_COUPLE) }
                     )
+                }
+                TAB_POINTS -> viewModel.token?.let { token ->
+                    de.nicgeon.couplesapp.points.PointsScreen(viewModel = viewModel, token = token, onBack = { selectedTab = TAB_START })
                 }
                 TAB_QUIZ -> QuizScreen(viewModel = viewModel)
                 TAB_PET -> viewModel.token?.let { token ->

@@ -119,7 +119,10 @@ data class RoomState(
     // Der Abreißkalender an der Wand: nächster Termin, leeres Blatt oder (noch nicht geladen) gar nicht
     val countdown: de.nicgeon.couplesapp.countdown.CountdownCalendar = de.nicgeon.couplesapp.countdown.CountdownCalendar.Hidden,
     // Dekoration zum Jahrestag (Wimpelkette, Ballons, am Tag selbst alles); keine, wenn der Nutzer sie abgeschaltet hat
-    val deco: AnniversaryDeco = AnniversaryDeco()
+    val deco: AnniversaryDeco = AnniversaryDeco(),
+    // Punktestand für das Sparschwein auf dem Teppich (null = noch nicht geladen) und gekauftes Zubehör, das im Zimmer erscheint
+    val points: Int? = null,
+    val items: Set<String> = emptySet()
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
@@ -165,6 +168,7 @@ fun LivingRoomScene(
     onFrame: () -> Unit = {},
     onReview: () -> Unit = {},
     onCountdown: () -> Unit = {},
+    onPoints: () -> Unit = {},
     onDoor: () -> Unit = {},
     shootingStar: Boolean = false,
     onShootingStarDone: () -> Unit = {},
@@ -199,7 +203,7 @@ fun LivingRoomScene(
             modifier = Modifier
                 .fillMaxSize()
                 .drawBehind {
-                    drawRoom(extras, s, originX, originY, myLamp.glow, partnerLamp.glow, state.timeOfDay, state.streakDays, kitchenLabel, signFont, state.deco)
+                    drawRoom(extras, s, originX, originY, myLamp.glow, partnerLamp.glow, state.timeOfDay, state.streakDays, kitchenLabel, signFont, state.deco, rosyRug = "rug" in state.items)
                 }
         )
 
@@ -225,6 +229,8 @@ fun LivingRoomScene(
             description = state.petName?.let { t(R.string.home_haustier, it, petMoodWord(state.petPose)) } ?: t(R.string.common_haustier),
             onClick = onChair
         ) { drawChair(extras) }
+        // Kissen fürs Tier (Zubehör aus dem Shop) liegt unter dem Haustier
+        RoomCushionLayer(state.items, extras, s, originX, originY)
         if (state.petSpecies != null) {
             PetOnChair(state, extras, s, originX, originY)
         }
@@ -237,6 +243,13 @@ fun LivingRoomScene(
             description = t(R.string.home_streak_tage_in_folge_tippen, state.streakDays, plantDescription(state.streakDays, state.plantWilt)),
             onClick = onPlant
         ) { scale(plantScale, plantScale, pivot = Offset.Zero) { drawPlant(plantStage, extras.isDark, state.plantWilt) } }
+
+        // Gekauftes Zubehör (Lichterkette, Monstera, Kerzen, Rahmen, Kaktus, Ball) und das Sparschwein auf dem Teppich
+        RoomAccessoriesLayer(state.items, extras, s, originX, originY)
+        RoomObject(
+            PIGGY_X, PIGGY_Y, PIGGY_OBJ_W, PIGGY_OBJ_H, s, originX, originY,
+            description = t(R.string.points_piggy_cd, state.points ?: 0), onClick = onPoints, pulseKey = state.points
+        ) { drawPiggyWithTag(extras, state.points, calendarKit) }
 
         // Bilderrahmen an der Wand rechts: nimmt das Format des Fotos an (16:9 oder 1:1), Tippen öffnet die Erinnerungen.
         // Oben auf dem Rahmen sitzt der Vogel des Wochenrückblicks und zieht ihn schief; nach 20 Sekunden Ruhe hüpft er hin und her.
@@ -520,7 +533,7 @@ private fun DrawScope.glow(color: Color, alpha: Float, cx: Float, cy: Float, rx:
 private fun DrawScope.drawRoom(
     e: CouplesExtras, s: Float, ox: Float, oy: Float,
     du: Pair<Color, Float>, ben: Pair<Color, Float>, tod: TimeOfDay, streakDays: Int,
-    kitchenLabel: String, signFont: android.graphics.Typeface?, deco: AnniversaryDeco
+    kitchenLabel: String, signFont: android.graphics.Typeface?, deco: AnniversaryDeco, rosyRug: Boolean = false
 ) {
     // Wand und Boden reichen bis an die Ränder, auch wenn der Bildschirm höher/breiter ist als der Entwurf
     val floorTop = oy + FLOOR_Y * s
@@ -542,9 +555,10 @@ private fun DrawScope.drawRoom(
             Triple(764f, 832f, listOf(180f))
         ).forEach { (top, bottom, xs) -> xs.forEach { x -> drawLine(line, Offset(x, top), Offset(x, bottom), 2f) } }
         // Teppich
-        ellipse(e.rug, 195f, 704f, 178f, 58f)
+        val (rugFill, rugEdge) = if (rosyRug) rosyRugColors(e.isDark) else e.rug to e.rugRing
+        ellipse(rugFill, 195f, 704f, 178f, 58f)
         drawOval(
-            e.rugRing, Offset(195f - 150f, 704f - 44f), Size(300f, 88f),
+            rugEdge, Offset(195f - 150f, 704f - 44f), Size(300f, 88f),
             style = Stroke(3f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 9f)))
         )
         // Tür in der Mitte der Rückwand (Blick in die Küche) mit Schild

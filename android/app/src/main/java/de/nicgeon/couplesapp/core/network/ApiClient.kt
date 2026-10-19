@@ -1,5 +1,11 @@
 package de.nicgeon.couplesapp.core.network
 
+import de.nicgeon.couplesapp.points.BuyRequest
+import de.nicgeon.couplesapp.points.GiveRequest
+import de.nicgeon.couplesapp.points.OfferRequest
+import de.nicgeon.couplesapp.points.PointsOverview
+import de.nicgeon.couplesapp.points.PointsSummary
+import de.nicgeon.couplesapp.points.ShopOverview
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.put
@@ -843,6 +849,50 @@ class ApiClient(
         ) {
             for (frame in incoming) if (frame is Frame.Text) onChange()
         }
+    }
+
+    // --- Punkte und Shop ---
+
+    suspend fun points(token: String): Result<PointsOverview> = runCatching { client.get("$baseUrl/points") { auth(token) }.body() }
+
+    suspend fun pointsSummary(token: String): Result<PointsSummary> = runCatching { client.get("$baseUrl/points/summary") { auth(token) }.body() }
+
+    suspend fun pointsGive(token: String, body: GiveRequest): Result<PointsOverview> = runCatching {
+        client.post("$baseUrl/points/give") { auth(token); contentType(ContentType.Application.Json); setBody(body) }.body()
+    }
+
+    suspend fun pointsReset(token: String): Result<PointsOverview> = runCatching { client.post("$baseUrl/points/reset") { auth(token) }.body() }
+
+    /** [action]: report, confirm, decline oder cancel. */
+    suspend fun amendsAction(token: String, id: String, action: String): Result<PointsOverview> = runCatching {
+        client.post("$baseUrl/points/amends/$id/$action") { auth(token) }.body()
+    }
+
+    suspend fun shop(token: String): Result<ShopOverview> = runCatching { client.get("$baseUrl/points/shop") { auth(token) }.body() }
+
+    suspend fun createOffer(token: String, body: OfferRequest): Result<ShopOverview> = runCatching {
+        client.post("$baseUrl/points/shop/offers") { auth(token); contentType(ContentType.Application.Json); setBody(body) }.body()
+    }
+
+    suspend fun updateOffer(token: String, id: String, body: OfferRequest): Result<ShopOverview> = runCatching {
+        client.put("$baseUrl/points/shop/offers/$id") { auth(token); contentType(ContentType.Application.Json); setBody(body) }.body()
+    }
+
+    suspend fun deleteOffer(token: String, id: String): Result<ShopOverview> = runCatching {
+        client.delete("$baseUrl/points/shop/offers/$id") { auth(token) }.body()
+    }
+
+    suspend fun buyOffer(token: String, offerId: String): Result<ShopOverview> = runCatching {
+        client.post("$baseUrl/points/shop/buy") { auth(token); contentType(ContentType.Application.Json); setBody(BuyRequest(offerId)) }.body()
+    }
+
+    /** [action]: fulfill oder return. */
+    suspend fun purchaseAction(token: String, id: String, action: String): Result<ShopOverview> = runCatching {
+        client.post("$baseUrl/points/shop/purchases/$id/$action") { auth(token) }.body()
+    }
+
+    suspend fun buyItem(token: String, key: String): Result<ShopOverview> = runCatching {
+        client.post("$baseUrl/points/shop/items/$key/buy") { auth(token) }.body()
     }
 
     suspend fun sendTouch(token: String, kind: String): Result<TouchSendResult> = runCatching {

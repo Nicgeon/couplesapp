@@ -451,3 +451,35 @@ class PushNamedTextTest {
         assertEquals("Bärchen hat dich angestupst", named.withLocalName("Ben").body())
     }
 }
+
+
+class PushPointsTextTest {
+    @org.junit.Before fun strings() = de.nicgeon.couplesapp.TestStrings.install()
+
+    private fun ev(json: String) = PushPayload.parse(json)!!
+
+    @Test fun `Geschenk und Abzug mit Namen und Zahl`() {
+        assertEquals("Bärchen hat dir 20 Punkte geschenkt", ev("""{"type":"points","action":"gift","amount":"20","name":"Bärchen"}""").body())
+        assertEquals("Ben hat dir 10 Punkte abgezogen", ev("""{"type":"points","action":"deduct","amount":"10","name":"Ben"}""").body())
+    }
+
+    @Test fun `ohne Namen heisst der Absender Dein Schatz`() {
+        assertEquals("Dein Schatz hat dir 5 Punkte geschenkt", ev("""{"type":"points","action":"gift","amount":"5"}""").body())
+        assertEquals("Ben hat dir 5 Punkte geschenkt", ev("""{"type":"points","action":"gift","amount":"5"}""").withLocalName("Ben").body())
+    }
+
+    @Test fun `alle Aktionen haben einen Text`() {
+        listOf("reset", "purchase", "purchase_done", "purchase_returned", "amends_new", "amends_reported", "amends_confirmed", "amends_declined").forEach { a ->
+            val text = ev("""{"type":"points","action":"$a","name":"Ben"}""").body()
+            assertTrue(a, text.startsWith("Ben "))
+        }
+        assertEquals("Neues bei euren Punkten", ev("""{"type":"points","action":"zukunft"}""").body())
+    }
+
+    @Test fun `Zahl wird begrenzt und der Grund steht nie in der Meldung`() {
+        assertEquals(9_999, ev("""{"type":"points","action":"gift","amount":"999999","name":"Ben"}""").amount)
+        assertEquals(0, ev("""{"type":"points","action":"gift","amount":"kaputt","name":"Ben"}""").amount)
+        val text = ev("""{"type":"points","action":"gift","amount":"7","name":"Ben","reason":"GEHEIM"}""").body()
+        assertTrue(!text.contains("GEHEIM"))
+    }
+}

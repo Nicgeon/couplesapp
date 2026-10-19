@@ -103,7 +103,8 @@ fun LivingRoomScreen(
     onOpenDaily: () -> Unit = {},
     onOpenReview: () -> Unit = {},
     onOpenLists: () -> Unit = {},
-    onOpenCountdown: () -> Unit = {}
+    onOpenCountdown: () -> Unit = {},
+    onOpenPoints: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val moodRepository = viewModel.moodRepository
@@ -119,6 +120,14 @@ fun LivingRoomScreen(
     val partnerMoodId = ((partnerMoodResource.data) as? MoodStatus.Found)?.mood?.mood
 
     val pet = rememberHomePet(viewModel, token)
+    // Stand und Zubehör für Sparschwein und Zimmer: beim Öffnen der Startseite und nach einer Punkte-Meldung neu holen
+    val points = viewModel.pointsSummary
+    LaunchedEffect(token) { viewModel.apiClient.pointsSummary(token).onSuccess { viewModel.pointsSummary = it } }
+    LaunchedEffect(token) {
+        de.nicgeon.couplesapp.push.PushBus.events.collect {
+            if (it.type == de.nicgeon.couplesapp.push.PushEventType.POINTS) viewModel.apiClient.pointsSummary(token).onSuccess { s -> viewModel.pointsSummary = s }
+        }
+    }
     val streak = rememberStreak(viewModel.apiClient, token, myMoodId)
     val frameImage = rememberFramePhoto(viewModel, token)
     val dailyOpen = rememberDailyOpen(viewModel, token)
@@ -177,7 +186,9 @@ fun LivingRoomScreen(
         dailyOpen = dailyOpen,
         reviewNew = de.nicgeon.couplesapp.review.ReviewTiming.isNew(java.time.LocalDateTime.now(), viewModel.ui.reviewSeenWeek),
         countdown = calendar,
-        deco = deco
+        deco = deco,
+        points = points?.balance,
+        items = points?.items?.toSet().orEmpty()
     )
 
     // Frei wählbares Jubiläumsdatum (einstellbar im Konto-Tab) hat Vorrang vor dem technischen Pairing-Zeitpunkt.
@@ -217,6 +228,7 @@ fun LivingRoomScreen(
                 onReview = onOpenReview,
                 onLists = onOpenLists,
                 onCountdown = onOpenCountdown,
+                onPoints = onOpenPoints,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
             Spacer(Modifier.height(16.dp))
@@ -260,6 +272,7 @@ fun LivingRoomScreen(
                         onFrame = onOpenMemories,
                         onReview = onOpenReview,
                         onCountdown = onOpenCountdown,
+                        onPoints = onOpenPoints,
                         onDoor = { throughDoor(1) },
                         shootingStar = milestone != null && viewModel.shotMilestone != milestone &&
                             !viewModel.ui.reduceMotion && state.timeOfDay != TimeOfDay.DAY,

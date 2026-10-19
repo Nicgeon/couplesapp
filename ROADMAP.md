@@ -261,7 +261,8 @@ Statt „Dein Schatz hat seine Stimmung geändert“ nennt die Meldung den Namen
 - **Berührt:** Mitteilungen (`PushEventType.body`), Widgets (Stimmung, Berührung, Haustier), Startseite (Namen unter den Lampen), Wochenrückblick („Hallo A und B“), Brief; ein Texthelfer `partnerLabel()` statt überall `displayName ?: email`.
 - **Später bedenken:** Anrede im Brief, das Haustier „kennt“ den Spitznamen.
 
-### 17. Punktesystem mit Shop (L, Design) – fasst „Wohnzimmer personalisieren“ mit ein
+### 17. Punktesystem mit Shop (L, Design) – ✅ umgesetzt (Gutscheine über BonBon folgen)
+**Stand:** Backend (Tabellen `point_entries`, `shop_offers`, `shop_purchases`, `couple_items`, `amends`; Routen unter `/points`; Aktivitäts-Punkte für gemeinsamen Tag, Frage des Tages, Quiz, Haustier und Umarmung mit Tagesdeckel; Meldungen `points`; Export `points.json`; Löschung; `e2e/points_e2e.py`) und App (Sparschwein links am Teppichrand mit Stand, Punkte-Seite mit Verlauf, Schenken und Abziehen mit Wiedergutmachung, Zurücksetzen nur durch den Partner auf den Stand von vor 24 Stunden, Shop mit Angeboten des Partners, eigenes Angebot, Zubehör im Wohnzimmer (Lichterkette, Monstera, Kerzen, Teppich in Rosé, Rahmen, Kissen, Ball, Kaktus), Regeln, Meldungen und Schalter). **Offen:** Reiter „Gutscheine“ (BonBon, nur als „Kommt später“), Widget „Punktestand“, „Punkte der Woche“ im Rückblick. Die Zeile „Zurücksetzen“ nimmt nur eigene Geschenke, Abzüge und Wiedergutmachungen der letzten 24 Stunden zurück, Aktivitäten und Käufe bleiben.
 **Eine Währung: Punkte.** Man bekommt sie von seinem Partner, durch gemeinsame Aktivitäten (Streak, Frage des Tages, Quiz, Haustier …) und verliert sie als „Strafe“. Mit Punkten kauft man Dinge.
 - **Quellen:** (1) **Geschenk des Partners** mit kurzem Grund („Danke fürs Kochen“, Text begrenzt), (2) **Aktivitäten** (der Wert steht im Ereignisprotokoll, Leitlinie 8: ein Ereignis bekommt einen Punktewert), (3) **Abzug** als Strafe.
   Der Punktestand gehört **einer Person**; er darf **negativ** werden.
@@ -309,7 +310,7 @@ _Zurzeit keine offenen Probleme._
 
 ## Zukünftig
 
-### Wohnzimmer personalisieren – jetzt Teil von Punkt 17
+### Wohnzimmer personalisieren – ✅ Teil von Punkt 17 (acht Zubehörteile, weitere folgen über `PointRules.ITEMS`)
 Dekoration, Pflanzenarten und Tierzubehör kauft man im Shop des Punktesystems (Punkt 17), mit denselben Punkten, die man auch vom Partner bekommt. Setzt Haustier und Streak-Reset voraus.
 **Jetzt bedenken:** Aktivitäten im Ereignisprotokoll mit einem Punktewert versehen können, und die Szene so bauen, dass Gegenstände austauschbar sind.
 

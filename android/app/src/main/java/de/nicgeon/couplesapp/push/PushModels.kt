@@ -43,6 +43,7 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
     STREAK_COMPLETE("streak_complete", R.string.push_streak_complete),
     PARTNER_JOINED("partner_joined", R.string.push_partner_joined),
     TOUCH("touch", R.string.push_touch_kiss), // der Text hängt an der Art (kiss, nudge, think, hug)
+    POINTS("points", R.string.push_points_generic), // der Text hängt an der Aktion (gift, deduct, reset, purchase …), siehe PushEvent.namedBody
     COUNTDOWN("countdown", R.string.push_countdown_soon_body); // Titel und Text hängen an der Stufe (d30, d7, d1, d0) und der Art (Jahrestag oder eigener Termin), siehe PushEvent.title und body
 
     val isVoucher: Boolean get() = wire.startsWith("voucher_")
@@ -66,7 +67,9 @@ data class PushEvent(
      */
     val name: String? = null,
     /** Das Gefühl bei einer Stimmungsmeldung (fester Bezeichner, nie ein freier Text); kommt nur mit dem Namen. */
-    val mood: String? = null
+    val mood: String? = null,
+    /** Bei Punkte-Meldungen die Zahl (Geschenk, Abzug); nie ein Grund oder Angebotsname. */
+    val amount: Int = 0
 ) {
     /** Zum Entdoppeln: dieselbe Gutschein-Meldung nicht zweimal zeigen. Null bei Ereignissen ohne feste Kennung. */
     val key: String? get() = voucherId?.let { "${type?.wire ?: "unknown"}:$it" }
@@ -80,10 +83,32 @@ data class PushEvent(
     fun title(): String = if (isCountdown) countdownTitle() else t(R.string.app_name)
 
     /** Text der Mitteilung; bei Countdowns aus Stufe, Art und Jahren, nie aus dem Namen eines Termins. Mit Namen der Person, wenn bekannt. */
-    fun body(): String = if (isCountdown) countdownBody() else namedBody() ?: t(textRes)
+    fun body(): String = when {
+        isCountdown -> countdownBody()
+        type == PushEventType.POINTS -> pointsBody(name)
+        else -> namedBody() ?: t(textRes)
+    }
 
     /** Nimmt [local] als Namen, wenn die Nutzlast keinen mitbrachte (unverschlüsseltes UnifiedPush, ältere Server). */
     fun withLocalName(local: String?): PushEvent = if (name != null || local.isNullOrBlank()) this else copy(name = local)
+
+    /** Punkte-Meldungen: der Text hängt an der Aktion; ohne Namen heißt der Absender „Dein Schatz“, damit auch Klartext-Zustellwege lesbar bleiben. */
+    private fun pointsBody(name: String?): String {
+        val n = name ?: t(R.string.push_partner_fallback)
+        return when (action) {
+            "gift" -> t(R.string.push_points_gift, n, amount)
+            "deduct" -> t(R.string.push_points_deduct, n, amount)
+            "reset" -> t(R.string.push_points_reset, n)
+            "purchase" -> t(R.string.push_points_purchase, n)
+            "purchase_done" -> t(R.string.push_points_purchase_done, n)
+            "purchase_returned" -> t(R.string.push_points_purchase_returned, n)
+            "amends_new" -> t(R.string.push_points_amends_new, n)
+            "amends_reported" -> t(R.string.push_points_amends_reported, n)
+            "amends_confirmed" -> t(R.string.push_points_amends_confirmed, n)
+            "amends_declined" -> t(R.string.push_points_amends_declined, n)
+            else -> t(R.string.push_points_generic)
+        }
+    }
 
     /** Die Texte mit Namen; null bei Arten, die keinen Absender haben (Streak, Haustier-Zustand, Countdown, Gutscheine), oder ohne Namen. */
     private fun namedBody(): String? {
@@ -178,7 +203,8 @@ object PushPayload {
             PushEventType.fromWire(type), get("voucherId")?.takeIf { it.length <= 200 }, get("groupId")?.takeIf { it.length <= 200 },
             get("action")?.takeIf { it.length <= 20 },
             kind = get("kind")?.takeIf { it.length <= 20 }, years = get("years")?.toIntOrNull()?.coerceIn(0, 999) ?: 0,
-            name = get("name")?.let(::cleanName), mood = get("mood")?.takeIf { MOOD_CODE.matches(it) }
+            name = get("name")?.let(::cleanName), mood = get("mood")?.takeIf { MOOD_CODE.matches(it) },
+            amount = get("amount")?.toIntOrNull()?.coerceIn(0, 9_999) ?: 0
         )
     }
 

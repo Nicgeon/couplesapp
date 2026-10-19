@@ -59,7 +59,8 @@ fun PairingScreen(
     onOpenDaily: () -> Unit = {},
     onOpenReview: () -> Unit = {},
     onOpenLists: () -> Unit = {},
-    onOpenCountdown: () -> Unit = {}
+    onOpenCountdown: () -> Unit = {},
+    onOpenPoints: () -> Unit = {}
 ) {
     val token = viewModel.token ?: return // sollte auf diesem Screen nie null sein
 
@@ -103,7 +104,8 @@ fun PairingScreen(
             onOpenDaily = onOpenDaily,
             onOpenReview = onOpenReview,
             onOpenLists = onOpenLists,
-            onOpenCountdown = onOpenCountdown
+            onOpenCountdown = onOpenCountdown,
+            onOpenPoints = onOpenPoints
         )
         return
     }

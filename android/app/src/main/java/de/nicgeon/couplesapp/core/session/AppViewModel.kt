@@ -147,6 +147,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // Tippen auf eine Countdown-Meldung öffnet die Countdown-Seite (HomeScreen konsumiert das)
+    /** Stand und Zubehör fürs Zuhause (Sparschwein, Zubehör im Zimmer); null, solange nicht geladen. Wird beim Abmelden und Trennen gelöscht. */
+    var pointsSummary by mutableStateOf<de.nicgeon.couplesapp.points.PointsSummary?>(null)
+
+    var pendingPointsOpen by mutableStateOf(false)
+
+    fun requestPointsOpen() {
+        pendingPointsOpen = true
+    }
+
+    fun consumePointsOpenRequest(): Boolean {
+        val requested = pendingPointsOpen
+        pendingPointsOpen = false
+        return requested
+    }
+
     var pendingCountdownOpen by mutableStateOf(false)
         private set
 
@@ -457,6 +472,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         displayName = null
         notificationsEnabled = true
         countdownCache = null
+        pointsSummary = null
         recentMoods = emptyList()
         export.clear()
         viewModelScope.launch {

@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.quiz
 
+import de.nicgeon.couplesapp.pairing.shownName
 import de.nicgeon.couplesapp.core.i18n.tPlural
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -166,7 +167,7 @@ private fun QuizPackListScreen(
     val partnerStatusFlow = remember(pairingRepository, token) { pairingRepository.observePartnerStatus(token) }
     val partnerStatusResource by partnerStatusFlow.collectAsState(initial = Resource.Loading(null))
     val partnerLabel = (partnerStatusResource.data as? PartnerStatus.Found)?.partner
-        ?.let { it.displayName ?: it.email }
+        ?.shownName()?.takeIf { it.isNotEmpty() }
         ?: t(R.string.common_partner)
 
     // Die Liste pollt alle paar Sekunden, damit der Fortschritt des Partners ohne manuelles Aktualisieren nachrückt.
@@ -420,7 +421,7 @@ private fun QuizPackDetailScreen(viewModel: AppViewModel, token: String, pack: Q
     val partnerStatusFlow = remember(pairingRepository, token) { pairingRepository.observePartnerStatus(token) }
     val partnerStatusResource by partnerStatusFlow.collectAsState(initial = Resource.Loading(null))
     val partnerLabel = (partnerStatusResource.data as? PartnerStatus.Found)?.partner
-        ?.let { it.displayName ?: it.email }
+        ?.shownName()?.takeIf { it.isNotEmpty() }
         ?: t(R.string.common_partner)
 
     // Wie weit der Partner mit den Fragen ist (Anzahl beantworteter Fragen,

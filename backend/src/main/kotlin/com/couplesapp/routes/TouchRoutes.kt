@@ -60,7 +60,7 @@ fun Route.touchRoutes() {
                             TouchSocketRegistry.sendToUser(userId, snap.json()); TouchSocketRegistry.sendToUser(p.partnerId, snap.json())
                         } else {
                             // Ich halte und warte, der Partner ist nicht auf dem Bildschirm: eine auffällige Erinnerung (mit Abstand, höchstens dreimal)
-                            if (hugStore.waitDue(p.coupleId, userId, p.partnerId)) PushDispatcher.notify(p.partnerId, "touch", "action" to "hug_wait")
+                            if (hugStore.waitDue(p.coupleId, userId, p.partnerId)) PushDispatcher.notify(p.partnerId, "touch", "action" to "hug_wait", from = userId)
                             broadcastHug(p.coupleId, userId, p.partnerId)
                         }
                     }
@@ -95,14 +95,14 @@ fun Route.touchRoutes() {
                     recordEvent(p.coupleId, userId, "touch", "kind" to "hug")
                     // Immer als Meldung schicken: Eine offene Live-Verbindung heißt nicht, dass die App sichtbar ist (sie läuft auch im Hintergrund weiter).
                     // Ist die App sichtbar, zeigt sie die Meldung nicht an (PushHandler), man sieht die Einladung ja live.
-                    PushDispatcher.notify(p.partnerId, "touch", "action" to "hug")
+                    PushDispatcher.notify(p.partnerId, "touch", "action" to "hug", from = userId)
                 }
                 broadcastHug(p.coupleId, userId, p.partnerId)
                 return@post call.respond(TouchSendResponse(hug = hugStore.snapshot(p.coupleId, userId, p.partnerId).dto()))
             }
             recordEvent(p.coupleId, userId, "touch", "kind" to req.kind)
             TouchSocketRegistry.sendToUser(p.partnerId, """{"type":"touch","kind":"${req.kind}"}""")
-            PushDispatcher.notify(p.partnerId, "touch", "action" to req.kind)
+            PushDispatcher.notify(p.partnerId, "touch", "action" to req.kind, from = userId)
             call.respond(TouchSendResponse())
         }
     }

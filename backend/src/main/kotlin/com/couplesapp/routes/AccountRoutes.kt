@@ -172,6 +172,7 @@ fun Route.accountRoutes() {
                 AuthSessions.deleteWhere { it.run { AuthSessions.userId eq userId } }
                 InviteCodes.deleteWhere { it.run { InviteCodes.userId eq userId } }
                 PasswordResetTokens.deleteWhere { it.run { PasswordResetTokens.userId eq userId } }
+                deleteNicknamesOf(userId)
                 CoupleMembers.deleteWhere { it.run { CoupleMembers.userId eq userId } }
                 Users.deleteWhere { it.run { Users.id eq userId } }
             }

@@ -61,7 +61,9 @@ object Notifier {
         context: Context, channel: NotifChannel, id: Int, title: String, text: String,
         publicText: String? = null, openAction: String? = null, publicTitle: String = title,
         /** > 0: die Meldung verschwindet nach dieser Zeit von selbst (z. B. wenn die Einladung abläuft) */
-        timeoutMs: Long = 0, /** Beschriftung einer Schaltfläche in der Meldung, die die App wie ein Tippen öffnet (z. B. „Mitmachen“) */ actionLabel: String? = null
+        timeoutMs: Long = 0, /** Beschriftung einer Schaltfläche in der Meldung, die die App wie ein Tippen öffnet (z. B. „Mitmachen“) */ actionLabel: String? = null,
+        /** Ohne [publicText]: die Meldung ausdrücklich auch im gesperrten Zustand ganz zeigen (Einstellung „Namen auf dem Sperrbildschirm“) */
+        showOnLockScreen: Boolean = false
     ) {
         if (!canPost(context)) return
         ensureChannels(context)
@@ -88,6 +90,8 @@ object Notifier {
                         NotificationCompat.Builder(context, channel.id).setSmallIcon(R.drawable.ic_stat_notify)
                             .setContentTitle(publicTitle).setContentText(publicText).build()
                     )
+                } else if (showOnLockScreen) {
+                    setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 }
             }
             .build()

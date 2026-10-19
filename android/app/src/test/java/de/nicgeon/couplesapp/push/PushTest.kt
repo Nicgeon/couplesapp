@@ -44,6 +44,19 @@ class PushPayloadTest {
     }
 
     @Test
+    fun `Name und Gefuehl kommen aus der Nutzlast, bereinigt und begrenzt`() {
+        val e = PushPayload.parse("""{"type":"partner_mood","name":"  Bärchen\n","mood":"SAFE"}""")!!
+        assertEquals("Bärchen", e.name)
+        assertEquals("SAFE", e.mood)
+        val long = PushPayload.parse(mapOf("type" to "partner_mood", "name" to "x".repeat(200)))!!
+        assertEquals(60, long.name!!.length)
+        // kein Name, wenn leer; kein Gefühl, wenn es kein Bezeichner ist (kein freier Text über diesen Weg)
+        val odd = PushPayload.parse("""{"type":"partner_mood","name":"   ","mood":"hallo welt"}""")!!
+        assertNull(odd.name); assertNull(odd.mood)
+        assertNull(PushPayload.parse("""{"type":"partner_mood"}""")!!.name)
+    }
+
+    @Test
     fun `unbekannter Typ liefert ein Ereignis ohne Typ statt einen Absturz`() {
         val e = PushPayload.parse("""{"type":"voucher_from_the_future","voucherId":"v1","groupId":"g1"}""")
         assertNotNull(e)
@@ -383,5 +396,58 @@ class VoucherRepositoryPushTest {
         val f = RepoFixture()
         f.online = false
         assertNull(f.repo.pushStatus(f.partner))
+    }
+}
+
+
+class PushNamedTextTest {
+    @org.junit.Before fun strings() = de.nicgeon.couplesapp.TestStrings.install()
+
+    private fun ev(json: String) = PushPayload.parse(json)!!
+
+    @Test fun `Stimmung mit Name und Gefuehl`() {
+        assertEquals("Bärchen fühlt sich geborgen.", ev("""{"type":"partner_mood","name":"Bärchen","mood":"SAFE"}""").body())
+        assertEquals("Ben fühlt sich verliebt.", ev("""{"type":"partner_mood","name":"Ben","mood":"IN_LOVE"}""").body())
+    }
+
+    @Test fun `Stimmung mit Name, aber ohne oder mit unbekanntem Gefuehl`() {
+        assertEquals("Ben hat die Stimmung geändert.", ev("""{"type":"partner_mood","name":"Ben"}""").body())
+        assertEquals("Ben hat die Stimmung geändert.", ev("""{"type":"partner_mood","name":"Ben","mood":"FROM_THE_FUTURE"}""").body())
+    }
+
+    @Test fun `ohne Namen bleibt der bisherige Text`() {
+        assertEquals("Dein Schatz hat seine Stimmung geändert.", ev("""{"type":"partner_mood"}""").body())
+        assertEquals("Dein Schatz denkt an dich", ev("""{"type":"touch","action":"think"}""").body())
+    }
+
+    @Test fun `Berührungen und Haustier mit Namen`() {
+        assertEquals("Bärchen möchte dich umarmen", ev("""{"type":"touch","action":"hug","name":"Bärchen"}""").body())
+        assertEquals("Bärchen hält den Kreis und wartet auf dich", ev("""{"type":"touch","action":"hug_wait","name":"Bärchen"}""").body())
+        assertEquals("Bärchen schickt dir einen Kuss", ev("""{"type":"touch","action":"kiss","name":"Bärchen"}""").body())
+        assertEquals("Ben hat das Haustier gefüttert.", ev("""{"type":"partner_pet","action":"feed","name":"Ben"}""").body())
+        assertEquals("Ben hat das Haustier gestreichelt.", ev("""{"type":"partner_pet","name":"Ben"}""").body())
+    }
+
+    @Test fun `Quiz, Frage des Tages und Verknuepfung mit Namen`() {
+        assertEquals("Ben hat die Frage des Tages beantwortet.", ev("""{"type":"partner_daily","name":"Ben"}""").body())
+        assertEquals("Ben hat ein Quiz beantwortet. Schau, ob ihr übereinstimmt!", ev("""{"type":"partner_quiz","name":"Ben"}""").body())
+        assertEquals("Ben hat sich mit dir verknüpft 💜", ev("""{"type":"partner_joined","name":"Ben"}""").body())
+    }
+
+    @Test fun `Arten ohne Absender bleiben, auch wenn ein Name mitkommt`() {
+        assertEquals("Euer Tag ist erfüllt: Die Pflanze wächst weiter 🌱", ev("""{"type":"streak_complete","name":"Ben"}""").body())
+        assertEquals("Euer Haustier hat Hunger. Kümmert euch bald!", ev("""{"type":"pet_state","action":"hungry","name":"Ben"}""").body())
+        assertEquals("Neue Frage des Tages", ev("""{"type":"daily_new","name":"Ben"}""").body())
+        // Gutscheine: BonBon kennt keine Namen
+        assertEquals("Dir wurde ein Gutschein geschenkt 🎁", ev("""{"type":"voucher_received","name":"Ben"}""").body())
+    }
+
+    @Test fun `lokaler Name nur, wenn die Nutzlast keinen brachte`() {
+        val plain = ev("""{"type":"touch","action":"nudge"}""")
+        assertEquals("Ben hat dich angestupst", plain.withLocalName("Ben").body())
+        assertEquals("Dein Schatz hat dich angestupst", plain.withLocalName(null).body())
+        assertEquals("Dein Schatz hat dich angestupst", plain.withLocalName("  ").body())
+        val named = ev("""{"type":"touch","action":"nudge","name":"Bärchen"}""")
+        assertEquals("Bärchen hat dich angestupst", named.withLocalName("Ben").body())
     }
 }

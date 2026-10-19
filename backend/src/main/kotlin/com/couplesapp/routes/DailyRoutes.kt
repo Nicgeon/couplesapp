@@ -192,7 +192,7 @@ fun Route.dailyRoutes() {
                 // Zählt als Tagesaktivität für die Streak; die Meldung enthält keine Inhalte
                 recordActivity(userId)
                 recordEvent(partner.coupleId, userId, "daily_answered", "day" to cd.day.toString())
-                PushDispatcher.notify(partner.partnerId, "partner_daily")
+                PushDispatcher.notify(partner.partnerId, "partner_daily", from = userId)
             }
             call.respond(view(partner.coupleId, userId, partner.partnerId, cd, Localization.languageOf(call)))
         }

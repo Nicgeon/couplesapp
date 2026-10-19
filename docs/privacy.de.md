@@ -19,6 +19,7 @@ Zweck ist allein der Betrieb der App für dich und deinen Partner bzw. deine Par
 | Daten | Wozu | Wer sieht sie |
 |---|---|---|
 | E-Mail-Adresse, Passwort (nur als Hash gespeichert), Anzeigename | Konto, Anmeldung, Passwort-Reset | du; dein Partner sieht den Anzeigenamen |
+| Spitzname, den du für deinen Partner vergibst | Anzeige in deiner App, deinen Widgets und Meldungen | nur du (dein Partner sieht ihn nie) |
 | Verknüpfung mit deinem Partner (Einladungscode, Jahrestag) | Paar-Funktionen | ihr beide |
 | Stimmung, Antworten (Frage des Tages, Quiz), Listen, Countdowns, Berührungen, Haustier- und Streak-Stand, Wochenrückblick | Funktionen der App | ihr beide (Antworten des Partners erst nach der eigenen Antwort) |
 | Fotos („Erinnerungen“) samt Bildunterschrift | Erinnerungen; auf dem Server mit AES-256-GCM verschlüsselt | ihr beide |
@@ -31,7 +32,7 @@ Die Server-Software schreibt keine Inhalte (Texte, Fotos, Stimmungen, Zustelladr
 
 ## 3. Weitergabe an Dritte
 
-- **Zustelldienst für Live-Meldungen (freiwillig, standardmäßig aus):** Wählst du **UnifiedPush**, geht die Meldung über die Verteil-App und den Server, den du dafür gewählt hast (z. B. ntfy). Wählst du **Google (FCM)**, bekommt Google das Gerätetoken und den Meldungstyp. Die Meldung enthält nie Texte, Namen oder Stimmungen, nur Typ und Aktion; die App holt die Inhalte danach selbst vom Server und zeigt die Meldung an. Ohne Auswahl prüft die App im Hintergrund selbst.
+- **Zustelldienst für Live-Meldungen (freiwillig, standardmäßig aus):** Wählst du **UnifiedPush**, geht die Meldung über die Verteil-App und den Server, den du dafür gewählt hast (z. B. ntfy). Wählst du **Google (FCM)**, bekommt Google das Gerätetoken und den Inhalt der Meldung: den Typ, den Namen deines Partners (den Spitznamen, den du ihm gegeben hast, sonst seinen Anzeigenamen) und bei Stimmungsmeldungen das Gefühl. Freie Texte (Antworten, Listenpunkte, Terminnamen, Bildunterschriften, Gutschein-Titel) und Fotos stehen nie in einer Meldung. Bei UnifiedPush stehen Name und Gefühl nur in der Nutzlast, wenn sie Ende zu Ende verschlüsselt ankommt; sonst setzt die App den Namen selbst ein. Ohne Auswahl prüft die App im Hintergrund selbst.
 - **E-Mail-Versand:** Für Passwort-Reset-Codes nutzt der Server den SMTP-Dienst, den der Betreiber eingetragen hat; dieser erhält deine E-Mail-Adresse und den Code.
 - **BonBon (Gutscheine, `https://gift.g3on.de`):** Öffnest du die Gutscheine, stellt der Server ein kurzlebiges Zugangsmerkmal aus, das deine Konto-ID, deinen Anzeigenamen und die Kennungen von dir und deinem Partner enthält. Gutscheine, die ihr dort anlegt (Titel, Beschreibung, Status), speichert BonBon. Nutzt du keine Gutscheine, findet keine Übertragung statt.
 - **Open-Source-Schriften** werden mit der App ausgeliefert und nicht nachgeladen.

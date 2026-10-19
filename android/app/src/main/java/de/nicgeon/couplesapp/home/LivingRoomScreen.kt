@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.home
 
+import de.nicgeon.couplesapp.pairing.shownName
 import androidx.compose.ui.graphics.asImageBitmap
 import de.nicgeon.couplesapp.core.i18n.AppLocale
 import androidx.compose.animation.AnimatedVisibility
@@ -106,7 +107,7 @@ fun LivingRoomScreen(
 ) {
     val scope = rememberCoroutineScope()
     val moodRepository = viewModel.moodRepository
-    val partnerName = partner.displayName ?: partner.email
+    val partnerName = partner.shownName()
 
     MoodLiveEffect(apiClient = viewModel.apiClient, token = token, moodRepository = moodRepository)
 

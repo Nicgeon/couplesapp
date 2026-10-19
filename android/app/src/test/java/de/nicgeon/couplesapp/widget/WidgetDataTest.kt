@@ -94,10 +94,9 @@ class WidgetDataTest {
         assertEquals("Mimi", after.pet?.name)
     }
 
-    @Test fun `Name des Partners wie in der App`() {
-        assertEquals("Ben", partnerLabel("Ben", "x@y.de"))
-        assertEquals("ben.meier", partnerLabel(null, "ben.meier@example.org"))
-        assertEquals("ben", partnerLabel("  ", "ben@example.org"))
+    @Test fun `Name des Partners im Widget, mit Spitzname`() {
+        val withNick = PartnerStatus.Found(PartnerResponse("p1", "ben@example.org", displayName = "Ben", pairedAt = "2026-01-01T00:00:00Z", nickname = "Bärchen"))
+        assertEquals("Bärchen", mergeSnapshot(WidgetSnapshot(), WidgetFetch(withNick, null, null, null, null, null, null), 1L).partnerName)
     }
 
     @Test fun `der Stand uebersteht Speichern und Lesen, auch mit unbekannten Feldern`() {

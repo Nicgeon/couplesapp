@@ -290,10 +290,16 @@ Pro Person höchstens 5 Zustellwege, 20 Registrierungen pro 15 Minuten. UnifiedP
 öffentliche Rechner zeigen (Schutz vor SSRF: keine privaten, lokalen oder Metadaten-Adressen, keine Weiterleitungen).
 Nur für lokale Tests lassen `PUSH_ALLOW_HTTP=1` und `PUSH_ALLOW_PRIVATE=1` das zu.
 
-Ereignisse (Nutzlast ist bewusst minimal, ohne Inhalt, Namen oder Stimmung; die App formuliert den Text selbst):
+Ereignisse (Nutzlast ist bewusst minimal und enthält **nie freie Texte der Nutzer**; die App formuliert den Text selbst. Meldungen der anderen Person tragen zusätzlich deren **Namen** `name` und bei `partner_mood` das **Gefühl** `mood`, siehe unten):
 `partner_mood`, `partner_quiz` (Partner hat ein Quiz fertig beantwortet), `partner_pet` (+ `action`: `feed`, `play`, `pat`), `streak_state` (+ `action`: `wilt1`, `wilt2`, `crumbled`), `pet_state` (+ `action`: `hungry`, `sad`, `left`, `returned`),
 `streak_complete` (der Tag ist für euch beide erfüllt), `partner_joined`, `daily_new` (neue Frage des Tages am Morgen), `partner_daily` (Partner hat die Frage beantwortet, ohne Inhalt), `weekly_review` (Sonntag ab 18 Uhr, einmal je Woche), `countdown` (+ `action`: `d30`, `d7`, `d1`, `d0`; beim Jahrestag zusätzlich `kind=anniversary` und `years`). Meldungen gehen meist an die **andere** Seite, `countdown` an beide.
 Zeitgesteuerte Erinnerungen (Streak am Abend, Haustier) laufen weiter lokal auf dem Gerät; die Jahrestag-Erinnerung kommt jetzt als `countdown`-Push und läuft lokal nur noch, wenn kein Zustellweg eingerichtet ist.
+
+**Name und Gefühl in der Nutzlast:** Kommt eine Meldung von der anderen Person (`partner_mood`, `partner_quiz`, `partner_pet`, `partner_daily`, `partner_joined`, `touch`), steht `name` darin: der Spitzname, den die empfangende Person ihr gegeben hat, sonst deren Anzeigename (höchstens 40 Zeichen, nie die E-Mail-Adresse), bei `partner_mood` dazu `mood` (fester Bezeichner aus `ALLOWED_MOODS`). Beides geht **nur** an Wege, bei denen kein Fremder mitliest: **FCM** (die ausdrückliche Wahl, Google sieht es dann) und **UnifiedPush mit Schlüsselsatz** (Ende-zu-Ende verschlüsselt, RFC 8291). Bei **unverschlüsseltem UnifiedPush** (Klartext) bleiben `name` und `mood` weg; die App setzt den Namen dann aus ihrem lokalen Zwischenspeicher ein (`PushDispatcher.withPersonal`, `isPrivateTarget`). Gruppenmeldungen (Streak, Haustier-Zustand, Countdown, Frage des Tages, Rückblick) haben keinen Absender und tragen keinen Namen. Namen stehen nie im Log.
+
+## Spitznamen
+
+`PUT /pairing/nickname` `{"nickname":"Bärchen"}` setzt den Spitznamen, den die anfragende Person für ihren Partner vergibt (leer, `null` oder nur Leerraum entfernt ihn; höchstens 24 Zeichen, Zeilenumbrüche werden zu Leerzeichen, Steuerzeichen fallen weg; 30 Änderungen je Stunde). Antwort ist `PartnerResponse` mit `nickname`. **Nur die vergebende Person sieht ihn:** `GET /pairing/me` liefert ihn ausschließlich der Person, die ihn vergeben hat, der Partner bekommt ihn nie (auch nicht in Meldungen oder im Export). Tabelle `partner_nicknames` (`giver_id`, `target_id`, ohne Fremdschlüssel); Trennen löscht beide Richtungen, Kontolöschung alles, was die Person vergeben hat oder was für sie vergeben wurde. Im Export steht er in `couple.json` (`partner.nickname`) nur bei der vergebenden Person. Prüfen: `e2e/nickname_e2e.py`.
 
 Zustellung geschieht im Hintergrund und blockiert nie die eigentliche Aktion. Bei vorübergehenden Fehlern wird zweimal
 wiederholt, ein dauerhaft verschwundenes Ziel (404/410, FCM „UNREGISTERED“) wird gelöscht.
@@ -377,7 +383,7 @@ couples-backend/
     └── routes/
         ├── AuthRoutes.kt        /auth/register, /auth/login,
         │                        /auth/forgot-password, /auth/reset-password
-        ├── PairingRoutes.kt     /pairing/invite, /pairing/join, /pairing/me
+        ├── PairingRoutes.kt     /pairing/invite, /pairing/join, /pairing/me, /pairing/nickname
         ├── PartnerLookup.kt     gemeinsame findPartner()/findPartnerId()-Funktionen
         ├── MoodRoutes.kt        /mood (setzen), /mood/me, /mood/partner
         ├── MoodSocketRoutes.kt  /ws/mood (Echtzeit-Push)

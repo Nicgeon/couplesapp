@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.voucher
 
+import de.nicgeon.couplesapp.pairing.shownName
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.selectable
@@ -115,7 +116,7 @@ private fun VoucherHome(viewModel: AppViewModel, partner: PartnerResponse) {
     val isOnline by viewModel.networkMonitor.isOnline.collectAsState()
     val vouchers by repo.vouchers.collectAsState(initial = emptyList())
     val sync by repo.sync.collectAsState()
-    val partnerLabel = partner.displayName ?: partner.email
+    val partnerLabel = partner.shownName()
 
     var filter by rememberSaveable { mutableStateOf(VoucherFilter.FOR_ME) }
     var showCreate by rememberSaveable { mutableStateOf(false) }

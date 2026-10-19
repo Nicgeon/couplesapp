@@ -11,7 +11,9 @@ import com.couplesapp.models.StatusResponse
 import com.couplesapp.models.UpdateAnniversaryRequest
 import com.couplesapp.models.Users
 import com.couplesapp.push.PushDispatcher
+import com.couplesapp.models.SetNicknameRequest
 import com.couplesapp.security.AuthLimits
+import com.couplesapp.security.RateLimiter
 import com.couplesapp.security.currentUserId
 import com.couplesapp.security.respondRateLimited
 import io.ktor.http.*
@@ -49,16 +51,20 @@ private const val CODE_VALIDITY_MINUTES = 15L
 private fun generateCode(): String =
     (1..CODE_LENGTH).map { CODE_CHARS.random(Random) }.joinToString("")
 
-private fun partnerResponseFor(partnerInfo: PartnerInfo): PartnerResponse {
+private fun partnerResponseFor(viewerId: UUID, partnerInfo: PartnerInfo): PartnerResponse {
     val row = transaction { Users.select { Users.id eq partnerInfo.partnerId }.single() }
     return PartnerResponse(
         partnerId = partnerInfo.partnerId.toString(),
         email = row[Users.email],
         displayName = row[Users.displayName],
         pairedAt = partnerInfo.pairedAt.toString(),
-        anniversaryDate = partnerInfo.anniversaryDate?.toString()
+        anniversaryDate = partnerInfo.anniversaryDate?.toString(),
+        nickname = nicknameFor(viewerId, partnerInfo.partnerId)
     )
 }
+
+/** Spitzname setzen oder entfernen: wenige Änderungen je Stunde reichen, mehr wäre Durchprobieren oder ein Fehler der App. */
+private val nicknameChanges = RateLimiter(30, java.time.Duration.ofHours(1))
 
 fun Route.pairingRoutes() {
     route("/pairing") {
@@ -161,8 +167,8 @@ fun Route.pairingRoutes() {
             }
 
             val partnerInfo = findPartner(userId)!!
-            PushDispatcher.notify(partnerInfo.partnerId, "partner_joined")
-            call.respond(partnerResponseFor(partnerInfo))
+            PushDispatcher.notify(partnerInfo.partnerId, "partner_joined", from = userId)
+            call.respond(partnerResponseFor(userId, partnerInfo))
         }
 
         get("/me") {
@@ -173,7 +179,7 @@ fun Route.pairingRoutes() {
                     return@get
                 }
 
-            call.respond(partnerResponseFor(partnerInfo))
+            call.respond(partnerResponseFor(userId, partnerInfo))
         }
 
         patch("/anniversary") {
@@ -202,7 +208,29 @@ fun Route.pairingRoutes() {
             ensureAnniversary(partnerInfo.coupleId)
             notifyCountdownsChanged(partnerInfo.partnerId)
 
-            call.respond(partnerResponseFor(findPartner(userId)!!))
+            call.respond(partnerResponseFor(userId, findPartner(userId)!!))
+        }
+
+        // Spitzname für den Partner: nur die vergebende Person sieht ihn (PartnerResponse.nickname und ihre Meldungen)
+        put("/nickname") {
+            val userId = call.currentUserId()
+            val request = call.receive<SetNicknameRequest>()
+            val partnerInfo = findPartner(userId)
+                ?: run {
+                    call.respond(HttpStatusCode.NotFound, ErrorResponse("Kein Partner verknüpft"))
+                    return@put
+                }
+            val input = sanitizeNickname(request.nickname)
+            if (input is NicknameInput.TooLong) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("Der Spitzname darf höchstens $NICKNAME_MAX Zeichen lang sein"))
+                return@put
+            }
+            nicknameChanges.hit(userId.toString())?.let { call.respondRateLimited(it); return@put }
+            when (input) {
+                is NicknameInput.Ok -> setNickname(userId, partnerInfo.partnerId, input.value)
+                else -> clearNickname(userId, partnerInfo.partnerId)
+            }
+            call.respond(partnerResponseFor(userId, partnerInfo))
         }
 
         post("/unpair") {
@@ -224,6 +252,8 @@ fun Route.pairingRoutes() {
                 }
                 CoupleMembers.deleteWhere { it.run { CoupleMembers.coupleId eq partnerInfo.coupleId } }
             }
+            // Spitznamen gelten nur für dieses Paar
+            deleteNicknamesBetween(userId, partnerInfo.partnerId)
 
             call.respond(StatusResponse("ok"))
         }

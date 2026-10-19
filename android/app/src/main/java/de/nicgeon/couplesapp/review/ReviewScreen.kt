@@ -2,6 +2,7 @@
 
 package de.nicgeon.couplesapp.review
 
+import de.nicgeon.couplesapp.pairing.shownName
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -135,7 +136,7 @@ fun ReviewScreen(viewModel: AppViewModel, token: String, initialWeek: String?, o
     val pairing = viewModel.pairingRepository
     val partnerStatus by remember(pairing, token) { pairing.observePartnerStatus(token) }.collectAsState(initial = Resource.Loading(null))
     val partner = (partnerStatus.data as? PartnerStatus.Found)?.partner
-    val partnerName = partner?.displayName ?: partner?.email?.substringBefore('@') ?: t(R.string.common_partner)
+    val partnerName = partner?.shownName()?.takeIf { it.isNotEmpty() } ?: t(R.string.common_partner)
     val myName = viewModel.displayName ?: viewModel.email?.substringBefore('@') ?: t(R.string.common_du)
     val c = if (CouplesTheme.extras.isDark) DarkInk else LightInk
 

@@ -44,3 +44,31 @@ class AccountNarrowRenderTest : RenderTestBase() {
         }
     }
 }
+
+/** Spitzname (Konto > Paar): die Zeile mit Hinweis und das Blatt, mit und ohne Namen. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w390dp-h844dp-xhdpi")
+class NicknameRenderTest : RenderTestBase() {
+    private fun row(name: String, dark: Boolean, lang: String, nick: String?) = render(name, dark, 390, 300, frames = 4, lang = lang) {
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                de.nicgeon.couplesapp.account.NicknameRow("Ben", nick) { }
+                de.nicgeon.couplesapp.account.NicknameHint("Ben")
+            }
+        }
+    }
+
+    private fun sheet(name: String, dark: Boolean, lang: String, current: String?, error: String = "") = render(name, dark, 390, 640, frames = 4, lang = lang) {
+        Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
+            de.nicgeon.couplesapp.account.NicknameSheetContent("Ben", current, busy = false, error = error, onSave = { }, onDismiss = { })
+        }
+    }
+
+    @Test fun rowSet() = row("nick_row_de", false, "de", "Bärchen")
+    @Test fun rowEmptyDark() = row("nick_row_empty_de_dark", true, "de", null)
+    @Test fun sheetFilled() = sheet("nick_sheet_de", false, "de", "Bärchen")
+    @Test fun sheetFilledDark() = sheet("nick_sheet_de_dark", true, "de", "Bärchen")
+    @Test fun sheetEmptyEnglish() = sheet("nick_sheet_empty_en", false, "en", null)
+    @Test fun sheetError() = sheet("nick_sheet_error_de", false, "de", null, error = "Der Spitzname konnte nicht gespeichert werden: keine Verbindung")
+}

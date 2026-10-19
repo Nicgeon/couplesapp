@@ -8,7 +8,7 @@ Eine kleine, ruhige App für zwei: Ihr teilt eure Stimmung, beantwortet die Frag
 - **`backend/`**: der Server (Ktor, Postgres), den ihr selbst betreibt (Docker Compose)
 - Gutscheine kommen vom getrennten Dienst BonBon (`Nicgeon/bonbon`), die App spricht ihn direkt an
 
-Keine Werbung, keine Analyse- oder Absturzberichts-Dienste. Live-Meldungen laufen wahlweise über UnifiedPush (z. B. ntfy) oder Google (FCM), die Meldungen enthalten nie Texte. Daten lassen sich jederzeit exportieren und löschen.
+Keine Werbung, keine Analyse- oder Absturzberichts-Dienste. Live-Meldungen laufen wahlweise über UnifiedPush (z. B. ntfy) oder Google (FCM), die Meldungen enthalten den Namen deines Partners (beim Google-Weg sieht Google ihn), aber nie freie Texte. Daten lassen sich jederzeit exportieren und löschen.
 
 ## Installieren
 

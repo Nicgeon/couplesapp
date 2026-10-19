@@ -21,6 +21,7 @@ import com.couplesapp.models.Users
 import com.couplesapp.routes.countdownDto
 import com.couplesapp.routes.findPartner
 import com.couplesapp.routes.listItemDto
+import com.couplesapp.routes.nicknameFor
 import com.couplesapp.routes.streakToday
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -108,6 +109,8 @@ object ExportBuilder {
             put("partner", buildJsonObject {
                 put("displayName", str(partnerRow[Users.displayName]))
                 put("email", partnerRow[Users.email])
+                // Nur der Spitzname, den du vergeben hast; wie dich dein Partner nennt, steht nie hier
+                put("nickname", str(nicknameFor(userId, partnerId)))
             })
         })
 
@@ -347,7 +350,7 @@ object ExportBuilder {
         appendLine()
         appendLine("account.json         Dein Konto (E-Mail, Name, seit wann)")
         if (paired) {
-            appendLine("couple.json          Dein Partner und seit wann ihr verknüpft seid")
+            appendLine("couple.json          Dein Partner (mit dem Spitznamen, den du ihm gegeben hast) und seit wann ihr verknüpft seid")
             appendLine("moods.json           Aktuelle Stimmung beider und der Verlauf")
             appendLine("daily-questions.json Fragen des Tages mit den Antworten (die des Partners erst, nachdem du geantwortet hast)")
             appendLine("quiz.json            Quizfragen, die du beantwortet hast, und eure eigenen Quizzes")
@@ -373,7 +376,7 @@ object ExportBuilder {
         appendLine()
         appendLine("account.json         Your account (email, name, since when)")
         if (paired) {
-            appendLine("couple.json          Your partner and since when you are connected")
+            appendLine("couple.json          Your partner (with the nickname you gave them) and since when you are connected")
             appendLine("moods.json           Both current moods and the history")
             appendLine("daily-questions.json Questions of the day with the answers (your partner's only after you answered)")
             appendLine("quiz.json            Quiz questions you answered, and your own quizzes")

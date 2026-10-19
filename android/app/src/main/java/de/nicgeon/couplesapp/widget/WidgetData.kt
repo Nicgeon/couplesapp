@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.widget
 
+import de.nicgeon.couplesapp.pairing.shownName
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -86,9 +87,6 @@ class WidgetFetch(
     val daily: Result<DailyQuestion>?
 )
 
-/** Der Name des Partners wie in der App: Anzeigename, sonst der Teil der E-Mail-Adresse vor dem @. */
-fun partnerLabel(displayName: String?, email: String): String = displayName?.takeIf { it.isNotBlank() } ?: email.substringBefore('@')
-
 /**
  * Führt einen Durchgang mit dem bisherigen Stand zusammen: Was geklappt hat, ersetzt den alten Wert; was gescheitert ist, lässt ihn stehen.
  * Ohne Partner ist alles leer. [WidgetSnapshot.offline] gilt, wenn nichts geklappt hat; [WidgetSnapshot.updatedAt] rückt nur bei Erfolg vor.
@@ -103,7 +101,7 @@ fun mergeSnapshot(prev: WidgetSnapshot, fetch: WidgetFetch, now: Long): WidgetSn
         return WidgetSnapshot(loggedIn = true, hasPartner = false, updatedAt = now)
     }
     var next = prev.copy(loggedIn = true)
-    (fetch.partner as? PartnerStatus.Found)?.let { next = next.copy(hasPartner = true, partnerName = partnerLabel(it.partner.displayName, it.partner.email)) }
+    (fetch.partner as? PartnerStatus.Found)?.let { next = next.copy(hasPartner = true, partnerName = it.partner.shownName()) }
     when (val m = fetch.myMood) { is MoodStatus.Found -> next = next.copy(myMood = m.mood.mood); MoodStatus.NotSet -> next = next.copy(myMood = null); else -> {} }
     when (val m = fetch.partnerMood) { is MoodStatus.Found -> next = next.copy(partnerMood = m.mood.mood); MoodStatus.NotSet -> next = next.copy(partnerMood = null); else -> {} }
     fetch.streak?.getOrNull()?.let { next = next.copy(streak = WidgetStreak(it.current, it.best, if (it.crumbled) 3 else it.wilt)) }

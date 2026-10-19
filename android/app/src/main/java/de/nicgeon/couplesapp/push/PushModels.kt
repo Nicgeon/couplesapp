@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.i18n.tPlural
+import de.nicgeon.couplesapp.mood.knownMoodLabel
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -58,7 +59,14 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
 data class PushEvent(
     val type: PushEventType?, val voucherId: String?, val groupId: String?, val action: String? = null,
     /** Bei Countdowns „anniversary“ für den Jahrestag; der Name eines Termins steht nie in der Meldung. */
-    val kind: String? = null, val years: Int = 0
+    val kind: String? = null, val years: Int = 0,
+    /**
+     * Name der Person, von der die Meldung kommt (der Spitzname, den man ihr gegeben hat, sonst ihr Anzeigename). Der Server schickt ihn nur über
+     * FCM und verschlüsseltes UnifiedPush mit; sonst setzt die App ihn aus ihrem lokalen Zwischenspeicher ein (siehe [withLocalName]).
+     */
+    val name: String? = null,
+    /** Das Gefühl bei einer Stimmungsmeldung (fester Bezeichner, nie ein freier Text); kommt nur mit dem Namen. */
+    val mood: String? = null
 ) {
     /** Zum Entdoppeln: dieselbe Gutschein-Meldung nicht zweimal zeigen. Null bei Ereignissen ohne feste Kennung. */
     val key: String? get() = voucherId?.let { "${type?.wire ?: "unknown"}:$it" }
@@ -71,8 +79,31 @@ data class PushEvent(
     /** Überschrift der Mitteilung: bei Countdowns die Stufe („Noch 7 Tage“), sonst der App-Name. */
     fun title(): String = if (isCountdown) countdownTitle() else t(R.string.app_name)
 
-    /** Text der Mitteilung; bei Countdowns aus Stufe, Art und Jahren, nie aus dem Namen. */
-    fun body(): String = if (isCountdown) countdownBody() else t(textRes)
+    /** Text der Mitteilung; bei Countdowns aus Stufe, Art und Jahren, nie aus dem Namen eines Termins. Mit Namen der Person, wenn bekannt. */
+    fun body(): String = if (isCountdown) countdownBody() else namedBody() ?: t(textRes)
+
+    /** Nimmt [local] als Namen, wenn die Nutzlast keinen mitbrachte (unverschlüsseltes UnifiedPush, ältere Server). */
+    fun withLocalName(local: String?): PushEvent = if (name != null || local.isNullOrBlank()) this else copy(name = local)
+
+    /** Die Texte mit Namen; null bei Arten, die keinen Absender haben (Streak, Haustier-Zustand, Countdown, Gutscheine), oder ohne Namen. */
+    private fun namedBody(): String? {
+        val n = name ?: return null
+        return when (type) {
+            PushEventType.PARTNER_MOOD -> knownMoodLabel(mood)?.let { t(R.string.push_n_mood_feels, n, it.lowercase(java.util.Locale.ROOT)) } ?: t(R.string.push_n_mood_changed, n)
+            PushEventType.PARTNER_QUIZ -> t(R.string.push_n_quiz, n)
+            PushEventType.PARTNER_PET -> t(when (action) { "feed" -> R.string.push_n_pet_feed; "play" -> R.string.push_n_pet_play; else -> R.string.push_n_pet_pat }, n)
+            PushEventType.PARTNER_DAILY -> t(R.string.push_n_daily, n)
+            PushEventType.PARTNER_JOINED -> t(R.string.push_n_joined, n)
+            PushEventType.TOUCH -> t(when (action) {
+                "nudge" -> R.string.push_n_touch_nudge
+                "think" -> R.string.push_n_touch_think
+                "hug" -> R.string.push_n_touch_hug
+                "hug_wait" -> R.string.push_n_touch_hug_wait
+                else -> R.string.push_n_touch_kiss
+            }, n)
+            else -> null
+        }
+    }
 
     private fun countdownTitle(): String = when (action) {
         "d30" -> t(R.string.push_countdown_d30_title)
@@ -146,9 +177,17 @@ object PushPayload {
         return PushEvent(
             PushEventType.fromWire(type), get("voucherId")?.takeIf { it.length <= 200 }, get("groupId")?.takeIf { it.length <= 200 },
             get("action")?.takeIf { it.length <= 20 },
-            kind = get("kind")?.takeIf { it.length <= 20 }, years = get("years")?.toIntOrNull()?.coerceIn(0, 999) ?: 0
+            kind = get("kind")?.takeIf { it.length <= 20 }, years = get("years")?.toIntOrNull()?.coerceIn(0, 999) ?: 0,
+            name = get("name")?.let(::cleanName), mood = get("mood")?.takeIf { MOOD_CODE.matches(it) }
         )
     }
+
+    /** Ein Name aus dem Netz: ohne Steuerzeichen, höchstens 60 Zeichen, leer ist keiner. */
+    private fun cleanName(raw: String): String? =
+        raw.filterNot { it.isISOControl() }.trim().let { if (it.length > MAX_NAME_CHARS) it.take(MAX_NAME_CHARS).trimEnd() else it }.takeIf { it.isNotEmpty() }
+
+    private val MOOD_CODE = Regex("^[A-Z_]{1,30}$")
+    private const val MAX_NAME_CHARS = 60
 
     private const val MAX_PAYLOAD_CHARS = 2_000
 }

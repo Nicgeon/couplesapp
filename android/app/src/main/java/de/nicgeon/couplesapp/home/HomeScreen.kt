@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.home
 
+import de.nicgeon.couplesapp.pairing.shownName
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
@@ -119,7 +120,7 @@ fun HomeScreen(viewModel: AppViewModel) {
     val touch = remember(tokenForTouch) { tokenForTouch?.let { de.nicgeon.couplesapp.touch.TouchController(viewModel.apiClient, it) } }
     val touchPartner by remember(tokenForTouch) { tokenForTouch?.let { viewModel.pairingRepository.observePartnerStatus(it) } ?: kotlinx.coroutines.flow.flowOf(null) }.collectAsState(initial = null)
     val touchPartnerInfo = ((touchPartner as? de.nicgeon.couplesapp.core.data.Resource<*>)?.data as? de.nicgeon.couplesapp.core.network.PartnerStatus.Found)?.partner
-    val touchPartnerName = touchPartnerInfo?.displayName ?: touchPartnerInfo?.email?.substringBefore('@') ?: t(R.string.common_partner)
+    val touchPartnerName = touchPartnerInfo?.shownName()?.takeIf { it.isNotEmpty() } ?: t(R.string.common_partner)
     // Nur mit Partner halten wir die Live-Verbindung für Berührungen offen
     LaunchedEffect(touch, touchPartnerInfo != null) { if (touch != null && touchPartnerInfo != null) touch.run() }
 

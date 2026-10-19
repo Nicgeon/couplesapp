@@ -66,8 +66,14 @@ data class PartnerResponse(
     val email: String,
     val displayName: String? = null,
     val pairedAt: String,
-    val anniversaryDate: String? = null
+    val anniversaryDate: String? = null,
+    /** Der Spitzname, den die anfragende Person für den Partner vergeben hat (nur sie sieht ihn), sonst null. */
+    val nickname: String? = null
 )
+
+/** Spitzname für den Partner setzen; leer oder null entfernt ihn. */
+@Serializable
+data class SetNicknameRequest(val nickname: String? = null)
 
 @Serializable
 data class UpdateAnniversaryRequest(val date: String)

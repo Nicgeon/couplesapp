@@ -270,6 +270,14 @@ class ApiClient(
         }.body()
     }
 
+    suspend fun setNickname(token: String, nickname: String?): Result<PartnerResponse> = runCatching {
+        client.put("$baseUrl/pairing/nickname") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(SetNicknameRequest(nickname))
+        }.body()
+    }
+
     suspend fun unpair(token: String): Result<StatusResponse> = runCatching {
         client.post("$baseUrl/pairing/unpair") {
             header(HttpHeaders.Authorization, "Bearer $token")

@@ -59,6 +59,7 @@ object Texts {
             "Anfrage ist zu groß" to "Request is too large",
             "Noch keine Stimmung gesetzt" to "No mood set yet",
             "Kein Partner verknüpft" to "No partner linked",
+            "Der Spitzname darf höchstens 24 Zeichen lang sein" to "A nickname can be at most 24 characters long",
             "Partner hat noch keine Stimmung gesetzt" to "Your partner hasn't set a mood yet",
             "Die Gutschein-Anbindung ist auf diesem Server nicht eingerichtet" to "Voucher integration is not set up on this server",
             "Du brauchst einen verknüpften Partner für gemeinsame Gutscheine" to "You need a linked partner for shared vouchers",

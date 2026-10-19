@@ -102,6 +102,9 @@ internal val MOOD_OPTIONS: List<MoodOption> = MoodIdsByFamily.values.flatten().m
 private fun moodOptionFor(id: String): MoodOption =
     MOOD_OPTIONS.firstOrNull { it.id == id } ?: MoodOption(id, 0)
 
+/** Name eines Gefühls, wenn die App es kennt; null bei einem unbekannten Code (neuere Server-Version), damit Meldungen keinen Rohcode zeigen. */
+internal fun knownMoodLabel(id: String?): String? = MOOD_OPTIONS.firstOrNull { it.id == id }?.label
+
 /** Anzeigename einer Stimmung; ohne Stimmung ein Gedankenstrich. */
 internal fun moodLabelFor(id: String?): String = id?.let { moodOptionFor(it).label } ?: "–"
 

@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.daily
 
+import de.nicgeon.couplesapp.pairing.shownName
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -100,7 +101,7 @@ fun DailyScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
     val pairing = viewModel.pairingRepository
     val partnerStatus by remember(pairing, token) { pairing.observePartnerStatus(token) }.collectAsState(initial = Resource.Loading(null))
     val partner = (partnerStatus.data as? PartnerStatus.Found)?.partner
-    val partnerName = partner?.displayName ?: partner?.email ?: t(R.string.common_partner)
+    val partnerName = partner?.shownName()?.takeIf { it.isNotEmpty() } ?: t(R.string.common_partner)
     val scope = rememberCoroutineScope()
     var tab by remember { mutableIntStateOf(0) }
     var question by remember { mutableStateOf<DailyQuestion?>(null) }

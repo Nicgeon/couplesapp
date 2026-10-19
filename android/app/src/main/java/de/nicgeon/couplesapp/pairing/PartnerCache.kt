@@ -16,7 +16,8 @@ data class PartnerCacheEntity(
     val email: String,
     val displayName: String?,
     val pairedAt: String,
-    val anniversaryDate: String?
+    val anniversaryDate: String?,
+    val nickname: String? = null
 )
 
 @Dao
@@ -36,7 +37,8 @@ internal fun PartnerCacheEntity.toResponse() = PartnerResponse(
     email = email,
     displayName = displayName,
     pairedAt = pairedAt,
-    anniversaryDate = anniversaryDate
+    anniversaryDate = anniversaryDate,
+    nickname = nickname
 )
 
 internal fun PartnerResponse.toEntity() = PartnerCacheEntity(
@@ -44,5 +46,6 @@ internal fun PartnerResponse.toEntity() = PartnerCacheEntity(
     email = email,
     displayName = displayName,
     pairedAt = pairedAt,
-    anniversaryDate = anniversaryDate
+    anniversaryDate = anniversaryDate,
+    nickname = nickname
 )

@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.memories
 
+import de.nicgeon.couplesapp.pairing.shownName
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -135,7 +136,7 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
     val partnerFlow = remember(viewModel.pairingRepository, token) { viewModel.pairingRepository.observePartnerStatus(token) }
     val partnerResource by partnerFlow.collectAsState(initial = de.nicgeon.couplesapp.core.data.Resource.Loading(null))
     val partnerName = (partnerResource.data as? de.nicgeon.couplesapp.core.network.PartnerStatus.Found)?.partner
-        ?.let { it.displayName ?: it.email }?.substringBefore('@') ?: t(R.string.common_partner)
+        ?.shownName()?.takeIf { it.isNotEmpty() } ?: t(R.string.common_partner)
 
     LaunchedEffect(reload, token) {
         loading = true

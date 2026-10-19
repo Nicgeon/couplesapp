@@ -2,6 +2,7 @@
 
 package de.nicgeon.couplesapp.lists
 
+import de.nicgeon.couplesapp.pairing.shownName
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -126,7 +127,7 @@ fun ListsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
     val pairing = viewModel.pairingRepository
     val partnerStatus by remember(pairing, token) { pairing.observePartnerStatus(token) }.collectAsState(initial = Resource.Loading(null))
     val partner = (partnerStatus.data as? PartnerStatus.Found)?.partner
-    val partnerName = partner?.displayName ?: partner?.email?.substringBefore('@') ?: t(R.string.common_partner)
+    val partnerName = partner?.shownName()?.takeIf { it.isNotEmpty() } ?: t(R.string.common_partner)
 
     // Live: der Partner ändert etwas, wir laden neu (mit steigender Pause bei Verbindungsproblemen)
     LaunchedEffect(token) {

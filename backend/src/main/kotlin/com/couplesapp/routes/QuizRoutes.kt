@@ -215,7 +215,7 @@ fun Route.quizRoutes() {
                 recordActivity(userId)
                 findPartner(userId)?.let {
                     recordEvent(it.coupleId, userId, "quiz_finished")
-                    PushDispatcher.notify(it.partnerId, "partner_quiz")
+                    PushDispatcher.notify(it.partnerId, "partner_quiz", from = userId)
                 }
             }
 

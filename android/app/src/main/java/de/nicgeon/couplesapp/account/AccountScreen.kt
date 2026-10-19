@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.account
 
+import de.nicgeon.couplesapp.pairing.shownName
 import de.nicgeon.couplesapp.memories.MemorySourceContent
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.activity.compose.BackHandler
@@ -128,7 +129,7 @@ fun AccountScreen(viewModel: AppViewModel) {
 @Composable
 private fun Overview(viewModel: AppViewModel, partner: PartnerResponse?, onOpen: (AccountPage) -> Unit) {
     val me = viewModel.displayName ?: viewModel.email?.substringBefore('@') ?: ""
-    val partnerName = partner?.let { it.displayName ?: it.email.substringBefore('@') }
+    val partnerName = partner?.shownName()
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)

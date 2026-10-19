@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.pet
 
+import de.nicgeon.couplesapp.pairing.shownName
 import de.nicgeon.couplesapp.core.i18n.tPlural
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
@@ -159,7 +160,7 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
     val partnerStatusFlow = remember(pairingRepository, token) { pairingRepository.observePartnerStatus(token) }
     val partnerStatusResource by partnerStatusFlow.collectAsState(initial = Resource.Loading(null))
     val partnerName = (partnerStatusResource.data as? de.nicgeon.couplesapp.core.network.PartnerStatus.Found)?.partner
-        ?.let { it.displayName ?: it.email }?.substringBefore('@') ?: t(R.string.common_partner)
+        ?.shownName()?.takeIf { it.isNotEmpty() } ?: t(R.string.common_partner)
 
     // Verlauf neu laden, sobald sich am Tier etwas getan hat
     var history by remember { mutableStateOf<List<PetHistoryItem>>(emptyList()) }

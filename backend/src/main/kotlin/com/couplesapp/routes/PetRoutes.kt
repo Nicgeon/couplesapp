@@ -280,7 +280,7 @@ private suspend fun PipelineContext<Unit, ApplicationCall>.handleAction(action: 
             recordEvent(coupleId, userId, action.eventKind)
             if (action == PetAction.PAT) recordActivity(userId)
             val partnerResponse = outcome.state.toResponse(partnerInfo.partnerId, now)
-            PushDispatcher.notify(partnerInfo.partnerId, "partner_pet", "action" to action.name.lowercase())
+            PushDispatcher.notify(partnerInfo.partnerId, "partner_pet", "action" to action.name.lowercase(), from = userId)
             PetSocketRegistry.sendToUser(partnerInfo.partnerId, Json.encodeToString(PetEvent.serializer(), PetEvent(action.wire, partnerResponse)))
             call.respond(outcome.state.toResponse(userId, now))
         }

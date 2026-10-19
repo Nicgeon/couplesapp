@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.countdown
 
+import de.nicgeon.couplesapp.pairing.shownName
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -111,7 +112,7 @@ fun CountdownScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit, 
     val pairing = viewModel.pairingRepository
     val partnerStatus by remember(pairing, token) { pairing.observePartnerStatus(token) }.collectAsState(initial = Resource.Loading(null))
     val partner = (partnerStatus.data as? PartnerStatus.Found)?.partner
-    val partnerName = partner?.displayName ?: partner?.email?.substringBefore('@') ?: t(R.string.common_partner)
+    val partnerName = partner?.shownName()?.takeIf { it.isNotEmpty() } ?: t(R.string.common_partner)
     val meName = viewModel.displayName ?: viewModel.email?.substringBefore('@') ?: t(R.string.common_du)
 
     var loaded by remember { mutableStateOf<List<CountdownItem>?>(null) }

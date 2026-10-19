@@ -6,8 +6,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonPrimitive
+import com.couplesapp.routes.pushNameFor
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.select
@@ -35,36 +38,53 @@ object PushDispatcher {
     private val lastFcmOffWarning = AtomicLong(0)
     private const val FCM_OFF_WARNING_EVERY_MS = 3_600_000L
 
-    /** Meldung an [userId]. [fields] sind kurze Textfelder, nie Inhalte (kein Titel, keine Stimmung, keine Namen). */
-    fun notify(userId: UUID, type: String, vararg fields: Pair<String, String>) {
+    /**
+     * Meldung an [userId]. [fields] sind kurze Textfelder, nie freie Inhalte der Nutzer (keine Titel, Antworten, Listenpunkte).
+     * Kommt die Meldung von der anderen Person, gibt [from] sie an: Dann steht deren Name in der Meldung (der Spitzname, den [userId]
+     * ihr gegeben hat, sonst der Anzeigename), und [privateFields] (z. B. das Gefühl) reisen mit. Beides geht nur an Wege, bei denen
+     * kein Fremder mitlesen kann: FCM (die ausdrückliche Wahl, Google sieht es dann) und UnifiedPush mit Ende-zu-Ende-Verschlüsselung
+     * (RFC 8291). Bei unverschlüsseltem UnifiedPush setzt die App den Namen selbst aus ihrem lokalen Zwischenspeicher ein.
+     */
+    fun notify(userId: UUID, type: String, vararg fields: Pair<String, String>, from: UUID? = null, privateFields: Map<String, String> = emptyMap()) {
         val payload = JsonObject(mapOf("type" to JsonPrimitive(type)) + fields.associate { it.first to JsonPrimitive(it.second) }).toString()
         scope.launch {
             try {
-                deliver(userId, payload)
+                val personal = privateFields + (from?.let { pushNameFor(userId, it) }?.let { mapOf("name" to it) } ?: emptyMap())
+                deliver(userId, payload, personal)
             } catch (e: Exception) {
                 log.warn("Push-Verteilung fehlgeschlagen ({})", e.javaClass.simpleName)
             }
         }
     }
 
-    internal suspend fun deliver(userId: UUID, payload: String) {
+    /** Fügt [personal] zur Nutzlast, aber nur für Ziele, die es sicher bekommen (nie loggen). */
+    internal fun withPersonal(payload: String, personal: Map<String, String>): String =
+        if (personal.isEmpty()) payload
+        else JsonObject(Json.parseToJsonElement(payload).jsonObject + personal.mapValues { JsonPrimitive(it.value) }).toString()
+
+    internal fun isPrivateTarget(target: PushTarget): Boolean =
+        target.type == "fcm" || (target.p256dh != null && target.auth != null)
+
+    internal suspend fun deliver(userId: UUID, payload: String, personal: Map<String, String> = emptyMap()) {
         val subs = transaction {
             PushSubscriptions.select { PushSubscriptions.userId eq userId }.map {
                 Triple(it[PushSubscriptions.id].value, it[PushSubscriptions.type],
                     PushTarget(it[PushSubscriptions.type], it[PushSubscriptions.target], it[PushSubscriptions.p256dh], it[PushSubscriptions.auth]))
             }
         }
+        val full = withPersonal(payload, personal)
         for ((id, type, target) in subs) {
             val transport = if (type == "fcm") fcm else unifiedPush
             if (transport == null) {
                 warnFcmOff()
                 continue
             }
-            var result = transport.send(target, payload)
+            val body = if (isPrivateTarget(target)) full else payload
+            var result = transport.send(target, body)
             var attempt = 0
             while (result == SendResult.Retry && attempt < retryDelaysMs.size) {
                 delay(retryDelaysMs[attempt++])
-                result = transport.send(target, payload)
+                result = transport.send(target, body)
             }
             // Nur Zustellweg und Ergebnis, nie Ziel, Token oder Inhalt
             when (result) {

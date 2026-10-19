@@ -65,6 +65,7 @@ import de.nicgeon.couplesapp.core.network.PartnerResponse
 import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.network.QuizPackResponse
 import de.nicgeon.couplesapp.core.session.AppViewModel
+import de.nicgeon.couplesapp.pairing.partnerLabel
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import de.nicgeon.couplesapp.voucher.WebAccountSection
 import de.nicgeon.couplesapp.notify.NotifChannel
@@ -253,6 +254,11 @@ internal fun NotificationsPage(viewModel: AppViewModel, partner: PartnerResponse
         PushProviderCard(viewModel, partner)
         if ((prefs.enabled && allowed) || pushOn) {
             SettingsCard {
+                Text(t(R.string.notif_names_title), style = MaterialTheme.typography.titleMedium)
+                Text(t(R.string.notif_names_intro), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SwitchRow(t(R.string.notif_names_lock_title), t(R.string.notif_names_lock_hint), prefs.lockNames) { update(prefs.copy(lockNames = it)) }
+            }
+            SettingsCard {
                 Text(t(R.string.account_was_soll_gemeldet_werden), style = MaterialTheme.typography.titleMedium)
                 SwitchRow(t(R.string.account_streak_erinnerung), t(R.string.account_abends_wenn_euer_tag_noch), prefs.streak) { update(prefs.copy(streak = it)) }
                 if (prefs.streak) {
@@ -431,6 +437,11 @@ private fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?)
         ) { choose(PushProvider.UNIFIEDPUSH) }
         if (fcmOffered || prefs.provider == PushProvider.FCM) {
             PushChoice(t(R.string.account_google_fcm), t(R.string.account_ueber_google_dienste_ohne_zusatz), prefs.provider == PushProvider.FCM) { choose(PushProvider.FCM) }
+            // Beim Google-Weg sieht Google, was in der Meldung steht: der Name und das Gefühl (freie Texte nie)
+            Text(
+                t(R.string.notif_google_sees_names),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         if (prefs.provider == PushProvider.UNIFIEDPUSH) {
             Text(
@@ -485,7 +496,11 @@ internal fun CouplePage(viewModel: AppViewModel, partner: PartnerResponse?, onBa
     val scope = rememberCoroutineScope()
     var showDatePicker by remember { mutableStateOf(false) }
     var showUnpair by remember { mutableStateOf(false) }
+    var showNickname by remember { mutableStateOf(false) }
+    var nickBusy by remember { mutableStateOf(false) }
+    var nickError by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
+    val context = LocalContext.current
 
     SettingsPage(t(R.string.account_paar), onBack) {
         if (partner == null) {
@@ -494,7 +509,10 @@ internal fun CouplePage(viewModel: AppViewModel, partner: PartnerResponse?, onBa
         }
         SettingsCard {
             Text(t(R.string.account_verbunden_mit), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(partner.displayName ?: partner.email, style = MaterialTheme.typography.titleLarge)
+            val realName = partnerLabel(null, partner.displayName, partner.email).orEmpty()
+            Text(realName, style = MaterialTheme.typography.titleLarge)
+            NicknameRow(realName, partner.nickname) { nickError = ""; showNickname = true }
+            NicknameHint(realName)
             Text(t(R.string.account_jubilaeum), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(partner.anniversaryDate?.let { formatDate(it) } ?: t(R.string.account_noch_nicht_festgelegt), style = MaterialTheme.typography.bodyLarge)
             OutlinedButton(onClick = { showDatePicker = true }, shape = CircleShape, modifier = Modifier.fillMaxWidth().height(52.dp)) {
@@ -518,6 +536,28 @@ internal fun CouplePage(viewModel: AppViewModel, partner: PartnerResponse?, onBa
                 modifier = Modifier.fillMaxWidth().height(48.dp)
             ) { Text(t(R.string.account_paar_aufloesen_2), color = MaterialTheme.colorScheme.onErrorContainer) }
         }
+    }
+
+    if (showNickname && partner != null) {
+        val realName = partnerLabel(null, partner.displayName, partner.email).orEmpty()
+        NicknameSheet(
+            partnerName = realName, current = partner.nickname, busy = nickBusy, error = nickError,
+            onSave = { value ->
+                nickBusy = true; nickError = ""
+                scope.launch {
+                    viewModel.apiClient.setNickname(token, value)
+                        .onSuccess {
+                            viewModel.pairingRepository.onPartnerFound(PartnerStatus.Found(it))
+                            // Widgets und Meldungen nennen den Partner ab jetzt beim neuen Namen
+                            de.nicgeon.couplesapp.widget.WidgetRefresh.request(context.applicationContext)
+                            showNickname = false
+                        }
+                        .onFailure { nickError = t(R.string.nick_error, it.userMessage()) }
+                    nickBusy = false
+                }
+            },
+            onDismiss = { showNickname = false }
+        )
     }
 
     if (showDatePicker && partner != null) {

@@ -9,6 +9,9 @@ import de.nicgeon.couplesapp.notify.NotifStore
 import de.nicgeon.couplesapp.notify.Notifier
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.first
+import de.nicgeon.couplesapp.pairing.shownName
+import de.nicgeon.couplesapp.pairing.toResponse
 import kotlinx.coroutines.flow.asSharedFlow
 
 /** Gibt eingehende Meldungen an die offene App weiter, damit die Gutschein-Liste sofort nachlädt. */
@@ -31,6 +34,12 @@ object PushHandler {
     fun cancelHug(context: Context) {
         runCatching { androidx.core.app.NotificationManagerCompat.from(context).cancel(ID_HUG) }
     }
+
+    /** Wie die App den Partner nennt (Spitzname, sonst Anzeigename), aus dem Zwischenspeicher; null ohne Partner oder bei einem Fehler. */
+    private suspend fun localPartnerName(context: Context): String? = runCatching {
+        de.nicgeon.couplesapp.core.data.AppDatabase.getInstance(context.applicationContext).partnerDao().observe().first()
+            ?.let { it.toResponse().shownName() }?.takeIf { it.isNotEmpty() }
+    }.getOrNull()
 
     /** Tippen auf die Umarmungs-Meldung öffnet den Umarmungs-Bildschirm. */
     const val ACTION_OPEN_HUG = "de.nicgeon.couplesapp.action.OPEN_HUG"
@@ -85,11 +94,15 @@ object PushHandler {
         // (Jahrestag und eigene Termine bekommen je eine eigene Meldung, damit sie sich nicht gegenseitig ersetzen.)
         // (Eine Umarmung hat eine feste ID: die Erinnerung ersetzt die Einladung und meldet sich dabei erneut.)
         val id = if (event.isHug) ID_HUG else ID_PUSH + 10 + (event.type?.ordinal ?: 99) + if (event.isAnniversary) 100 else 0
+        // Ohne Namen in der Nutzlast (unverschlüsseltes UnifiedPush) nimmt die Meldung den Namen aus dem lokalen Zwischenspeicher
+        val named = if (event.name == null && !isVoucher) event.withLocalName(localPartnerName(context)) else event
         Notifier.post(
-            context, channel, id, event.title(), event.body(),
-            publicText = t(if (isVoucher) R.string.push_voucher_public else R.string.push_public),
+            context, channel, id, named.title(), named.body(),
+            // Gesperrt nur die neutrale Kurzfassung, außer man hat „Namen auf dem Sperrbildschirm“ eingeschaltet
+            publicText = if (prefs.lockNames) null else t(if (isVoucher) R.string.push_voucher_public else R.string.push_public),
             publicTitle = t(R.string.app_name),
             openAction = when { isVoucher -> ACTION_OPEN_VOUCHERS; event.isCountdown -> ACTION_OPEN_COUNTDOWN; event.isHug -> ACTION_OPEN_HUG; else -> null },
+            showOnLockScreen = prefs.lockNames,
             timeoutMs = if (event.isHug) HUG_TIMEOUT_MS else 0,
             actionLabel = if (event.isHug) t(R.string.hug_join) else null
         )

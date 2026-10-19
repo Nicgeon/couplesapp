@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.notify
 
+import de.nicgeon.couplesapp.pairing.shownName
 import de.nicgeon.couplesapp.core.i18n.tPlural
 import android.content.Context
 import androidx.work.CoroutineWorker
@@ -59,7 +60,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         }
 
         val partner = (api.partnerStatus(token) as? PartnerStatus.Found)?.partner ?: return Result.success()
-        val name = partner.displayName ?: partner.email.substringBefore('@')
+        val name = partner.shownName()
 
         // Ist der Live-Zustellweg bei den Diensten angemeldet, kommen Stimmung, Quiz und Gutscheine live (Doppelmeldungen vermeiden)
         val pushPrefs = store.loadPush()

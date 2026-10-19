@@ -30,7 +30,9 @@ data class NotifPrefs(
     /** Countdowns: Meldungen vom Server, wenn ein gemeinsamer Termin näher rückt (der Jahrestag hat seinen eigenen Schalter) */
     val countdown: Boolean = true,
     /** Uhrzeit der abendlichen Streak-Erinnerung (volle Stunde) */
-    val streakHour: Int = 19
+    val streakHour: Int = 19,
+    /** Meldungen auch im gesperrten Zustand mit Namen und Gefühl zeigen; aus: gesperrt steht nur eine neutrale Kurzfassung */
+    val lockNames: Boolean = false
 )
 
 /** Merkt sich, was schon gemeldet wurde, damit nichts doppelt kommt. Wird beim Abmelden geleert. */
@@ -57,6 +59,7 @@ class NotifStore(private val context: Context) : PushPrefsStore {
         val ANNIVERSARY = booleanPreferencesKey("anniversary")
         val COUNTDOWN = booleanPreferencesKey("countdown")
         val STREAK_HOUR = intPreferencesKey("streak_hour")
+        val LOCK_NAMES = booleanPreferencesKey("lock_names")
 
         val S_MOOD_AT = stringPreferencesKey("s_mood_at")
         val S_QUIZ_TOTAL = intPreferencesKey("s_quiz_total")
@@ -83,14 +86,15 @@ class NotifStore(private val context: Context) : PushPrefsStore {
         return NotifPrefs(
             enabled = p[K.ENABLED] ?: d.enabled, streak = p[K.STREAK] ?: d.streak, partnerMood = p[K.MOOD] ?: d.partnerMood,
             partnerQuiz = p[K.QUIZ] ?: d.partnerQuiz, vouchers = p[K.VOUCHERS] ?: d.vouchers, pet = p[K.PET] ?: d.pet, daily = p[K.DAILY] ?: d.daily, review = p[K.REVIEW] ?: d.review, touch = p[K.TOUCH] ?: d.touch,
-            anniversary = p[K.ANNIVERSARY] ?: d.anniversary, countdown = p[K.COUNTDOWN] ?: d.countdown, streakHour = p[K.STREAK_HOUR] ?: d.streakHour
+            anniversary = p[K.ANNIVERSARY] ?: d.anniversary, countdown = p[K.COUNTDOWN] ?: d.countdown, streakHour = p[K.STREAK_HOUR] ?: d.streakHour,
+            lockNames = p[K.LOCK_NAMES] ?: d.lockNames
         )
     }
 
     suspend fun savePrefs(n: NotifPrefs) {
         context.notifDataStore.edit {
             it[K.ENABLED] = n.enabled; it[K.STREAK] = n.streak; it[K.MOOD] = n.partnerMood; it[K.QUIZ] = n.partnerQuiz
-            it[K.VOUCHERS] = n.vouchers; it[K.PET] = n.pet; it[K.DAILY] = n.daily; it[K.REVIEW] = n.review; it[K.TOUCH] = n.touch; it[K.ANNIVERSARY] = n.anniversary; it[K.COUNTDOWN] = n.countdown; it[K.STREAK_HOUR] = n.streakHour
+            it[K.VOUCHERS] = n.vouchers; it[K.PET] = n.pet; it[K.DAILY] = n.daily; it[K.REVIEW] = n.review; it[K.TOUCH] = n.touch; it[K.ANNIVERSARY] = n.anniversary; it[K.COUNTDOWN] = n.countdown; it[K.STREAK_HOUR] = n.streakHour; it[K.LOCK_NAMES] = n.lockNames
         }
     }
 

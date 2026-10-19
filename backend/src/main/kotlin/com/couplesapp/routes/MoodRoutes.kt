@@ -84,7 +84,7 @@ fun Route.moodRoutes() {
             val response = moodResponseFor(userId)!!
 
             findPartnerId(userId)?.let { partnerId ->
-                PushDispatcher.notify(partnerId, "partner_mood")
+                PushDispatcher.notify(partnerId, "partner_mood", from = userId, privateFields = mapOf("mood" to normalizedMood))
                 MoodSocketRegistry.sendToUser(partnerId, Json.encodeToString(MoodResponse.serializer(), response))
             }
 

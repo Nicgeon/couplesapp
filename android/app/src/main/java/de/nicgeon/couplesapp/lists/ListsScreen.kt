@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -142,7 +143,7 @@ fun ListsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
     BackHandler(onBack = { if (openId != null) openId = null else onBack() })
     val id = openId
     if (id == null) Overview(viewModel, token, partnerName, tick, onBack = onBack, onOpen = { openId = it })
-    else ListDetail(viewModel, token, id, partnerName, tick, onBack = { openId = null })
+    else ListDetail(viewModel, token, id, partner, partnerName, tick, onBack = { openId = null })
 }
 
 @Composable
@@ -271,7 +272,7 @@ private fun NewListSheet(onDismiss: () -> Unit, create: suspend (String, String,
 // Einzelne Liste
 // ----------------------------------------------------------------------------------------------------------------------------
 @Composable
-private fun ListDetail(viewModel: AppViewModel, token: String, listId: String, partnerName: String, tick: Int, onBack: () -> Unit) {
+private fun ListDetail(viewModel: AppViewModel, token: String, listId: String, partner: de.nicgeon.couplesapp.core.network.PartnerResponse?, partnerName: String, tick: Int, onBack: () -> Unit) {
     val api = viewModel.apiClient
     val scope = rememberCoroutineScope()
     var detail by remember { mutableStateOf<SharedListDetail?>(null) }
@@ -284,6 +285,9 @@ private fun ListDetail(viewModel: AppViewModel, token: String, listId: String, p
     var pick by remember { mutableStateOf<SharedListItem?>(null) }
     var showDone by remember { mutableStateOf(false) }
     var wishTab by rememberSaveable { mutableIntStateOf(0) }
+    // Ein Wunsch des Partners, der als Gutschein verschenkt werden soll (erst nach Rückfrage)
+    var giftItem by remember { mutableStateOf<SharedListItem?>(null) }
+    var giftBusy by remember { mutableStateOf(false) }
 
     LaunchedEffect(tick, reload, listId) { api.sharedList(token, listId).onSuccess { detail = it; error = "" }.onFailure { if (detail == null) error = it.userMessage() } }
     val d = detail
@@ -304,6 +308,7 @@ private fun ListDetail(viewModel: AppViewModel, token: String, listId: String, p
             }
         }
         if (d == null) { Text(error.ifEmpty { t(R.string.voucher_lade) }, Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant); return@Column }
+        if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         val isWish = d.kind == "wish"
         val shown = if (isWish) d.items.filter { (wishTab == 0) == it.mine } else d.items
         val open = shown.filter { !it.done }; val done = shown.filter { it.done }
@@ -330,10 +335,11 @@ private fun ListDetail(viewModel: AppViewModel, token: String, listId: String, p
             items(open, key = { it.id }) { it -> ItemRow(it, d.kind, partnerName, token, viewModel,
                 onToggle = { act { api.patchListItem(token, listId, it.id, PatchItemBody(done = true)) } },
                 onClick = { sheetItem = it },
-                onReserve = { act { api.reserveListItem(token, listId, it.id, it.reserved != "me") } }) }
+                onReserve = { act { api.reserveListItem(token, listId, it.id, it.reserved != "me") } },
+                onGift = { giftItem = it }) }
             if (done.isNotEmpty()) {
                 item { Text(t(R.string.lists_done_count, done.size), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { showDone = !showDone }.padding(vertical = 6.dp)) }
-                if (showDone || d.kind != "free") items(done, key = { it.id }) { it -> ItemRow(it, d.kind, partnerName, token, viewModel, onToggle = { act { api.patchListItem(token, listId, it.id, PatchItemBody(done = false)) } }, onClick = { sheetItem = it }, onReserve = {}) }
+                if (showDone || d.kind != "free") items(done, key = { it.id }) { it -> ItemRow(it, d.kind, partnerName, token, viewModel, onToggle = { act { api.patchListItem(token, listId, it.id, PatchItemBody(done = false)) } }, onClick = { sheetItem = it }, onReserve = {}, onGift = {}) }
             }
             item { Spacer(Modifier.height(8.dp)) }
         }
@@ -352,6 +358,33 @@ private fun ListDetail(viewModel: AppViewModel, token: String, listId: String, p
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(t(R.string.common_abbrechen)) } })
     sheetItem?.let { item ->
         ItemSheet(viewModel, token, listId, item, d?.kind ?: "free", partnerName, onDismiss = { sheetItem = null; refresh() })
+    }
+    giftItem?.let { item ->
+        AlertDialog(
+            onDismissRequest = { if (!giftBusy) giftItem = null },
+            title = { Text(t(R.string.wish_gift_title, item.text)) },
+            text = { Text(t(R.string.wish_gift_text, partnerName)) },
+            confirmButton = {
+                TextButton(enabled = !giftBusy && partner != null, onClick = {
+                    val p = partner ?: return@TextButton
+                    scope.launch {
+                        giftBusy = true
+                        when (val r = viewModel.voucherRepository.create(p, de.nicgeon.couplesapp.points.voucherDraftFor(item.text))) {
+                            is de.nicgeon.couplesapp.voucher.ActionResult.Done -> {
+                                // Der Wunsch gilt danach als vergeben (für den Partner bleibt es verborgen, nur der Gutschein erscheint bei ihm)
+                                if (item.reserved != "me") api.reserveListItem(token, listId, item.id, true)
+                                giftItem = null; error = ""; refresh()
+                            }
+                            is de.nicgeon.couplesapp.voucher.ActionResult.Unsure -> { giftItem = null; error = r.message }
+                            is de.nicgeon.couplesapp.voucher.ActionResult.Conflict -> { giftItem = null; error = r.message }
+                            is de.nicgeon.couplesapp.voucher.ActionResult.Failed -> { giftItem = null; error = r.message }
+                        }
+                        giftBusy = false
+                    }
+                }) { Text(t(R.string.wish_gift_confirm)) }
+            },
+            dismissButton = { TextButton(enabled = !giftBusy, onClick = { giftItem = null }) { Text(t(R.string.common_abbrechen)) } }
+        )
     }
 }
 
@@ -399,7 +432,7 @@ private fun TodayCard(pick: SharedListItem?, onDo: (SharedListItem) -> Unit, onO
 }
 
 @Composable
-private fun ItemRow(item: SharedListItem, kind: String, partnerName: String, token: String, viewModel: AppViewModel, onToggle: () -> Unit, onClick: () -> Unit, onReserve: () -> Unit) {
+private fun ItemRow(item: SharedListItem, kind: String, partnerName: String, token: String, viewModel: AppViewModel, onToggle: () -> Unit, onClick: () -> Unit, onReserve: () -> Unit, onGift: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val foreignWish = kind == "wish" && !item.mine
     val fresh = item.by == "partner" && !item.done && runCatching { java.time.Duration.between(Instant.parse(item.createdAt), Instant.now()).toHours() < 48 }.getOrDefault(false)
@@ -428,6 +461,11 @@ private fun ItemRow(item: SharedListItem, kind: String, partnerName: String, tok
                         null -> Button(onClick = onReserve, shape = CircleShape, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp)) { Text(t(R.string.wish_reserve), fontWeight = FontWeight.Bold) }
                         "me" -> OutlinedButton(onClick = onReserve, shape = CircleShape, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp)) { Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(6.dp)); Text(t(R.string.wish_reserved_me), fontWeight = FontWeight.Bold) }
                         else -> Text(t(R.string.wish_reserved_other), color = scheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                    }
+                    // Der Wunsch lässt sich auch gleich als Gutschein verschenken (er landet bei BonBon)
+                    if (item.reserved != "partner") TextButton(onClick = onGift, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Icon(Icons.Outlined.CardGiftcard, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                        Text(t(R.string.wish_gift_voucher), fontWeight = FontWeight.Bold)
                     }
                 }
             }

@@ -42,6 +42,7 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
     WEEKLY_REVIEW("weekly_review", R.string.push_weekly_review),
     STREAK_COMPLETE("streak_complete", R.string.push_streak_complete),
     PARTNER_JOINED("partner_joined", R.string.push_partner_joined),
+    PARTNER_LIST("partner_list", R.string.push_partner_list), // neuer Punkt auf einer gemeinsamen Liste; der Text des Punkts steht nie darin
     TOUCH("touch", R.string.push_touch_kiss), // der Text hängt an der Art (kiss, nudge, think, hug)
     POINTS("points", R.string.push_points_generic), // der Text hängt an der Aktion (gift, deduct, reset, purchase …), siehe PushEvent.namedBody
     COUNTDOWN("countdown", R.string.push_countdown_soon_body); // Titel und Text hängen an der Stufe (d30, d7, d1, d0) und der Art (Jahrestag oder eigener Termin), siehe PushEvent.title und body
@@ -119,6 +120,7 @@ data class PushEvent(
             PushEventType.PARTNER_PET -> t(when (action) { "feed" -> R.string.push_n_pet_feed; "play" -> R.string.push_n_pet_play; else -> R.string.push_n_pet_pat }, n)
             PushEventType.PARTNER_DAILY -> t(R.string.push_n_daily, n)
             PushEventType.PARTNER_JOINED -> t(R.string.push_n_joined, n)
+            PushEventType.PARTNER_LIST -> t(R.string.push_n_list, n)
             PushEventType.TOUCH -> t(when (action) {
                 "nudge" -> R.string.push_n_touch_nudge
                 "think" -> R.string.push_n_touch_think

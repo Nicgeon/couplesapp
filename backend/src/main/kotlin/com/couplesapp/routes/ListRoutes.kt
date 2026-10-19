@@ -4,6 +4,7 @@ import com.couplesapp.i18n.Localization
 import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.ListItems
 import com.couplesapp.models.SharedLists
+import com.couplesapp.push.PushDispatcher
 import com.couplesapp.security.RateLimiter
 import com.couplesapp.security.currentUserId
 import com.couplesapp.security.respondRateLimited
@@ -35,6 +36,9 @@ private const val MAX_NOTE = 500
 private const val MAX_TITLE = 100
 private val KINDS = setOf("wish", "dates", "bucket", "free")
 private val writeLimiter = RateLimiter(300, Duration.ofHours(1))
+
+/** Höchstens eine Meldung „neu auf der Liste“ je Liste und Person in 30 Minuten: wer mehrere Punkte hintereinander einträgt, stört den Partner nicht mehrfach. */
+private val newItemPush = RateLimiter(1, Duration.ofMinutes(30))
 
 @Serializable data class ListSummary(val id: String, val kind: String, val title: String, val open: Int, val done: Int, val mine: Int = 0, val partner: Int = 0, val partnerNew: Boolean = false, val updatedAt: String)
 @Serializable data class ListsResponse(val lists: List<ListSummary>)
@@ -215,6 +219,8 @@ fun Route.listRoutes() {
                     }[ListItems.id].value
                 }
                 touch(listId); notifyPartner(access.partnerId, listId)
+                // Nur der Typ und der Absender, nie der Text des Punkts (auch nicht die Liste); gedrosselt je Liste und Person
+                if (newItemPush.hit("$listId:$userId") == null) PushDispatcher.notify(access.partnerId, "partner_list", from = userId)
                 val dto = transaction { listItemDto(ListItems.select { ListItems.id eq newId }.single(), kind, userId) }
                 call.respond(HttpStatusCode.Created, dto)
             }

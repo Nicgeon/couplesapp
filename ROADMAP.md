@@ -163,14 +163,14 @@ schönsten Antworten), ein Foto der Woche, Haustier-Ereignisse, Countdown. Mit T
 - **Ergänzt (nach Punkt 10, 11 und 9):** **Kleine Zeichen** (Küsse, Umarmungen, Stupser, Gedanken, wer wie viel geschickt hat, gemeinsam gehaltene Umarmungen), **Gemeinsam erledigt** (Anzahl je Listenart, dazu höchstens drei Punkte: zuerst die mit Foto aus den Erinnerungen, dann die, die am längsten auf der Liste standen) und **Worauf ihr euch freut** (in der Woche erreichte Termine, beim Jahrestag mit den Jahren; der nächste Termin in der laufenden Woche). Im Brief je ein Abschnitt, in der Story drei neue Folien (nur mit Inhalt; die Story hat bis zu zwölf), auf der Karte und im PDF Zahlen (die Texte der Punkte und die Namen der Termine nur mit dem Schalter „Antworten und Foto“). Backend: `touches`, `lists`, `countdowns` in `GET /review/week`.
 - **Später bedenken:** Rückblick als geteilte Karte zum Aufbewahren, Monats- und Jahresrückblick mit denselben Bausteinen, Stimmungsverlauf.
 
-### 9. Gemeinsame Listen (M, Design) – ✅ umgesetzt (Gutscheine einlösen aus Wunschlisten und Push folgen)
+### 9. Gemeinsame Listen (M, Design) – ✅ umgesetzt
 Wunschliste, Date-Ideen, Bucket List und freie Listen. Beide bearbeiten live, Punkte lassen sich abhaken.
 - **Wunschliste mit Geheimnis:** Wünsche einer Person sind für die andere eine Inspiration (ggf. „reserviert“, ohne dass die
   Person es sieht).
 - **Date-Ideen:** Zufallsauswahl („Heute machen wir …“); erledigte Punkte können ein Foto oder eine Erinnerung bekommen
   (Verbindung zu „Fotos und Erinnerungen“).
 - **Umgesetzt:** Übersicht, vier Arten, Live-Abgleich per WebSocket, Wunschliste mit Reservierung (die wünschende Person sieht sie nie), Zufallsidee „Heute machen wir …“, Foto aus den Erinnerungen an erledigten Punkten, Vorschläge in Deutsch und Englisch; Ideenglas neben dem Teppich in der Szene.
-- **Später bedenken:** Export, Gutscheine einlösen aus einer Wunschliste, Meldung bei neuen Punkten (gedrosselt).
+- **Dazugekommen:** Ein Wunsch des Partners lässt sich als Gutschein verschenken („Als Gutschein schenken“ an jedem fremden Wunsch: die App legt ihn über die BonBon-Sitzung an und reserviert den Wunsch), und neue Listenpunkte melden sich dem Partner (`partner_list`, höchstens eine Meldung je Liste und Person in 30 Minuten, nie mit Text; Schalter „Listen“ in Konto > Mitteilungen). Export gibt es seit Punkt 13.
 
 ### 10. Berührung senden („Kuss“, „Umarmung“) (M, Design) – ✅ umgesetzt
 Kleine Gesten per Tipp, die beim Partner live ankommen (Push wie bisher, mit kleiner Animation).

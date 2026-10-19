@@ -215,6 +215,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return requested
     }
 
+    // Tippen auf eine Listen-Meldung öffnet die Listen (HomeScreen konsumiert das)
+    var pendingListsOpen by mutableStateOf(false)
+
+    fun requestListsOpen() {
+        pendingListsOpen = true
+    }
+
+    fun consumeListsOpenRequest(): Boolean {
+        val requested = pendingListsOpen
+        pendingListsOpen = false
+        return requested
+    }
+
     var pendingCountdownOpen by mutableStateOf(false)
         private set
 

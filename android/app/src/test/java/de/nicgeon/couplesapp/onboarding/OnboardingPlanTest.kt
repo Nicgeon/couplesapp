@@ -140,7 +140,7 @@ class OnboardingPlanTest {
         assertEquals(
             NotifPrefs(
                 streak = false, partnerMood = false, partnerQuiz = false, vouchers = false, pet = false, daily = false, review = false, touch = false,
-                anniversary = false, countdown = false, points = false
+                anniversary = false, countdown = false, points = false, lists = false
             ),
             allOff
         )

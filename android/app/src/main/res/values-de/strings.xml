@@ -1568,4 +1568,11 @@
     <string name="points_offer_is_voucher">Gutschein</string>
     <string name="points_voucher_confirm_failed">Der Gutschein ist ausgestellt, aber der Kauf ließ sich nicht bestätigen. Tippe auf „Kauf bestätigen“, um abzuschließen.</string>
     <string name="points_voucher_failed">Der Gutschein ließ sich nicht ausstellen: %1$s</string>
+    <string name="push_partner_list">Neues auf euren Listen</string>
+    <string name="push_n_list">%1$s hat etwas auf eine Liste gesetzt</string>
+    <string name="notif_lists_hint">Wenn dein Partner etwas auf eine gemeinsame Liste setzt (höchstens einmal je Liste in 30 Minuten). Der Eintrag selbst steht nie in der Meldung.</string>
+    <string name="wish_gift_voucher">Als Gutschein schenken</string>
+    <string name="wish_gift_title">„%1$s“ als Gutschein schenken?</string>
+    <string name="wish_gift_text">%1$s bekommt einen Gutschein bei den Gutscheinen und kann ihn einlösen. Der Wunsch ist für dich danach als vergeben markiert.</string>
+    <string name="wish_gift_confirm">Gutschein schenken</string>
 </resources>

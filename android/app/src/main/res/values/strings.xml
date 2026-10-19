@@ -1568,4 +1568,11 @@
     <string name="points_offer_is_voucher">Voucher</string>
     <string name="points_voucher_confirm_failed">The voucher was issued, but the purchase couldn\'t be confirmed. Tap “Confirm purchase” to finish.</string>
     <string name="points_voucher_failed">The voucher couldn\'t be issued: %1$s</string>
+    <string name="push_partner_list">News on your lists</string>
+    <string name="push_n_list">%1$s added something to a list</string>
+    <string name="notif_lists_hint">When your partner adds something to a shared list (at most once per list every 30 minutes). The entry itself never appears in the notification.</string>
+    <string name="wish_gift_voucher">Gift as a voucher</string>
+    <string name="wish_gift_title">Gift “%1$s” as a voucher?</string>
+    <string name="wish_gift_text">%1$s gets a voucher in the Vouchers section and can redeem it. The wish is marked as taken for you.</string>
+    <string name="wish_gift_confirm">Gift voucher</string>
 </resources>

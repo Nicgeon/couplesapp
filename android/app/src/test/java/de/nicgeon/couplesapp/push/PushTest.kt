@@ -434,6 +434,13 @@ class PushNamedTextTest {
         assertEquals("Ben hat sich mit dir verknüpft 💜", ev("""{"type":"partner_joined","name":"Ben"}""").body())
     }
 
+    @Test fun `Neuer Listenpunkt - nur der Absender, nie der Inhalt`() {
+        assertEquals("Ben hat etwas auf eine Liste gesetzt", ev("""{"type":"partner_list","name":"Ben"}""").body())
+        // Ohne Namen (Klartext-UnifiedPush) die neutrale Fassung; ein mitgeschickter Text würde nie angezeigt
+        assertEquals("Neues auf euren Listen", ev("""{"type":"partner_list","text":"GEHEIM"}""").body())
+        assertEquals(PushEventType.PARTNER_LIST, PushEventType.fromWire("partner_list"))
+    }
+
     @Test fun `Arten ohne Absender bleiben, auch wenn ein Name mitkommt`() {
         assertEquals("Euer Tag ist erfüllt: Die Pflanze wächst weiter 🌱", ev("""{"type":"streak_complete","name":"Ben"}""").body())
         assertEquals("Euer Haustier hat Hunger. Kümmert euch bald!", ev("""{"type":"pet_state","action":"hungry","name":"Ben"}""").body())

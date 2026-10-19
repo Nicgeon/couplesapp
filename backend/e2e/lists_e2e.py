@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Gemeinsame Listen gegen ein laufendes Backend: BASE_URL=http://localhost:8080 python3 e2e/lists_e2e.py (legt Wegwerf-Konten an)."""
-import json, os, sys, urllib.error, urllib.request, uuid
+import json, os, sys, threading, time, urllib.error, urllib.request, uuid
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 BASE = os.environ.get("BASE_URL", "http://localhost:8080").rstrip("/")
 sfx = uuid.uuid4().hex[:8]
@@ -87,5 +88,34 @@ s, r = req("DELETE", f"/lists/{lid}", b); chk("Liste löschen", s == 200)
 chk("gelöschte Liste weg", req("GET", f"/lists/{lid}", a)[0] == 404)
 for i in range(20): req("POST", "/lists", c1, {"kind": "free", "title": f"L{i}"})
 chk("Listen-Grenze (20)", req("POST", "/lists", c1, {"kind": "free", "title": "zu viel"})[0] == 400)
+# --- Meldung bei neuem Listenpunkt: gedrosselt, ohne Inhalt (braucht PUSH_ALLOW_HTTP=1 und PUSH_ALLOW_PRIVATE=1 auf dem Backend) ---
+d1, d2 = pair("d")
+got = []
+class H(BaseHTTPRequestHandler):
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length") or 0); got.append(self.rfile.read(n).decode("utf-8", "replace")); self.send_response(201); self.end_headers()
+    def log_message(self, *a): pass
+srv = HTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+s, r = req("POST", "/push/subscriptions", d2, {"type": "unifiedpush", "target": f"http://127.0.0.1:{srv.server_port}/up", "deviceId": "e2e-lists"})
+if s not in (200, 201):
+    print(f"HINWEIS Push-Registrierung nicht möglich ({s}); PUSH_ALLOW_HTTP und PUSH_ALLOW_PRIVATE setzen, um die Meldungen zu prüfen")
+else:
+    s, fl = req("POST", "/lists", d1, {"kind": "free", "title": "GEHEIME LISTE"}); fid = fl["id"]
+    req("POST", f"/lists/{fid}/items", d1, {"text": "GEHEIMER PUNKT 1"})
+    for _ in range(40):
+        if got: break
+        time.sleep(0.25)
+    p = json.loads(got[0]) if got else {}
+    chk("Meldung bei neuem Listenpunkt: nur der Typ, nie Text oder Liste", p.get("type") == "partner_list" and "GEHEIM" not in got[0] and "name" not in p, got)
+    req("POST", f"/lists/{fid}/items", d1, {"text": "GEHEIMER PUNKT 2"}); req("POST", f"/lists/{fid}/items", d1, {"text": "GEHEIMER PUNKT 3"})
+    time.sleep(1.5)
+    chk("weitere Punkte in 30 Minuten melden nichts mehr (gedrosselt)", len(got) == 1, got)
+    s, f2 = req("POST", "/lists", d1, {"kind": "free", "title": "Andere Liste"})
+    req("POST", f"/lists/{f2['id']}/items", d1, {"text": "x"})
+    for _ in range(40):
+        if len(got) > 1: break
+        time.sleep(0.25)
+    chk("eine andere Liste meldet wieder", len(got) == 2, got)
+srv.shutdown()
 print("ALLES BESTANDEN" if not F else f"{len(F)} FEHLER: {F}")
 sys.exit(1 if F else 0)

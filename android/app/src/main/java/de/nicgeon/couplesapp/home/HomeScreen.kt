@@ -78,6 +78,11 @@ fun HomeScreen(viewModel: AppViewModel) {
         if (viewModel.consumeCountdownOpenRequest()) selectedTab = TAB_COUNTDOWN
     }
 
+    // Tippen auf eine Listen-Meldung öffnet die Listen
+    LaunchedEffect(viewModel.pendingListsOpen) {
+        if (viewModel.consumeListsOpenRequest()) selectedTab = TAB_LISTS
+    }
+
     // Tippen auf eine Punkte-Meldung öffnet die Punkte
     LaunchedEffect(viewModel.pendingPointsOpen) {
         if (viewModel.consumePointsOpenRequest()) selectedTab = TAB_POINTS

@@ -204,17 +204,18 @@ fun Route.quizRoutes() {
             }
 
             // Zählt als Tagesaktivität, sobald die Person das ganze Quiz beantwortet hat
-            val finished = transaction {
+            val finishedPack = transaction {
                 val packId = QuizQuestions.select { QuizQuestions.id eq questionId }.single()[QuizQuestions.packId].value
                 val total = QuizQuestions.select { QuizQuestions.packId eq packId }.count()
                 val answered = (QuizAnswers innerJoin QuizQuestions)
                     .select { (QuizQuestions.packId eq packId) and (QuizAnswers.userId eq userId) }.count()
-                total > 0 && answered >= total
+                if (total > 0 && answered >= total) packId else null
             }
-            if (finished) {
+            if (finishedPack != null) {
                 recordActivity(userId)
                 findPartner(userId)?.let {
                     recordEvent(it.coupleId, userId, "quiz_finished")
+                    PointsEngine.award(it.coupleId, userId, "quiz:$finishedPack", PointRules.QUIZ)
                     PushDispatcher.notify(it.partnerId, "partner_quiz", from = userId)
                 }
             }

@@ -36,7 +36,8 @@ object DatabaseFactory {
         transaction {
             SchemaUtils.createMissingTablesAndColumns(
                 Users, InviteCodes, Couples, CoupleMembers, Moods, PasswordResetTokens,
-                QuizPacks, QuizQuestions, QuizAnswers, Pets, DailyActivities, PushSubscriptions, Events, AuthSessions, Photos, PhotoSources, DailyQuestions, DailyQuestionTexts, CoupleDailyQuestions, DailyAnswers, com.couplesapp.models.SharedLists, com.couplesapp.models.ListItems, com.couplesapp.models.Countdowns, com.couplesapp.models.PartnerNicknames
+                QuizPacks, QuizQuestions, QuizAnswers, Pets, DailyActivities, PushSubscriptions, Events, AuthSessions, Photos, PhotoSources, DailyQuestions, DailyQuestionTexts, CoupleDailyQuestions, DailyAnswers, com.couplesapp.models.SharedLists, com.couplesapp.models.ListItems, com.couplesapp.models.Countdowns, com.couplesapp.models.PartnerNicknames,
+                com.couplesapp.models.PointEntries, com.couplesapp.models.ShopOffers, com.couplesapp.models.ShopPurchases, com.couplesapp.models.CoupleItems, com.couplesapp.models.Amends
             )
         }
         seedQuizContentIfEmpty()

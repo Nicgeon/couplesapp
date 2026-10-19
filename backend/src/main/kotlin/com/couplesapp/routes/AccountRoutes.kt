@@ -160,6 +160,7 @@ fun Route.accountRoutes() {
                     deleteDailyData(coupleId)
                     deleteListData(coupleId)
                     deleteCountdownData(coupleId)
+                    deletePointsData(coupleId)
                     CoupleMembers.deleteWhere { it.run { CoupleMembers.coupleId eq coupleId } }
                     Couples.deleteWhere { it.run { Couples.id eq coupleId } }
                 }

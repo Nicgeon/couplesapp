@@ -17,7 +17,7 @@ import java.time.ZoneId
 import java.util.UUID
 
 /** Tagesgrenze der Streak-Zählung; per Umgebungsvariable änderbar. */
-private val STREAK_ZONE: ZoneId = ZoneId.of(System.getenv("STREAK_ZONE") ?: "Europe/Berlin")
+internal val STREAK_ZONE: ZoneId = ZoneId.of(System.getenv("STREAK_ZONE") ?: "Europe/Berlin")
 
 fun streakToday(): LocalDate = LocalDate.now(STREAK_ZONE)
 
@@ -37,6 +37,9 @@ fun recordActivity(userId: UUID) {
                 PushDispatcher.notify(partnerId, "streak_complete")
                 findPartner(userId)?.coupleId?.let { coupleId ->
                     recordEvent(coupleId, null, "day_complete", "day" to today.toString())
+                    // Der gemeinsame Tag zählt für beide
+                    PointsEngine.award(coupleId, userId, "streak:$today", PointRules.STREAK_DAY)
+                    PointsEngine.award(coupleId, partnerId, "streak:$today", PointRules.STREAK_DAY)
                 }
             }
         }

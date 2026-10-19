@@ -1,6 +1,12 @@
 package com.couplesapp.export
 
+import com.couplesapp.models.Amends
 import com.couplesapp.models.CoupleDailyQuestions
+import com.couplesapp.models.CoupleItems
+import com.couplesapp.models.PointEntries
+import com.couplesapp.models.ShopOffers
+import com.couplesapp.models.ShopPurchases
+import com.couplesapp.routes.PointsEngine
 import com.couplesapp.models.DailyActivities
 import com.couplesapp.models.DailyAnswers
 import com.couplesapp.models.DailyQuestionTexts
@@ -122,6 +128,7 @@ object ExportBuilder {
         files += "quiz.json" to pretty(quiz(coupleId, userId, partnerId))
         files += "lists.json" to pretty(lists(coupleId, userId))
         files += "countdowns.json" to pretty(countdowns(coupleId, userId))
+        files += "points.json" to pretty(points(coupleId, userId, partnerId))
         files += "pet.json" to pretty(pet(coupleId, userId))
         files += "streak.json" to pretty(activeDays(userId, partnerId))
         files += "activity.json" to pretty(activity(events, userId))
@@ -277,6 +284,54 @@ object ExportBuilder {
         }
     }
 
+    /** Punkte: dein Stand mit allen Buchungen auf deinem Stand, der Stand des Partners (nur die Zahl), Angebote, Käufe, Wiedergutmachungen und Zubehör. */
+    private fun points(coupleId: UUID, me: UUID, partnerId: UUID): JsonElement {
+        val entries = transaction {
+            PointEntries.select { (PointEntries.coupleId eq coupleId) and (PointEntries.userId eq me) }.orderBy(PointEntries.createdAt, SortOrder.ASC).toList()
+        }
+        val offers = transaction { ShopOffers.select { ShopOffers.coupleId eq coupleId }.orderBy(ShopOffers.createdAt, SortOrder.ASC).toList() }
+        val purchases = transaction {
+            ShopPurchases.select { ShopPurchases.coupleId eq coupleId }.orderBy(ShopPurchases.createdAt, SortOrder.ASC).toList()
+        }
+        val amends = transaction { Amends.select { Amends.coupleId eq coupleId }.orderBy(Amends.createdAt, SortOrder.ASC).toList() }
+        val items = transaction { CoupleItems.select { CoupleItems.coupleId eq coupleId }.orderBy(CoupleItems.createdAt, SortOrder.ASC).toList() }
+        return buildJsonObject {
+            put("balance", PointsEngine.balance(coupleId, me))
+            put("partnerBalance", PointsEngine.balance(coupleId, partnerId))
+            putJsonArray("history") {
+                entries.forEach { e ->
+                    add(buildJsonObject {
+                        put("at", e[PointEntries.createdAt].toString()); put("kind", e[PointEntries.kind]); put("amount", e[PointEntries.amount])
+                        put("reason", e[PointEntries.reason]); put("joke", e[PointEntries.joke]); put("by", who(e[PointEntries.actorId], me))
+                        put("reverted", e[PointEntries.reverted]); put("ref", str(e[PointEntries.ref]))
+                    })
+                }
+            }
+            putJsonArray("offers") {
+                offers.forEach { o -> add(buildJsonObject { put("by", who(o[ShopOffers.ownerId], me)); put("title", o[ShopOffers.title]); put("price", o[ShopOffers.price]) }) }
+            }
+            putJsonArray("purchases") {
+                purchases.forEach { p ->
+                    add(buildJsonObject {
+                        put("at", p[ShopPurchases.createdAt].toString()); put("boughtBy", who(p[ShopPurchases.buyerId], me)); put("title", p[ShopPurchases.title])
+                        put("price", p[ShopPurchases.price]); put("status", p[ShopPurchases.status])
+                    })
+                }
+            }
+            putJsonArray("amends") {
+                amends.forEach { a ->
+                    add(buildJsonObject {
+                        put("at", a[Amends.createdAt].toString()); put("proposedBy", who(a[Amends.proposerId], me)); put("kind", a[Amends.kind]); put("title", a[Amends.title])
+                        put("points", a[Amends.points]); put("status", a[Amends.status])
+                    })
+                }
+            }
+            putJsonArray("items") {
+                items.forEach { i -> add(buildJsonObject { put("item", i[CoupleItems.itemKey]); put("boughtBy", who(i[CoupleItems.buyerId], me)); put("price", i[CoupleItems.price]); put("at", i[CoupleItems.createdAt].toString()) }) }
+            }
+        }
+    }
+
     private fun pet(coupleId: UUID, me: UUID): JsonElement {
         val row = transaction { Pets.select { Pets.coupleId eq coupleId }.singleOrNull() } ?: return buildJsonObject { put("pet", false) }
         fun at(c: org.jetbrains.exposed.sql.Column<Instant?>) = str(row[c]?.toString())
@@ -356,6 +411,7 @@ object ExportBuilder {
             appendLine("quiz.json            Quizfragen, die du beantwortet hast, und eure eigenen Quizzes")
             appendLine("lists.json           Eure Listen mit allen Punkten (ohne Reservierungen eigener Wünsche)")
             appendLine("countdowns.json      Eure Countdowns")
+            appendLine("points.json          Dein Punktestand mit allen Buchungen, Shop-Angebote, Käufe, Wiedergutmachungen und Zubehör")
             appendLine("pet.json             Euer Haustier")
             appendLine("streak.json          Tage, an denen jemand von euch etwas getan hat")
             appendLine("activity.json        Alles, was in der App passiert ist (wer, was, wann), ohne Inhalte von Nachrichten")
@@ -382,6 +438,7 @@ object ExportBuilder {
             appendLine("quiz.json            Quiz questions you answered, and your own quizzes")
             appendLine("lists.json           Your lists with all items (without reservations of your own wishes)")
             appendLine("countdowns.json      Your countdowns")
+            appendLine("points.json          Your points balance with all bookings, shop offers, purchases, amends and accessories")
             appendLine("pet.json             Your pet")
             appendLine("streak.json          Days on which one of you did something")
             appendLine("activity.json        Everything that happened in the app (who, what, when), without message contents")

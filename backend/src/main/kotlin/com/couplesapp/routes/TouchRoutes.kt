@@ -57,6 +57,9 @@ fun Route.touchRoutes() {
                         val snap = hugStore.hold(p.coupleId, userId, p.partnerId)
                         if (snap.state == "done") {
                             recordEvent(p.coupleId, userId, "hug_done")
+                            val hugRef = "hug:" + java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MINUTES)
+                            PointsEngine.award(p.coupleId, userId, hugRef, PointRules.HUG)
+                            PointsEngine.award(p.coupleId, p.partnerId, hugRef, PointRules.HUG)
                             TouchSocketRegistry.sendToUser(userId, snap.json()); TouchSocketRegistry.sendToUser(p.partnerId, snap.json())
                         } else {
                             // Ich halte und warte, der Partner ist nicht auf dem Bildschirm: eine auffällige Erinnerung (mit Abstand, höchstens dreimal)

@@ -297,6 +297,25 @@ Zeitgesteuerte Erinnerungen (Streak am Abend, Haustier) laufen weiter lokal auf 
 
 **Name und Gefühl in der Nutzlast:** Kommt eine Meldung von der anderen Person (`partner_mood`, `partner_quiz`, `partner_pet`, `partner_daily`, `partner_joined`, `touch`), steht `name` darin: der Spitzname, den die empfangende Person ihr gegeben hat, sonst deren Anzeigename (höchstens 40 Zeichen, nie die E-Mail-Adresse), bei `partner_mood` dazu `mood` (fester Bezeichner aus `ALLOWED_MOODS`). Beides geht **nur** an Wege, bei denen kein Fremder mitliest: **FCM** (die ausdrückliche Wahl, Google sieht es dann) und **UnifiedPush mit Schlüsselsatz** (Ende-zu-Ende verschlüsselt, RFC 8291). Bei **unverschlüsseltem UnifiedPush** (Klartext) bleiben `name` und `mood` weg; die App setzt den Namen dann aus ihrem lokalen Zwischenspeicher ein (`PushDispatcher.withPersonal`, `isPrivateTarget`). Gruppenmeldungen (Streak, Haustier-Zustand, Countdown, Frage des Tages, Rückblick) haben keinen Absender und tragen keinen Namen. Namen stehen nie im Log.
 
+## Punkte und Shop
+
+Eine Währung, **Punkte**, mit **persönlichem Stand** je Person (er darf negativ werden). Tabellen: `point_entries` (nur anhängen, Stand = Summe; `reverted` markiert, was ein Zurücksetzen zurückgenommen hat), `shop_offers`, `shop_purchases`, `couple_items` (Zubehör fürs Wohnzimmer, gehört dem Paar) und `amends` (Wiedergutmachungen). Alle Werte stehen in `routes/PointsMath.kt` (`PointRules`) und kommen mit `GET /points` zur App.
+
+| Aufruf | Zweck |
+|---|---|
+| `GET /points` | Stand, Stand des Partners, Verlauf (60), offene Wiedergutmachungen, Vorschau fürs Zurücksetzen, Regeln, Zubehör |
+| `GET /points/summary` | Stand und Zubehör (Startseite) |
+| `POST /points/give` `{"kind":"gift"\|"deduct","amount":1-100,"reason":"≤60","joke":bool,"amends":{"kind":"date\|breakfast\|dishes\|flowers\|movie\|custom","title":"≤40","points":1-100}?}` | Geschenk oder Abzug für den Partner; Wiedergutmachung nur beim Abziehen; Spaß-Marke nur bei Abzügen; höchstens 500 Punkte manuell je Person und Tag, 5 offene Wiedergutmachungen |
+| `GET /points/reset-preview`, `POST /points/reset` | **Nur die andere Person** setzt den Stand zurück: nimmt ihre **eigenen** Geschenke, Abzüge und bestätigten Wiedergutmachungen der letzten 24 Stunden zurück (Aktivitäten und Käufe bleiben), als Gegenbuchung `reset` sichtbar im Verlauf |
+| `POST /points/amends/{id}/report\|confirm\|decline\|cancel` | melden (schuldende Person), bestätigen (zahlt die Punkte), „noch nicht“ (zurück auf offen), zurückziehen (nur offene) |
+| `GET /points/shop` | Angebote des Partners und eigene, Käufe, Zubehör mit Preis und Besitz |
+| `POST/PUT/DELETE /points/shop/offers[/{id}]` | eigene Angebote (Titel ≤40, Preis 5 bis 500, höchstens 12) |
+| `POST /points/shop/buy` `{"offerId"}` | Angebot des Partners kaufen: sofort abgebucht (Stand muss reichen), der Anbietende bestätigt |
+| `POST /points/shop/purchases/{id}/fulfill\|return` | Anbietender löst ein oder gibt zurück (Punkte kommen zurück) |
+| `POST /points/shop/items/{key}/buy` | Zubehör kaufen (`monstera`, `lights`, `candles`, `rug`, `frames`, `cushion`, `ball`, `cactus`) |
+
+**Aktivitäten** buchen automatisch (`PointsEngine.award`, gleiche Ursache nur einmal über `ref`, zusammen höchstens 20 Punkte am Tag): gemeinsamer Tag +5 (beide), Frage des Tages +3, Quiz fertig +5, Haustier pflegen +1 (höchstens 3 am Tag), gemeinsame Umarmung +2 (beide). **Meldungen** (`points`, Aktion `gift`, `deduct`, `reset`, `purchase`, `purchase_done`, `purchase_returned`, `amends_new`, `amends_reported`, `amends_confirmed`, `amends_declined`; Zahl als `amount`) tragen nie den Grund oder Namen von Angeboten, Namen nur wie bei den anderen Meldungen. Der Verlauf zeigt nur Buchungen auf dem **eigenen** Stand. Export: `points.json`. Löschen: `deletePointsData(coupleId)` bei Konto- und Paarlöschung. Prüfen: `e2e/points_e2e.py`.
+
 ## Spitznamen
 
 `PUT /pairing/nickname` `{"nickname":"Bärchen"}` setzt den Spitznamen, den die anfragende Person für ihren Partner vergibt (leer, `null` oder nur Leerraum entfernt ihn; höchstens 24 Zeichen, Zeilenumbrüche werden zu Leerzeichen, Steuerzeichen fallen weg; 30 Änderungen je Stunde). Antwort ist `PartnerResponse` mit `nickname`. **Nur die vergebende Person sieht ihn:** `GET /pairing/me` liefert ihn ausschließlich der Person, die ihn vergeben hat, der Partner bekommt ihn nie (auch nicht in Meldungen oder im Export). Tabelle `partner_nicknames` (`giver_id`, `target_id`, ohne Fremdschlüssel); Trennen löscht beide Richtungen, Kontolöschung alles, was die Person vergeben hat oder was für sie vergeben wurde. Im Export steht er in `couple.json` (`partner.nickname`) nur bei der vergebenden Person. Prüfen: `e2e/nickname_e2e.py`.

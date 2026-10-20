@@ -68,6 +68,7 @@ object Texts {
             "Du hast schon 5 Fragen vorbereitet. Warte, bis eine gestellt wurde." to "You already have 5 questions prepared. Wait until one has been asked.",
             "Frage nicht gefunden" to "Question not found",
             "Du brauchst einen verknüpften Partner für die Erinnerungen" to "You need a linked partner for memories",
+            "Du brauchst einen verknüpften Partner für den Stimmungsverlauf" to "You need a linked partner for the mood history",
             "Du brauchst einen verknüpften Partner für gemeinsame Erinnerungen" to "You need a linked partner for shared memories",
             "API-Schlüssel fehlt" to "API key missing",
             "Album nicht gefunden" to "Album not found",

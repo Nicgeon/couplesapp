@@ -327,9 +327,8 @@ Gemeinsame Spiele zu zweit. Vorab eine **gemeinsame Spielgrundlage** bauen (Lobb
   (baut auf dem Quiz auf), Wörter-Duell.
 - **Später bedenken:** Ergebnisse als Ereignisse in den Memories, Belohnungen für das Wohnzimmer, Sprache der Wortlisten.
 
-### Stimmungsverlauf (Reserve)
-Woche und Monat als Farbstreifen, „So war unsere Stimmung“. Wird gebaut, wenn keine bessere Idee ansteht. Die Daten dafür
-sammelt das Ereignisprotokoll (Leitlinie 8) schon jetzt; der Wochenrückblick („Wochenrückblick“) nutzt sie ebenfalls.
+### Stimmungsverlauf (Reserve) – ✅ umgesetzt
+**Stand:** Das Stimmungsblatt hat den Link „Verlauf ansehen“; die Seite zeigt Woche (große Felder mit Wochentag), Monat und 3 Monate als zwei Farbstreifen (du und der Partner, im Ton der Lampen), „Am häufigsten“ je Person, wie oft ihr beide ein Gefühl gesetzt habt und an wie vielen Tagen dasselbe, und darunter „Tag für Tag“ mit den Namen der Gefühle (die Farben tragen allein nichts). Backend `GET /mood/history?days=` rechnet aus dem Ereignisprotokoll (`mood_set`, letztes Gefühl je Tag in `STREAK_ZONE`), keine neue Tabelle. Die Umsetzung kam vor der Freigabe eines Entwurfs, auf ausdrücklichen Wunsch (alle Punkte der Roadmap in einem Zug).
 
 ## Ideen für später (unpriorisiert)
 

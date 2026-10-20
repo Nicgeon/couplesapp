@@ -699,6 +699,13 @@ class ApiClient(
         }.body()
     }
 
+    suspend fun moodHistory(token: String, days: Int): Result<MoodHistoryResponse> = runCatching {
+        client.get("$baseUrl/mood/history") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            parameter("days", days)
+        }.body()
+    }
+
     suspend fun acceptPhotoSource(token: String): Result<StatusResponse> = runCatching {
         client.post("$baseUrl/photos/source/accept") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
     }

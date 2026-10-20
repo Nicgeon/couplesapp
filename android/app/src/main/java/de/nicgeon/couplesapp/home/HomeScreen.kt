@@ -53,6 +53,7 @@ private const val TAB_RECAP = 8
 private const val TAB_LISTS = 9
 private const val TAB_COUNTDOWN = 10
 private const val TAB_POINTS = 11
+private const val TAB_MOOD_HISTORY = 12
 
 @Composable
 fun HomeScreen(viewModel: AppViewModel) {
@@ -204,6 +205,7 @@ fun HomeScreen(viewModel: AppViewModel) {
                     onOpenLists = { selectedTab = TAB_LISTS },
                     onOpenCountdown = { selectedTab = TAB_COUNTDOWN },
                     onOpenPoints = { selectedTab = TAB_POINTS },
+                    onOpenMoodHistory = { selectedTab = TAB_MOOD_HISTORY },
                     onOpenReview = { recapWeek = de.nicgeon.couplesapp.review.ReviewTiming.badgeWeek(java.time.LocalDateTime.now())?.toString(); selectedTab = TAB_RECAP }
                 )
                 TAB_REVIEW -> viewModel.token?.let { token ->
@@ -219,6 +221,9 @@ fun HomeScreen(viewModel: AppViewModel) {
                 }
                 TAB_MEMORIES -> viewModel.token?.let { token ->
                     de.nicgeon.couplesapp.memories.MemoriesScreen(viewModel = viewModel, token = token, onBack = { selectedTab = TAB_START })
+                }
+                TAB_MOOD_HISTORY -> viewModel.token?.let { token ->
+                    de.nicgeon.couplesapp.mood.MoodHistoryScreen(viewModel = viewModel, token = token, partnerName = touchPartnerName, onBack = { selectedTab = TAB_START })
                 }
                 TAB_LISTS -> viewModel.token?.let { token ->
                     de.nicgeon.couplesapp.lists.ListsScreen(viewModel = viewModel, token = token, onBack = { selectedTab = TAB_START })

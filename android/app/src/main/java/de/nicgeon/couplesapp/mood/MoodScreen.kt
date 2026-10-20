@@ -33,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -143,12 +144,13 @@ internal fun MoodLiveEffect(apiClient: ApiClient, token: String, moodRepository:
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MoodPickerSheet(
-    currentMood: String?, partnerName: String, recent: List<String>, reduceMotion: Boolean, onDismiss: () -> Unit, onSelect: (String) -> Unit
+    currentMood: String?, partnerName: String, recent: List<String>, reduceMotion: Boolean, onDismiss: () -> Unit, onSelect: (String) -> Unit,
+    onHistory: (() -> Unit)? = null
 ) {
     // Das Blatt ist hoch und scrollt; deshalb gleich ganz offen
     val sheetBg = MaterialTheme.colorScheme.surfaceContainerLow
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = sheetBg) {
-        MoodPicker(currentMood, partnerName, recent, reduceMotion, sheetBg, onSelect)
+        MoodPicker(currentMood, partnerName, recent, reduceMotion, sheetBg, onSelect, onHistory = onHistory)
     }
 }
 
@@ -161,7 +163,8 @@ private val SIDE = 20.dp
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MoodPicker(
-    currentMood: String?, partnerName: String, recent: List<String>, reduceMotion: Boolean, background: Color, onSelect: (String) -> Unit, modifier: Modifier = Modifier
+    currentMood: String?, partnerName: String, recent: List<String>, reduceMotion: Boolean, background: Color, onSelect: (String) -> Unit, modifier: Modifier = Modifier,
+    onHistory: (() -> Unit)? = null
 ) {
     val families = MoodFamily.entries
     val dark = CouplesTheme.extras.isDark
@@ -191,6 +194,8 @@ internal fun MoodPicker(
             Column(Modifier.padding(horizontal = SIDE).padding(top = 4.dp, bottom = 14.dp)) {
                 Text(t(R.string.mood_wie_fuehlst_du_dich), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
                 Text(t(R.string.mood_sheet_sub, partnerName), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 3.dp))
+                // Der Verlauf gehört zur Wahl: wer sein Gefühl setzt, schaut gern zurück
+                if (onHistory != null) TextButton(onClick = onHistory, modifier = Modifier.padding(top = 2.dp).heightIn(min = 48.dp)) { Text(t(R.string.mood_history_link), fontWeight = FontWeight.Bold) }
             }
         }
         if (hasCard) item(key = "now") { CurrentCard(currentMood!!, partnerName, dark, Modifier.padding(horizontal = SIDE).padding(bottom = 16.dp)) }

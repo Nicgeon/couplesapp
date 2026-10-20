@@ -1651,4 +1651,33 @@
     <string name="onboarding_done_photos_immich">Immich, Album „%1$s“</string>
     <string name="onboarding_done_photos_waiting">Vorschlag wartet auf %1$s</string>
     <string name="onboarding_done_photos_open">Vorschlag von %1$s wartet auf dich</string>
+    <string name="mood_history_title">Stimmungsverlauf</string>
+    <string name="mood_history_link">Verlauf ansehen</string>
+    <string name="mood_history_sub">So war eure Stimmung</string>
+    <string name="mood_history_week">Woche</string>
+    <string name="mood_history_month">Monat</string>
+    <string name="mood_history_quarter">3 Monate</string>
+    <string name="mood_history_range_desc">Zeitraum</string>
+    <string name="mood_history_most_often">Am häufigsten</string>
+    <string name="mood_history_top_line">%1$s: %2$s</string>
+    <plurals name="mood_history_days">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
+    <plurals name="mood_history_both">
+        <item quantity="one">An einem Tag habt ihr beide ein Gefühl gesetzt.</item>
+        <item quantity="other">An %d Tagen habt ihr beide ein Gefühl gesetzt.</item>
+    </plurals>
+    <plurals name="mood_history_same">
+        <item quantity="one">An einem davon war es dasselbe Gefühl.</item>
+        <item quantity="other">An %d davon war es dasselbe Gefühl.</item>
+    </plurals>
+    <string name="mood_history_none_shared">Noch an keinem Tag habt ihr beide ein Gefühl gesetzt.</string>
+    <string name="mood_history_empty">In diesem Zeitraum wurde noch kein Gefühl gesetzt. Tippe auf der Startseite auf die Lampen, um eins zu setzen.</string>
+    <string name="mood_history_error">Der Verlauf konnte nicht geladen werden.</string>
+    <string name="mood_history_days_title">Tag für Tag</string>
+    <string name="mood_history_unset">nichts gesetzt</string>
+    <string name="mood_history_strip_desc">%1$s: Farbstreifen von %2$s, %3$d Tage ohne Eintrag</string>
+    <string name="mood_history_day_desc">%1$s. %2$s: %3$s. %4$s: %5$s.</string>
+    <string name="mood_history_most_often_value">%1$s · %2$s</string>
 </resources>

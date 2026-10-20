@@ -1651,4 +1651,33 @@
     <string name="onboarding_done_photos_immich">Immich, album \"%1$s\"</string>
     <string name="onboarding_done_photos_waiting">Suggestion waits for %1$s</string>
     <string name="onboarding_done_photos_open">Suggestion from %1$s waits for you</string>
+    <string name="mood_history_title">Mood history</string>
+    <string name="mood_history_link">View history</string>
+    <string name="mood_history_sub">How the two of you have been feeling</string>
+    <string name="mood_history_week">Week</string>
+    <string name="mood_history_month">Month</string>
+    <string name="mood_history_quarter">3 months</string>
+    <string name="mood_history_range_desc">Time span</string>
+    <string name="mood_history_most_often">Most often</string>
+    <string name="mood_history_top_line">%1$s: %2$s</string>
+    <plurals name="mood_history_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="mood_history_both">
+        <item quantity="one">On one day you both set a feeling.</item>
+        <item quantity="other">On %d days you both set a feeling.</item>
+    </plurals>
+    <plurals name="mood_history_same">
+        <item quantity="one">On one of them it was the same feeling.</item>
+        <item quantity="other">On %d of them it was the same feeling.</item>
+    </plurals>
+    <string name="mood_history_none_shared">There is no day yet on which you both set a feeling.</string>
+    <string name="mood_history_empty">No feeling has been set in this time span yet. Tap the lamps on the home screen to set one.</string>
+    <string name="mood_history_error">The history could not be loaded.</string>
+    <string name="mood_history_days_title">Day by day</string>
+    <string name="mood_history_unset">nothing set</string>
+    <string name="mood_history_strip_desc">%1$s: colour strip of %2$s, %3$d days without an entry</string>
+    <string name="mood_history_day_desc">%1$s. %2$s: %3$s. %4$s: %5$s.</string>
+    <string name="mood_history_most_often_value">%1$s · %2$s</string>
 </resources>

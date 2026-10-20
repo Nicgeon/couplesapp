@@ -244,6 +244,22 @@ data class MomentItem(
     val text: String? = null, val myAnswer: String? = null, val partnerAnswer: String? = null, val askedBy: String? = null, val petName: String? = null
 )
 
+/** Ein Tag im Stimmungsverlauf: das letzte Gefühl, das jede Person an diesem Tag gesetzt hat (null: nichts gesetzt). */
+@Serializable
+data class MoodDay(val date: String, val mine: String? = null, val partner: String? = null)
+
+/** Das häufigste Gefühl einer Person im Zeitraum und an wie vielen Tagen es das letzte des Tages war. */
+@Serializable
+data class MoodTop(val mood: String, val days: Int = 0)
+
+/** Der Stimmungsverlauf des Paars (älteste Tage zuerst, ohne Lücken) samt Zusammenfassung. */
+@Serializable
+data class MoodHistoryResponse(
+    val from: String = "", val to: String = "", val days: List<MoodDay> = emptyList(),
+    val mineTop: MoodTop? = null, val partnerTop: MoodTop? = null,
+    val mineDays: Int = 0, val partnerDays: Int = 0, val bothDays: Int = 0, val sameDays: Int = 0
+)
+
 @Serializable
 data class MomentsResponse(val items: List<MomentItem> = emptyList(), val hasMore: Boolean = false)
 

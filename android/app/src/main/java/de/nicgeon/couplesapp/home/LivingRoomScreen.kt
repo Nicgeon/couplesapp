@@ -104,7 +104,8 @@ fun LivingRoomScreen(
     onOpenReview: () -> Unit = {},
     onOpenLists: () -> Unit = {},
     onOpenCountdown: () -> Unit = {},
-    onOpenPoints: () -> Unit = {}
+    onOpenPoints: () -> Unit = {},
+    onOpenMoodHistory: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val moodRepository = viewModel.moodRepository
@@ -347,6 +348,7 @@ fun LivingRoomScreen(
             recent = viewModel.recentMoods,
             reduceMotion = viewModel.ui.reduceMotion,
             onDismiss = { showPicker = false },
+            onHistory = { showPicker = false; onOpenMoodHistory() },
             onSelect = { moodId ->
                 // Optimistisch: Repository schreibt sofort lokal, egal ob on- oder offline - der Picker kann sich sofort schließen.
                 showPicker = false

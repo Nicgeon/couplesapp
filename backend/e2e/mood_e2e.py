@@ -78,5 +78,23 @@ s, me = req("GET", "/mood/me", a)
 chk("abgelehnte Werte ändern nichts", s == 200 and me["mood"] == "COZY", me)
 chk("ohne Token 401", req("POST", "/mood", None, {"mood": "HAPPY"})[0] == 401)
 
+# --- Stimmungsverlauf ---
+s, h = req("GET", "/mood/history?days=7", a)
+chk("Verlauf: 7 Tage, heute ist der letzte", s == 200 and len(h["days"]) == 7 and h["days"][-1]["date"] == h["to"], h)
+today = h["days"][-1]
+chk("Verlauf: das letzte Gefühl von heute (COZY), vom Partner noch keins", today["mine"] == "COZY" and today["partner"] is None, today)
+req("POST", "/mood", a, {"mood": "TIRED"}); req("POST", "/mood", b, {"mood": "HAPPY"})
+s, h = req("GET", "/mood/history", a)
+chk("Verlauf: Standard 30 Tage", s == 200 and len(h["days"]) == 30, len(h.get("days", [])))
+t = h["days"][-1]
+chk("Verlauf: je Tag gilt das letzte Gefühl", t["mine"] == "TIRED" and t["partner"] == "HAPPY", t)
+chk("Verlauf: Zusammenfassung", h["mineDays"] == 1 and h["partnerDays"] == 1 and h["bothDays"] == 1 and h["sameDays"] == 0 and h["mineTop"]["mood"] == "TIRED", h)
+s, hb = req("GET", "/mood/history?days=7", b)
+chk("Verlauf: der Partner sieht dasselbe aus seiner Sicht", hb["days"][-1]["mine"] == "HAPPY" and hb["days"][-1]["partner"] == "TIRED", hb["days"][-1])
+chk("Verlauf: Tage sind begrenzt (1 wird 7, 9999 wird 92)", len(req("GET", "/mood/history?days=1", a)[1]["days"]) == 7 and len(req("GET", "/mood/history?days=9999", a)[1]["days"]) == 92)
+chk("Verlauf: ohne Token 401", req("GET", "/mood/history")[0] == 401)
+solo = req("POST", "/auth/register", None, {"email": f"mood-solo-{sfx}@test.invalid", "password": "Kaffee-am-Morgen"})[1]["token"]
+chk("Verlauf: ohne Partner 400", req("GET", "/mood/history", solo)[0] == 400)
+
 print("\n%s" % ("ALLE BESTANDEN" if not F else "FEHLGESCHLAGEN: " + ", ".join(F)))
 raise SystemExit(1 if F else 0)

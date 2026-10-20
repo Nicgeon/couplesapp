@@ -466,13 +466,13 @@ class GameCtx(
 }
 
 @Composable
-internal fun GameBody(kind: GameKind, c: GameCtx) = when (kind) {
+internal fun GameBody(kind: GameKind, c: GameCtx, initialText: String = "") = when (kind) {
     GameKind.TICTACTOE -> TicTacToeBoard(c)
     GameKind.CONNECT4 -> ConnectFourBoard(c)
     GameKind.BATTLESHIP -> BattleshipBoard(c)
     GameKind.MEMORY -> MemoryBoard(c)
     GameKind.DRAW -> DrawGuessBoard(c)
-    GameKind.WORDLE -> WordleBoard(c)
+    GameKind.WORDLE -> WordleBoard(c, initialText)
     GameKind.TRUTHDARE -> TruthOrDareBoard(c)
     GameKind.KNOWME -> KnowMeBoard(c)
 }

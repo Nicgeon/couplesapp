@@ -305,4 +305,37 @@ class GameLogicTest {
         // Schwächer ist kleiner
         assertTrue((1..99).maxOf { kotlin.math.abs(shakeOffsetDp(it / 100f, 0.4f)) } < peak)
     }
+
+    // --- Wörter-Duell: Tastatur und Tippen ---
+    @Test fun `Die Tastatur folgt der Sprache des Spiels`() {
+        assertEquals("QWERTZUIOPÜ", WordleKeys.rows("de")[0].joinToString(""))
+        assertEquals("ASDFGHJKLÖÄ", WordleKeys.rows("de")[1].joinToString(""))
+        assertEquals("YXCVBNM", WordleKeys.rows("de")[2].joinToString(""))
+        assertEquals("QWERTYUIOP", WordleKeys.rows("en")[0].joinToString(""))
+        assertEquals("ZXCVBNM", WordleKeys.rows("en")[2].joinToString(""))
+        // Alle Buchstaben der Wörter des Spiels haben eine Taste (deutsch mit Umlauten)
+        val de = WordleKeys.rows("de").flatten().toSet()
+        listOf("KÜCHE", "GLÜCK", "BÄUME", "MÜTZE", "KÄFER", "NACHT").forEach { w -> assertTrue(w, w.all { it in de }) }
+    }
+
+    @Test fun `Die Tasten tragen die beste bekannte Farbe`() {
+        val guesses = listOf(WordleGuess("EARTH", "ppaaa"), WordleGuess("JEANS", "appaa"), WordleGuess("APPLE", "ccccc"))
+        val s = WordleKeys.states(guesses)
+        // E war erst „woanders“, dann „richtig“ (im letzten Tipp am Ende): richtig gewinnt
+        assertEquals('c', s['E']); assertEquals('c', s['A']); assertEquals('c', s['P'])
+        assertEquals('a', s['R']); assertEquals('a', s['J']); assertEquals('a', s['N'])
+        assertNull(s['Q'])
+        // Ein schon bekannter besserer Stand wird nicht überschrieben
+        assertEquals('c', WordleKeys.states(listOf(WordleGuess("ABCDE", "cpppp"), WordleGuess("FAFFF", "apaaa")))['A'])
+        assertEquals('p', WordleKeys.states(listOf(WordleGuess("FAFFF", "apaaa"), WordleGuess("ABCDE", "aappp")))['A'])
+    }
+
+    @Test fun `Tippen und Loeschen bleiben in den Grenzen`() {
+        var text = ""
+        "HEART".forEach { text = WordleKeys.type(text, it, 5) }
+        assertEquals("HEART", text)
+        assertEquals("HEART", WordleKeys.type(text, 'X', 5))   // voll
+        assertEquals("HEAR", WordleKeys.erase(text))
+        assertEquals("", WordleKeys.erase(""))
+    }
 }

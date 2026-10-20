@@ -40,12 +40,12 @@ class GamesRenderTest : RenderTestBase() {
 
     private fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
 
-    private fun board(name: String, kind: GameKind, state: String, game: GameInfo = info(kind.wire), dark: Boolean = false, lang: String = "de", height: Int = 1500) =
+    private fun board(name: String, kind: GameKind, state: String, game: GameInfo = info(kind.wire), dark: Boolean = false, lang: String = "de", height: Int = 1500, typed: String = "") =
         render(name, dark, 390, height, lang = lang) {
             Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                 Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
                     StatusChip(game, "Ben")
-                    TurnFrame(mine = game.isActive && game.turnMine) { GameBody(kind, GameCtx(game, json(state), "Ben", busy = false, send = {})) }
+                    TurnFrame(mine = game.isActive && game.turnMine) { GameBody(kind, GameCtx(game, json(state), "Ben", busy = false, send = {}), initialText = typed) }
                 }
             }
         }
@@ -119,6 +119,12 @@ class GamesRenderTest : RenderTestBase() {
     // --- Wörter-Duell ---
     private val wordleState = """{"lang":"de","length":5,"maxGuesses":6,"mine":[{"w":"TISCH","f":"aaapa"},{"w":"LIEBE","f":"pacaa"},{"w":"HERZE","f":"ccccc"}],"theirs":[{"w":"?????","f":"aapaa"},{"w":"?????","f":"cappa"}],"target":null}"""
     @Test fun wordleLight() = board("games_wordle_light", GameKind.WORDLE, wordleState, height = 1400)
+    // Tippen im Feld: ein paar Tipps, Buchstaben in der aktuellen Zeile, Tastatur mit Farben (deutsch mit Umlauten, englisch, dunkel, nicht an der Reihe)
+    private val wordleMid = """{"lang":"de","length":5,"maxGuesses":6,"mine":[{"w":"TISCH","f":"aaapa"},{"w":"LIEBE","f":"pacaa"}],"theirs":[{"w":"?????","f":"aapaa"},{"w":"?????","f":"cappa"}],"target":null}"""
+    private val wordleMidEn = """{"lang":"en","length":5,"maxGuesses":6,"mine":[{"w":"EARTH","f":"ppaaa"},{"w":"JEANS","f":"appaa"}],"theirs":[{"w":"?????","f":"aapap"}],"target":null}"""
+    @Test fun wordleTypingLight() = board("games_wordle_typing_light", GameKind.WORDLE, wordleMid, typed = "HER", height = 1300)
+    @Test fun wordleTypingDark() = board("games_wordle_typing_dark", GameKind.WORDLE, wordleMid, info("wordle", turnMine = false), dark = true, typed = "KÄ", height = 1300)
+    @Test fun wordleTypingEnglish() = board("games_wordle_typing_en", GameKind.WORDLE, wordleMidEn, lang = "en", typed = "APPLE", height = 1300)
     @Test fun wordleDoneDark() = board("games_wordle_done_dark", GameKind.WORDLE, wordleState.replace("\"target\":null", "\"target\":\"HERZE\""), info("wordle", "finished", turnMine = false, result = "win"), dark = true, height = 1400)
 
     // --- Wahrheit oder Pflicht ---

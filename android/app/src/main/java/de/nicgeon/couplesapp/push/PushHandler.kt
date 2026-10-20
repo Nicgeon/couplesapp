@@ -41,6 +41,9 @@ object PushHandler {
             ?.let { it.toResponse().shownName() }?.takeIf { it.isNotEmpty() }
     }.getOrNull()
 
+    /** Tippen auf eine Meldung zu den Minispielen öffnet die Spiele. */
+    const val ACTION_OPEN_GAMES = "de.nicgeon.couplesapp.action.OPEN_GAMES"
+
     /** Tippen auf eine Meldung zur Fotoquelle öffnet Konto > Erinnerungen. */
     const val ACTION_OPEN_PHOTO_SOURCE = "de.nicgeon.couplesapp.action.OPEN_PHOTO_SOURCE"
 
@@ -88,6 +91,7 @@ object PushHandler {
             PushEventType.POINTS -> prefs.points
             PushEventType.PARTNER_LIST -> prefs.lists
             PushEventType.PHOTO_SOURCE -> prefs.memories
+            PushEventType.GAME -> prefs.games
             // Der Jahrestag hat seinen eigenen Schalter (er gilt auch für die Tage davor), eigene Termine den Schalter „Countdowns“
             PushEventType.COUNTDOWN -> if (event.isAnniversary) prefs.anniversary else prefs.countdown
             PushEventType.STREAK_COMPLETE, PushEventType.STREAK_STATE -> prefs.streak
@@ -113,7 +117,7 @@ object PushHandler {
             // Gesperrt nur die neutrale Kurzfassung, außer man hat „Namen auf dem Sperrbildschirm“ eingeschaltet
             publicText = if (prefs.lockNames) null else t(if (isVoucher) R.string.push_voucher_public else R.string.push_public),
             publicTitle = t(R.string.app_name),
-            openAction = when { isVoucher -> ACTION_OPEN_VOUCHERS; event.isCountdown -> ACTION_OPEN_COUNTDOWN; event.isHug -> ACTION_OPEN_HUG; event.type == PushEventType.POINTS -> ACTION_OPEN_POINTS; event.type == PushEventType.PARTNER_LIST -> ACTION_OPEN_LISTS; event.type == PushEventType.PHOTO_SOURCE -> ACTION_OPEN_PHOTO_SOURCE; else -> null },
+            openAction = when { isVoucher -> ACTION_OPEN_VOUCHERS; event.isCountdown -> ACTION_OPEN_COUNTDOWN; event.isHug -> ACTION_OPEN_HUG; event.type == PushEventType.POINTS -> ACTION_OPEN_POINTS; event.type == PushEventType.PARTNER_LIST -> ACTION_OPEN_LISTS; event.type == PushEventType.PHOTO_SOURCE -> ACTION_OPEN_PHOTO_SOURCE; event.type == PushEventType.GAME -> ACTION_OPEN_GAMES; else -> null },
             showOnLockScreen = prefs.lockNames,
             timeoutMs = if (event.isHug) HUG_TIMEOUT_MS else 0,
             actionLabel = if (event.isHug) t(R.string.hug_join) else null

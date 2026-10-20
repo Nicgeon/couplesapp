@@ -105,7 +105,8 @@ fun LivingRoomScreen(
     onOpenLists: () -> Unit = {},
     onOpenCountdown: () -> Unit = {},
     onOpenPoints: () -> Unit = {},
-    onOpenMoodHistory: () -> Unit = {}
+    onOpenMoodHistory: () -> Unit = {},
+    onOpenGames: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val moodRepository = viewModel.moodRepository
@@ -234,6 +235,7 @@ fun LivingRoomScreen(
                 onLists = onOpenLists,
                 onCountdown = onOpenCountdown,
                 onPoints = onOpenPoints,
+                onGames = onOpenGames,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
             Spacer(Modifier.height(16.dp))
@@ -289,6 +291,7 @@ fun LivingRoomScreen(
                         onFridge = onOpenDaily,
                         onJar = onOpenLists,
                         onTable = onOpenVouchers,
+                        onGames = onOpenGames,
                         onDoor = { throughDoor(0) }
                     )
                 }

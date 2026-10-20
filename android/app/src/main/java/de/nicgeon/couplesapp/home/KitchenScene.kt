@@ -44,6 +44,7 @@ fun KitchenScene(
     onFridge: () -> Unit,
     onJar: () -> Unit,
     onTable: () -> Unit,
+    onGames: () -> Unit = {},
     onDoor: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -101,6 +102,12 @@ fun KitchenScene(
             description = t(R.string.kitchen_table_desc), onClick = onTable
         ) { withTransform({ translate(-40f, -576f) }) { drawKitchenTable(extras.isDark, cake = state.deco.stage >= 3) } }
 
+        // Spielbrett auf dem Küchentisch, links neben dem Geschenk: Minispiele (kommt nach dem Tisch, damit ein Tippen hier das Brett trifft)
+        RoomObject(
+            98f, 596f, 66f, 62f, s, originX, originY,
+            description = t(R.string.games_board_desc), onClick = onGames
+        ) { withTransform({ translate(-98f, -596f) }) { drawGameBoard(extras.isDark) } }
+
         // Am Jahrestag selbst: Schild „n Jahre“ über der Tür und Konfetti mit Herzen (feststehend); der Kuchen steht auf dem Tisch
         val plaqueText = remember(state.deco.years) { if (state.deco.years >= 1) tPlural(R.plurals.countdown_deco_years, state.deco.years) else "" }
         if (state.deco.stage >= 3) {
@@ -115,6 +122,27 @@ fun KitchenScene(
 }
 
 private const val KITCHEN_FLOOR_Y = 570f
+
+/** Ein kleines Spielbrett (4 × 4 Felder, ein rotes und ein gelbes Teil) auf der linken Tischhälfte; steht für die Minispiele. Der Tisch beginnt bei (95, 622). */
+private fun DrawScope.drawGameBoard(dark: Boolean) {
+    val k = KitchenColors(dark)
+    withTransform({ translate(95f, 622f) }) {
+        // Platte in Schrägsicht: hinten schmaler als vorn, wie die Tischplatte (Oberfläche von y = 12 bis 32)
+        drawPath(Path().apply { moveTo(25f, 10f); lineTo(64f, 10f); lineTo(70.5f, 30f); lineTo(18.5f, 30f); close() }, k.dusk)
+        for (r in 0 until 4) for (c in 0 until 4) {
+            val w = 9.2f + r * 0.8f
+            val x0 = 26f - r * 1.6f + c * w
+            val y0 = 11f + r * 4.7f
+            drawPath(
+                Path().apply { moveTo(x0 + 0.4f, y0); lineTo(x0 + w - 0.4f, y0); lineTo(x0 + w - 0.4f + 0.2f, y0 + 4.5f); lineTo(x0 + 0.4f - 0.2f, y0 + 4.5f); close() },
+                if ((r + c) % 2 == 0) k.rose else k.honey, alpha = 0.92f
+            )
+        }
+        // Zwei Spielsteine
+        drawCircle(Color(0xFFD9547E), 4f, Offset(36f, 17f)); drawCircle(Color.White, 1.2f, Offset(34.8f, 15.8f), alpha = 0.5f)
+        drawCircle(Color(0xFF7A52D6), 4.4f, Offset(52f, 25f)); drawCircle(Color.White, 1.2f, Offset(50.8f, 23.8f), alpha = 0.5f)
+    }
+}
 
 private class KitchenColors(dark: Boolean) {
     val tile1 = if (dark) Color(0xFF33285E) else Color(0xFFF3E6F7)

@@ -1,0 +1,414 @@
+package de.nicgeon.couplesapp.games
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import de.nicgeon.couplesapp.R
+import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.core.network.userMessage
+import de.nicgeon.couplesapp.core.session.AppViewModel
+import de.nicgeon.couplesapp.memories.AuthImage
+import de.nicgeon.couplesapp.push.PushBus
+import de.nicgeon.couplesapp.push.PushEventType
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+
+/**
+ * Minispiele für zwei (Punkt „Minispiele“): die Übersicht mit Einladungen und laufenden Spielen, darunter das Brett des geöffneten Spiels. Der Server
+ * kennt die Regeln und den ganzen Stand; die App schickt Züge und zeigt, was er zurückgibt. Aktualisiert wird live (Netzkanal und Meldungen), beim
+ * Zurückkehren in die App und nach jedem eigenen Zug.
+ */
+@Composable
+fun GamesScreen(viewModel: AppViewModel, token: String, partnerName: String, onBack: () -> Unit) {
+    val api = viewModel.apiClient
+    val scope = rememberCoroutineScope()
+    var games by remember { mutableStateOf<List<GameInfo>?>(null) }
+    var openId by rememberSaveable { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var tick by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(token, tick) {
+        api.games(token).onSuccess { games = it.games; message = "" }.onFailure { if (games == null) message = it.userMessage() }
+    }
+    // Der Netzkanal meldet nur „bei einem Spiel hat sich etwas geändert“; nach einem Abbruch verbindet er sich nach ein paar Sekunden neu
+    LaunchedEffect(token) {
+        while (true) {
+            runCatching { api.connectGamesSocket(token) { tick++ } }
+            delay(5_000)
+        }
+    }
+    LaunchedEffect(Unit) { PushBus.events.collect { if (it.type == PushEventType.GAME) tick++ } }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) tick++ }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+
+    val open = openId?.let { id -> games?.firstOrNull { it.id == id } }
+    // Zurück aus einem Spiel führt zur Übersicht (nicht gleich aus den Spielen heraus)
+    BackHandler(enabled = openId != null) { openId = null; tick++ }
+
+    if (openId != null) {
+        GameScreen(
+            api = viewModel.apiClient, token = token, id = openId!!, partnerName = partnerName, refresh = tick,
+            onBack = { openId = null; tick++ },
+            onRematch = { kind ->
+                scope.launch { api.createGame(token, kind).onSuccess { openId = null; tick++ }.onFailure { message = it.userMessage(); openId = null } }
+            },
+            onGone = { openId = null; tick++ },
+            knownInfo = open
+        )
+        return
+    }
+
+    GamesHub(
+        games = games, partnerName = partnerName, busy = busy, message = message,
+        onBack = onBack,
+        onOpen = { openId = it.id },
+        onCreate = { kind ->
+            busy = true
+            scope.launch {
+                api.createGame(token, kind.wire).onSuccess { message = ""; tick++ }.onFailure { message = it.userMessage() }
+                busy = false
+            }
+        },
+        onAccept = { game ->
+            busy = true
+            scope.launch {
+                api.acceptGame(token, game.id).onSuccess { message = ""; openId = game.id; tick++ }.onFailure { message = it.userMessage() }
+                busy = false
+            }
+        },
+        onDecline = { game ->
+            busy = true
+            scope.launch { api.declineGame(token, game.id).onSuccess { message = "" }.onFailure { message = it.userMessage() }; tick++; busy = false }
+        },
+        onRemove = { game ->
+            scope.launch { api.deleteGame(token, game.id).onFailure { message = it.userMessage() }; tick++ }
+        }
+    )
+}
+
+/** Die Übersicht ohne Netz (für den Render-Prüfstand): Spiele, bei denen ich dran bin, Einladungen, wartende und beendete, dazu „Neues Spiel“. */
+@Composable
+internal fun GamesHub(
+    games: List<GameInfo>?, partnerName: String, busy: Boolean, message: String,
+    onBack: () -> Unit, onOpen: (GameInfo) -> Unit, onCreate: (GameKind) -> Unit,
+    onAccept: (GameInfo) -> Unit, onDecline: (GameInfo) -> Unit, onRemove: (GameInfo) -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    val groups = remember(games) { groupGames(games.orEmpty()) }
+    var confirmRemove by remember { mutableStateOf<GameInfo?>(null) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck)) }
+            Text(t(R.string.games_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f).semantics { heading() })
+            Spacer(Modifier.width(48.dp))
+        }
+        Text(t(R.string.games_sub, partnerName), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+        if (message.isNotEmpty()) {
+            Surface(shape = MaterialTheme.shapes.medium, color = scheme.errorContainer) {
+                Text(message, style = MaterialTheme.typography.bodyMedium, color = scheme.onErrorContainer, modifier = Modifier.fillMaxWidth().padding(14.dp))
+            }
+        }
+
+        if (groups.myTurn.isNotEmpty()) {
+            SectionTitle(t(R.string.games_section_my_turn))
+            groups.myTurn.forEach { GameRow(it, partnerName, highlight = true) { onOpen(it) } }
+        }
+        if (groups.invitesMe.isNotEmpty()) {
+            SectionTitle(t(R.string.games_section_invites))
+            groups.invitesMe.forEach { InviteRow(it, partnerName, busy, onAccept = { onAccept(it) }, onDecline = { onDecline(it) }) }
+        }
+        if (groups.waiting.isNotEmpty()) {
+            SectionTitle(t(R.string.games_section_waiting, partnerName))
+            groups.waiting.forEach { g ->
+                if (g.isInvited) WaitingInviteRow(g, partnerName, busy) { onDecline(g) } else GameRow(g, partnerName) { onOpen(g) }
+            }
+        }
+
+        SectionTitle(t(R.string.games_section_new))
+        val list = games.orEmpty()
+        GameKind.entries.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { kind -> KindCard(kind, hasOpenGame(list, kind), busy, Modifier.weight(1f)) { onCreate(kind) } }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+
+        if (groups.finished.isNotEmpty()) {
+            SectionTitle(t(R.string.games_section_finished))
+            groups.finished.forEach { g -> GameRow(g, partnerName, trailingRemove = { confirmRemove = g }) { onOpen(g) } }
+        }
+        if (games == null && message.isEmpty()) Text(t(R.string.games_loading), color = scheme.onSurfaceVariant, modifier = Modifier.padding(4.dp))
+        Spacer(Modifier.size(8.dp))
+    }
+    confirmRemove?.let { g ->
+        AlertDialog(
+            onDismissRequest = { confirmRemove = null },
+            title = { Text(t(R.string.games_remove_title)) },
+            text = { Text(t(R.string.games_remove_text)) },
+            confirmButton = { TextButton(onClick = { onRemove(g); confirmRemove = null }) { Text(t(R.string.games_remove)) } },
+            dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text(t(R.string.common_abbrechen)) } }
+        )
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 6.dp).semantics { heading() })
+}
+
+@Composable
+internal fun statusLine(game: GameInfo, partnerName: String): String = when (val s = statusOf(game)) {
+    GameStatus.InvitedMe -> t(R.string.games_status_invited_me, partnerName)
+    GameStatus.InvitedThem -> t(R.string.games_status_invited_them, partnerName)
+    GameStatus.MyTurn -> t(R.string.games_status_my_turn)
+    GameStatus.TheirTurn -> t(R.string.games_status_their_turn, partnerName)
+    is GameStatus.Done -> t(resultText(s.result), partnerName)
+}
+
+/** Eine Zeile für ein Spiel: Symbol, Name, Stand. */
+@Composable
+private fun GameRow(game: GameInfo, partnerName: String, highlight: Boolean = false, trailingRemove: (() -> Unit)? = null, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val kind = GameKind.fromWire(game.kind) ?: return
+    val title = t(kind.title)
+    val status = statusLine(game, partnerName)
+    Surface(
+        shape = MaterialTheme.shapes.large, color = if (highlight) scheme.primaryContainer else scheme.surface,
+        border = BorderStroke(if (highlight) 2.dp else 1.dp, if (highlight) scheme.primary else scheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(role = Role.Button, onClickLabel = t(R.string.games_open), onClick = onClick)
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 4.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Icon(kind.icon, contentDescription = null, tint = if (highlight) scheme.onPrimaryContainer else scheme.primary, modifier = Modifier.size(28.dp))
+            Column(Modifier.weight(1f).padding(vertical = 12.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(status, style = MaterialTheme.typography.bodyMedium, color = if (highlight) scheme.onPrimaryContainer else scheme.onSurfaceVariant)
+            }
+            if (trailingRemove != null) TextButton(onClick = trailingRemove, modifier = Modifier.heightIn(min = 48.dp)) { Text(t(R.string.games_remove)) }
+            else Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.padding(end = 12.dp))
+        }
+    }
+}
+
+/** Eine Einladung an mich: annehmen oder ablehnen. */
+@Composable
+private fun InviteRow(game: GameInfo, partnerName: String, busy: Boolean, onAccept: () -> Unit, onDecline: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val kind = GameKind.fromWire(game.kind) ?: return
+    Surface(shape = MaterialTheme.shapes.large, color = scheme.tertiaryContainer, border = BorderStroke(1.dp, scheme.tertiary)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(kind.icon, contentDescription = null, tint = scheme.onTertiaryContainer, modifier = Modifier.size(28.dp))
+                Column {
+                    Text(t(kind.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.onTertiaryContainer)
+                    Text(t(R.string.games_status_invited_me, partnerName), style = MaterialTheme.typography.bodyMedium, color = scheme.onTertiaryContainer)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = onAccept, enabled = !busy, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(t(R.string.games_accept)) }
+                OutlinedButton(onClick = onDecline, enabled = !busy, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(t(R.string.games_decline)) }
+            }
+        }
+    }
+}
+
+/** Meine Einladung, auf die noch keine Antwort kam: zurückziehen. */
+@Composable
+private fun WaitingInviteRow(game: GameInfo, partnerName: String, busy: Boolean, onWithdraw: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val kind = GameKind.fromWire(game.kind) ?: return
+    Surface(shape = MaterialTheme.shapes.large, color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant)) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Icon(kind.icon, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(28.dp))
+            Column(Modifier.weight(1f).padding(vertical = 12.dp)) {
+                Text(t(kind.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(t(R.string.games_status_invited_them, partnerName), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            }
+            TextButton(onClick = onWithdraw, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(t(R.string.games_withdraw)) }
+        }
+    }
+}
+
+/** Eine Karte der Auswahl „Neues Spiel“: tippen lädt den Partner ein. Läuft von der Art schon eins, ist sie ausgegraut. */
+@Composable
+private fun KindCard(kind: GameKind, open: Boolean, busy: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val enabled = !open && !busy
+    Surface(
+        shape = MaterialTheme.shapes.large, color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant),
+        modifier = modifier.clip(MaterialTheme.shapes.large).clickable(enabled = enabled, role = Role.Button, onClickLabel = t(R.string.games_invite), onClick = onClick)
+    ) {
+        Column(Modifier.padding(14.dp).heightIn(min = 112.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(kind.icon, contentDescription = null, tint = if (enabled) scheme.primary else scheme.outline, modifier = Modifier.size(30.dp))
+            Text(t(kind.title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = if (enabled) scheme.onSurface else scheme.onSurfaceVariant)
+            Text(if (open) t(R.string.games_already_open) else t(kind.blurb), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Das Spiel mit Kopfzeile, Stand, Brett und den Knöpfen darunter (beenden, Revanche). Holt den Stand bei jeder Änderung von [refresh] neu. */
+@Composable
+internal fun GameScreen(
+    api: de.nicgeon.couplesapp.core.network.ApiClient, token: String, id: String, partnerName: String, refresh: Int,
+    onBack: () -> Unit, onRematch: (String) -> Unit, onGone: () -> Unit, knownInfo: GameInfo?
+) {
+    val scope = rememberCoroutineScope()
+    var detail by remember(id) { mutableStateOf<GameDetail?>(null) }
+    var error by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var confirmEnd by remember { mutableStateOf(false) }
+
+    LaunchedEffect(id, token, refresh) {
+        api.game(token, id).onSuccess { detail = it; error = "" }.onFailure { e ->
+            // Das Spiel gibt es nicht mehr (die andere Person hat es beendet): zurück zur Übersicht
+            if (detail != null || knownInfo == null) onGone() else error = e.userMessage()
+        }
+    }
+    val current = detail
+    val ctx = current?.let { d ->
+        GameCtx(
+            game = d.game, state = d.state, partnerName = partnerName, busy = busy,
+            send = { mv ->
+                busy = true
+                scope.launch {
+                    api.moveGame(token, id, mv).onSuccess { detail = it; error = "" }.onFailure { error = it.userMessage() }
+                    busy = false
+                }
+            },
+            photo = { photoId, modifier -> AuthImage(api, token, photoId, thumb = true, modifier = modifier, description = null) }
+        )
+    }
+    val kind = current?.let { GameKind.fromWire(it.game.kind) }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck)) }
+            Text(
+                kind?.let { t(it.title) } ?: "", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f).semantics { heading() }
+            )
+            Spacer(Modifier.width(48.dp))
+        }
+        if (current != null && ctx != null && kind != null) {
+            StatusChip(current.game, partnerName)
+            if (error.isNotEmpty()) {
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.errorContainer) {
+                    Text(error, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.fillMaxWidth().padding(14.dp))
+                }
+            }
+            GameBody(kind, ctx)
+            if (current.game.isFinished) {
+                Button(onClick = { onRematch(kind.wire) }, shape = CircleShape, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(t(R.string.games_rematch)) }
+                TextButton(onClick = { scope.launch { api.deleteGame(token, id); onGone() } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t(R.string.games_remove)) }
+            } else if (current.game.isActive) {
+                TextButton(onClick = { confirmEnd = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t(R.string.games_end)) }
+            }
+        } else if (error.isNotEmpty()) {
+            Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(4.dp))
+        } else {
+            Text(t(R.string.games_loading), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(4.dp))
+        }
+    }
+    if (confirmEnd) {
+        AlertDialog(
+            onDismissRequest = { confirmEnd = false },
+            title = { Text(t(R.string.games_end_title)) },
+            text = { Text(t(R.string.games_end_text, partnerName)) },
+            confirmButton = { TextButton(onClick = { confirmEnd = false; scope.launch { api.deleteGame(token, id); onGone() } }) { Text(t(R.string.games_end)) } },
+            dismissButton = { TextButton(onClick = { confirmEnd = false }) { Text(t(R.string.common_abbrechen)) } }
+        )
+    }
+}
+
+/** Der Stand in einer Zeile über dem Brett: wer dran ist oder wie es ausging. */
+@Composable
+internal fun StatusChip(game: GameInfo, partnerName: String) {
+    val scheme = MaterialTheme.colorScheme
+    val mine = game.isActive && game.turnMine
+    val over = game.isFinished
+    Surface(
+        shape = CircleShape, color = if (mine) scheme.primaryContainer else if (over) scheme.secondaryContainer else scheme.surfaceVariant,
+        modifier = Modifier.semantics { heading() }
+    ) {
+        Text(
+            statusLine(game, partnerName), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+            color = if (mine) scheme.onPrimaryContainer else if (over) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+        )
+    }
+}
+
+/** Alles, was ein Brett braucht: den Stand, wer ich bin, ob ich ziehen darf, und wie ich einen Zug abschicke. [photo] zeigt ein Foto des Paars (Memory). */
+class GameCtx(
+    val game: GameInfo, val state: JsonObject, val partnerName: String, val busy: Boolean, val send: (JsonObject) -> Unit,
+    val photo: (@Composable (String, Modifier) -> Unit)? = null
+) {
+    /** Ich darf jetzt ziehen: das Spiel läuft, ich bin dran und ein früherer Zug ist angekommen. */
+    val myTurn: Boolean get() = game.isActive && game.turnMine && !busy
+    val seat: Int get() = game.seat
+}
+
+@Composable
+internal fun GameBody(kind: GameKind, c: GameCtx) = when (kind) {
+    GameKind.TICTACTOE -> TicTacToeBoard(c)
+    GameKind.CONNECT4 -> ConnectFourBoard(c)
+    GameKind.BATTLESHIP -> BattleshipBoard(c)
+    GameKind.MEMORY -> MemoryBoard(c)
+    GameKind.DRAW -> DrawGuessBoard(c)
+    GameKind.WORDLE -> WordleBoard(c)
+    GameKind.TRUTHDARE -> TruthOrDareBoard(c)
+    GameKind.KNOWME -> KnowMeBoard(c)
+}

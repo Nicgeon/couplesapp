@@ -699,6 +699,56 @@ class ApiClient(
         }.body()
     }
 
+    // --- Minispiele ---
+
+    suspend fun games(token: String): Result<de.nicgeon.couplesapp.games.GameListResponse> = runCatching {
+        client.get("$baseUrl/games") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
+    }
+
+    suspend fun game(token: String, id: String): Result<de.nicgeon.couplesapp.games.GameDetail> = runCatching {
+        client.get("$baseUrl/games/$id") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
+    }
+
+    suspend fun createGame(token: String, kind: String): Result<de.nicgeon.couplesapp.games.GameDetail> = runCatching {
+        client.post("$baseUrl/games") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(de.nicgeon.couplesapp.games.CreateGameBody(kind))
+        }.body()
+    }
+
+    suspend fun acceptGame(token: String, id: String): Result<de.nicgeon.couplesapp.games.GameDetail> = runCatching {
+        client.post("$baseUrl/games/$id/accept") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
+    }
+
+    /** Eine Einladung ablehnen oder die eigene zurückziehen. */
+    suspend fun declineGame(token: String, id: String): Result<StatusResponse> = runCatching {
+        client.post("$baseUrl/games/$id/decline") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
+    }
+
+    suspend fun moveGame(token: String, id: String, move: kotlinx.serialization.json.JsonObject): Result<de.nicgeon.couplesapp.games.GameDetail> = runCatching {
+        client.post("$baseUrl/games/$id/move") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(de.nicgeon.couplesapp.games.GameMoveBody(move))
+        }.body()
+    }
+
+    /** Ein Spiel beenden oder ein beendetes aus der Liste nehmen. */
+    suspend fun deleteGame(token: String, id: String): Result<StatusResponse> = runCatching {
+        client.delete("$baseUrl/games/$id") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
+    }
+
+    /** Live-Meldungen „bei einem Spiel hat sich etwas geändert“ (nur Kennung und Zustand); der Aufrufer holt den Stand selbst. */
+    suspend fun connectGamesSocket(token: String, onChange: () -> Unit) {
+        client.webSocket(
+            urlString = "$wsBaseUrl/ws/games",
+            request = { header(HttpHeaders.Authorization, "Bearer $token"); timeout { requestTimeoutMillis = null } }
+        ) {
+            for (frame in incoming) if (frame is Frame.Text) onChange()
+        }
+    }
+
     suspend fun moodHistory(token: String, days: Int): Result<MoodHistoryResponse> = runCatching {
         client.get("$baseUrl/mood/history") {
             header(HttpHeaders.Authorization, "Bearer $token")

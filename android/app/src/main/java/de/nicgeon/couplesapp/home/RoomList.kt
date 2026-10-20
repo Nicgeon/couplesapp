@@ -5,6 +5,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.QuestionAnswer
 import de.nicgeon.couplesapp.core.i18n.tPlural
 import de.nicgeon.couplesapp.pet.poseDrawable
@@ -72,6 +73,7 @@ fun RoomList(
     onLists: () -> Unit = {},
     onCountdown: () -> Unit = {},
     onPoints: () -> Unit = {},
+    onGames: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val extras = CouplesTheme.extras
@@ -189,6 +191,14 @@ fun RoomList(
             family = MoodFamily.AFFECTION,
             dark = extras.isDark,
             onClick = onMemories
+        )
+        ListLink(
+            title = t(R.string.games_title),
+            subtitle = t(R.string.games_list_subtitle),
+            icon = Icons.Outlined.SportsEsports,
+            family = MoodFamily.WONDER,
+            dark = extras.isDark,
+            onClick = onGames
         )
         ListLink(
             title = t(R.string.common_gutscheine),

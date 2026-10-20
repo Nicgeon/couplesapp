@@ -2,6 +2,7 @@ package de.nicgeon.couplesapp.push
 
 import androidx.annotation.StringRes
 import de.nicgeon.couplesapp.R
+import de.nicgeon.couplesapp.games.GameKind
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.i18n.tPlural
 import de.nicgeon.couplesapp.mood.knownMoodLabel
@@ -43,6 +44,7 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
     STREAK_COMPLETE("streak_complete", R.string.push_streak_complete),
     PARTNER_JOINED("partner_joined", R.string.push_partner_joined),
     PARTNER_LIST("partner_list", R.string.push_partner_list), // neuer Punkt auf einer gemeinsamen Liste; der Text des Punkts steht nie darin
+    GAME("game", R.string.push_game_generic), // Minispiele; der Text hängt an der Aktion (invite, turn, finished, declined) und der Art des Spiels (kind), nie an Spielinhalten
     PHOTO_SOURCE("photo_source", R.string.push_photo_generic), // Vorschlag für die Fotoquelle; der Text hängt an der Aktion (proposed, accepted, declined), Adresse und Schlüssel stehen nie darin
     TOUCH("touch", R.string.push_touch_kiss), // der Text hängt an der Art (kiss, nudge, think, hug)
     POINTS("points", R.string.push_points_generic), // der Text hängt an der Aktion (gift, deduct, reset, purchase …), siehe PushEvent.namedBody
@@ -89,6 +91,7 @@ data class PushEvent(
         isCountdown -> countdownBody()
         type == PushEventType.POINTS -> pointsBody(name)
         type == PushEventType.PHOTO_SOURCE -> photoSourceBody(name)
+        type == PushEventType.GAME -> gameBody(name)
         else -> namedBody() ?: t(textRes)
     }
 
@@ -110,6 +113,19 @@ data class PushEvent(
             "amends_confirmed" -> t(R.string.push_points_amends_confirmed, n)
             "amends_declined" -> t(R.string.push_points_amends_declined, n)
             else -> t(R.string.push_points_generic)
+        }
+    }
+
+    /** Minispiele: Absender, Aktion und der Name des Spiels; ohne Namen heißt der Absender „Dein Schatz“, eine unbekannte Art bleibt allgemein. */
+    private fun gameBody(name: String?): String {
+        val n = name ?: t(R.string.push_partner_fallback)
+        val game = kind?.let { GameKind.fromWire(it) }?.let { t(it.title) } ?: return t(R.string.push_game_generic)
+        return when (action) {
+            "invite" -> t(R.string.push_game_invite, n, game)
+            "turn" -> t(R.string.push_game_turn, n, game)
+            "finished" -> t(R.string.push_game_finished, n, game)
+            "declined" -> t(R.string.push_game_declined, n, game)
+            else -> t(R.string.push_game_generic)
         }
     }
 

@@ -1,0 +1,109 @@
+package de.nicgeon.couplesapp.render
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import de.nicgeon.couplesapp.games.BattleshipRules
+import de.nicgeon.couplesapp.games.GameBody
+import de.nicgeon.couplesapp.games.GameCtx
+import de.nicgeon.couplesapp.games.GameInfo
+import de.nicgeon.couplesapp.games.GameKind
+import de.nicgeon.couplesapp.games.GamesHub
+import de.nicgeon.couplesapp.games.StatusChip
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.random.Random
+
+/** Minispiele: die Übersicht und jedes Brett in den wichtigsten Zuständen, hell, dunkel und englisch. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w390dp-h1500dp-xhdpi")
+class GamesRenderTest : RenderTestBase() {
+    private fun info(kind: String, status: String = "active", seat: Int = 0, turnMine: Boolean = true, result: String? = null) =
+        GameInfo(id = "x-$kind", kind = kind, status = status, seat = seat, turnMine = turnMine, result = result)
+
+    private fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
+
+    private fun board(name: String, kind: GameKind, state: String, game: GameInfo = info(kind.wire), dark: Boolean = false, lang: String = "de", height: Int = 1500) =
+        render(name, dark, 390, height, lang = lang) {
+            Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                    StatusChip(game, "Ben")
+                    GameBody(kind, GameCtx(game, json(state), "Ben", busy = false, send = {}))
+                }
+            }
+        }
+
+    // --- Übersicht ---
+    private val list = listOf(
+        info("tictactoe", turnMine = true), info("connect4", turnMine = false), info("battleship", "invited", seat = 1, turnMine = false),
+        info("memory", "invited", seat = 0, turnMine = false), info("draw", "finished", turnMine = false, result = "win"), info("wordle", "finished", turnMine = false, result = "lose")
+    )
+    private fun hub(name: String, dark: Boolean, lang: String = "de", games: List<GameInfo>? = list, message: String = "") = render(name, dark, 390, 1700, lang = lang) {
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+            GamesHub(games, "Ben", busy = false, message = message, onBack = {}, onOpen = {}, onCreate = {}, onAccept = {}, onDecline = {}, onRemove = {})
+        }
+    }
+    @Test fun hubLight() = hub("games_hub_light", false)
+    @Test fun hubDark() = hub("games_hub_dark", true)
+    @Test fun hubEnglish() = hub("games_hub_en", false, "en")
+    @Test fun hubEmpty() = hub("games_hub_empty", false, games = emptyList())
+
+    // --- Tic-Tac-Toe, Vier gewinnt ---
+    @Test fun tictactoeLight() = board("games_ttt_light", GameKind.TICTACTOE, """{"board":[1,2,1,0,2,0,0,0,0],"last":4}""", height = 900)
+    @Test fun tictactoeWonDark() = board("games_ttt_won_dark", GameKind.TICTACTOE, """{"board":[1,1,1,2,2,0,0,0,0],"line":[0,1,2],"last":2}""", info("tictactoe", "finished", turnMine = false, result = "win"), dark = true, height = 900)
+    private val c4Board = (0 until 42).map { i -> when { i == 38 -> 1; i == 37 -> 2; i == 36 -> 1; i == 31 -> 2; i == 30 -> 1; i == 24 -> 2; i == 39 -> 2; i == 40 -> 1; i == 41 -> 2; else -> 0 } }
+    @Test fun connect4Light() = board("games_c4_light", GameKind.CONNECT4, """{"board":$c4Board,"last":39}""", height = 1000)
+    @Test fun connect4WonDark() = board("games_c4_won_dark", GameKind.CONNECT4, """{"board":${(0 until 42).map { if (it in listOf(35, 36, 37, 38)) 1 else if (it in listOf(28, 29, 30)) 2 else 0 }},"line":[35,36,37,38],"last":38}""", info("connect4", "finished", turnMine = false, result = "win"), dark = true, height = 1000)
+
+    // --- Schiffe versenken ---
+    private val fleet = BattleshipRules.toJson(BattleshipRules.randomFleet(Random(3))).toString()
+    @Test fun battleshipSetupLight() = board("games_ship_setup_light", GameKind.BATTLESHIP, """{"phase":"setup","size":10,"ready":[false,false],"myShips":null,"myShots":[],"theirShots":[],"sunk":[],"enemyShips":null}""", height = 1100)
+    @Test fun battleshipBattleDark() = board(
+        "games_ship_battle_dark", GameKind.BATTLESHIP,
+        """{"phase":"battle","size":10,"ready":[true,true],"myShips":$fleet,"myShots":[{"cell":5,"hit":true},{"cell":6,"hit":false},{"cell":44,"hit":false},{"cell":15,"hit":true}],"theirShots":[0,1,22,23,57],"sunk":[],"enemyShips":null}""", dark = true, height = 1800
+    )
+
+    // --- Memory ---
+    private val faces = """["heart",null,null,"star",null,null,"heart",null,null,null,null,null,"moon",null,null,null]"""
+    @Test fun memoryLight() = board("games_memory_light", GameKind.MEMORY, """{"deckKind":"symbols","faces":$faces,"matched":[false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],"open":[],"miss":[0,3],"scores":[1,0]}""", height = 1000)
+    @Test fun memoryDark() = board("games_memory_dark", GameKind.MEMORY, """{"deckKind":"symbols","faces":$faces,"matched":[true,false,false,false,false,false,true,false,false,false,false,false,false,false,false,false],"open":[12],"miss":[],"scores":[1,2]}""", dark = true, height = 1000)
+
+    // --- Zeichnen und Raten ---
+    private val picture = ("0".repeat(34) + "2".repeat(8) + "0".repeat(8) + "1".repeat(6) + "0".repeat(10) + "5".repeat(12) + "0".repeat(30) + "6".repeat(6) + "0".repeat(142)).take(256).padEnd(256, '0')
+    @Test fun drawPickLight() = board("games_draw_pick_light", GameKind.DRAW, """{"lang":"de","round":0,"rounds":4,"phase":"pick","drawer":0,"maxGuesses":3,"choices":["Haus","Katze","Kuchen"],"word":null,"pixels":null,"guesses":[],"scores":[0,0],"last":null}""", height = 800)
+    @Test fun drawEditDark() = board("games_draw_edit_dark", GameKind.DRAW, """{"lang":"de","round":1,"rounds":4,"phase":"draw","drawer":0,"maxGuesses":3,"choices":null,"word":"Katze","pixels":null,"guesses":[],"scores":[2,1],"last":{"word":"Haus","solved":true,"guesses":["Dach","Haus"],"pixels":"$picture","drawer":1}}""", dark = true, height = 1700)
+    @Test fun drawGuessLight() = board("games_draw_guess_light", GameKind.DRAW, """{"lang":"de","round":2,"rounds":4,"phase":"guess","drawer":1,"maxGuesses":3,"choices":null,"word":null,"pixels":"$picture","guesses":["Auto"],"scores":[2,3],"last":null}""", info("draw", turnMine = true), height = 1300)
+
+    // --- Wörter-Duell ---
+    private val wordleState = """{"lang":"de","length":5,"maxGuesses":6,"mine":[{"w":"TISCH","f":"aaapa"},{"w":"LIEBE","f":"pacaa"},{"w":"HERZE","f":"ccccc"}],"theirs":[{"w":"?????","f":"aapaa"},{"w":"?????","f":"cappa"}],"target":null}"""
+    @Test fun wordleLight() = board("games_wordle_light", GameKind.WORDLE, wordleState, height = 1400)
+    @Test fun wordleDoneDark() = board("games_wordle_done_dark", GameKind.WORDLE, wordleState.replace("\"target\":null", "\"target\":\"HERZE\""), info("wordle", "finished", turnMine = false, result = "win"), dark = true, height = 1400)
+
+    // --- Wahrheit oder Pflicht ---
+    @Test fun truthDareChooseLight() = board("games_td_choose_light", GameKind.TRUTHDARE, """{"lang":"de","phase":"choose","round":2,"maxSkips":3,"card":null,"done":[1,1],"skips":[0,1],"last":{"type":"dare","text":"Gib mir eine Minute lang eine Schulter- oder Handmassage.","seat":1,"skipped":false}}""", height = 800)
+    @Test fun truthDareCardDark() = board("games_td_card_dark", GameKind.TRUTHDARE, """{"lang":"de","phase":"do","round":3,"maxSkips":3,"card":{"type":"truth","text":"Welche kleine Angewohnheit von mir magst du am liebsten?"},"done":[2,1],"skips":[1,1],"last":null}""", dark = true, height = 800)
+    @Test fun truthDareEnglish() = board("games_td_en", GameKind.TRUTHDARE, """{"lang":"en","phase":"do","round":0,"maxSkips":3,"card":{"type":"dare","text":"Tell me three things you love about me without thinking."},"done":[0,0],"skips":[0,0],"last":null}""", lang = "en", height = 800)
+
+    // --- Wer kennt wen besser? ---
+    private val qs = """[{"p":"Wie planst du am liebsten?","o":["Alles durchgeplant","Ganz spontan","Grobe Richtung reicht","Überlasse ich dir"]},{"p":"Wie zeigst du am liebsten Zuneigung?","o":["Liebe Worte","Berührungen","Kleine Geschenke","Gemeinsame Zeit"]}]"""
+    @Test fun knowMeFormLight() = board("games_know_form_light", GameKind.KNOWME, """{"lang":"de","qs":$qs,"submitted":[false,true],"mine":null,"theirs":null}""", height = 1700)
+    @Test fun knowMeResultDark() = board(
+        "games_know_result_dark", GameKind.KNOWME,
+        """{"lang":"de","qs":$qs,"submitted":[true,true],"mine":{"own":[0,1],"guess":[1,3]},"theirs":{"own":[1,3],"guess":[0,0]},"scores":[2,0]}""",
+        info("knowme", "finished", turnMine = false, result = "win"), dark = true, height = 1500
+    )
+}

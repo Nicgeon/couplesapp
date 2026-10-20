@@ -228,6 +228,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return requested
     }
 
+    // Tippen auf eine Spiele-Meldung öffnet die Minispiele (HomeScreen konsumiert das)
+    var pendingGamesOpen by mutableStateOf(false)
+
+    fun requestGamesOpen() {
+        pendingGamesOpen = true
+    }
+
+    fun consumeGamesOpenRequest(): Boolean {
+        val requested = pendingGamesOpen
+        pendingGamesOpen = false
+        return requested
+    }
+
     var pendingCountdownOpen by mutableStateOf(false)
         private set
 

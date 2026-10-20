@@ -318,14 +318,9 @@ _Zurzeit keine offenen Probleme._
 Dekoration, Pflanzenarten und Tierzubehör kauft man im Shop des Punktesystems (Punkt 17), mit denselben Punkten, die man auch vom Partner bekommt. Setzt Haustier und Streak-Reset voraus.
 **Jetzt bedenken:** Aktivitäten im Ereignisprotokoll mit einem Punktewert versehen können, und die Szene so bauen, dass Gegenstände austauschbar sind.
 
-### Minispiele
-Gemeinsame Spiele zu zweit. Vorab eine **gemeinsame Spielgrundlage** bauen (Lobby/Einladung, Zug- und Echtzeit-Nachrichten
-über WebSocket, Push bei „du bist dran“, Spielstand je Paar), damit jedes Spiel nur noch Regeln und Oberfläche ist.
-- **Pixel-Zeichnen und Raten** (wie skribbl.io): eine zeichnet ein Wort auf einem Pixelraster, die andere rät; Wortlisten je Sprache.
-- **Schiffe versenken:** rundenbasiert, auch asynchron spielbar (Push bei jedem Zug).
-- **Weitere:** Vier gewinnt, Tic-Tac-Toe, Memory mit gemeinsamen Fotos, Wahrheit oder Pflicht, „Wer kennt wen besser?“
-  (baut auf dem Quiz auf), Wörter-Duell.
-- **Später bedenken:** Ergebnisse als Ereignisse in den Memories, Belohnungen für das Wohnzimmer, Sprache der Wortlisten.
+### Minispiele – ✅ umgesetzt
+**Stand:** Gemeinsame Spielgrundlage im Backend (`games/`: Tabelle `games`, Routen `/games`, Live-Kanal `/ws/games`, Meldung `game` mit „Einladung“, „du bist dran“ und „zu Ende“, Export `games.json`, Aufräumen mit Konto und Paar und nach 30 Tagen ohne Bewegung): Einladung und Annahme, Zug-Reihenfolge und alle Regeln prüft der Server (reine Klassen `GameEngine`, geheime Teile nur über `view`), die App schickt Züge und zeigt den Stand. Acht Spiele: **Tic-Tac-Toe**, **Vier gewinnt**, **Schiffe versenken** (Flotte würfeln, zielen, „Feuer!“), **Memory** (mit euren gemeinsamen Fotos ab acht Stück, sonst mit Symbolen), **Zeichnen und Raten** (16 × 16 Pixel, Wortlisten je Sprache, vier Runden), **Wörter-Duell** (fünf Buchstaben, sechs Versuche, der Gegner sieht nur Farben), **Wahrheit oder Pflicht** (Karten je Sprache, ohne Sieger) und **Wer kennt wen besser?** (sechs Quizfragen, antworten und tippen). Einstieg: Spielbrett auf dem Küchentisch (Szene), Zeile „Minispiele“ (Liste) und der Schalter unter Mitteilungen. Die Umsetzung kam vor der Freigabe eines Entwurfs, auf ausdrücklichen Wunsch (alle Punkte der Roadmap in einem Zug). Wörter und Karten richten sich nach der Sprache der einladenden Person; die Felder von „Schiffe versenken“ lassen sich bisher nur mit dem Finger wählen (für den Bildschirmleser fehlt noch eine Koordinateneingabe).
+- **Später bedenken:** Ergebnisse als Ereignisse in den Memories (das Ereignis `game_finished` wird schon geschrieben), Belohnungen fürs Wohnzimmer (Punkte), Echtzeit-Zeichnen, eigene Karten für Wahrheit oder Pflicht.
 
 ### Stimmungsverlauf (Reserve) – ✅ umgesetzt
 **Stand:** Das Stimmungsblatt hat den Link „Verlauf ansehen“; die Seite zeigt Woche (große Felder mit Wochentag), Monat und 3 Monate als zwei Farbstreifen (du und der Partner, im Ton der Lampen), „Am häufigsten“ je Person, wie oft ihr beide ein Gefühl gesetzt habt und an wie vielen Tagen dasselbe, und darunter „Tag für Tag“ mit den Namen der Gefühle (die Farben tragen allein nichts). Backend `GET /mood/history?days=` rechnet aus dem Ereignisprotokoll (`mood_set`, letztes Gefühl je Tag in `STREAK_ZONE`), keine neue Tabelle. Die Umsetzung kam vor der Freigabe eines Entwurfs, auf ausdrücklichen Wunsch (alle Punkte der Roadmap in einem Zug).

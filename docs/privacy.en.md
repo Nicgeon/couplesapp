@@ -20,7 +20,7 @@ The only purpose is running the app for you and your partner (Art. 6(1)(b) GDPR,
 |---|---|---|
 | Email address, password (stored only as a hash), display name | Account, sign-in, password reset | you; your partner sees the display name |
 | Link with your partner (invite code, anniversary) | Couple features | both of you |
-| Mood, answers (daily question, quiz), lists, countdowns, touches, pet and streak state, weekly review | App features | both of you (your partner's answers only after your own) |
+| Mood, answers (daily question, quiz), lists, countdowns, touches, mini games (game states, including drawings and answers; secret parts only for the person they belong to until the game ends), pet and streak state, weekly review | App features | both of you (your partner's answers only after your own) |
 | Photos ("Memories") with caption | Memories; encrypted on the server with AES-256-GCM | both of you |
 | Credentials for your own Immich server (only if you set it up) | Show photos from there; stored encrypted | the server only |
 | Sessions (device name, timestamps, hash of the refresh token) | Sign-in on several devices, remote sign-out | you |

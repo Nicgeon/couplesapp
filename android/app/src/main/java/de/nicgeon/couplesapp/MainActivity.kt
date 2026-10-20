@@ -132,6 +132,9 @@ class MainActivity : ComponentActivity() {
         if (intent.action == PushHandler.ACTION_OPEN_LISTS) {
             viewModel.requestListsOpen()
         }
+        if (intent.action == PushHandler.ACTION_OPEN_GAMES) {
+            viewModel.requestGamesOpen()
+        }
         if (intent.action == PushHandler.ACTION_OPEN_PHOTO_SOURCE) {
             viewModel.requestAccountPage(de.nicgeon.couplesapp.account.ACCOUNT_PAGE_MEMORIES)
         }

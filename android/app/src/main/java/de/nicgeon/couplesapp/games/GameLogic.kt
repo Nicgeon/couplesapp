@@ -41,3 +41,25 @@ fun groupGames(games: List<GameInfo>): GameGroups = GameGroups(
 
 /** Von dieser Art läuft schon ein Spiel oder wartet auf Antwort (der Server lässt nur eins je Art offen zu). */
 fun hasOpenGame(games: List<GameInfo>, kind: GameKind): Boolean = games.any { it.kind == kind.wire && !it.isFinished }
+
+/** Was nach einer fehlgeschlagenen Abfrage des Spiels zu tun ist. */
+enum class GameLoadFailure {
+    /** Eine neuere Abfrage hat diese ersetzt: kein Fehler, die Ausnahme wird weitergereicht. */
+    CANCELLED,
+
+    /** Der Server kennt das Spiel nicht mehr (404: die andere Person hat es beendet): zurück zur Übersicht. */
+    GONE,
+
+    /** Noch kein Stand da: den Fehler anzeigen. */
+    SHOW,
+
+    /** Netzabbruch o. Ä. bei schon gezeigtem Brett: es bleibt stehen, die nächste Änderung holt den Stand neu. */
+    KEEP
+}
+
+fun gameLoadFailure(error: Throwable, hasDetail: Boolean, status: Int? = (error as? io.ktor.client.plugins.ResponseException)?.response?.status?.value): GameLoadFailure = when {
+    error is kotlinx.coroutines.CancellationException -> GameLoadFailure.CANCELLED
+    status == 404 -> GameLoadFailure.GONE
+    hasDetail -> GameLoadFailure.KEEP
+    else -> GameLoadFailure.SHOW
+}

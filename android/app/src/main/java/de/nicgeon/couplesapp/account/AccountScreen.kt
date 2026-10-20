@@ -40,8 +40,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +59,7 @@ import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.quiz.QuizBuilderScreen
 import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.core.ui.EqualTiles
 import de.nicgeon.couplesapp.R
 
 internal enum class AccountPage(@androidx.annotation.StringRes val labelRes: Int, @androidx.annotation.StringRes val subtitleRes: Int, val icon: ImageVector) {
@@ -153,27 +152,10 @@ private fun Overview(viewModel: AppViewModel, partner: PartnerResponse?, onOpen:
     }
 }
 
-/**
- * Die Kacheln der Übersicht: zwei Spalten, **alle** gleich hoch. Eine eigene Anordnung misst jede Kachel in der Spaltenbreite und gibt
- * dann allen die Höhe der höchsten (längere Texte, größere Schrift oder schmale Geräte machen so keine Kachel größer als die anderen).
- */
+/** Die Kacheln der Übersicht: zwei Spalten, alle gleich hoch (siehe [EqualTiles]). */
 @Composable
 internal fun AccountTiles(onOpen: (AccountPage) -> Unit) {
-    val gap = 12.dp
-    Layout(
-        content = { AccountPage.entries.forEach { p -> Tile(p, Modifier) { onOpen(p) } } },
-        modifier = Modifier.fillMaxWidth()
-    ) { measurables, constraints ->
-        val gapPx = gap.roundToPx()
-        val columnWidth = ((constraints.maxWidth - gapPx) / 2).coerceAtLeast(0)
-        // Jede Kachel darf nur einmal gemessen werden: die natürliche Höhe kommt aus der Intrinsic-Messung
-        val rowHeight = maxOf(measurables.maxOfOrNull { it.minIntrinsicHeight(columnWidth) } ?: 0, 128.dp.roundToPx())
-        val placeables = measurables.map { it.measure(Constraints.fixed(columnWidth, rowHeight)) }
-        val rows = (placeables.size + 1) / 2
-        layout(constraints.maxWidth, rows * rowHeight + (rows - 1).coerceAtLeast(0) * gapPx) {
-            placeables.forEachIndexed { i, pl -> pl.place((i % 2) * (columnWidth + gapPx), (i / 2) * (rowHeight + gapPx)) }
-        }
-    }
+    EqualTiles(modifier = Modifier.fillMaxWidth(), minHeight = 128.dp) { AccountPage.entries.forEach { p -> Tile(p, Modifier) { onOpen(p) } } }
 }
 
 @Composable

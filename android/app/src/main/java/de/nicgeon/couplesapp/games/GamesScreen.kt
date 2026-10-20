@@ -55,9 +55,11 @@ import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.network.userMessage
 import de.nicgeon.couplesapp.core.session.AppViewModel
+import de.nicgeon.couplesapp.core.ui.EqualTiles
 import de.nicgeon.couplesapp.memories.AuthImage
 import de.nicgeon.couplesapp.push.PushBus
 import de.nicgeon.couplesapp.push.PushEventType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
@@ -78,7 +80,7 @@ fun GamesScreen(viewModel: AppViewModel, token: String, partnerName: String, onB
     var tick by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(token, tick) {
-        api.games(token).onSuccess { games = it.games; message = "" }.onFailure { if (games == null) message = it.userMessage() }
+        api.games(token).onSuccess { games = it.games; message = "" }.onFailure { if (it is CancellationException) throw it; if (games == null) message = it.userMessage() }
     }
     // Der Netzkanal meldet nur „bei einem Spiel hat sich etwas geändert“; nach einem Abbruch verbindet er sich nach ein paar Sekunden neu
     LaunchedEffect(token) {
@@ -180,11 +182,8 @@ internal fun GamesHub(
 
         SectionTitle(t(R.string.games_section_new))
         val list = games.orEmpty()
-        GameKind.entries.chunked(2).forEach { pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                pair.forEach { kind -> KindCard(kind, hasOpenGame(list, kind), busy, Modifier.weight(1f)) { onCreate(kind) } }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
-            }
+        EqualTiles(modifier = Modifier.fillMaxWidth(), gap = 10.dp, minHeight = 128.dp) {
+            GameKind.entries.forEach { kind -> KindCard(kind, hasOpenGame(list, kind), busy, Modifier) { onCreate(kind) } }
         }
 
         if (groups.finished.isNotEmpty()) {
@@ -291,7 +290,7 @@ private fun KindCard(kind: GameKind, open: Boolean, busy: Boolean, modifier: Mod
         shape = MaterialTheme.shapes.large, color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant),
         modifier = modifier.clip(MaterialTheme.shapes.large).clickable(enabled = enabled, role = Role.Button, onClickLabel = t(R.string.games_invite), onClick = onClick)
     ) {
-        Column(Modifier.padding(14.dp).heightIn(min = 112.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(kind.icon, contentDescription = null, tint = if (enabled) scheme.primary else scheme.outline, modifier = Modifier.size(30.dp))
             Text(t(kind.title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = if (enabled) scheme.onSurface else scheme.onSurfaceVariant)
             Text(if (open) t(R.string.games_already_open) else t(kind.blurb), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
@@ -313,8 +312,13 @@ internal fun GameScreen(
 
     LaunchedEffect(id, token, refresh) {
         api.game(token, id).onSuccess { detail = it; error = "" }.onFailure { e ->
-            // Das Spiel gibt es nicht mehr (die andere Person hat es beendet): zurück zur Übersicht
-            if (detail != null || knownInfo == null) onGone() else error = e.userMessage()
+            // Netzkanal und Meldung melden denselben Zug und lösen zwei Abfragen kurz nacheinander aus: die erste wird abgebrochen und darf nicht aus dem Spiel werfen
+            when (gameLoadFailure(e, hasDetail = detail != null)) {
+                GameLoadFailure.CANCELLED -> throw e
+                GameLoadFailure.GONE -> onGone()
+                GameLoadFailure.SHOW -> error = e.userMessage()
+                GameLoadFailure.KEEP -> Unit
+            }
         }
     }
     val current = detail
@@ -324,7 +328,7 @@ internal fun GameScreen(
             send = { mv ->
                 busy = true
                 scope.launch {
-                    api.moveGame(token, id, mv).onSuccess { detail = it; error = "" }.onFailure { error = it.userMessage() }
+                    api.moveGame(token, id, mv).onSuccess { detail = it; error = "" }.onFailure { if (it is CancellationException) throw it; error = it.userMessage() }
                     busy = false
                 }
             },

@@ -172,4 +172,19 @@ class GameLogicTest {
         assertEquals(listOf("a", "b"), qs[0].options)
         assertTrue(knowQuestions(JsonObject(emptyMap())).isEmpty())
     }
+
+    @Test fun `Eine abgebrochene Abfrage wirft nicht aus dem Spiel`() {
+        assertEquals(GameLoadFailure.CANCELLED, gameLoadFailure(kotlinx.coroutines.CancellationException("neuere Abfrage"), hasDetail = true))
+        assertEquals(GameLoadFailure.CANCELLED, gameLoadFailure(kotlinx.coroutines.CancellationException("neuere Abfrage"), hasDetail = false))
+    }
+
+    @Test fun `Nur ein unbekanntes Spiel fuehrt zur Uebersicht`() {
+        val net = java.io.IOException("Netz weg")
+        assertEquals(GameLoadFailure.GONE, gameLoadFailure(net, hasDetail = true, status = 404))
+        assertEquals(GameLoadFailure.GONE, gameLoadFailure(net, hasDetail = false, status = 404))
+        // Netzabbruch oder Serverfehler lassen das gezeigte Brett stehen; ohne Brett steht der Fehler da
+        assertEquals(GameLoadFailure.KEEP, gameLoadFailure(net, hasDetail = true))
+        assertEquals(GameLoadFailure.KEEP, gameLoadFailure(net, hasDetail = true, status = 500))
+        assertEquals(GameLoadFailure.SHOW, gameLoadFailure(net, hasDetail = false))
+    }
 }

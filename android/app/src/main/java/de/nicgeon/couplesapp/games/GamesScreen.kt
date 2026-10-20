@@ -241,7 +241,7 @@ private fun GameRow(game: GameInfo, partnerName: String, highlight: Boolean = fa
         modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(role = Role.Button, onClickLabel = t(R.string.games_open), onClick = onClick)
     ) {
         Row(Modifier.padding(start = 16.dp, end = 4.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Icon(kind.icon, contentDescription = null, tint = if (highlight) scheme.onPrimaryContainer else scheme.primary, modifier = Modifier.size(28.dp))
+            GameLogo(kind, 44.dp)
             Column(Modifier.weight(1f).padding(vertical = 12.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(status, style = MaterialTheme.typography.bodyMedium, color = if (highlight) scheme.onPrimaryContainer else scheme.onSurfaceVariant)
@@ -257,13 +257,17 @@ private fun GameRow(game: GameInfo, partnerName: String, highlight: Boolean = fa
 private fun InviteRow(game: GameInfo, partnerName: String, busy: Boolean, onAccept: () -> Unit, onDecline: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val kind = GameKind.fromWire(game.kind) ?: return
-    Surface(shape = MaterialTheme.shapes.large, color = scheme.tertiaryContainer, border = BorderStroke(1.dp, scheme.tertiary)) {
+    // Salbeigrün wie im Entwurf (Einladungen sind etwas Gutes), nicht die Vorgabe des Materialthemas
+    val dark = de.nicgeon.couplesapp.core.theme.CouplesTheme.extras.isDark
+    val container = if (dark) androidx.compose.ui.graphics.Color(0xFF1F3A2B) else androidx.compose.ui.graphics.Color(0xFFDCEFE2)
+    val onContainer = if (dark) androidx.compose.ui.graphics.Color(0xFFCFE8D8) else androidx.compose.ui.graphics.Color(0xFF1F4A33)
+    Surface(shape = MaterialTheme.shapes.large, color = container, border = BorderStroke(1.dp, scheme.tertiary)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(kind.icon, contentDescription = null, tint = scheme.onTertiaryContainer, modifier = Modifier.size(28.dp))
+                GameLogo(kind, 44.dp)
                 Column {
-                    Text(t(kind.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.onTertiaryContainer)
-                    Text(t(R.string.games_status_invited_me, partnerName), style = MaterialTheme.typography.bodyMedium, color = scheme.onTertiaryContainer)
+                    Text(t(kind.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = onContainer)
+                    Text(t(R.string.games_status_invited_me, partnerName), style = MaterialTheme.typography.bodyMedium, color = onContainer)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -281,7 +285,7 @@ private fun WaitingInviteRow(game: GameInfo, partnerName: String, busy: Boolean,
     val kind = GameKind.fromWire(game.kind) ?: return
     Surface(shape = MaterialTheme.shapes.large, color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant)) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Icon(kind.icon, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(28.dp))
+            GameLogo(kind, 44.dp)
             Column(Modifier.weight(1f).padding(vertical = 12.dp)) {
                 Text(t(kind.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(t(R.string.games_status_invited_them, partnerName), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
@@ -301,7 +305,7 @@ private fun KindCard(kind: GameKind, open: Boolean, busy: Boolean, modifier: Mod
         modifier = modifier.clip(MaterialTheme.shapes.large).clickable(enabled = enabled, role = Role.Button, onClickLabel = t(R.string.games_invite), onClick = onClick)
     ) {
         Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(kind.icon, contentDescription = null, tint = if (enabled) scheme.primary else scheme.outline, modifier = Modifier.size(30.dp))
+            GameLogo(kind, 48.dp, dimmed = !enabled)
             Text(t(kind.title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = if (enabled) scheme.onSurface else scheme.onSurfaceVariant)
             Text(if (open) t(R.string.games_already_open) else t(kind.blurb), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
@@ -372,10 +376,13 @@ internal fun GameScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck)) }
-            Text(
-                kind?.let { t(it.title) } ?: "", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f).semantics { heading() }
-            )
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                kind?.let { GameLogo(it, 32.dp); Spacer(Modifier.width(10.dp)) }
+                Text(
+                    kind?.let { t(it.title) } ?: "", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f, fill = false).semantics { heading() }
+                )
+            }
             Spacer(Modifier.width(48.dp))
         }
         if (current != null && ctx != null && kind != null) {

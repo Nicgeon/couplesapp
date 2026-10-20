@@ -122,6 +122,91 @@ chk("volle Spalte wird abgelehnt", req("POST", f"/games/{cid}/move", ctok[order[
 _, lst = req("GET", "/games", a)
 chk("Liste zeigt das laufende Spiel", any(x["kind"] == "connect4" and x["status"] == "active" for x in lst["games"]), lst)
 
+# --- Schiffe versenken: Flotten bleiben geheim ---
+FLEET_A = [{"x": 0, "y": 0, "len": 5, "h": True}, {"x": 0, "y": 2, "len": 4, "h": True}, {"x": 0, "y": 4, "len": 3, "h": True}, {"x": 0, "y": 6, "len": 3, "h": True}, {"x": 0, "y": 8, "len": 2, "h": True}]
+FLEET_B = [{"x": 9, "y": 0, "len": 5, "h": False}, {"x": 7, "y": 0, "len": 4, "h": False}, {"x": 5, "y": 0, "len": 3, "h": False}, {"x": 3, "y": 0, "len": 3, "h": False}, {"x": 1, "y": 0, "len": 2, "h": False}]
+s, g = req("POST", "/games", a, {"kind": "battleship"}); sid = g["game"]["id"]
+chk("Schiffe: Einladung", s == 201, (s, g))
+s, acc = req("POST", f"/games/{sid}/accept", b)
+chk("Schiffe: beide dürfen die Flotte legen", s == 200 and acc["game"]["turnMine"] is True and req("GET", f"/games/{sid}", a)[1]["game"]["turnMine"] is True, acc)
+chk("Ungültige Flotte", req("POST", f"/games/{sid}/move", a, {"move": {"type": "ready", "ships": FLEET_A[:3]}})[0] == 400)
+chk("Schiessen vor dem Legen geht nicht", req("POST", f"/games/{sid}/move", a, {"move": {"type": "fire", "x": 0, "y": 0}})[0] == 400)
+s, r = req("POST", f"/games/{sid}/move", a, {"move": {"type": "ready", "ships": FLEET_A}}); chk("Anna legt", s == 200, r)
+s, r = req("POST", f"/games/{sid}/move", b, {"move": {"type": "ready", "ships": FLEET_B}}); chk("Ben legt, der Kampf beginnt", s == 200 and r["state"]["phase"] == "battle", r)
+va = req("GET", f"/games/{sid}", a)[1]; vb = req("GET", f"/games/{sid}", b)[1]
+chk("Anna sieht ihre Schiffe, nicht die von Ben", len(va["state"]["myShips"]) == 5 and "\"x\": 9" not in json.dumps(va["state"]["myShips"]) and va["state"]["enemyShips"] is None and '"x": 9, "y": 0' not in json.dumps(va["state"]), va["state"])
+chk("Ben sieht die Schiffe von Anna nicht", vb["state"]["enemyShips"] is None and '"x": 0, "y": 8' not in json.dumps(vb["state"]), vb["state"])
+shooter, tgt = (a, (9, 0)) if va["game"]["turnMine"] else (b, (0, 0))
+s, r = req("POST", f"/games/{sid}/move", shooter, {"move": {"type": "fire", "x": tgt[0], "y": tgt[1]}})
+chk("Treffer wird gemeldet", s == 200 and r["state"]["myShots"][0]["hit"] is True, r)
+chk("Doppelt schiessen geht nicht (und nicht dran)", req("POST", f"/games/{sid}/move", shooter, {"move": {"type": "fire", "x": tgt[0], "y": tgt[1]}})[0] in (400, 409))
+req("DELETE", f"/games/{sid}", a)
+
+# --- Memory (ohne Fotos mit Symbolen): verdeckte Karten stehen nie in der Antwort ---
+s, g = req("POST", "/games", a, {"kind": "memory"}); mid = g["game"]["id"]
+s, acc = req("POST", f"/games/{mid}/accept", b)
+chk("Memory: Symbole als Ersatz, alle Karten verdeckt", s == 200 and acc["state"]["deckKind"] == "symbols" and len(acc["state"]["faces"]) == 16 and all(f is None for f in acc["state"]["faces"]), acc)
+mover = a if req("GET", f"/games/{mid}", a)[1]["game"]["turnMine"] else b
+s, r = req("POST", f"/games/{mid}/move", mover, {"move": {"i": 3}})
+chk("Memory: aufgedeckte Karte zeigt ihr Symbol, die anderen bleiben zu", s == 200 and r["state"]["faces"][3] is not None and sum(1 for f in r["state"]["faces"] if f is not None) == 1, r)
+chk("Memory: dieselbe Karte nicht zweimal", req("POST", f"/games/{mid}/move", mover, {"move": {"i": 3}})[0] == 400)
+req("DELETE", f"/games/{mid}", a)
+
+# --- Zeichnen und Raten: Wort bleibt bei der Zeichnenden ---
+s, g = req("POST", "/games", b, {"kind": "draw"}, lang="en"); did = g["game"]["id"]
+s, acc = req("POST", f"/games/{did}/accept", a)
+va = req("GET", f"/games/{did}", a)[1]; vb = req("GET", f"/games/{did}", b)[1]
+drawer, guesser = (a, b) if va["state"]["choices"] else (b, a)
+dv = req("GET", f"/games/{did}", drawer)[1]; gv = req("GET", f"/games/{did}", guesser)[1]
+chk("Zeichnen: Auswahl nur für die Zeichnende", len(dv["state"]["choices"]) == 3 and gv["state"]["choices"] is None, (dv["state"], gv["state"]))
+s, r = req("POST", f"/games/{did}/move", drawer, {"move": {"type": "pick", "i": 0}})
+word = r["state"]["word"]
+chk("Zeichnen: englische Wörter nach der Sprache der Einladenden", s == 200 and word and word == word.lower(), r)
+chk("Ratende darf nicht zeichnen", req("POST", f"/games/{did}/move", guesser, {"move": {"type": "draw", "pixels": "1" * 256}})[0] in (400, 409))
+chk("leeres Bild wird abgelehnt", req("POST", f"/games/{did}/move", drawer, {"move": {"type": "draw", "pixels": "0" * 256}})[0] == 400)
+s, r = req("POST", f"/games/{did}/move", drawer, {"move": {"type": "draw", "pixels": "0" * 100 + "1" * 20 + "0" * 136}}); chk("Bild abgeschickt", s == 200 and r["state"]["phase"] == "guess", r)
+gv = req("GET", f"/games/{did}", guesser)[1]
+chk("Ratende sieht Bild, aber nicht das Wort", gv["state"]["word"] is None and gv["state"]["pixels"] and word not in json.dumps(gv["state"]), gv["state"])
+s, r = req("POST", f"/games/{did}/move", guesser, {"move": {"type": "guess", "text": word.upper()}})
+chk("Richtig geraten: Punkte und nächste Runde", s == 200 and r["state"]["round"] == 1 and r["state"]["last"]["solved"] is True and sum(r["state"]["scores"]) == 4, r)
+req("DELETE", f"/games/{did}", a)
+
+# --- Wörter-Duell ---
+s, g = req("POST", "/games", a, {"kind": "wordle"}); wid = g["game"]["id"]
+req("POST", f"/games/{wid}/accept", b)
+mover = a if req("GET", f"/games/{wid}", a)[1]["game"]["turnMine"] else b
+chk("Wörter-Duell: zu kurz abgelehnt", req("POST", f"/games/{wid}/move", mover, {"move": {"word": "abc"}})[0] == 400)
+s, r = req("POST", f"/games/{wid}/move", mover, {"move": {"word": "tisch"}})
+chk("Wörter-Duell: Tipp mit Farben, Ziel verdeckt", s == 200 and len(r["state"]["mine"]) == 1 and len(r["state"]["mine"][0]["f"]) == 5 and r["state"]["target"] is None, r)
+other_tok = b if mover is a else a
+ov = req("GET", f"/games/{wid}", other_tok)[1]["state"]
+chk("Wörter-Duell: der Gegner sieht nur Farben", ov["theirs"][0]["w"] == "?????" and ov["target"] is None, ov)
+req("DELETE", f"/games/{wid}", a)
+
+# --- Wahrheit oder Pflicht ---
+s, g = req("POST", "/games", a, {"kind": "truthdare"}); tid = g["game"]["id"]
+req("POST", f"/games/{tid}/accept", b)
+mover = a if req("GET", f"/games/{tid}", a)[1]["game"]["turnMine"] else b
+chk("Pflicht ohne Karte geht nicht", req("POST", f"/games/{tid}/move", mover, {"move": {"type": "done"}})[0] == 400)
+s, r = req("POST", f"/games/{tid}/move", mover, {"move": {"type": "choose", "pick": "dare"}})
+chk("Karte gezogen", s == 200 and r["state"]["card"]["type"] == "dare" and r["state"]["card"]["text"], r)
+s, r = req("POST", f"/games/{tid}/move", mover, {"move": {"type": "done"}})
+chk("Erledigt: die andere Person ist dran", s == 200 and r["game"]["turnMine"] is False, r)
+req("DELETE", f"/games/{tid}", a)
+
+# --- Wer kennt wen besser? ---
+s, g = req("POST", "/games", a, {"kind": "knowme"}); kid = g["game"]["id"]
+s, acc = req("POST", f"/games/{kid}/accept", b)
+chk("Wer kennt wen: sechs Fragen, beide sind dran", s == 200 and len(acc["state"]["qs"]) == 6 and req("GET", f"/games/{kid}", a)[1]["game"]["turnMine"] is True and acc["game"]["turnMine"] is True, acc)
+chk("falsche Antworten", req("POST", f"/games/{kid}/move", a, {"move": {"type": "answer", "own": [0], "guess": [0]}})[0] == 400)
+s, r = req("POST", f"/games/{kid}/move", a, {"move": {"type": "answer", "own": [0] * 6, "guess": [0] * 6}}); chk("Anna antwortet", s == 200 and r["game"]["turnMine"] is False, r)
+bv = req("GET", f"/games/{kid}", b)[1]
+chk("Ben sieht Annas Antworten noch nicht", bv["state"]["theirs"] is None and bv["state"]["submitted"] == [True, False], bv["state"])
+chk("Doppelt antworten geht nicht", req("POST", f"/games/{kid}/move", a, {"move": {"type": "answer", "own": [0] * 6, "guess": [0] * 6}})[0] in (400, 409))
+s, r = req("POST", f"/games/{kid}/move", b, {"move": {"type": "answer", "own": [0] * 6, "guess": [0] * 6}})
+chk("Ben antwortet, das Ergebnis steht", s == 200 and r["game"]["status"] == "finished" and r["state"]["scores"] == [6, 6] and r["game"]["result"] == "draw", r)
+req("DELETE", f"/games/{kid}", a)
+
 # --- Beenden ---
 chk("Beenden durch eine Person", req("DELETE", f"/games/{cid}", a)[0] == 200)
 chk("danach weg bei beiden", req("GET", f"/games/{cid}", b)[0] == 404 and all(x["id"] != cid for x in req("GET", "/games", b)[1]["games"]))

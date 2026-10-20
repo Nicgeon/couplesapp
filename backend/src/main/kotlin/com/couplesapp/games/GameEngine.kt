@@ -48,7 +48,7 @@ internal fun other(seat: Int) = 1 - seat
 
 /** Alle Spiele, nach ihrer Art. Ein neues Spiel trägt sich hier ein und in `GameKinds` der App. */
 object GameRegistry {
-    private val engines: Map<String, GameEngine> = listOf<GameEngine>(TicTacToe, ConnectFour).associateBy { it.kind }
+    private val engines: Map<String, GameEngine> = listOf<GameEngine>(TicTacToe, ConnectFour, Battleship, Memory, DrawGuess, WordleDuel, TruthOrDare, KnowMe).associateBy { it.kind }
     val kinds: Set<String> get() = engines.keys
     fun engine(kind: String): GameEngine? = engines[kind]
 }

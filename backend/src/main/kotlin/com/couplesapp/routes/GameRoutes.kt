@@ -84,7 +84,8 @@ private fun ResultRow.toDto(userId: UUID): GameDto {
     val winner = this[Games.winnerSeat]
     return GameDto(
         id = this[Games.id].value.toString(), kind = this[Games.kind], status = this[Games.status], seat = seat,
-        turnMine = this[Games.status] == "active" && this[Games.turnSeat] == seat,
+        // „Dran“ ist man auch, wenn beide gleichzeitig spielen (Zug-Platz leer), solange das Spiel läuft
+        turnMine = this[Games.status] == "active" && (this[Games.turnSeat] == seat || this[Games.turnSeat] == null),
         result = when (this[Games.result]) {
             "win" -> if (winner == seat) "win" else "lose"
             else -> this[Games.result]
@@ -329,5 +330,10 @@ fun deleteStaleGames(now: Instant = Instant.now()) {
 
 /** Vorbereitung, die ein Spiel vor dem Start braucht und nur die Route kann (zum Beispiel Fotos des Paars für das Memory). */
 internal object GameSetup {
-    fun prepare(kind: String, userId: UUID, options: JsonObject): JsonObject = options
+    fun prepare(kind: String, userId: UUID, options: JsonObject): JsonObject {
+        if (kind != "memory") return options
+        // Memory spielt mit Fotos aus der Quelle des Paars (eigener Speicher oder Immich); ist sie nicht erreichbar oder zu klein, gibt es Symbole
+        val ids = runCatching { resolveSource(userId)?.source?.list(null, 100)?.map { it.id } }.getOrNull().orEmpty()
+        return JsonObject(options + ("photos" to kotlinx.serialization.json.JsonArray(ids.shuffled().take(com.couplesapp.games.Memory.PAIRS).map { JsonPrimitive(it) })))
+    }
 }

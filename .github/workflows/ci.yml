@@ -79,7 +79,7 @@ jobs:
           for i in $(seq 1 60); do curl -fsS "$BASE_URL/ping" >/dev/null 2>&1 && break; sleep 2; done
           curl -fsS "$BASE_URL/ping"
           status=0
-          for t in security lists review touch countdown mood export nickname points daily quiz photos; do
+          for t in security lists review touch countdown mood export nickname points daily quiz photos games; do
             echo "== ${t}_e2e.py"; python3 "e2e/${t}_e2e.py" || status=1
           done
           exit $status

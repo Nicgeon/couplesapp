@@ -394,6 +394,7 @@ private fun LetterBody(d: ReviewWeek, c: Ink, myName: String, partnerName: Strin
     }
     LetterTouch(d, c, myName, partnerName)
     LetterPoints(d, c, partnerName)
+    LetterGames(d, c, partnerName)
     if (d.quizzesFinished > 0) {
         Label(t(R.string.common_quiz), c)
         Prose(AnnotatedString(tPlural(R.plurals.review_quiz_count, d.quizzesFinished)), c)
@@ -444,6 +445,14 @@ internal fun LetterTouch(d: ReviewWeek, c: Ink, myName: String, partnerName: Str
 internal fun LetterPoints(d: ReviewWeek, c: Ink, partnerName: String) {
     val story = ReviewTexts.pointsStory(d, partnerName) ?: return
     Label(t(R.string.review_points_title), c)
+    Prose(AnnotatedString(story), c)
+}
+
+/** Die gespielten Partien der Woche: ein Satz mit Arten und Ausgang, nur wenn es welche gibt (nie ein Inhalt aus dem Spiel). */
+@Composable
+internal fun LetterGames(d: ReviewWeek, c: Ink, partnerName: String) {
+    val story = ReviewTexts.gamesStory(d, partnerName) ?: return
+    Label(t(R.string.review_games_title), c)
     Prose(AnnotatedString(story), c)
 }
 

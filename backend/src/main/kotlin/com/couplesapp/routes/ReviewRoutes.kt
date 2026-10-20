@@ -10,6 +10,7 @@ import com.couplesapp.models.DailyQuestionTexts
 import com.couplesapp.models.DailyQuestions
 import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.Events
+import com.couplesapp.models.GameResults
 import com.couplesapp.models.ListItems
 import com.couplesapp.models.SharedLists
 import com.couplesapp.models.Pets
@@ -129,6 +130,17 @@ data class ReviewCountdowns(
 @Serializable
 data class ReviewPoints(val earned: Int = 0, val gave: Int = 0, val received: Int = 0, val purchases: Int = 0)
 
+/** Eine Art Spiel in den Partien der Woche. */
+@Serializable
+data class ReviewGameKind(val kind: String, val count: Int)
+
+/**
+ * Die Partien der Woche aus Sicht der Person: wie viele zu Ende gespielt wurden, davon gewonnen, verloren, unentschieden und gemeinsam beendet
+ * (Wahrheit oder Pflicht, Wer kennt wen besser?), dazu die Arten nach Häufigkeit. Nie ein Inhalt aus dem Spiel.
+ */
+@Serializable
+data class ReviewGames(val played: Int = 0, val won: Int = 0, val lost: Int = 0, val draw: Int = 0, val together: Int = 0, val kinds: List<ReviewGameKind> = emptyList())
+
 @Serializable
 data class ReviewResponse(
     val weekStart: String,
@@ -150,7 +162,8 @@ data class ReviewResponse(
     val touches: ReviewTouches = ReviewTouches(),
     val lists: ReviewLists = ReviewLists(),
     val countdowns: ReviewCountdowns = ReviewCountdowns(),
-    val points: ReviewPoints = ReviewPoints()
+    val points: ReviewPoints = ReviewPoints(),
+    val games: ReviewGames = ReviewGames()
 )
 
 /** Reine Rechenregeln des Rückblicks (getrennt von der Datenbank, damit sie sich testen lassen). */
@@ -190,6 +203,12 @@ object ReviewMath {
             received = live.filter { it.kind == "gift" && it.userId == viewer }.sumOf { it.amount },
             purchases = purchases
         )
+    }
+
+    /** Die Partien einer Woche aus Sicht von [viewer] (die Arten nach Häufigkeit, bei Gleichstand nach Namen). */
+    fun gamesOf(rows: List<GameHistoryMath.Row>, viewer: UUID): ReviewGames {
+        val t = GameHistoryMath.totals(rows, viewer)
+        return ReviewGames(t.played, t.won, t.lost, t.draw, t.done, t.kinds.map { ReviewGameKind(it.kind, it.played) })
     }
 
     const val MAX_LIST_HIGHLIGHTS = 3
@@ -376,6 +395,13 @@ private fun buildReview(coupleId: UUID, viewerId: UUID, partnerId: UUID, pairedW
     }
     val points = ReviewMath.pointsOf(pointRows, viewerId, shopPurchases)
 
+    // Partien: die in der Woche beendeten; die Rechenregel steht in ReviewMath.gamesOf
+    val gameRows = transaction {
+        GameResults.select { (GameResults.coupleId eq coupleId) and (GameResults.finishedAt greaterEq from) and (GameResults.finishedAt less to) }
+            .map { GameHistoryMath.Row(it[GameResults.kind], it[GameResults.result], it[GameResults.winnerId]) }
+    }
+    val games = ReviewMath.gamesOf(gameRows, viewerId)
+
     return ReviewResponse(
         weekStart = weekStart.toString(), weekEnd = weekEnd.toString(), weekNumber = ReviewMath.weekNumber(weekStart), weekIndex = ReviewMath.weekIndex(pairedWeek, weekStart),
         isCurrent = weekStart == currentWeekStart,
@@ -383,7 +409,7 @@ private fun buildReview(coupleId: UUID, viewerId: UUID, partnerId: UUID, pairedW
         hasNext = weekStart < currentWeekStart,
         days = days, daysComplete = days.count { it.complete }, streak = streak, daily = daily, photos = photos, pet = pet,
         quizzesFinished = ev("quiz_finished").size, starter = starterFor(coupleId, weekStart, language),
-        touches = touches, lists = lists, countdowns = countdowns, points = points
+        touches = touches, lists = lists, countdowns = countdowns, points = points, games = games
     )
 }
 

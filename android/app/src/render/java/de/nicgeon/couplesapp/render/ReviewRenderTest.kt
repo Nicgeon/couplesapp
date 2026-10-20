@@ -15,6 +15,8 @@ import de.nicgeon.couplesapp.core.network.ReviewCountdowns
 import de.nicgeon.couplesapp.core.network.ReviewDay
 import de.nicgeon.couplesapp.core.network.ReviewListHighlight
 import de.nicgeon.couplesapp.core.network.ReviewLists
+import de.nicgeon.couplesapp.core.network.ReviewGameKind
+import de.nicgeon.couplesapp.core.network.ReviewGames
 import de.nicgeon.couplesapp.core.network.ReviewPoints
 import de.nicgeon.couplesapp.core.network.ReviewTouches
 import de.nicgeon.couplesapp.core.network.ReviewWeek
@@ -54,7 +56,8 @@ class ReviewRenderTest : RenderTestBase() {
             reached = listOf(ReviewCountdown(kind = "anniversary", title = "", date = "2026-10-07", daysLeft = -2, years = 3)),
             next = ReviewCountdown(kind = "custom", title = "Urlaub", icon = "plane", date = "2026-10-28", daysLeft = 17)
         ),
-        points = ReviewPoints(earned = 23, gave = 20, received = 7, purchases = 2)
+        points = ReviewPoints(earned = 23, gave = 20, received = 7, purchases = 2),
+        games = ReviewGames(played = 5, won = 2, lost = 1, draw = 1, together = 1, kinds = listOf(ReviewGameKind("tictactoe", 2), ReviewGameKind("wordle", 1), ReviewGameKind("memory", 1), ReviewGameKind("knowme", 1)))
     )
     private val quiet = full.copy(touches = ReviewTouches(), lists = ReviewLists(), countdowns = ReviewCountdowns(next = full.countdowns.next))
 
@@ -75,6 +78,8 @@ class ReviewRenderTest : RenderTestBase() {
     @Test fun storyCountdownOnlyReached() = slide("review_story_countdown_reached", RecapSlide.COUNTDOWN, full.copy(countdowns = full.countdowns.copy(next = null)))
     @Test fun storyPoints() = slide("review_story_points", RecapSlide.POINTS)
     @Test fun storyPointsOnlyGifts() = slide("review_story_points_gifts", RecapSlide.POINTS, full.copy(points = ReviewPoints(received = 7)))
+    @Test fun storyGames() = slide("review_story_games", RecapSlide.GAMES)
+    @Test fun storyGamesEnglish() = slide("review_story_games_en", RecapSlide.GAMES, lang = "en")
     @Test fun storyPointsEnglish() = slide("review_story_points_en", RecapSlide.POINTS, lang = "en")
     @Test fun storyTouchEnglish() = slide("review_story_touch_en", RecapSlide.TOUCH, lang = "en")
     @Test fun storyListsEnglish() = slide("review_story_lists_en", RecapSlide.LISTS, lang = "en")

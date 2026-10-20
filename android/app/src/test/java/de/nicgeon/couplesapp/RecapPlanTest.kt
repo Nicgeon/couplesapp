@@ -5,6 +5,8 @@ import de.nicgeon.couplesapp.core.network.ReviewDaily
 import de.nicgeon.couplesapp.core.network.ReviewCountdown
 import de.nicgeon.couplesapp.core.network.ReviewCountdowns
 import de.nicgeon.couplesapp.core.network.ReviewDay
+import de.nicgeon.couplesapp.core.network.ReviewGameKind
+import de.nicgeon.couplesapp.core.network.ReviewGames
 import de.nicgeon.couplesapp.core.network.ReviewHighlight
 import de.nicgeon.couplesapp.core.network.ReviewListHighlight
 import de.nicgeon.couplesapp.core.network.ReviewLists
@@ -24,10 +26,10 @@ class RecapPlanTest {
     private fun week(
         days: List<ReviewDay> = emptyList(), daily: ReviewDaily = ReviewDaily(), photos: ReviewPhotos = ReviewPhotos(),
         pet: ReviewPet = ReviewPet(), quizzes: Int = 0, starter: String = "", touches: ReviewTouches = ReviewTouches(), lists: ReviewLists = ReviewLists(),
-        countdowns: ReviewCountdowns = ReviewCountdowns(), points: ReviewPoints = ReviewPoints()
+        countdowns: ReviewCountdowns = ReviewCountdowns(), points: ReviewPoints = ReviewPoints(), games: ReviewGames = ReviewGames()
     ) = ReviewWeek(
         weekStart = "2026-10-05", weekEnd = "2026-10-11", weekNumber = 41, days = days, daily = daily, photos = photos, pet = pet, quizzesFinished = quizzes, starter = starter,
-        touches = touches, lists = lists, countdowns = countdowns, points = points
+        touches = touches, lists = lists, countdowns = countdowns, points = points, games = games
     )
 
     @Test
@@ -42,7 +44,8 @@ class RecapPlanTest {
             daily = ReviewDaily(1, 1, ReviewHighlight("2026-10-06", "Frage?", "a", "b")),
             photos = ReviewPhotos(1, PhotoItem("x", "2026-10-10T10:00:00Z")),
             pet = ReviewPet(name = "Mimi", fed = 1), quizzes = 2, starter = "Was war schön?",
-            touches = ReviewTouches(sentMe = 1), lists = ReviewLists(done = 1), countdowns = ReviewCountdowns(next = ReviewCountdown(title = "Urlaub", daysLeft = 3)), points = ReviewPoints(earned = 8)
+            touches = ReviewTouches(sentMe = 1), lists = ReviewLists(done = 1), countdowns = ReviewCountdowns(next = ReviewCountdown(title = "Urlaub", daysLeft = 3)), points = ReviewPoints(earned = 8),
+            games = ReviewGames(played = 2, won = 1, kinds = listOf(ReviewGameKind("tictactoe", 2)))
         )
         assertEquals(RecapSlide.entries.toList(), RecapPlan.slides(w))
     }
@@ -84,5 +87,14 @@ class RecapPlanTest {
         }
         val all = RecapPlan.slides(week(lists = ReviewLists(done = 1), points = ReviewPoints(earned = 5), countdowns = ReviewCountdowns(next = ReviewCountdown(daysLeft = 2))))
         assertEquals(listOf(RecapSlide.LISTS, RecapSlide.POINTS, RecapSlide.COUNTDOWN), all.filter { it in setOf(RecapSlide.LISTS, RecapSlide.POINTS, RecapSlide.COUNTDOWN) })
+    }
+
+    @Test
+    fun `Spiele bekommen nur mit gespielten Partien eine Folie, nach den Punkten`() {
+        assertEquals(false, RecapSlide.GAMES in RecapPlan.slides(week()))
+        assertEquals(false, RecapPlan.hasGames(week()))
+        assertEquals(true, RecapSlide.GAMES in RecapPlan.slides(week(games = ReviewGames(played = 1, draw = 1))))
+        val all = RecapPlan.slides(week(points = ReviewPoints(earned = 5), games = ReviewGames(played = 3), countdowns = ReviewCountdowns(next = ReviewCountdown(daysLeft = 2))))
+        assertEquals(listOf(RecapSlide.POINTS, RecapSlide.GAMES, RecapSlide.COUNTDOWN), all.filter { it in setOf(RecapSlide.POINTS, RecapSlide.GAMES, RecapSlide.COUNTDOWN) })
     }
 }

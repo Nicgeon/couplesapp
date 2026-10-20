@@ -128,7 +128,7 @@ chk("Export A: 200 und ZIP", s == 200 and body[:2] == b"PK", (s, body[:80]))
 chk("Content-Disposition mit Dateiname", "couplesapp-export-" in h.get("Content-Disposition", "") and h.get("Content-Disposition", "").endswith(".zip"), h)
 z = zip_of(body)
 names = set(z.namelist())
-for n in ("account.json", "couple.json", "moods.json", "daily-questions.json", "quiz.json", "lists.json", "countdowns.json", "pet.json", "streak.json", "activity.json", "photos/index.json", "README.txt"):
+for n in ("account.json", "couple.json", "moods.json", "daily-questions.json", "quiz.json", "lists.json", "countdowns.json", "pet.json", "streak.json", "activity.json", "games.json", "game-history.json", "photos/index.json", "README.txt"):
     chk(f"ZIP enthält {n}", n in names)
 acc = j(z, "account.json")
 chk("account.json: E-Mail und Name", acc["email"] == f"ex-a1-{sfx}@test.invalid" and acc["displayName"] == "Person a1", acc)

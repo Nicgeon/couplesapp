@@ -3,6 +3,8 @@ package de.nicgeon.couplesapp
 import de.nicgeon.couplesapp.core.network.ReviewCountdown
 import de.nicgeon.couplesapp.core.network.ReviewListHighlight
 import de.nicgeon.couplesapp.core.network.ReviewLists
+import de.nicgeon.couplesapp.core.network.ReviewGameKind
+import de.nicgeon.couplesapp.core.network.ReviewGames
 import de.nicgeon.couplesapp.core.network.ReviewPoints
 import de.nicgeon.couplesapp.core.network.ReviewTouches
 import de.nicgeon.couplesapp.core.network.ReviewWeek
@@ -71,5 +73,19 @@ class ReviewTextsTest {
         assertEquals("Ben hat dir 7 Punkte geschenkt.", story(ReviewPoints(received = 7)))
         assertEquals("Eure gemeinsamen Tage haben dir 5 Punkte gebracht. Ben hat dir 3 Punkte geschenkt. 2 Käufe im Shop.", story(ReviewPoints(earned = 5, received = 3, purchases = 2)))
         assertEquals("1 Kauf im Shop.", story(ReviewPoints(purchases = 1)))
+    }
+
+    @Test
+    fun `Spiele der Woche - Arten und Ausgang, nie ein Inhalt`() {
+        fun story(g: ReviewGames) = ReviewTexts.gamesStory(week().copy(games = g), "Ben")
+        assertNull(story(ReviewGames()))
+        assertEquals(
+            "Ihr habt 4 Partien zu Ende gespielt: Tic-Tac-Toe 2×, Memory 1×, Wörter-Duell 1×. Du hast 2 gewonnen, Ben 1. 1 Partie ging ohne Sieger aus.",
+            story(ReviewGames(4, 2, 1, 1, 0, listOf(ReviewGameKind("tictactoe", 2), ReviewGameKind("memory", 1), ReviewGameKind("wordle", 1))))
+        )
+        assertEquals("Ihr habt 1 Partie zu Ende gespielt: Wahrheit oder Pflicht 1×. 1 Partie ging ohne Sieger aus.", story(ReviewGames(1, 0, 0, 0, 1, listOf(ReviewGameKind("truthdare", 1)))))
+        assertEquals("Ihr habt 2 Partien zu Ende gespielt: Vier gewinnt 2×. Du hast 0 gewonnen, Ben 2.", story(ReviewGames(2, 0, 2, 0, 0, listOf(ReviewGameKind("connect4", 2)))))
+        // Unbekannte Arten fallen weg, die Zahl bleibt
+        assertEquals("Ihr habt 1 Partie zu Ende gespielt. Du hast 1 gewonnen, Ben 0.", story(ReviewGames(1, 1, 0, 0, 0, listOf(ReviewGameKind("neu", 1)))))
     }
 }

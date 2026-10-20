@@ -30,6 +30,23 @@ data class GameListResponse(val games: List<GameInfo> = emptyList())
 @Serializable
 data class GameDetail(val game: GameInfo, val state: JsonObject = JsonObject(emptyMap()))
 
+/** Eine beendete Partie im Verlauf aus Sicht der Person: [result] ist win, lose, draw oder done (gemeinsames Ende). */
+@Serializable
+data class GameHistoryItem(val id: String, val kind: String, val finishedAt: String, val result: String)
+
+@Serializable
+data class GameKindTotal(val kind: String, val played: Int = 0, val won: Int = 0, val lost: Int = 0)
+
+/** Alle bisher gespielten Partien aus Sicht der Person (auch die schon aus der Liste entfernten). */
+@Serializable
+data class GameTotals(val played: Int = 0, val won: Int = 0, val lost: Int = 0, val draw: Int = 0, val done: Int = 0, val kinds: List<GameKindTotal> = emptyList()) {
+    /** Partien ohne Sieger: unentschieden oder gemeinsam beendet. */
+    val noWinner: Int get() = draw + done
+}
+
+@Serializable
+data class GameHistoryResponse(val items: List<GameHistoryItem> = emptyList(), val hasMore: Boolean = false, val totals: GameTotals = GameTotals())
+
 @Serializable
 data class CreateGameBody(val kind: String)
 

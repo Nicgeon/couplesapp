@@ -705,6 +705,14 @@ class ApiClient(
         client.get("$baseUrl/games") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
     }
 
+    /** Der Verlauf der beendeten Partien: eine Seite (neueste zuerst; `before` = Zeitpunkt der letzten gezeigten) und die Summen über alle. */
+    suspend fun gameHistory(token: String, before: String? = null): Result<de.nicgeon.couplesapp.games.GameHistoryResponse> = runCatching {
+        client.get("$baseUrl/games/history") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            if (before != null) parameter("before", before)
+        }.body()
+    }
+
     suspend fun game(token: String, id: String): Result<de.nicgeon.couplesapp.games.GameDetail> = runCatching {
         client.get("$baseUrl/games/$id") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
     }

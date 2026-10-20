@@ -241,7 +241,9 @@ data class PhotoItem(
 @Serializable
 data class MomentItem(
     val kind: String, val day: String, val code: String? = null, val n: Int = 0,
-    val text: String? = null, val myAnswer: String? = null, val partnerAnswer: String? = null, val askedBy: String? = null, val petName: String? = null
+    val text: String? = null, val myAnswer: String? = null, val partnerAnswer: String? = null, val askedBy: String? = null, val petName: String? = null,
+    /** Bei Partien (kind "game", code = Art): der Ausgang aus Sicht der Person: win, lose, draw oder done. */
+    val result: String? = null
 )
 
 /** Ein Tag im Stimmungsverlauf: das letzte Gefühl, das jede Person an diesem Tag gesetzt hat (null: nichts gesetzt). */
@@ -410,6 +412,14 @@ data class ReviewCountdowns(val reached: List<ReviewCountdown> = emptyList(), va
 @Serializable
 data class ReviewPoints(val earned: Int = 0, val gave: Int = 0, val received: Int = 0, val purchases: Int = 0)
 
+/** Eine Art Spiel in den Partien der Woche. */
+@Serializable
+data class ReviewGameKind(val kind: String, val count: Int)
+
+/** Die Partien der Woche aus Sicht der Person: gespielt, gewonnen, verloren, unentschieden, gemeinsam beendet, dazu die Arten nach Häufigkeit. */
+@Serializable
+data class ReviewGames(val played: Int = 0, val won: Int = 0, val lost: Int = 0, val draw: Int = 0, val together: Int = 0, val kinds: List<ReviewGameKind> = emptyList())
+
 @Serializable
 data class ReviewWeek(
     val weekStart: String,
@@ -430,7 +440,8 @@ data class ReviewWeek(
     val touches: ReviewTouches = ReviewTouches(),
     val lists: ReviewLists = ReviewLists(),
     val countdowns: ReviewCountdowns = ReviewCountdowns(),
-    val points: ReviewPoints = ReviewPoints()
+    val points: ReviewPoints = ReviewPoints(),
+    val games: ReviewGames = ReviewGames()
 )
 
 @Serializable

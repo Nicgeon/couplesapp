@@ -173,6 +173,9 @@ fun Route.gameRoutes() {
             call.respond(HttpStatusCode.Created, GameDetailDto(row.toDto(userId), JsonObject(emptyMap())))
         }
 
+        // Verlauf aller beendeten Partien (muss vor /{id} stehen, ist aber ein fester Pfad und geht dem Platzhalter ohnehin vor)
+        get("/history") { handleGameHistory(call) }
+
         get("/{id}") {
             val userId = call.currentUserId()
             val id = idParam(call) ?: return@get call.notFound()
@@ -258,6 +261,8 @@ fun Route.gameRoutes() {
                                 it[status] = "finished"; it[result] = end.first; it[winnerSeat] = end.second; it[finishedAt] = end.third
                             }
                         }
+                        // Das Ergebnis bleibt im Verlauf, auch wenn das Spiel später aus der Liste entfernt wird
+                        if (end != null) recordGameResult(row, end.first, end.second, end.third)
                         outcome
                     }
                 }
@@ -319,7 +324,10 @@ private fun detailOf(row: ResultRow, userId: UUID): GameDetailDto {
 
 /** Räumt alle Spiele eines Paars weg (Konto oder Paar gelöscht). */
 fun deleteGameData(coupleId: UUID) {
-    transaction { Games.deleteWhere { it.run { Games.coupleId eq coupleId } } }
+    transaction {
+        Games.deleteWhere { it.run { Games.coupleId eq coupleId } }
+        com.couplesapp.models.GameResults.deleteWhere { it.run { com.couplesapp.models.GameResults.coupleId eq coupleId } }
+    }
 }
 
 /** Räumt Spiele auf, die lange niemand angefasst hat (stündlicher Tick). */

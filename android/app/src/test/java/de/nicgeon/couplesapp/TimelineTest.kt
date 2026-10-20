@@ -108,4 +108,20 @@ class TimelineTest {
         assertNull(momentNote(pet("2026-10-01", "away")))
         assertEquals("Die Pflanze wächst weiter", momentNote(streak("2026-10-01", 7)))
     }
+
+    @Test fun `Spiele-Filter zeigt nur Partien, die Meilensteine nie`() {
+        val moments = listOf(
+            MomentItem(kind = "game", day = "2026-10-10", code = "tictactoe", result = "win"), MomentItem(kind = "game", day = "2026-10-09", code = "wordle", result = "lose"),
+            MomentItem(kind = "milestone", day = "2026-10-08", code = "streak", n = 7), MomentItem(kind = "pet", day = "2026-10-07", code = "away"),
+            MomentItem(kind = "daily", day = "2026-10-06", text = "Frage?")
+        )
+        fun kinds(f: TimelineFilter) = build(emptyList(), moments, f).filterIsInstance<TimelineRow.Moment>().map { it.item.kind }
+        assertEquals(listOf("game", "game"), kinds(TimelineFilter.GAMES))
+        assertEquals(listOf("milestone", "pet"), kinds(TimelineFilter.MILESTONES))
+        assertEquals(listOf("daily"), kinds(TimelineFilter.QUESTIONS))
+        assertEquals(listOf("game", "game", "milestone", "pet", "daily"), kinds(TimelineFilter.ALL))
+        // Eine Partie behält Art und Ausgang für die Karte
+        val card = build(emptyList(), moments, TimelineFilter.GAMES).filterIsInstance<TimelineRow.Moment>().first().item
+        assertEquals("tictactoe", card.code); assertEquals("win", card.result)
+    }
 }

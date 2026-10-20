@@ -54,6 +54,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Welcher Raum der Startseite zuletzt offen war (0 Wohnzimmer, 1 Küche): beim Zurückkommen von Quiz, Gutscheinen usw. derselbe Raum. */
     var homeRoom by mutableStateOf(0)
+    /** Wie weit die Startseite als Liste gescrollt war: beim Zurückkehren von einer Unterseite geht es an derselben Stelle weiter, nicht oben. */
+    var homeListScroll: Int = 0
 
     /** Zuletzt geladene Countdowns (nur im Speicher, gilt nur für diesen Partner): der Wandkalender steht beim Zurückkommen sofort da. Beim Abmelden verworfen. */
     var countdownCache by mutableStateOf<de.nicgeon.couplesapp.countdown.CountdownCache?>(null)

@@ -221,11 +221,33 @@ chk("Von jeder Art höchstens eins offen, insgesamt begrenzt", sum(1 for k, s in
 for gm in req("GET", "/games", a)[1]["games"]:
     if gm["status"] != "finished": req("DELETE", f"/games/{gm['id']}", a)
 
+# --- Verlauf: bleibt, auch wenn die Spiele entfernt sind ---
+s, h = req("GET", "/games/history", a)
+chk("Verlauf: beendete Partien stehen drin, auch die entfernten", s == 200 and h["totals"]["played"] >= 2 and len(h["items"]) == min(30, h["totals"]["played"]), h)
+chk("Verlauf: nur Art, Zeitpunkt und Ausgang, nie Inhalte", all(set(i) == {"id", "kind", "finishedAt", "result"} for i in h["items"]) and "target" not in json.dumps(h) and "state" not in json.dumps(h), h["items"][:1])
+ttt_a = [i["result"] for i in h["items"] if i["kind"] == "tictactoe"]
+_, hb = req("GET", "/games/history", b)
+ttt_b = [i["result"] for i in hb["items"] if i["kind"] == "tictactoe"]
+chk("Verlauf: derselbe Ausgang aus beiden Sichten (Sieg und Niederlage gegenläufig)", ttt_a and ttt_b and {ttt_a[0], ttt_b[0]} == {"win", "lose"}, (ttt_a, ttt_b))
+chk("Verlauf: Summen stimmen mit den Einträgen", h["totals"]["played"] == h["totals"]["won"] + h["totals"]["lost"] + h["totals"]["draw"] + h["totals"]["done"] and sum(k["played"] for k in h["totals"]["kinds"]) == h["totals"]["played"], h["totals"])
+chk("Verlauf: gemeinsames Ende und Unentschieden aus beiden Sichten gleich", any(i["kind"] == "knowme" and i["result"] == "draw" for i in h["items"]) and any(i["kind"] == "knowme" and i["result"] == "draw" for i in hb["items"]), h["items"])
+s, p1 = req("GET", "/games/history?limit=1", a)
+chk("Verlauf: Seiten mit limit und before", s == 200 and len(p1["items"]) == 1 and p1["hasMore"], p1)
+s, p2 = req("GET", "/games/history?limit=1&before=" + p1["items"][0]["finishedAt"], a)
+chk("Verlauf: nächste Seite ist eine andere Partie", s == 200 and p2["items"] and p2["items"][0]["id"] != p1["items"][0]["id"], p2)
+chk("Verlauf: ohne Partner 400, ohne Token 401", req("GET", "/games/history", solo)[0] == 400 and req("GET", "/games/history")[0] == 401)
+s, mo = req("GET", "/moments?limit=60", a)
+chk("Zeitleiste: gespielte Partien als Momente (Art, Ausgang, Tag)", s == 200 and any(x["kind"] == "game" and x["code"] == "tictactoe" and x["result"] in ("win", "lose") and len(x["day"]) == 10 for x in mo["items"]), mo)
+s, rv = req("GET", "/review/week", a)
+chk("Wochenrückblick: Partien der Woche mit Arten", s == 200 and rv["games"]["played"] >= 2 and rv["games"]["played"] == rv["games"]["won"] + rv["games"]["lost"] + rv["games"]["draw"] + rv["games"]["together"] and any(k["kind"] == "tictactoe" for k in rv["games"]["kinds"]), rv.get("games"))
+chk("Wochenrückblick: nie Inhalte aus Spielen", "target" not in json.dumps(rv.get("games")) and "word" not in json.dumps(rv.get("games")))
+
 # --- Fremde Paare ---
 c, d = pair("c", "Cora", "Dirk")
 s, cg = req("POST", "/games", c, {"kind": "tictactoe"})
 chk("anderes Paar sieht keine fremden Spiele", req("GET", "/games", a)[1]["games"] == [] or all(x["id"] != cg["game"]["id"] for x in req("GET", "/games", a)[1]["games"]))
 chk("anderes Paar kann fremdes Spiel nicht annehmen", req("POST", f"/games/{cg['game']['id']}/accept", a)[0] in (400, 404))
+chk("anderes Paar sieht den Verlauf nicht", req("GET", "/games/history", c)[1]["totals"]["played"] == 0 and req("GET", "/games/history", c)[1]["items"] == [])
 
 psrv.shutdown()
 print("\n%d fehlgeschlagen" % len(F) if F else "\nalles bestanden")

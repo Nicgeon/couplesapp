@@ -1,6 +1,7 @@
 package de.nicgeon.couplesapp.review
 
 import de.nicgeon.couplesapp.R
+import de.nicgeon.couplesapp.games.GameKind
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.i18n.tPlural
 import de.nicgeon.couplesapp.core.network.ReviewCountdown
@@ -38,6 +39,23 @@ object ReviewTexts {
             if (p.purchases > 0) add(tPlural(R.plurals.review_points_purchases, p.purchases))
         }.joinToString(" ")
     }
+
+    /**
+     * „Ihr habt 4 Partien zu Ende gespielt: Tic-Tac-Toe 2×, Memory 1×, Wörter-Duell 1×. Du hast 2 gewonnen, Ben 1, 1 ging ohne Sieger aus.“ – nur die Teile,
+     * zu denen es etwas gibt; null ohne Partien. Nie ein Inhalt aus einem Spiel.
+     */
+    fun gamesStory(w: ReviewWeek, partnerName: String): String? {
+        if (!RecapPlan.hasGames(w)) return null
+        val g = w.games
+        val kinds = g.kinds.mapNotNull { k -> GameKind.fromWire(k.kind)?.let { "${t(it.title)} ${k.count}×" } }.take(MAX_GAME_KINDS).joinToString(", ")
+        val score = buildList {
+            if (g.won + g.lost > 0) add(t(R.string.review_games_score, g.won, partnerName, g.lost))
+            if (g.draw + g.together > 0) add(tPlural(R.plurals.review_games_none, g.draw + g.together))
+        }.joinToString(" ")
+        return listOf(tPlural(R.plurals.review_games_played, g.played) + if (kinds.isNotEmpty()) ": $kinds." else ".", score).filter { it.isNotBlank() }.joinToString(" ")
+    }
+
+    private const val MAX_GAME_KINDS = 4
 
     /** Anzahl je Listenart: „3× Date-Ideen · 1× Wunschliste“; leer, wenn nichts erledigt ist. */
     fun listKinds(w: ReviewWeek): String = listOf(

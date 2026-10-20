@@ -131,6 +131,7 @@ object ExportBuilder {
         files += "daily-questions.json" to pretty(dailyQuestions(coupleId, userId, partnerId, language))
         files += "own-questions.json" to pretty(ownQuestions(coupleId, userId))
         files += "games.json" to pretty(games(coupleId, userId))
+        files += "game-history.json" to pretty(gameHistory(coupleId, userId))
         files += "quiz.json" to pretty(quiz(coupleId, userId, partnerId))
         files += "lists.json" to pretty(lists(coupleId, userId))
         files += "countdowns.json" to pretty(countdowns(coupleId, userId))
@@ -205,6 +206,17 @@ object ExportBuilder {
                     put("askedOn", str(r[CoupleQuestions.usedDay]?.toString()))
                 })
             }
+        }
+    }
+
+    /** Der Verlauf der Partien (auch der schon aus der Liste entfernten): Art, Zeitpunkt und Ausgang aus Sicht der Person, sonst nichts. */
+    private fun gameHistory(coupleId: UUID, me: UUID): JsonElement = buildJsonArray {
+        com.couplesapp.routes.gameResultsOf(coupleId).reversed().forEach { r ->
+            add(buildJsonObject {
+                put("kind", r[com.couplesapp.models.GameResults.kind])
+                put("finishedAt", r[com.couplesapp.models.GameResults.finishedAt].toString())
+                put("result", com.couplesapp.routes.GameHistoryMath.viewerResult(r[com.couplesapp.models.GameResults.result], r[com.couplesapp.models.GameResults.winnerId], me))
+            })
         }
     }
 
@@ -467,6 +479,7 @@ object ExportBuilder {
             appendLine("daily-questions.json Fragen des Tages mit den Antworten (die des Partners erst, nachdem du geantwortet hast)")
             appendLine("own-questions.json   Eigene Fragen, die du für die Frage des Tages geschrieben hast (wartende und gestellte)")
             appendLine("games.json           Eure Minispiele: Art, Ausgang und der Stand, den du in der App sehen kannst (ohne Geheimnisse deines Partners)")
+            appendLine("game-history.json   Euer Verlauf: jede zu Ende gespielte Partie mit Art, Zeitpunkt und Ausgang aus deiner Sicht")
             appendLine("quiz.json            Quizfragen, die du beantwortet hast, und eure eigenen Quizzes")
             appendLine("lists.json           Eure Listen mit allen Punkten (ohne Reservierungen eigener Wünsche)")
             appendLine("countdowns.json      Eure Countdowns")
@@ -496,6 +509,7 @@ object ExportBuilder {
             appendLine("daily-questions.json Questions of the day with the answers (your partner's only after you answered)")
             appendLine("own-questions.json   Your own questions for the question of the day (waiting and asked)")
             appendLine("games.json           Your mini games: kind, outcome and the state you can see in the app (without your partner's secrets)")
+            appendLine("game-history.json   Your history: every finished game with kind, time and outcome from your side")
             appendLine("quiz.json            Quiz questions you answered, and your own quizzes")
             appendLine("lists.json           Your lists with all items (without reservations of your own wishes)")
             appendLine("countdowns.json      Your countdowns")

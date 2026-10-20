@@ -223,13 +223,14 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
                         TimelineFilter.ALL to R.string.memories_filter_all, TimelineFilter.PHOTOS to R.string.memories_filter_photos,
-                        TimelineFilter.QUESTIONS to R.string.memories_filter_questions, TimelineFilter.MILESTONES to R.string.memories_filter_milestones
+                        TimelineFilter.QUESTIONS to R.string.memories_filter_questions, TimelineFilter.MILESTONES to R.string.memories_filter_milestones,
+                        TimelineFilter.GAMES to R.string.memories_filter_games
                     ).forEach { (f, label) ->
                         FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(t(label)) })
                     }
                 }
                 val entries = buildTimeline(items, moments, filter, AppLocale.locale())
-                val anyMore = (hasMore && filter != TimelineFilter.QUESTIONS && filter != TimelineFilter.MILESTONES) || (momentsMore && filter != TimelineFilter.PHOTOS)
+                val anyMore = (hasMore && filter != TimelineFilter.QUESTIONS && filter != TimelineFilter.MILESTONES && filter != TimelineFilter.GAMES) || (momentsMore && filter != TimelineFilter.PHOTOS)
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
@@ -237,7 +238,7 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
                     if (filter == TimelineFilter.ALL || filter == TimelineFilter.PHOTOS) item(key = "info") { InfoRow(items.size, hasMore, source) }
                     if (entries.isEmpty() && !loading && filter != TimelineFilter.ALL) item(key = "empty") {
                         Text(
-                            t(when (filter) { TimelineFilter.QUESTIONS -> R.string.memories_questions_empty; TimelineFilter.MILESTONES -> R.string.memories_milestones_empty; else -> R.string.memories_photos_label }),
+                            t(when (filter) { TimelineFilter.QUESTIONS -> R.string.memories_questions_empty; TimelineFilter.MILESTONES -> R.string.memories_milestones_empty; TimelineFilter.GAMES -> R.string.memories_games_empty; else -> R.string.memories_photos_label }),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 24.dp)
                         )
                     }
@@ -277,7 +278,8 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
                 }
             }
         }
-        if (items.isNotEmpty() && source?.canUpload != false) {
+        // Der Knopf gehört zur Zeitleiste, auch wenn sie nur Fragen und Meilensteine zeigt; ohne alles zeigt der leere Zustand den Weg selbst
+        if ((items.isNotEmpty() || moments.isNotEmpty()) && source?.canUpload != false) {
             FloatingActionButton(
                 onClick = ::onAdd,
                 shape = RoundedCornerShape(20.dp),

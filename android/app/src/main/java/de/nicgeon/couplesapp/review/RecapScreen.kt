@@ -69,6 +69,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.nicgeon.couplesapp.R
+import androidx.compose.material.icons.outlined.SportsEsports
+import de.nicgeon.couplesapp.games.GameLogo
+import de.nicgeon.couplesapp.games.GameKind
 import de.nicgeon.couplesapp.core.data.Resource
 import de.nicgeon.couplesapp.core.i18n.AppLocale
 import de.nicgeon.couplesapp.core.i18n.t
@@ -98,6 +101,7 @@ internal fun slideBrush(slide: RecapSlide, w: ReviewWeek): Brush = when (slide) 
     RecapSlide.TOUCH -> Brush.linearGradient(listOf(Color(0xFFB8325F), Color(0xFFD9547E), Color(0xFFE9A23B)), Offset.Zero, Offset(500f, 1800f))
     RecapSlide.LISTS -> Brush.verticalGradient(listOf(Color(0xFF1F5A44), Color(0xFF2F7A57), Color(0xFF5FA77C)))
     RecapSlide.POINTS -> Brush.linearGradient(listOf(Color(0xFFB8325F), Color(0xFFD9547E), Color(0xFFE9A23B)), Offset.Zero, Offset(500f, 1800f))
+    RecapSlide.GAMES -> Brush.verticalGradient(listOf(Color(0xFF17404A), Color(0xFF1B717C), Color(0xFF4F9FAA)))
     RecapSlide.COUNTDOWN -> Brush.verticalGradient(listOf(Color(0xFF26233A), Color(0xFF4B2F94), Color(0xFF7A52D6)))
     RecapSlide.STARTER -> Brush.verticalGradient(listOf(Color(0xFFFFF3DD), Color(0xFFFFD98A)))
 }
@@ -247,6 +251,7 @@ internal fun SlideBody(slide: RecapSlide, d: ReviewWeek, myName: String, partner
             RecapSlide.QUIZ -> Quiz(d, reduce, fg)
             RecapSlide.LISTS -> Lists(d, reduce, fg)
             RecapSlide.POINTS -> PointsSlide(d, partnerName, reduce, fg)
+            RecapSlide.GAMES -> GamesSlide(d, partnerName, reduce, fg)
             RecapSlide.COUNTDOWN -> CountdownSlide(d, reduce, fg)
             RecapSlide.STARTER -> Starter(d, reduce, fg)
             RecapSlide.OUTRO -> Outro(d, reduce, onDetails, onClose)
@@ -519,6 +524,27 @@ private fun PointsSlide(d: ReviewWeek, partnerName: String, reduce: Boolean, fg:
 }
 
 @Composable
+private fun GamesSlide(d: ReviewWeek, partnerName: String, reduce: Boolean, fg: Color) = Centered {
+    val count = reveal(reduce, 200, 1000)
+    val g = d.games
+    Text(t(R.string.recap_games_lead), color = fg.copy(alpha = 0.92f), style = MaterialTheme.typography.titleMedium)
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Big("${(g.played * count).roundToInt()}", 190, fg)
+        Text(tPlural(R.plurals.review_games_unit, g.played), color = fg, fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(bottom = 30.dp))
+    }
+    // Die Logos der gespielten Spiele, höchstens vier
+    val shown = g.kinds.mapNotNull { GameKind.fromWire(it.kind) }.take(4)
+    if (shown.isNotEmpty()) {
+        Spacer(Modifier.height(18.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { shown.forEach { GameLogo(it, 56.dp) } }
+    }
+    ReviewTexts.gamesStory(d, partnerName)?.let {
+        Spacer(Modifier.height(22.dp))
+        Text(it, color = fg, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.widthIn(max = 310.dp))
+    }
+}
+
+@Composable
 private fun CountdownSlide(d: ReviewWeek, reduce: Boolean, fg: Color) = Centered {
     val count = reveal(reduce, 200, 1000)
     val next = d.countdowns.next
@@ -582,6 +608,7 @@ private fun Outro(d: ReviewWeek, reduce: Boolean, onDetails: () -> Unit, onClose
             if (RecapPlan.touchTotal(d) > 0) add(Triple(Icons.Filled.Favorite, "${RecapPlan.touchTotal(d)}", t(R.string.recap_row_touches)))
             if (d.lists.done > 0) add(Triple(Icons.Outlined.Checklist, "${d.lists.done}", t(R.string.recap_row_lists)))
             if (RecapPlan.hasPoints(d)) add(Triple(Icons.Filled.Favorite, "${d.points.earned + d.points.gave + d.points.received}", t(R.string.recap_row_points)))
+            if (RecapPlan.hasGames(d)) add(Triple(Icons.Outlined.SportsEsports, "${d.games.played}", t(R.string.recap_row_games)))
             if (d.photos.count > 0) add(Triple(Icons.Outlined.Image, "${d.photos.count}", t(R.string.recap_row_photos)))
             val care = RecapPlan.petTotal(d)
             if (d.pet.name != null && care > 0) add(Triple(Icons.Outlined.Pets, "$care×", t(R.string.recap_row_pet, d.pet.name)))

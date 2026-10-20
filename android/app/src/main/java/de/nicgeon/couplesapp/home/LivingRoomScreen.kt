@@ -42,6 +42,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -208,7 +209,10 @@ fun LivingRoomScreen(
     val displayName = viewModel.displayName ?: viewModel.email?.substringBefore('@') ?: "du"
     if (viewModel.ui.homeLayout == "list") {
         // Liste statt Szene: dieselben Ziele als ruhige Zeilen, gut für Bildschirmleser und kleine Geräte
-        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        // Die Liste hält ihre Stelle im ViewModel: Wer von einer Unterseite zurückkommt, steht wieder dort, wo er war
+        val listScroll = rememberScrollState(viewModel.homeListScroll)
+        LaunchedEffect(listScroll) { snapshotFlow { listScroll.value }.collect { viewModel.homeListScroll = it } }
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(listScroll)) {
             RoomHeader(
                 name = displayName,
                 myInitial = (viewModel.displayName ?: viewModel.email)?.firstOrNull()?.uppercaseChar(),

@@ -1596,6 +1596,23 @@
     <string name="recap_points_lead">Euer Sparschwein diese Woche</string>
     <string name="recap_row_points">Punkte</string>
     <string name="card_row_points">Punkte</string>
+    <string name="review_games_title">Spiele</string>
+    <plurals name="review_games_played">
+        <item quantity="one">Ihr habt 1 Partie zu Ende gespielt</item>
+        <item quantity="other">Ihr habt %1$d Partien zu Ende gespielt</item>
+    </plurals>
+    <string name="review_games_score">Du hast %1$d gewonnen, %2$s %3$d.</string>
+    <plurals name="review_games_none">
+        <item quantity="one">1 Partie ging ohne Sieger aus.</item>
+        <item quantity="other">%1$d Partien gingen ohne Sieger aus.</item>
+    </plurals>
+    <plurals name="review_games_unit">
+        <item quantity="one">Partie</item>
+        <item quantity="other">Partien</item>
+    </plurals>
+    <string name="recap_games_lead">Gespielt habt ihr</string>
+    <string name="recap_row_games">Partien</string>
+    <string name="card_row_games">Partien</string>
     <string name="daily_own_open">Eigene Frage schreiben</string>
     <string name="daily_own_title">Eure eigenen Fragen</string>
     <string name="daily_own_intro">Schreib eine Frage für %1$s und dich. Sie wird zur Frage des Tages, wenn sie an der Reihe ist, und %1$s sieht sie erst dann.</string>
@@ -1628,6 +1645,8 @@
     <string name="memories_filter_milestones">Meilensteine</string>
     <string name="memories_questions_empty">Beantwortete Fragen des Tages erscheinen hier.</string>
     <string name="memories_milestones_empty">Meilensteine wie 100 Tage in Folge erscheinen hier.</string>
+    <string name="memories_filter_games">Spiele</string>
+    <string name="memories_games_empty">Zu Ende gespielte Partien erscheinen hier.</string>
     <string name="push_photo_proposed">%1$s schlägt eine Fotoquelle für eure Erinnerungen vor</string>
     <string name="push_photo_accepted">%1$s hat eure Fotoquelle angenommen</string>
     <string name="push_photo_declined">%1$s hat deinen Vorschlag für die Fotoquelle abgelehnt</string>
@@ -1707,6 +1726,22 @@
     <string name="games_open">Spiel öffnen</string>
     <string name="games_already_open">Läuft schon oder wartet auf Antwort</string>
     <string name="games_remove">Entfernen</string>
+    <string name="games_section_history">Verlauf</string>
+    <string name="games_history_open">Verlauf öffnen</string>
+    <plurals name="games_history_played">
+        <item quantity="one">1 Partie gespielt</item>
+        <item quantity="other">%1$d Partien gespielt</item>
+    </plurals>
+    <string name="games_history_score">Du %1$d : %3$d %2$s</string>
+    <string name="games_history_empty">Noch keine Partie zu Ende gespielt. Hier sammelt sich euer Verlauf.</string>
+    <string name="games_history_stat_played">Gespielt</string>
+    <string name="games_history_stat_won">Deine Siege</string>
+    <string name="games_history_stat_lost">Siege von %1$s</string>
+    <string name="games_history_stat_none">Ohne Sieger</string>
+    <string name="games_history_by_kind">Nach Spiel</string>
+    <string name="games_history_recent">Zuletzt gespielt</string>
+    <string name="games_history_kind_line">%1$d× · %2$s</string>
+    <string name="games_history_more">Mehr laden</string>
     <string name="games_remove_title">Spiel entfernen?</string>
     <string name="games_remove_text">Es verschwindet bei euch beiden aus der Liste.</string>
     <string name="games_end">Spiel beenden</string>

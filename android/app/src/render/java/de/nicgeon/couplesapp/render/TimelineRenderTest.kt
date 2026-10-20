@@ -26,6 +26,9 @@ class TimelineRenderTest : RenderTestBase() {
         MomentItem("daily", "2026-10-12", text = "Welchen Ort würdest du gern mit mir noch entdecken?", myAnswer = "Lissabon", partnerAnswer = "Die Dolomiten", askedBy = "partner"),
         MomentItem("milestone", "2026-10-10", code = "streak", n = 30),
         MomentItem("milestone", "2026-10-05", code = "anniversary", n = 2),
+        MomentItem("game", "2026-10-13", code = "wordle", result = "win"),
+        MomentItem("game", "2026-10-13", code = "tictactoe", result = "lose"),
+        MomentItem("game", "2026-10-11", code = "knowme", result = "draw"),
         MomentItem("pet", "2026-10-03", code = "away", petName = "Mimi"),
         MomentItem("pet", "2026-10-04", code = "returned", petName = "Mimi"),
         MomentItem("milestone", "2026-09-01", code = "joined")

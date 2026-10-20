@@ -66,6 +66,9 @@ class MomentsMathTest {
     @Test fun `neueste zuerst, am selben Tag Frage vor Meilenstein vor Haustier`() {
         val all = listOf(m("2026-10-01", "pet"), m("2026-10-01", "milestone", 30), m("2026-10-01"), m("2026-10-02"))
         assertEquals(listOf("daily", "daily", "milestone", "pet"), MomentsMath.page(all, null, 10).first.map { it.kind })
+        // Gespielte Partien kommen am Tag nach den Haustier-Ereignissen
+        val withGame = all + m("2026-10-01", "game")
+        assertEquals(listOf("daily", "milestone", "pet", "game"), MomentsMath.page(withGame, null, 10).first.filter { it.day == "2026-10-01" }.map { it.kind })
         assertEquals("2026-10-02", MomentsMath.page(all, null, 10).first.first().day)
     }
 }

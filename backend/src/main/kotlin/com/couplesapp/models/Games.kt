@@ -27,3 +27,19 @@ object Games : UUIDTable("games") {
     val updatedAt = timestamp("updated_at").defaultExpression(CurrentTimestamp())
     val finishedAt = timestamp("finished_at").nullable()
 }
+
+/**
+ * Das Ergebnis einer beendeten Partie für den Verlauf (Erinnerungen, Minispiele, Wochenrückblick). Es bleibt, auch wenn das Spiel aus der Liste entfernt
+ * wird, und enthält nie etwas aus dem Spiel (keine Wörter, Karten, Antworten): nur Art, Ausgang und Zeitpunkt. [result] ist „win“ ([winnerId] gesetzt),
+ * „draw“ oder „done“ (gemeinsames Ende). Ohne Fremdschlüssel; Konto- und Paarlöschung räumen mit [deleteGameData] auf.
+ */
+object GameResults : UUIDTable("game_results") {
+    val coupleId = uuid("couple_id").index()
+    val gameId = uuid("game_id").uniqueIndex()
+    val kind = varchar("kind", 20)
+    val creatorId = uuid("creator_id")
+    val partnerId = uuid("partner_id")
+    val result = varchar("result", 8)
+    val winnerId = uuid("winner_id").nullable()
+    val finishedAt = timestamp("finished_at")
+}

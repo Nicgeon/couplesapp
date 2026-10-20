@@ -21,7 +21,7 @@ Zweck ist allein der Betrieb der App für dich und deinen Partner bzw. deine Par
 | E-Mail-Adresse, Passwort (nur als Hash gespeichert), Anzeigename | Konto, Anmeldung, Passwort-Reset | du; dein Partner sieht den Anzeigenamen |
 | Spitzname, den du für deinen Partner vergibst | Anzeige in deiner App, deinen Widgets und Meldungen | nur du (dein Partner sieht ihn nie) |
 | Verknüpfung mit deinem Partner (Einladungscode, Jahrestag) | Paar-Funktionen | ihr beide |
-| Stimmung, Antworten (Frage des Tages, Quiz), Listen, Countdowns, Berührungen, Minispiele (Spielstände, auch Zeichnungen und Antworten; geheime Teile bis zum Ende nur für die eigene Person), Haustier- und Streak-Stand, Wochenrückblick | Funktionen der App | ihr beide (Antworten des Partners erst nach der eigenen Antwort) |
+| Stimmung, Antworten (Frage des Tages, Quiz), Listen, Countdowns, Berührungen, Minispiele (Spielstände, auch Zeichnungen und Antworten; geheime Teile bis zum Ende nur für die eigene Person; dazu der Verlauf mit Art, Ausgang und Zeitpunkt jeder Partie), Haustier- und Streak-Stand, Wochenrückblick | Funktionen der App | ihr beide (Antworten des Partners erst nach der eigenen Antwort) |
 | Fotos („Erinnerungen“) samt Bildunterschrift | Erinnerungen; auf dem Server mit AES-256-GCM verschlüsselt | ihr beide |
 | Zugangsdaten zu einem eigenen Immich-Server (nur wenn du ihn einrichtest) | Fotos von dort anzeigen; verschlüsselt gespeichert | nur der Server |
 | Sitzungen (Gerätename, Zeitpunkte, Hash des Erneuerungstokens) | Anmeldung auf mehreren Geräten, Abmelden aus der Ferne | du |

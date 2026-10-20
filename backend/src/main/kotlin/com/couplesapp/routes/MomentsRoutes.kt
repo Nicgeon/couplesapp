@@ -6,6 +6,7 @@ import com.couplesapp.models.DailyActivities
 import com.couplesapp.models.DailyAnswers
 import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.Events
+import com.couplesapp.models.GameResults
 import com.couplesapp.models.Pets
 import com.couplesapp.security.RateLimiter
 import com.couplesapp.security.currentUserId
@@ -28,15 +29,15 @@ import java.time.LocalDate
 import java.util.UUID
 
 /**
- * Ein Moment der Zeitleiste in den Erinnerungen (neben den Fotos): eine beantwortete Frage des Tages, ein Meilenstein oder ein Haustier-Ereignis.
- * [kind] "daily" | "milestone" | "pet"; [code] bei Meilensteinen "streak" | "anniversary" | "joined", beim Haustier "away" | "returned"; [n] die Tage in Folge
- * oder die Jahre. Antworten und Fragen stehen nur für das eigene Paar da, die Antwort des Partners erst, wenn man selbst geantwortet hat.
+ * Ein Moment der Zeitleiste in den Erinnerungen (neben den Fotos): eine beantwortete Frage des Tages, ein Meilenstein, ein Haustier-Ereignis oder eine gespielte Partie.
+ * [kind] "daily" | "milestone" | "pet" | "game"; [code] bei Meilensteinen "streak" | "anniversary" | "joined", beim Haustier "away" | "returned"; [n] die Tage in Folge
+ * oder die Jahre. Bei [kind] "game" ist [code] die Art des Spiels und [result] der Ausgang aus Sicht der Person ("win", "lose", "draw", "done"). Antworten und Fragen stehen nur für das eigene Paar da, die Antwort des Partners erst, wenn man selbst geantwortet hat.
  */
 @Serializable
 data class MomentDto(
     val kind: String, val day: String, val code: String? = null, val n: Int = 0,
     val text: String? = null, val myAnswer: String? = null, val partnerAnswer: String? = null, val askedBy: String? = null,
-    val petName: String? = null
+    val petName: String? = null, val result: String? = null
 )
 
 @Serializable
@@ -68,7 +69,7 @@ object MomentsMath {
     fun anniversaries(date: LocalDate, today: LocalDate): List<Pair<LocalDate, Int>> =
         ((date.year + 1)..today.year).map { CountdownMath.occurrenceIn(date, it) to (it - date.year) }.filter { it.first <= today }
 
-    private fun order(kind: String) = when (kind) { "daily" -> 0; "milestone" -> 1; else -> 2 }
+    private fun order(kind: String) = when (kind) { "daily" -> 0; "milestone" -> 1; "pet" -> 2; else -> 3 }
 
     /**
      * Eine Seite der Zeitleiste, neueste zuerst. Es werden nur Momente vor [before] genommen, und die Seite endet an einer Tagesgrenze
@@ -126,6 +127,14 @@ private fun momentsOf(coupleId: UUID, viewerId: UUID, partnerId: UUID, language:
     val petName = transaction { Pets.select { Pets.coupleId eq coupleId }.singleOrNull()?.get(Pets.name) }
     transaction { Events.select { (Events.coupleId eq coupleId) and ((Events.kind eq "pet_away") or (Events.kind eq "pet_returned")) }.toList() }.forEach { e ->
         out += MomentDto(kind = "pet", day = e[Events.createdAt].atZone(STREAK_ZONE).toLocalDate().toString(), code = if (e[Events.kind] == "pet_away") "away" else "returned", petName = petName)
+    }
+
+    // Gespielte Partien (nur Art, Ausgang und Tag; die letzten 500 reichen für die Zeitleiste, der ganze Verlauf steht bei den Minispielen)
+    gameResultsOf(coupleId, limit = 500).forEach { r ->
+        out += MomentDto(
+            kind = "game", day = r[GameResults.finishedAt].atZone(STREAK_ZONE).toLocalDate().toString(), code = r[GameResults.kind],
+            result = GameHistoryMath.viewerResult(r[GameResults.result], r[GameResults.winnerId], viewerId)
+        )
     }
     return out
 }

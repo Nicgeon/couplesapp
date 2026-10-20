@@ -1596,6 +1596,23 @@
     <string name="recap_points_lead">Your piggy bank this week</string>
     <string name="recap_row_points">Points</string>
     <string name="card_row_points">Points</string>
+    <string name="review_games_title">Games</string>
+    <plurals name="review_games_played">
+        <item quantity="one">You finished 1 game</item>
+        <item quantity="other">You finished %1$d games</item>
+    </plurals>
+    <string name="review_games_score">You won %1$d, %2$s %3$d.</string>
+    <plurals name="review_games_none">
+        <item quantity="one">1 game ended without a winner.</item>
+        <item quantity="other">%1$d games ended without a winner.</item>
+    </plurals>
+    <plurals name="review_games_unit">
+        <item quantity="one">game</item>
+        <item quantity="other">games</item>
+    </plurals>
+    <string name="recap_games_lead">You played</string>
+    <string name="recap_row_games">Games</string>
+    <string name="card_row_games">Games</string>
     <string name="daily_own_open">Write your own question</string>
     <string name="daily_own_title">Your own questions</string>
     <string name="daily_own_intro">Write a question for %1$s and yourself. It becomes the question of the day when it\'s its turn, and %1$s only sees it then.</string>
@@ -1628,6 +1645,8 @@
     <string name="memories_filter_milestones">Milestones</string>
     <string name="memories_questions_empty">Answered questions of the day show up here.</string>
     <string name="memories_milestones_empty">Milestones like 100 days in a row show up here.</string>
+    <string name="memories_filter_games">Games</string>
+    <string name="memories_games_empty">Games you finish appear here.</string>
     <string name="push_photo_proposed">%1$s suggests a photo source for your memories</string>
     <string name="push_photo_accepted">%1$s accepted your photo source</string>
     <string name="push_photo_declined">%1$s declined your photo source suggestion</string>
@@ -1707,6 +1726,22 @@
     <string name="games_open">Open game</string>
     <string name="games_already_open">One is already running or waiting</string>
     <string name="games_remove">Remove</string>
+    <string name="games_section_history">History</string>
+    <string name="games_history_open">Open history</string>
+    <plurals name="games_history_played">
+        <item quantity="one">1 game played</item>
+        <item quantity="other">%1$d games played</item>
+    </plurals>
+    <string name="games_history_score">You %1$d : %3$d %2$s</string>
+    <string name="games_history_empty">No game finished yet. Your history will collect here.</string>
+    <string name="games_history_stat_played">Played</string>
+    <string name="games_history_stat_won">Your wins</string>
+    <string name="games_history_stat_lost">Wins by %1$s</string>
+    <string name="games_history_stat_none">No winner</string>
+    <string name="games_history_by_kind">By game</string>
+    <string name="games_history_recent">Recently played</string>
+    <string name="games_history_kind_line">%1$d× · %2$s</string>
+    <string name="games_history_more">Load more</string>
     <string name="games_remove_title">Remove game?</string>
     <string name="games_remove_text">It disappears from the list for both of you.</string>
     <string name="games_end">End game</string>

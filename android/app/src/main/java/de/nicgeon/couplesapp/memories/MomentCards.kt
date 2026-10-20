@@ -39,6 +39,10 @@ import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.i18n.tPlural
 import de.nicgeon.couplesapp.core.network.MomentItem
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
+import de.nicgeon.couplesapp.games.GameKind
+import de.nicgeon.couplesapp.games.GameLogo
+import de.nicgeon.couplesapp.games.resultText
+import de.nicgeon.couplesapp.games.tone
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -91,6 +95,20 @@ fun MomentCard(m: MomentItem, partnerName: String, expanded: Boolean, onToggle: 
                 Text(m.text.orEmpty(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 m.myAnswer?.let { Text(t(R.string.daily_history_you, it), style = MaterialTheme.typography.bodyMedium, maxLines = lines, overflow = TextOverflow.Ellipsis) }
                 m.partnerAnswer?.let { Text(t(R.string.daily_history_partner, partnerName, it), style = MaterialTheme.typography.bodyMedium, maxLines = lines, overflow = TextOverflow.Ellipsis) }
+            }
+        }
+    } else if (m.kind == "game") {
+        // Eine gespielte Partie: das Logo des Spiels, der Name und wer gewonnen hat
+        val game = m.code?.let { GameKind.fromWire(it) }
+        val tint = game?.tone?.ink(extras.isDark) ?: scheme.primary
+        Row(
+            modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(tint.copy(alpha = if (extras.isDark) 0.22f else 0.14f)).padding(horizontal = 14.dp, vertical = 12.dp).heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (game != null) GameLogo(game, 40.dp)
+            Column(Modifier.weight(1f)) {
+                Text(game?.let { t(it.title) } ?: t(R.string.games_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
+                Text(listOf(t(resultText(m.result), partnerName), dayLabel(m.day)).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
         }
     } else {

@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -88,6 +89,8 @@ fun GamesScreen(viewModel: AppViewModel, token: String, partnerName: String, onB
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var tick by remember { mutableIntStateOf(0) }
+    var history by remember { mutableStateOf<GameHistoryResponse?>(null) }
+    var showHistory by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(token, tick) {
         api.games(token).onSuccess { games = it.games; message = "" }.onFailure { if (it is CancellationException) throw it; if (games == null) message = it.userMessage() }
@@ -107,7 +110,18 @@ fun GamesScreen(viewModel: AppViewModel, token: String, partnerName: String, onB
         onDispose { lifecycle.removeObserver(observer) }
     }
 
+    // Die Summen für die Zeile „Verlauf“: beim Öffnen und wenn eine Partie zu Ende gegangen ist (nicht bei jeder Änderung, die Abfrage hat ein Limit)
+    val finishedCount = games?.count { it.isFinished }
+    LaunchedEffect(token, finishedCount, showHistory) {
+        if (!showHistory) api.gameHistory(token).onSuccess { history = it }.onFailure { if (it is CancellationException) throw it }
+    }
+
     val open = openId?.let { id -> games?.firstOrNull { it.id == id } }
+    BackHandler(enabled = showHistory) { showHistory = false }
+    if (showHistory) {
+        GamesHistoryScreen(viewModel.apiClient, token, partnerName, onBack = { showHistory = false })
+        return
+    }
     // Zurück aus einem Spiel führt zur Übersicht (nicht gleich aus den Spielen heraus)
     BackHandler(enabled = openId != null) { openId = null; tick++ }
 
@@ -125,7 +139,7 @@ fun GamesScreen(viewModel: AppViewModel, token: String, partnerName: String, onB
     }
 
     GamesHub(
-        games = games, partnerName = partnerName, busy = busy, message = message,
+        games = games, partnerName = partnerName, busy = busy, message = message, totals = history?.totals, onHistory = { showHistory = true },
         onBack = onBack,
         onOpen = { openId = it.id },
         onCreate = { kind ->
@@ -155,7 +169,7 @@ fun GamesScreen(viewModel: AppViewModel, token: String, partnerName: String, onB
 /** Die Übersicht ohne Netz (für den Render-Prüfstand): Spiele, bei denen ich dran bin, Einladungen, wartende und beendete, dazu „Neues Spiel“. */
 @Composable
 internal fun GamesHub(
-    games: List<GameInfo>?, partnerName: String, busy: Boolean, message: String,
+    games: List<GameInfo>?, partnerName: String, busy: Boolean, message: String, totals: GameTotals?, onHistory: () -> Unit,
     onBack: () -> Unit, onOpen: (GameInfo) -> Unit, onCreate: (GameKind) -> Unit,
     onAccept: (GameInfo) -> Unit, onDecline: (GameInfo) -> Unit, onRemove: (GameInfo) -> Unit
 ) {
@@ -200,6 +214,11 @@ internal fun GamesHub(
             SectionTitle(t(R.string.games_section_finished))
             groups.finished.forEach { g -> GameRow(g, partnerName, trailingRemove = { confirmRemove = g }) { onOpen(g) } }
         }
+        // Der Verlauf aller zu Ende gespielten Partien, auch der schon entfernten
+        if (totals != null && totals.played > 0) {
+            SectionTitle(t(R.string.games_section_history))
+            HistoryLink(totals, partnerName, onHistory)
+        }
         if (games == null && message.isEmpty()) Text(t(R.string.games_loading), color = scheme.onSurfaceVariant, modifier = Modifier.padding(4.dp))
         Spacer(Modifier.size(8.dp))
     }
@@ -211,6 +230,25 @@ internal fun GamesHub(
             confirmButton = { TextButton(onClick = { onRemove(g); confirmRemove = null }) { Text(t(R.string.games_remove)) } },
             dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text(t(R.string.common_abbrechen)) } }
         )
+    }
+}
+
+/** Die Zeile „Verlauf“ unter den Spielen: Anzahl und Spielstand, tippen öffnet die Seite. */
+@Composable
+private fun HistoryLink(totals: GameTotals, partnerName: String, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val summary = historySummary(totals, partnerName)
+    Surface(
+        shape = MaterialTheme.shapes.large, color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(role = Role.Button, onClickLabel = t(R.string.games_history_open), onClick = onClick).semantics { contentDescription = t(R.string.games_section_history) + ". " + summary }
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 12.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.weight(1f).padding(vertical = 12.dp)) {
+                Text(t(R.string.games_section_history), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(summary, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = scheme.onSurfaceVariant)
+        }
     }
 }
 

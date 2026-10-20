@@ -24,8 +24,8 @@ fun groupByMonth(items: List<PhotoItem>, locale: Locale, zone: ZoneId = ZoneId.s
     }
 }
 
-/** Was die Zeitleiste zeigt: alles zusammen oder nur Fotos, Fragen oder Meilensteine (Meilensteine und Haustier-Ereignisse). */
-enum class TimelineFilter { ALL, PHOTOS, QUESTIONS, MILESTONES }
+/** Was die Zeitleiste zeigt: alles zusammen oder nur Fotos, Fragen, Meilensteine (Meilensteine und Haustier-Ereignisse) oder gespielte Partien. */
+enum class TimelineFilter { ALL, PHOTOS, QUESTIONS, MILESTONES, GAMES }
 
 /** Eine Zeile der Zeitleiste: Monatsüberschrift, bis zu drei Fotos nebeneinander oder ein Moment. */
 sealed interface TimelineRow {
@@ -52,7 +52,8 @@ fun buildTimeline(
                 TimelineFilter.ALL -> true
                 TimelineFilter.PHOTOS -> false
                 TimelineFilter.QUESTIONS -> it.kind == "daily"
-                TimelineFilter.MILESTONES -> it.kind != "daily"
+                TimelineFilter.MILESTONES -> it.kind != "daily" && it.kind != "game"
+                TimelineFilter.GAMES -> it.kind == "game"
             }
         }.forEach { m -> runCatching { LocalDate.parse(m.day) }.getOrNull()?.let { add(Atom(it, m, null, Long.MAX_VALUE)) } }
     }

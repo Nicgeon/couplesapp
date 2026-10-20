@@ -14,6 +14,10 @@ import de.nicgeon.couplesapp.games.BattleshipRules
 import de.nicgeon.couplesapp.games.GameBody
 import de.nicgeon.couplesapp.games.GameCtx
 import de.nicgeon.couplesapp.games.GameInfo
+import de.nicgeon.couplesapp.games.GamesHistoryContent
+import de.nicgeon.couplesapp.games.GameTotals
+import de.nicgeon.couplesapp.games.GameKindTotal
+import de.nicgeon.couplesapp.games.GameHistoryItem
 import de.nicgeon.couplesapp.games.GameKind
 import de.nicgeon.couplesapp.games.GamesHub
 import de.nicgeon.couplesapp.games.StatusChip
@@ -55,11 +59,26 @@ class GamesRenderTest : RenderTestBase() {
         info("tictactoe", turnMine = true), info("connect4", turnMine = false), info("battleship", "invited", seat = 1, turnMine = false),
         info("memory", "invited", seat = 0, turnMine = false), info("draw", "finished", turnMine = false, result = "win"), info("wordle", "finished", turnMine = false, result = "lose")
     )
-    private fun hub(name: String, dark: Boolean, lang: String = "de", games: List<GameInfo>? = list, message: String = "") = render(name, dark, 390, 1700, lang = lang) {
+    private val totals = GameTotals(12, 5, 4, 2, 1, listOf(GameKindTotal("tictactoe", 5, 2, 2), GameKindTotal("wordle", 4, 2, 1), GameKindTotal("knowme", 2, 0, 0), GameKindTotal("battleship", 1, 1, 0)))
+    private fun hub(name: String, dark: Boolean, lang: String = "de", games: List<GameInfo>? = list, message: String = "", stats: GameTotals? = totals) = render(name, dark, 390, 1900, lang = lang) {
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-            GamesHub(games, "Ben", busy = false, message = message, onBack = {}, onOpen = {}, onCreate = {}, onAccept = {}, onDecline = {}, onRemove = {})
+            GamesHub(games, "Ben", busy = false, message = message, totals = stats, onHistory = {}, onBack = {}, onOpen = {}, onCreate = {}, onAccept = {}, onDecline = {}, onRemove = {})
         }
     }
+    // Verlauf: Summen, Spielstand je Spiel und die letzten Partien (hell, dunkel, englisch, leer)
+    private val historyItems = listOf(
+        GameHistoryItem("1", "tictactoe", "2026-10-20T16:15:16Z", "win"), GameHistoryItem("2", "wordle", "2026-10-19T08:02:00Z", "lose"),
+        GameHistoryItem("3", "knowme", "2026-10-18T19:30:00Z", "draw"), GameHistoryItem("4", "truthdare", "2026-10-17T21:10:00Z", "done"), GameHistoryItem("5", "battleship", "2026-10-15T12:00:00Z", "win")
+    )
+    private fun history(name: String, dark: Boolean, lang: String = "de", stats: GameTotals = totals, items: List<GameHistoryItem> = historyItems, more: Boolean = true) = render(name, dark, 390, 1500, lang = lang) {
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+            GamesHistoryContent(stats, items, hasMore = more, partnerName = "Ben", loading = false, error = "", onBack = {}, onMore = {})
+        }
+    }
+    @Test fun historyLight() = history("games_history_light", false)
+    @Test fun historyDark() = history("games_history_dark", true)
+    @Test fun historyEnglish() = history("games_history_en", false, "en")
+    @Test fun historyEmpty() = history("games_history_empty", false, stats = GameTotals(), items = emptyList(), more = false)
     @Test fun hubLight() = hub("games_hub_light", false)
     @Test fun hubDark() = hub("games_hub_dark", true)
     @Test fun hubEnglish() = hub("games_hub_en", false, "en")

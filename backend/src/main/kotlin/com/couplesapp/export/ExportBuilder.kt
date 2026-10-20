@@ -18,6 +18,8 @@ import com.couplesapp.models.Events
 import com.couplesapp.models.ListItems
 import com.couplesapp.models.Moods
 import com.couplesapp.models.Pets
+import com.couplesapp.games.GameRegistry
+import com.couplesapp.models.Games
 import com.couplesapp.models.PhotoSourceProposals
 import com.couplesapp.models.PhotoSources
 import com.couplesapp.models.Photos
@@ -128,6 +130,7 @@ object ExportBuilder {
         files += "moods.json" to pretty(moods(userId, partnerId, events))
         files += "daily-questions.json" to pretty(dailyQuestions(coupleId, userId, partnerId, language))
         files += "own-questions.json" to pretty(ownQuestions(coupleId, userId))
+        files += "games.json" to pretty(games(coupleId, userId))
         files += "quiz.json" to pretty(quiz(coupleId, userId, partnerId))
         files += "lists.json" to pretty(lists(coupleId, userId))
         files += "countdowns.json" to pretty(countdowns(coupleId, userId))
@@ -202,6 +205,24 @@ object ExportBuilder {
                     put("askedOn", str(r[CoupleQuestions.usedDay]?.toString()))
                 })
             }
+        }
+    }
+
+    /** Die Minispiele des Paars so, wie die Person sie in der App sieht (der Stand läuft durch `GameEngine.view`: keine Geheimnisse des Partners). */
+    private fun games(coupleId: UUID, me: UUID): JsonElement = buildJsonArray {
+        transaction { Games.select { Games.coupleId eq coupleId }.orderBy(Games.createdAt, SortOrder.ASC).toList() }.forEach { g ->
+            val seat = if (g[Games.creatorId] == me) 0 else 1
+            val engine = GameRegistry.engine(g[Games.kind])
+            val state = runCatching { Json.parseToJsonElement(g[Games.stateJson]) as? JsonObject }.getOrNull()
+            add(buildJsonObject {
+                put("kind", g[Games.kind])
+                put("status", g[Games.status])
+                put("createdAt", g[Games.createdAt].toString())
+                put("finishedAt", str(g[Games.finishedAt]?.toString()))
+                put("youInvited", seat == 0)
+                put("result", str(when (g[Games.result]) { "win" -> if (g[Games.winnerSeat] == seat) "win" else "lose"; else -> g[Games.result] }))
+                put("state", if (g[Games.status] == "invited" || engine == null || state == null) JsonNull else engine.view(state, seat))
+            })
         }
     }
 
@@ -445,6 +466,7 @@ object ExportBuilder {
             appendLine("moods.json           Aktuelle Stimmung beider und der Verlauf")
             appendLine("daily-questions.json Fragen des Tages mit den Antworten (die des Partners erst, nachdem du geantwortet hast)")
             appendLine("own-questions.json   Eigene Fragen, die du für die Frage des Tages geschrieben hast (wartende und gestellte)")
+            appendLine("games.json           Eure Minispiele: Art, Ausgang und der Stand, den du in der App sehen kannst (ohne Geheimnisse deines Partners)")
             appendLine("quiz.json            Quizfragen, die du beantwortet hast, und eure eigenen Quizzes")
             appendLine("lists.json           Eure Listen mit allen Punkten (ohne Reservierungen eigener Wünsche)")
             appendLine("countdowns.json      Eure Countdowns")
@@ -473,6 +495,7 @@ object ExportBuilder {
             appendLine("moods.json           Both current moods and the history")
             appendLine("daily-questions.json Questions of the day with the answers (your partner's only after you answered)")
             appendLine("own-questions.json   Your own questions for the question of the day (waiting and asked)")
+            appendLine("games.json           Your mini games: kind, outcome and the state you can see in the app (without your partner's secrets)")
             appendLine("quiz.json            Quiz questions you answered, and your own quizzes")
             appendLine("lists.json           Your lists with all items (without reservations of your own wishes)")
             appendLine("countdowns.json      Your countdowns")

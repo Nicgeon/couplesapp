@@ -17,6 +17,9 @@ import de.nicgeon.couplesapp.games.GameInfo
 import de.nicgeon.couplesapp.games.GameKind
 import de.nicgeon.couplesapp.games.GamesHub
 import de.nicgeon.couplesapp.games.StatusChip
+import de.nicgeon.couplesapp.games.TurnFrame
+import de.nicgeon.couplesapp.games.FleetEditor
+import de.nicgeon.couplesapp.games.GameHaptics
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -42,7 +45,7 @@ class GamesRenderTest : RenderTestBase() {
             Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                 Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
                     StatusChip(game, "Ben")
-                    GameBody(kind, GameCtx(game, json(state), "Ben", busy = false, send = {}))
+                    TurnFrame(mine = game.isActive && game.turnMine) { GameBody(kind, GameCtx(game, json(state), "Ben", busy = false, send = {})) }
                 }
             }
         }
@@ -72,6 +75,31 @@ class GamesRenderTest : RenderTestBase() {
     // --- Schiffe versenken ---
     private val fleet = BattleshipRules.toJson(BattleshipRules.randomFleet(Random(3))).toString()
     @Test fun battleshipSetupLight() = board("games_ship_setup_light", GameKind.BATTLESHIP, """{"phase":"setup","size":10,"ready":[false,false],"myShips":null,"myShots":[],"theirShots":[],"sunk":[],"enemyShips":null}""", height = 1100)
+    // Aufstellen mit gewähltem Schiff (Rahmen, Pfeile) und die Zuganzeige in allen Zuständen
+    private fun editor(name: String, dark: Boolean, lang: String = "de") = render(name, dark, 390, 760, lang = lang) {
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                FleetEditor(ships = BattleshipRules.randomFleet(Random(3)), onChange = {}, haptics = GameHaptics.None, resetKey = 0, initialSelected = 1)
+            }
+        }
+    }
+    @Test fun editorLight() = editor("games_ship_editor_light", false)
+    @Test fun editorDark() = editor("games_ship_editor_dark", true)
+    @Test fun editorEnglish() = editor("games_ship_editor_en", false, "en")
+
+    private fun banners(name: String, dark: Boolean) = render(name, dark, 390, 360) {
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                StatusChip(info("tictactoe", turnMine = true), "Ben")
+                StatusChip(info("tictactoe", turnMine = false), "Ben")
+                StatusChip(info("tictactoe", "finished", turnMine = false, result = "win"), "Ben")
+                StatusChip(info("tictactoe", "finished", turnMine = false, result = "draw"), "Ben")
+            }
+        }
+    }
+    @Test fun bannersLight() = banners("games_status_light", false)
+    @Test fun bannersDark() = banners("games_status_dark", true)
+
     @Test fun battleshipBattleDark() = board(
         "games_ship_battle_dark", GameKind.BATTLESHIP,
         """{"phase":"battle","size":10,"ready":[true,true],"myShips":$fleet,"myShots":[{"cell":5,"hit":true},{"cell":6,"hit":false},{"cell":44,"hit":false},{"cell":15,"hit":true}],"theirShots":[0,1,22,23,57],"sunk":[],"enemyShips":null}""", dark = true, height = 1800

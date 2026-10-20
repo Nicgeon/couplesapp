@@ -714,6 +714,9 @@ internal fun AppearanceBody(ui: UiPrefs, update: ((UiPrefs) -> UiPrefs) -> Unit)
         SwitchRow(t(R.string.account_deco_title), t(R.string.account_deco_hint), ui.anniversaryDeco) { on ->
             update { it.copy(anniversaryDeco = on) }
         }
+        SwitchRow(t(R.string.account_game_haptics_title), t(R.string.account_game_haptics_hint), ui.gameHaptics) { on ->
+            update { it.copy(gameHaptics = on) }
+        }
     }
 }
 

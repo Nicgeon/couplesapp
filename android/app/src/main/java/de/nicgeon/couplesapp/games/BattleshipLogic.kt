@@ -60,6 +60,40 @@ object BattleshipRules {
         return FLEET.mapIndexed { i, len -> Ship(0, i * 2, len, true) }
     }
 
+    /** Passt [ship] ins Feld? (Alle Felder innen.) */
+    fun inBounds(ship: Ship): Boolean =
+        ship.x in 0 until SIZE && ship.y in 0 until SIZE && (if (ship.horizontal) ship.x + ship.len else ship.y + ship.len) <= SIZE
+
+    /** Die Flotte, in der das Schiff [index] durch [candidate] ersetzt ist; null, wenn es dort nicht passt (Rand oder ein anderes Schiff im Weg). */
+    fun place(ships: List<Ship>, index: Int, candidate: Ship): List<Ship>? {
+        if (index !in ships.indices || candidate.len != ships[index].len || !inBounds(candidate)) return null
+        val others = ships.filterIndexed { i, _ -> i != index }.flatMap { it.cells }.toSet()
+        if (candidate.cells.any { it in others }) return null
+        return ships.mapIndexed { i, s -> if (i == index) candidate else s }
+    }
+
+    /** Das Schiff [index] um ([dx], [dy]) Felder verschoben; null, wenn es dort nicht passt. */
+    fun shifted(ships: List<Ship>, index: Int, dx: Int, dy: Int): List<Ship>? {
+        val s = ships.getOrNull(index) ?: return null
+        return place(ships, index, s.copy(x = s.x + dx, y = s.y + dy))
+    }
+
+    /** Das Schiff [index] gedreht (Kopf bleibt, ragt es danach über den Rand, rückt es hinein); null, wenn es dann auf ein anderes trifft. */
+    fun rotated(ships: List<Ship>, index: Int): List<Ship>? {
+        val s = ships.getOrNull(index) ?: return null
+        val h = !s.horizontal
+        val turned = Ship(if (h) minOf(s.x, SIZE - s.len) else s.x, if (h) s.y else minOf(s.y, SIZE - s.len), s.len, h)
+        return place(ships, index, turned)
+    }
+
+    /** Welches Schiff liegt auf dem Feld [cell]? */
+    fun shipAt(ships: List<Ship>, cell: Int): Int? = ships.indexOfFirst { cell in it.cells }.takeIf { it >= 0 }
+
+    /** Eine Flotte als Zahlen (für den gespeicherten Zustand): Spalte, Reihe, Länge und Richtung je Schiff in einer Zahl. */
+    fun encode(ships: List<Ship>): List<Int> = ships.map { it.x or (it.y shl 4) or (it.len shl 8) or ((if (it.horizontal) 1 else 0) shl 12) }
+
+    fun decode(codes: List<Int>): List<Ship> = codes.map { Ship(it and 15, (it shr 4) and 15, (it shr 8) and 15, (it shr 12) and 1 == 1) }
+
     fun toJson(ships: List<Ship>): JsonArray = JsonArray(ships.map { it.toJson() })
 
     fun parse(array: JsonElement?): List<Ship>? = (array as? JsonArray)?.map { e ->

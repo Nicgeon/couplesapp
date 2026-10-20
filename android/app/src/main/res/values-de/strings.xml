@@ -1069,6 +1069,8 @@
     <string name="countdown_deco_off_text">Unter Konto &gt; Darstellung einschalten, dann schmückt sich das Zuhause rund um den Jahrestag.</string>
     <string name="account_deco_title">Zuhause schmücken</string>
     <string name="account_deco_hint">Rund um den Jahrestag: Wimpelkette, Ballons, Partyhüte</string>
+    <string name="account_game_haptics_title">Vibration in Spielen</string>
+    <string name="account_game_haptics_hint">Kurzes Vibrieren, wenn du dran bist, bei Treffern und am Ende einer Partie</string>
     <plurals name="countdown_deco_years">
         <item quantity="one">%1$d Jahr</item>
         <item quantity="other">%1$d Jahre</item>
@@ -1733,7 +1735,7 @@
     <string name="games_ttt_cell_cd">Feld %1$d: %2$s</string>
     <string name="games_c4_hint">Tippe auf eine Spalte, um deinen Stein einzuwerfen. Deine Steine sind voll, die deines Partners tragen einen Punkt.</string>
     <string name="games_c4_column_cd">Spalte %1$d, Stein einwerfen</string>
-    <string name="games_ship_setup">Eure Flotte liegt zufällig. Würfle, bis sie dir gefällt, und sag dann „Bereit“.</string>
+    <string name="games_ship_setup">Leg deine Flotte fest: Zieh die Schiffe an die Stelle, die dir gefällt. Tippe ein Schiff an, mit einem zweiten Tipp dreht es sich.</string>
     <string name="games_ship_shuffle">Neu würfeln</string>
     <string name="games_ship_ready">Bereit</string>
     <string name="games_ship_wait_setup">Deine Flotte steht. Wir warten auf %1$s.</string>
@@ -1745,6 +1747,17 @@
     <string name="games_ship_fire">Tippe ein Kästchen zum Zielen</string>
     <string name="games_ship_fire_at">Feuer auf %1$s!</string>
     <string name="games_ship_mine">Deine Flotte</string>
+    <string name="games_ship_editor_cd">Deine Flotte, %1$d Schiffe. Wähle unten ein Schiff und verschiebe es mit den Pfeilen.</string>
+    <string name="games_ship_label">Schiff mit %1$d Feldern, %2$s, %3$s</string>
+    <string name="games_ship_selected">Gewählt: %1$s</string>
+    <string name="games_ship_horizontal">waagerecht</string>
+    <string name="games_ship_vertical">senkrecht</string>
+    <string name="games_ship_left">Nach links</string>
+    <string name="games_ship_up">Nach oben</string>
+    <string name="games_ship_down">Nach unten</string>
+    <string name="games_ship_right">Nach rechts</string>
+    <string name="games_ship_rotate">Drehen</string>
+    <string name="games_ship_no_room">Dort ist kein Platz.</string>
     <string name="games_memory_photos">Mit euren gemeinsamen Fotos</string>
     <string name="games_memory_symbols">Mit Symbolen (ab acht gemeinsamen Fotos spielt es mit euren Fotos)</string>
     <string name="games_memory_card_hidden_cd">Karte %1$d, verdeckt</string>

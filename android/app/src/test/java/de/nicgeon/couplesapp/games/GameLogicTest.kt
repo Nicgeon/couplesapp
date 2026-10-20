@@ -187,4 +187,88 @@ class GameLogicTest {
         assertEquals(GameLoadFailure.KEEP, gameLoadFailure(net, hasDetail = true, status = 500))
         assertEquals(GameLoadFailure.SHOW, gameLoadFailure(net, hasDetail = false))
     }
+
+    // --- Schiffe selbst setzen ---
+    private val fleet0 = listOf(Ship(0, 0, 5, true), Ship(0, 2, 4, true), Ship(0, 4, 3, true), Ship(0, 6, 3, true), Ship(0, 8, 2, true))
+
+    @Test fun `Ein Schiff laesst sich verschieben, solange Platz ist`() {
+        assertTrue(BattleshipRules.isValid(fleet0))
+        val moved = BattleshipRules.shifted(fleet0, 0, 3, 0)!!
+        assertEquals(Ship(3, 0, 5, true), moved[0])
+        assertTrue(BattleshipRules.isValid(moved))
+        // über den Rand und auf ein anderes Schiff geht nicht
+        assertNull(BattleshipRules.shifted(fleet0, 0, 6, 0))
+        assertNull(BattleshipRules.shifted(fleet0, 0, -1, 0))
+        assertNull(BattleshipRules.shifted(fleet0, 0, 0, 2))
+        // Schiffe dürfen sich berühren, nur nicht überlappen
+        assertEquals(Ship(0, 1, 5, true), BattleshipRules.shifted(fleet0, 0, 0, 1)!![0])
+    }
+
+    @Test fun `Drehen haelt das Schiff im Feld und stoesst nicht auf andere`() {
+        val turned = BattleshipRules.rotated(fleet0, 4)!!   // das 2er unten links wird senkrecht, der Kopf bleibt
+        assertEquals(Ship(0, 8, 2, false), turned[4])
+        val atEdge = BattleshipRules.rotated(listOf(Ship(7, 0, 3, true)) + fleet0.drop(1).map { it.copy(y = it.y + 1) }, 0)!!
+        assertEquals(Ship(7, 0, 3, false), atEdge[0])
+        // das 5er in Reihe 0 senkrecht liefe auf das 4er in Reihe 2
+        assertNull(BattleshipRules.rotated(fleet0, 0))
+        // Zweimal drehen ergibt wieder die Ausgangslage, wo nichts im Weg ist
+        val twice = BattleshipRules.rotated(BattleshipRules.rotated(fleet0, 4)!!, 4)!!
+        assertEquals(fleet0[4].copy(y = 8), twice[4])
+    }
+
+    @Test fun `Rotation am rechten Rand rueckt das Schiff hinein`() {
+        val ships = listOf(Ship(7, 5, 3, true))
+        assertEquals(Ship(7, 5, 3, false), BattleshipRules.rotated(ships, 0)!![0])
+        val vertical = listOf(Ship(9, 7, 3, false))   // senkrecht, unten am Rand: waagerecht rückt es nach links
+        assertEquals(Ship(7, 7, 3, true), BattleshipRules.rotated(vertical, 0)!![0])
+    }
+
+    @Test fun `Welches Schiff liegt auf dem Feld`() {
+        assertEquals(0, BattleshipRules.shipAt(fleet0, 4))
+        assertEquals(1, BattleshipRules.shipAt(fleet0, 2 * 10 + 3))
+        assertNull(BattleshipRules.shipAt(fleet0, 1 * 10 + 0))
+    }
+
+    @Test fun `Eine Flotte laesst sich als Zahlen speichern und zurueckholen`() {
+        val fleet = BattleshipRules.randomFleet(Random(7))
+        assertEquals(fleet, BattleshipRules.decode(BattleshipRules.encode(fleet)))
+        assertEquals(fleet0, BattleshipRules.decode(BattleshipRules.encode(fleet0)))
+    }
+
+    // --- Vibration ---
+    private fun detail(kind: String = "tictactoe", status: String = "active", turnMine: Boolean, result: String? = null, state: String = "{}", id: String = "g1") =
+        GameDetail(GameInfo(id = id, kind = kind, status = status, seat = 0, turnMine = turnMine, result = result), Json.parseToJsonElement(state).jsonObject)
+
+    @Test fun `Beim ersten Laden vibriert nichts`() {
+        assertTrue(beatsFor(null, detail(turnMine = true)).isEmpty())
+        assertTrue(beatsFor(detail(id = "a", turnMine = false), detail(id = "b", turnMine = true)).isEmpty())
+    }
+
+    @Test fun `Wenn ich dran komme, gibt es ein Zeichen`() {
+        assertEquals(listOf(GameBeat.YOUR_TURN), beatsFor(detail(turnMine = false), detail(turnMine = true)))
+        // Wer schon dran war oder jetzt wartet, spürt nichts
+        assertTrue(beatsFor(detail(turnMine = true), detail(turnMine = true)).isEmpty())
+        assertTrue(beatsFor(detail(turnMine = true), detail(turnMine = false)).isEmpty())
+    }
+
+    @Test fun `Das Ende geht vor und unterscheidet Sieg, Niederlage und Unentschieden`() {
+        val before = detail(turnMine = false)
+        assertEquals(listOf(GameBeat.WON), beatsFor(before, detail(status = "finished", turnMine = false, result = "win")))
+        assertEquals(listOf(GameBeat.LOST), beatsFor(before, detail(status = "finished", turnMine = false, result = "lose")))
+        assertEquals(listOf(GameBeat.DRAW), beatsFor(before, detail(status = "finished", turnMine = true, result = "draw")))
+        assertEquals(listOf(GameBeat.DRAW), beatsFor(before, detail(status = "finished", turnMine = false, result = "done")))
+        // Ein schon beendetes Spiel meldet beim Neuladen nichts mehr
+        assertTrue(beatsFor(detail(status = "finished", turnMine = false, result = "win"), detail(status = "finished", turnMine = false, result = "win")).isEmpty())
+    }
+
+    @Test fun `Bei Schiffe versenken zaehlen Treffer und versenkte Schiffe`() {
+        fun ships(hits: Int, sunk: Int) = """{"myShots":[${(0 until hits).joinToString(",") { """{"cell":$it,"hit":true}""" }},{"cell":99,"hit":false}],"sunk":[${(0 until sunk).joinToString(",") { """{"x":0,"y":0,"len":2,"h":true}""" }}]}"""
+        val before = detail("battleship", turnMine = true, state = ships(1, 0))
+        assertEquals(listOf(GameBeat.HIT), beatsFor(before, detail("battleship", turnMine = false, state = ships(2, 0))))
+        assertEquals(listOf(GameBeat.SUNK), beatsFor(before, detail("battleship", turnMine = false, state = ships(3, 1))))
+        // Danebengeschossen: nichts
+        assertTrue(beatsFor(before, detail("battleship", turnMine = false, state = ships(1, 0))).isEmpty())
+        // Mein Schuss traf und ich bin wieder dran: beides, Treffer zuerst
+        assertEquals(listOf(GameBeat.HIT, GameBeat.YOUR_TURN), beatsFor(detail("battleship", turnMine = false, state = ships(1, 0)), detail("battleship", turnMine = true, state = ships(2, 0))))
+    }
 }

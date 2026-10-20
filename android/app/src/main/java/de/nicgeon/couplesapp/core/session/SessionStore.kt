@@ -44,6 +44,7 @@ private object Keys {
     // Zuletzt gewählte Gefühle (Zeile „Zuletzt“ in der Auswahl); gehört zur Sitzung und wird beim Abmelden gelöscht
     val RECENT_MOODS = stringPreferencesKey("recent_moods")
     val ANNIVERSARY_DECO = booleanPreferencesKey("anniversary_deco")
+    val GAME_HAPTICS = booleanPreferencesKey("game_haptics")
 
     // BonBon-Sitzung (Gutscheine): Bearer-Token + Zuordnung, siehe BonBonSession.
     val BB_BASE_URL = stringPreferencesKey("bonbon_base_url")
@@ -89,6 +90,8 @@ data class UiPrefs(
     val reduceMotion: Boolean = false,
     /** Das Zuhause schmückt sich rund um den Jahrestag (Wimpelkette, Ballons, Partyhüte), siehe Countdown. */
     val anniversaryDeco: Boolean = true,
+    /** Kurzes Vibrieren in den Minispielen (wenn man dran ist, bei Treffern, am Ende einer Partie). */
+    val gameHaptics: Boolean = true,
     /** Verhindert Screenshots und blendet die App in der Übersicht der letzten Apps aus (FLAG_SECURE). */
     val screenshotProtection: Boolean = false,
     /** Montag der Woche, deren Rückblick zuletzt geöffnet wurde (ISO-Datum); steuert den Aufkleber am Wandkalender. */
@@ -174,6 +177,7 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
                 windowTime = prefs[Keys.WINDOW_TIME] ?: true,
                 reduceMotion = prefs[Keys.REDUCE_MOTION] ?: false,
                 anniversaryDeco = prefs[Keys.ANNIVERSARY_DECO] ?: true,
+                gameHaptics = prefs[Keys.GAME_HAPTICS] ?: true,
                 screenshotProtection = prefs[Keys.SCREENSHOT_PROTECTION] ?: false,
                 reviewSeenWeek = prefs[Keys.REVIEW_SEEN] ?: ""
             ),
@@ -192,6 +196,7 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
             prefs[Keys.WINDOW_TIME] = ui.windowTime
             prefs[Keys.REDUCE_MOTION] = ui.reduceMotion
             prefs[Keys.ANNIVERSARY_DECO] = ui.anniversaryDeco
+            prefs[Keys.GAME_HAPTICS] = ui.gameHaptics
             prefs[Keys.SCREENSHOT_PROTECTION] = ui.screenshotProtection
             prefs[Keys.REVIEW_SEEN] = ui.reviewSeenWeek
         }

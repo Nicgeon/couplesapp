@@ -6,6 +6,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.HourglassTop
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -109,7 +116,7 @@ fun GamesScreen(viewModel: AppViewModel, token: String, partnerName: String, onB
                 scope.launch { api.createGame(token, kind).onSuccess { openId = null; tick++ }.onFailure { message = it.userMessage(); openId = null } }
             },
             onGone = { openId = null; tick++ },
-            knownInfo = open
+            knownInfo = open, hapticsOn = viewModel.ui.gameHaptics
         )
         return
     }
@@ -302,13 +309,22 @@ private fun KindCard(kind: GameKind, open: Boolean, busy: Boolean, modifier: Mod
 @Composable
 internal fun GameScreen(
     api: de.nicgeon.couplesapp.core.network.ApiClient, token: String, id: String, partnerName: String, refresh: Int,
-    onBack: () -> Unit, onRematch: (String) -> Unit, onGone: () -> Unit, knownInfo: GameInfo?
+    onBack: () -> Unit, onRematch: (String) -> Unit, onGone: () -> Unit, knownInfo: GameInfo?, hapticsOn: Boolean = false
 ) {
     val scope = rememberCoroutineScope()
     var detail by remember(id) { mutableStateOf<GameDetail?>(null) }
     var error by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var confirmEnd by remember { mutableStateOf(false) }
+
+    val haptics = rememberGameHaptics(hapticsOn)
+    // Ein neuer Stand kann etwas zu spüren geben (ich bin dran, Treffer, Ende); beim ersten Laden nicht
+    var previous by remember(id) { mutableStateOf<GameDetail?>(null) }
+    LaunchedEffect(detail) {
+        val now = detail ?: return@LaunchedEffect
+        beatsFor(previous, now).forEach { haptics.play(it) }
+        previous = now
+    }
 
     LaunchedEffect(id, token, refresh) {
         api.game(token, id).onSuccess { detail = it; error = "" }.onFailure { e ->
@@ -326,18 +342,21 @@ internal fun GameScreen(
         GameCtx(
             game = d.game, state = d.state, partnerName = partnerName, busy = busy,
             send = { mv ->
+                haptics.tick()
                 busy = true
                 scope.launch {
                     api.moveGame(token, id, mv).onSuccess { detail = it; error = "" }.onFailure { if (it is CancellationException) throw it; error = it.userMessage() }
                     busy = false
                 }
             },
-            photo = { photoId, modifier -> AuthImage(api, token, photoId, thumb = true, modifier = modifier, description = null) }
+            photo = { photoId, modifier -> AuthImage(api, token, photoId, thumb = true, modifier = modifier, description = null) },
+            haptics = haptics
         )
     }
     val kind = current?.let { GameKind.fromWire(it.game.kind) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Kopf, Zuganzeige und Fehler bleiben oben stehen, nur das Brett scrollt: so sieht man auch auf einem langen Brett (Schiffe) immer, wer dran ist
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck)) }
             Text(
@@ -353,12 +372,14 @@ internal fun GameScreen(
                     Text(error, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.fillMaxWidth().padding(14.dp))
                 }
             }
-            GameBody(kind, ctx)
-            if (current.game.isFinished) {
-                Button(onClick = { onRematch(kind.wire) }, shape = CircleShape, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(t(R.string.games_rematch)) }
-                TextButton(onClick = { scope.launch { api.deleteGame(token, id); onGone() } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t(R.string.games_remove)) }
-            } else if (current.game.isActive) {
-                TextButton(onClick = { confirmEnd = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t(R.string.games_end)) }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TurnFrame(mine = current.game.isActive && current.game.turnMine) { GameBody(kind, ctx) }
+                if (current.game.isFinished) {
+                    Button(onClick = { onRematch(kind.wire) }, shape = CircleShape, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(t(R.string.games_rematch)) }
+                    TextButton(onClick = { scope.launch { api.deleteGame(token, id); onGone() } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t(R.string.games_remove)) }
+                } else if (current.game.isActive) {
+                    TextButton(onClick = { confirmEnd = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t(R.string.games_end)) }
+                }
             }
         } else if (error.isNotEmpty()) {
             Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(4.dp))
@@ -377,28 +398,47 @@ internal fun GameScreen(
     }
 }
 
-/** Der Stand in einer Zeile über dem Brett: wer dran ist oder wie es ausging. */
+/**
+ * Die Zuganzeige über dem Brett, schwer zu übersehen: „Du bist dran“ als volle Farbfläche mit Symbol, das Warten und das Ende ruhiger.
+ * Zustand steht immer in Wort, Symbol und Farbe zugleich; ein Bildschirmleser liest Änderungen von selbst vor. Nichts blinkt.
+ */
 @Composable
 internal fun StatusChip(game: GameInfo, partnerName: String) {
     val scheme = MaterialTheme.colorScheme
-    val mine = game.isActive && game.turnMine
-    val over = game.isFinished
-    Surface(
-        shape = CircleShape, color = if (mine) scheme.primaryContainer else if (over) scheme.secondaryContainer else scheme.surfaceVariant,
-        modifier = Modifier.semantics { heading() }
-    ) {
-        Text(
-            statusLine(game, partnerName), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-            color = if (mine) scheme.onPrimaryContainer else if (over) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-        )
+    val state = statusOf(game)
+    val mine = state is GameStatus.MyTurn
+    val over = state is GameStatus.Done
+    val container = if (mine) scheme.primary else if (over) scheme.secondaryContainer else scheme.surfaceVariant
+    val content = if (mine) scheme.onPrimary else if (over) scheme.onSecondaryContainer else scheme.onSurfaceVariant
+    val icon = when (state) {
+        is GameStatus.MyTurn -> Icons.Filled.PlayArrow
+        is GameStatus.Done -> if (state.result == "win") Icons.Filled.EmojiEvents else Icons.Filled.Flag
+        else -> Icons.Filled.HourglassTop
     }
+    Surface(
+        shape = MaterialTheme.shapes.large, color = container,
+        modifier = Modifier.fillMaxWidth().semantics { heading(); liveRegion = LiveRegionMode.Polite }
+    ) {
+        Row(Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(28.dp))
+            Text(statusLine(game, partnerName), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = content)
+        }
+    }
+}
+
+/** Ein Rahmen ums Brett: kräftig in der Farbe der Anzeige, wenn ich dran bin, sonst dünn und ruhig. */
+@Composable
+internal fun TurnFrame(mine: Boolean, content: @Composable () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier.fillMaxWidth().border(if (mine) 3.dp else 1.dp, if (mine) scheme.primary else scheme.outlineVariant, MaterialTheme.shapes.large).padding(12.dp)
+    ) { content() }
 }
 
 /** Alles, was ein Brett braucht: den Stand, wer ich bin, ob ich ziehen darf, und wie ich einen Zug abschicke. [photo] zeigt ein Foto des Paars (Memory). */
 class GameCtx(
     val game: GameInfo, val state: JsonObject, val partnerName: String, val busy: Boolean, val send: (JsonObject) -> Unit,
-    val photo: (@Composable (String, Modifier) -> Unit)? = null
+    val photo: (@Composable (String, Modifier) -> Unit)? = null, val haptics: GameHaptics = GameHaptics.None
 ) {
     /** Ich darf jetzt ziehen: das Spiel läuft, ich bin dran und ein früherer Zug ist angekommen. */
     val myTurn: Boolean get() = game.isActive && game.turnMine && !busy

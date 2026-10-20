@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
@@ -48,12 +49,20 @@ internal fun BattleshipBoard(c: GameCtx) {
                 Text(t(R.string.games_ship_wait_setup, c.partnerName), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
                 SeaGrid(ships = myShips, myShots = emptyMap(), sunk = emptyList(), incoming = emptySet(), target = null, enabled = false, description = t(R.string.games_ship_my_fleet), modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth())
             } else {
-                var seed by rememberSaveable { mutableStateOf(Random.nextLong()) }
-                val fleet = remember(seed) { BattleshipRules.randomFleet(Random(seed)) }
+                // Die Flotte liegt zuerst zufällig; man kann sie ziehen, drehen oder neu würfeln. Gespeichert wird sie als Zahlen, damit sie eine Drehung des Geräts übersteht
+                var codes by rememberSaveable { mutableStateOf(ArrayList(BattleshipRules.encode(BattleshipRules.randomFleet(Random(Random.nextLong()))))) }
+                val fleet = remember(codes) { BattleshipRules.decode(codes) }
+                var shuffles by remember { mutableStateOf(0) }
                 Text(t(R.string.games_ship_setup), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
-                SeaGrid(ships = fleet, myShots = emptyMap(), sunk = emptyList(), incoming = emptySet(), target = null, enabled = false, description = t(R.string.games_ship_my_fleet), modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth())
+                FleetEditor(
+                    ships = fleet, onChange = { codes = ArrayList(BattleshipRules.encode(it)) }, haptics = c.haptics, resetKey = shuffles,
+                    modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth()
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(onClick = { seed = Random.nextLong() }, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text(t(R.string.games_ship_shuffle)) }
+                    OutlinedButton(
+                        onClick = { codes = ArrayList(BattleshipRules.encode(BattleshipRules.randomFleet(Random(Random.nextLong())))); shuffles++; c.haptics.tick() },
+                        shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 52.dp)
+                    ) { Text(t(R.string.games_ship_shuffle)) }
                     Button(onClick = { c.send(move("type" to "ready", "ships" to BattleshipRules.toJson(fleet))) }, enabled = !c.busy, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text(t(R.string.games_ship_ready)) }
                 }
             }
@@ -98,7 +107,7 @@ internal fun BattleshipBoard(c: GameCtx) {
 @Composable
 internal fun SeaGrid(
     ships: List<Ship>, myShots: Map<Int, Boolean>, sunk: List<Ship>, incoming: Set<Int>, target: Int?, enabled: Boolean, description: String,
-    modifier: Modifier = Modifier, onTap: (Int) -> Unit = {}
+    modifier: Modifier = Modifier, selected: Ship? = null, ghost: Ship? = null, ghostOk: Boolean = true, onTap: (Int) -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
     // Meer und Schiffe haben eigene Töne (blau und grau), damit man sie in jedem Thema gut unterscheidet; ein Treffer ist rot, Wasser ein heller Punkt
@@ -110,7 +119,7 @@ internal fun SeaGrid(
     val shipCells = remember(ships) { ships.flatMap { it.cells }.toSet() }
     val sunkCells = remember(sunk) { sunk.flatMap { it.cells }.toSet() }
     Canvas(
-        modifier.aspectRatio(1f).semantics { contentDescription = description }
+        modifier.aspectRatio(1f).clipToBounds().semantics { contentDescription = description }
             .pointerInput(enabled) { if (enabled) detectTapGestures { off ->
                 val cell = size.width / BattleshipRules.SIZE.toFloat()
                 val x = (off.x / cell).toInt().coerceIn(0, BattleshipRules.SIZE - 1)
@@ -145,9 +154,23 @@ internal fun SeaGrid(
             drawLine(line, Offset(k * cell, 0f), Offset(k * cell, size.height), 1.dp.toPx())
             drawLine(line, Offset(0f, k * cell), Offset(size.width, k * cell), 1.dp.toPx())
         }
+        // Beim Aufstellen: das gewählte Schiff mit Rahmen, beim Ziehen das Schiff an der neuen Stelle (Rahmen rot, wenn dort kein Platz ist)
+        selected?.let { sh ->
+            drawRoundRect(scheme.tertiary, Offset(sh.x * cell + 1.5.dp.toPx(), sh.y * cell + 1.5.dp.toPx()), shipBox(sh, cell, 3.dp.toPx()), CornerRadius(cell * 0.28f), style = Stroke(3.dp.toPx()))
+        }
+        ghost?.let { sh ->
+            val box = shipBox(sh, cell, 4.dp.toPx())
+            val at = Offset(sh.x * cell + 2.dp.toPx(), sh.y * cell + 2.dp.toPx())
+            drawRoundRect(shipColor.copy(alpha = 0.7f), at, box, CornerRadius(cell * 0.28f))
+            drawRoundRect(if (ghostOk) scheme.tertiary else hitColor, at, box, CornerRadius(cell * 0.28f), style = Stroke(3.dp.toPx()))
+        }
         target?.let { t ->
             val x = (t % n) * cell; val y = (t / n) * cell
             drawRoundRect(scheme.tertiary, Offset(x + 2.dp.toPx(), y + 2.dp.toPx()), Size(cell - 4.dp.toPx(), cell - 4.dp.toPx()), CornerRadius(cell * 0.2f), style = Stroke(3.dp.toPx()))
         }
     }
 }
+
+/** Die Größe eines Schiffs als Rechteck ([cell] = Kästchen, [inset] = Rand ringsum). */
+private fun shipBox(ship: Ship, cell: Float, inset: Float): Size =
+    Size((if (ship.horizontal) ship.len else 1) * cell - inset, (if (ship.horizontal) 1 else ship.len) * cell - inset)

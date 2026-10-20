@@ -271,4 +271,38 @@ class GameLogicTest {
         // Mein Schuss traf und ich bin wieder dran: beides, Treffer zuerst
         assertEquals(listOf(GameBeat.HIT, GameBeat.YOUR_TURN), beatsFor(detail("battleship", turnMine = false, state = ships(1, 0)), detail("battleship", turnMine = true, state = ships(2, 0))))
     }
+
+    @Test fun `Schuesse des anderen auf meine Flotte geben Treffer und verlorene Schiffe`() {
+        // Meine Flotte: ein 2er bei A1/B1 (Felder 0 und 1) und ein 3er bei A3 bis C3 (Felder 20, 21, 22)
+        val ships = """[{"x":0,"y":0,"len":2,"h":true},{"x":0,"y":2,"len":3,"h":true}]"""
+        fun state(theirs: String) = """{"myShips":$ships,"myShots":[],"sunk":[],"theirShots":[$theirs]}"""
+        val before = detail("battleship", turnMine = false, state = state("55"))
+        // Wasser daneben: kein Zeichen (außer, ich bin danach dran)
+        assertTrue(beatsFor(before, detail("battleship", turnMine = false, state = state("55,56"))).isEmpty())
+        // Treffer auf ein Schiff, das noch schwimmt
+        assertEquals(listOf(GameBeat.INCOMING_HIT), beatsFor(before, detail("battleship", turnMine = false, state = state("55,0"))))
+        // Letztes Feld des 2ers: Schiff verloren
+        val half = detail("battleship", turnMine = false, state = state("55,0"))
+        assertEquals(listOf(GameBeat.SHIP_LOST), beatsFor(half, detail("battleship", turnMine = false, state = state("55,0,1"))))
+        // Mit Wackeln und Zug zurück an mich: Treffer vor „du bist dran“
+        assertEquals(listOf(GameBeat.INCOMING_HIT, GameBeat.YOUR_TURN), beatsFor(before, detail("battleship", turnMine = true, state = state("55,20"))))
+        // Der letzte Treffer beendet die Partie: erst das verlorene Schiff, dann die Niederlage
+        val almost = detail("battleship", turnMine = false, state = state("0,1,20,21"))
+        val over = detail("battleship", status = "finished", turnMine = false, result = "lose", state = state("0,1,20,21,22"))
+        assertEquals(listOf(GameBeat.SHIP_LOST, GameBeat.LOST), beatsFor(almost, over))
+        // Ohne eigene Flotte im Stand (Aufstellen) passiert nichts
+        assertTrue(beatsFor(before, detail("battleship", turnMine = false, state = """{"myShips":null,"theirShots":[55,56]}""")).isEmpty())
+    }
+
+    @Test fun `Das Wackeln klingt ab und endet ohne Versatz`() {
+        assertEquals(0f, shakeOffsetDp(0f, 1f), 0f)
+        assertEquals(0f, shakeOffsetDp(1f, 1f), 0f)
+        assertEquals(0f, shakeOffsetDp(0.5f, 0f), 0f)
+        // Mitten drin schlägt es aus, aber nie weiter als die größte Stärke erlaubt, und gegen Ende kaum noch
+        val peak = (1..99).maxOf { kotlin.math.abs(shakeOffsetDp(it / 100f, 1f)) }
+        assertTrue(peak <= ScreenShake.MAX_DP && peak > 3f)
+        assertTrue(kotlin.math.abs(shakeOffsetDp(0.95f, 1f)) < 1.5f)
+        // Schwächer ist kleiner
+        assertTrue((1..99).maxOf { kotlin.math.abs(shakeOffsetDp(it / 100f, 0.4f)) } < peak)
+    }
 }

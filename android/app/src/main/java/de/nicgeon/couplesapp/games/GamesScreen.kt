@@ -6,6 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import de.nicgeon.couplesapp.core.theme.LocalCouplesUi
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.material.icons.filled.PlayArrow
@@ -320,9 +323,15 @@ internal fun GameScreen(
     val haptics = rememberGameHaptics(hapticsOn)
     // Ein neuer Stand kann etwas zu spüren geben (ich bin dran, Treffer, Ende); beim ersten Laden nicht
     var previous by remember(id) { mutableStateOf<GameDetail?>(null) }
+    val shake = rememberScreenShake()
+    val reduceMotion = LocalCouplesUi.current.reduceMotion
     LaunchedEffect(detail) {
         val now = detail ?: return@LaunchedEffect
-        beatsFor(previous, now).forEach { haptics.play(it) }
+        beatsFor(previous, now).forEach { beat ->
+            // Wackeln und Vibration laufen zugleich; „Weniger Bewegung“ schaltet nur das Wackeln ab
+            if (!reduceMotion && beat.shake > 0f) launch { shake.play(beat.shake) }
+            haptics.play(beat)
+        }
         previous = now
     }
 
@@ -356,7 +365,11 @@ internal fun GameScreen(
     val kind = current?.let { GameKind.fromWire(it.game.kind) }
 
     // Kopf, Zuganzeige und Fehler bleiben oben stehen, nur das Brett scrollt: so sieht man auch auf einem langen Brett (Schiffe) immer, wer dran ist
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val density = LocalDensity.current.density
+    Column(
+        Modifier.fillMaxSize().graphicsLayer { translationX = shake.offsetDp * density }.padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck)) }
             Text(

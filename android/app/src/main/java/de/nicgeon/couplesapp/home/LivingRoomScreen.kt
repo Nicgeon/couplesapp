@@ -118,6 +118,10 @@ fun LivingRoomScreen(
     val partnerMoodResource by partnerMoodFlow.collectAsState(initial = Resource.Loading(null))
     val myMoodId = ((myMoodResource.data) as? MoodStatus.Found)?.mood?.mood
     val partnerMoodId = ((partnerMoodResource.data) as? MoodStatus.Found)?.mood?.mood
+    // Die eigene Stimmung steht lokal sofort da, beim Server aber erst nach der Antwort: erst deren Zeitstempel zeigt, dass der Streak neu abgefragt werden kann
+    val moodStamps = listOf(
+        myMoodId, ((myMoodResource.data) as? MoodStatus.Found)?.mood?.updatedAt, partnerMoodId, ((partnerMoodResource.data) as? MoodStatus.Found)?.mood?.updatedAt
+    )
 
     val pet = rememberHomePet(viewModel, token)
     // Stand und Zubehör für Sparschwein und Zimmer: beim Öffnen der Startseite und nach einer Punkte-Meldung neu holen
@@ -128,7 +132,7 @@ fun LivingRoomScreen(
             if (it.type == de.nicgeon.couplesapp.push.PushEventType.POINTS) viewModel.apiClient.pointsSummary(token).onSuccess { s -> viewModel.pointsSummary = s }
         }
     }
-    val streak = rememberStreak(viewModel.apiClient, token, myMoodId)
+    val streak = rememberStreak(viewModel.apiClient, token, moodStamps)
     val frameImage = rememberFramePhoto(viewModel, token)
     val dailyOpen = rememberDailyOpen(viewModel, token)
     // Der nächste Countdown für den Abreißkalender (der Jahrestag ist immer dabei); die Tage rechnet das Gerät nach seiner Uhr

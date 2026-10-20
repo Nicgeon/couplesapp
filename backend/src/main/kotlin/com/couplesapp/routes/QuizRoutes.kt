@@ -57,27 +57,21 @@ fun Route.quizRoutes() {
                 visiblePacks.orderBy(QuizPacks.position).map { packRow ->
                     val packId = packRow[QuizPacks.id].value
                     val questionCount = QuizQuestions.select { QuizQuestions.packId eq packId }.count()
-                    val answeredByMeCount = (QuizQuestions innerJoin QuizAnswers)
-                        .select { (QuizQuestions.packId eq packId) and (QuizAnswers.userId eq userId) }
-                        .count()
+                    // Sprachfassungen eines Pakets zählen zusammen: Spielt die andere Person es in der anderen Sprache, ist es dasselbe Quiz.
+                    val siblings = siblingPackIds(packId)
+                    val answeredByMeCount = answeredCount(siblings, userId)
 
                     // Wie weit der Partner ist - nur die Anzahl, die Antworten bleiben bis zur eigenen Antwort verdeckt.
-                    val answeredByPartnerCount = if (partnerId == null) {
-                        0L
-                    } else {
-                        (QuizQuestions innerJoin QuizAnswers)
-                            .select { (QuizQuestions.packId eq packId) and (QuizAnswers.userId eq partnerId) }
-                            .count()
-                    }
+                    val answeredByPartnerCount = if (partnerId == null) 0 else answeredCount(siblings, partnerId)
 
                     QuizPackResponse(
                         id = packId.toString(),
                         title = packRow[QuizPacks.title],
                         description = packRow[QuizPacks.description],
                         questionCount = questionCount.toInt(),
-                        answeredByMeCount = answeredByMeCount.toInt(),
+                        answeredByMeCount = answeredByMeCount,
                         isCustom = packRow[QuizPacks.coupleId] != null,
-                        answeredByPartnerCount = answeredByPartnerCount.toInt()
+                        answeredByPartnerCount = answeredByPartnerCount
                     )
                 }
             }
@@ -114,21 +108,15 @@ fun Route.quizRoutes() {
                     .orderBy(QuizQuestions.position)
                     .map { questionRow ->
                         val questionId = questionRow[QuizQuestions.id].value
+                        // Dieselbe Frage in einer anderen Sprachfassung gilt mit (siehe QuizLinks)
+                        val sameQuestion = siblingQuestionIds(questionId)
 
-                        val myAnswerRow = QuizAnswers
-                            .select { (QuizAnswers.questionId eq questionId) and (QuizAnswers.userId eq userId) }
-                            .singleOrNull()
+                        val myAnswerRow = answerOn(sameQuestion, userId)
 
                         // Partner-Antwort nur mitliefern, wenn man selbst schon
                         // geantwortet hat - erzwingt "erst selbst antworten,
                         // dann sehen" auch serverseitig, nicht nur per UI-Konvention.
-                        val partnerAnswerRow = if (myAnswerRow != null && partnerId != null) {
-                            QuizAnswers
-                                .select { (QuizAnswers.questionId eq questionId) and (QuizAnswers.userId eq partnerId) }
-                                .singleOrNull()
-                        } else {
-                            null
-                        }
+                        val partnerAnswerRow = if (myAnswerRow != null && partnerId != null) answerOn(sameQuestion, partnerId) else null
 
                         QuizQuestionResponse(
                             id = questionId.toString(),
@@ -146,11 +134,7 @@ fun Route.quizRoutes() {
 
                 // Reiner Fortschritts-Zähler statt Antwort-Inhalt - braucht
                 // deshalb (anders als partnerAnswer oben) kein Gating.
-                val partnerAnsweredCount = partnerId?.let { pid ->
-                    (QuizQuestions innerJoin QuizAnswers)
-                        .select { (QuizQuestions.packId eq packId) and (QuizAnswers.userId eq pid) }
-                        .count().toInt()
-                } ?: 0
+                val partnerAnsweredCount = partnerId?.let { pid -> answeredCount(siblingPackIds(packId), pid) } ?: 0
 
                 QuizQuestionsResponse(questions = questions, partnerAnsweredCount = partnerAnsweredCount)
             }
@@ -186,6 +170,9 @@ fun Route.quizRoutes() {
             }
 
             transaction {
+                // Hat die Person dieselbe Frage schon in einer anderen Sprachfassung beantwortet, gilt nur die neue Antwort
+                val others = siblingQuestionIds(questionId).filter { it != questionId }
+                if (others.isNotEmpty()) QuizAnswers.deleteWhere { it.run { (QuizAnswers.questionId inList others) and (QuizAnswers.userId eq userId) } }
                 val existing = QuizAnswers
                     .select { (QuizAnswers.questionId eq questionId) and (QuizAnswers.userId eq userId) }
                     .singleOrNull()
@@ -207,9 +194,10 @@ fun Route.quizRoutes() {
             val finishedPack = transaction {
                 val packId = QuizQuestions.select { QuizQuestions.id eq questionId }.single()[QuizQuestions.packId].value
                 val total = QuizQuestions.select { QuizQuestions.packId eq packId }.count()
-                val answered = (QuizAnswers innerJoin QuizQuestions)
-                    .select { (QuizQuestions.packId eq packId) and (QuizAnswers.userId eq userId) }.count()
-                if (total > 0 && answered >= total) packId else null
+                val siblings = siblingPackIds(packId)
+                val answered = answeredCount(siblings, userId)
+                // Die Punkte hängen am Paket, nicht an seiner Sprachfassung: sonst gäbe ein Wechsel der Sprache sie zweimal
+                if (total > 0 && answered >= total) siblings.minOf { it.toString() } else null
             }
             if (finishedPack != null) {
                 recordActivity(userId)
@@ -328,7 +316,8 @@ fun Route.quizRoutes() {
             }
 
             transaction {
-                val questionIds = QuizQuestions.select { QuizQuestions.packId eq packId }.map { it[QuizQuestions.id].value }
+                // Alle Sprachfassungen des Pakets, sonst blieben die Antworten in der anderen Sprache stehen
+                val questionIds = QuizQuestions.select { QuizQuestions.packId inList siblingPackIds(packId) }.map { it[QuizQuestions.id].value }
                 // Nur die Antworten des eigenen Paars löschen - bei geteilten
                 // (nicht-custom) Paketen bleiben die Antworten anderer Paare
                 // zu denselben Fragen unberührt.

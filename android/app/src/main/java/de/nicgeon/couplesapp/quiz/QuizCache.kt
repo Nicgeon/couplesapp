@@ -45,6 +45,13 @@ interface QuizDao {
     @Query("SELECT * FROM quiz_pack_cache ORDER BY position ASC")
     fun observePacks(): Flow<List<QuizPackCacheEntity>>
 
+    /** Räumt Pakete weg, die der Server nicht mehr liefert (andere Sprache, gelöschtes eigenes Paket), samt ihrer Fragen. */
+    @Query("DELETE FROM quiz_pack_cache WHERE id NOT IN (:keep)")
+    suspend fun deletePacksExcept(keep: List<String>)
+
+    @Query("DELETE FROM quiz_question_cache WHERE packId NOT IN (:keep)")
+    suspend fun deleteQuestionsOfPacksExcept(keep: List<String>)
+
     @Upsert
     suspend fun upsertQuestions(questions: List<QuizQuestionCacheEntity>)
 

@@ -211,6 +211,13 @@ object ExportBuilder {
         val qIds = questions.map { it[QuizQuestions.id].value }
         val answers = if (qIds.isEmpty()) emptyList() else transaction { QuizAnswers.select { (QuizAnswers.questionId inList qIds) and (QuizAnswers.userId inList listOf(me, partnerId)) }.toList() }
         val byQuestion = answers.groupBy { it[QuizAnswers.questionId].value }
+        // Die andere Person kann dasselbe Quiz in der anderen Sprache beantwortet haben: Fragen derselben Stelle der Sprachfassungen gelten zusammen
+        val keyOf = packs.associate { it[QuizPacks.id].value to it[QuizPacks.variantKey] }
+        fun slot(q: ResultRow): String {
+            val key = keyOf[q[QuizQuestions.packId].value]
+            return if (key != null) "$key#${q[QuizQuestions.position]}" else q[QuizQuestions.id].value.toString()
+        }
+        val answersBySlot = questions.groupBy { slot(it) }.mapValues { (_, qs) -> qs.flatMap { byQuestion[it[QuizQuestions.id].value].orEmpty() } }
         return buildJsonArray {
             packs.forEach { p ->
                 val custom = p[QuizPacks.coupleId] != null
@@ -227,7 +234,7 @@ object ExportBuilder {
                         own.forEach { q ->
                             val options = q[QuizQuestions.optionsJson]?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() } as? JsonArray
                             val mine = byQuestion[q[QuizQuestions.id].value].orEmpty().firstOrNull { it[QuizAnswers.userId].value == me }
-                            val theirs = byQuestion[q[QuizQuestions.id].value].orEmpty().firstOrNull { it[QuizAnswers.userId].value == partnerId }
+                            val theirs = answersBySlot[slot(q)].orEmpty().firstOrNull { it[QuizAnswers.userId].value == partnerId }
                             fun answer(a: ResultRow?): JsonElement = a?.let {
                                 buildJsonObject {
                                     put("optionIndex", it[QuizAnswers.selectedOptionIndex]?.let { i -> JsonPrimitive(i) } ?: JsonNull)

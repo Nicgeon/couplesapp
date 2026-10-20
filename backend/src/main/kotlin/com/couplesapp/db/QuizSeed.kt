@@ -5,20 +5,24 @@ import com.couplesapp.models.QuizPacks
 import com.couplesapp.models.QuizQuestions
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.sql.update
 
-private data class SeedQuestion(val prompt: String, val options: List<String>)
-private data class SeedPack(val title: String, val description: String, val questions: List<SeedQuestion>, val language: String = "de")
+internal data class SeedQuestion(val prompt: String, val options: List<String>)
+// [key] verbindet die Sprachfassungen eines Pakets: gleiche Fragen in gleicher Reihenfolge, gleiche Reihenfolge der Antworten (siehe QuizLinks).
+internal data class SeedPack(val title: String, val key: String, val description: String, val questions: List<SeedQuestion>, val language: String = "de")
 
 // Bewusst ohne "richtige" Antwort - Ziel ist der Vergleich zwischen den
 // Partnern, nicht Punkte (siehe Plan/Inspiration lovebirdz.app).
-private val SEED_PACKS = listOf(
+internal val SEED_PACKS = listOf(
     SeedPack(
         title = "Unsere Beziehung",
+        key = "relationship",
         description = "Worum es bei euch als Paar wirklich geht.",
         questions = listOf(
             SeedQuestion(
@@ -49,6 +53,7 @@ private val SEED_PACKS = listOf(
     ),
     SeedPack(
         title = "Liebe",
+        key = "love",
         description = "Romantik, Zuneigung und was euch verbindet.",
         questions = listOf(
             SeedQuestion(
@@ -79,6 +84,7 @@ private val SEED_PACKS = listOf(
     ),
     SeedPack(
         title = "Alltagssituationen",
+        key = "everyday",
         description = "Ganz normale Tage, ganz ehrlich beantwortet.",
         questions = listOf(
             SeedQuestion(
@@ -109,6 +115,7 @@ private val SEED_PACKS = listOf(
     ),
     SeedPack(
         title = "Spaß & Humor",
+        key = "fun",
         description = "Nicht so ernst nehmen - einfach lachen.",
         questions = listOf(
             SeedQuestion(
@@ -139,6 +146,7 @@ private val SEED_PACKS = listOf(
     ),
     SeedPack(
         title = "Tiefgründiges",
+        key = "deep",
         description = "Für die ruhigeren, ehrlicheren Momente.",
         questions = listOf(
             SeedQuestion(
@@ -169,6 +177,7 @@ private val SEED_PACKS = listOf(
     ),
     SeedPack(
         title = "Zukunft & Träume",
+        key = "future",
         description = "Wohin die Reise als Paar gehen soll.",
         questions = listOf(
             SeedQuestion(
@@ -199,6 +208,7 @@ private val SEED_PACKS = listOf(
     ),
     SeedPack(
         title = "Nur für uns 😏",
+        key = "spicy",
         description = "Etwas prickelnder - nichts für die Familien-Gruppe.",
         questions = listOf(
             SeedQuestion(
@@ -229,9 +239,10 @@ private val SEED_PACKS = listOf(
     )
 )
 
-private val SEED_PACKS_EN = listOf(
+internal val SEED_PACKS_EN = listOf(
     SeedPack(
         title = "Our Relationship",
+        key = "relationship",
         description = "What your relationship is really about.",
         language = "en",
         questions = listOf(
@@ -245,6 +256,7 @@ private val SEED_PACKS_EN = listOf(
     ),
     SeedPack(
         title = "Love",
+        key = "love",
         description = "Romance, affection and what connects you.",
         language = "en",
         questions = listOf(
@@ -258,6 +270,7 @@ private val SEED_PACKS_EN = listOf(
     ),
     SeedPack(
         title = "Everyday Life",
+        key = "everyday",
         description = "Perfectly normal days, answered honestly.",
         language = "en",
         questions = listOf(
@@ -271,6 +284,7 @@ private val SEED_PACKS_EN = listOf(
     ),
     SeedPack(
         title = "Fun & Humor",
+        key = "fun",
         description = "Don't take it so seriously - just laugh.",
         language = "en",
         questions = listOf(
@@ -284,6 +298,7 @@ private val SEED_PACKS_EN = listOf(
     ),
     SeedPack(
         title = "Deep Thoughts",
+        key = "deep",
         description = "For the quieter, more honest moments.",
         language = "en",
         questions = listOf(
@@ -297,6 +312,7 @@ private val SEED_PACKS_EN = listOf(
     ),
     SeedPack(
         title = "Future & Dreams",
+        key = "future",
         description = "Where the journey as a couple should lead.",
         language = "en",
         questions = listOf(
@@ -310,6 +326,7 @@ private val SEED_PACKS_EN = listOf(
     ),
     SeedPack(
         title = "Just for Us 😏",
+        key = "spicy",
         description = "A little spicier - not for the family chat.",
         language = "en",
         questions = listOf(
@@ -345,7 +362,11 @@ fun seedQuizContentIfEmpty() {
 
         val existingTitles = QuizPacks.selectAll().map { it[QuizPacks.title] }.toSet()
         (SEED_PACKS + SEED_PACKS_EN).forEachIndexed { index, pack ->
-            if (pack.title in existingTitles) return@forEachIndexed
+            if (pack.title in existingTitles) {
+                // Ältere Pakete tragen den Schlüssel der Sprachfassung noch nicht
+                QuizPacks.update({ (QuizPacks.title eq pack.title) and QuizPacks.coupleId.isNull() and QuizPacks.variantKey.isNull() }) { it[variantKey] = pack.key }
+                return@forEachIndexed
+            }
             insertSeedPack(pack, position = index)
         }
     }
@@ -356,6 +377,7 @@ private fun insertSeedPack(pack: SeedPack, position: Int) {
         it[title] = pack.title
         it[description] = pack.description
         it[language] = pack.language
+        it[variantKey] = pack.key
         it[QuizPacks.position] = position
     } get QuizPacks.id
 

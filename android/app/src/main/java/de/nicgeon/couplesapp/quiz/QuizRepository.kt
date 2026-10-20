@@ -47,6 +47,11 @@ class QuizRepository(
         fetch = { apiClient.quizPacks(token) },
         saveFetchResult = { packs ->
             quizDao.upsertPacks(packs.mapIndexed { index, pack -> pack.toEntity(index) })
+            // Der Server liefert nur die Pakete der eigenen Sprache und des Paars: was er nicht nennt, gehört nicht mehr in die Liste
+            // (sonst stünden nach einem Sprachwechsel beide Sprachen da, und gelöschte eigene Pakete blieben stehen)
+            val ids = packs.map { it.id }
+            quizDao.deletePacksExcept(ids)
+            quizDao.deleteQuestionsOfPacksExcept(ids)
         }
     )
 

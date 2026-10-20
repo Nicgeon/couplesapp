@@ -10,6 +10,7 @@ import de.nicgeon.couplesapp.core.i18n.tPlural
 import de.nicgeon.couplesapp.pet.poseDrawable
 import de.nicgeon.couplesapp.core.theme.MoodFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -248,8 +249,9 @@ private fun MoodTile(who: String, label: String, moodId: String?, dark: Boolean,
         modifier = modifier.clip(MaterialTheme.shapes.large).background(color.copy(alpha = if (dark) 0.16f else 0.12f)).padding(vertical = 16.dp, horizontal = 8.dp)
     ) {
         Icon(painter = painterResource(R.drawable.ic_lightbulb), contentDescription = null, tint = color, modifier = Modifier.size(44.dp))
-        Text(who, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 2, textAlign = TextAlign.Center)
+        // Ein langer Name füllt die Breite der Kachel: zentriert und mit Auslassung, sonst klebt er links und wird abgeschnitten
+        Text(who, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
 

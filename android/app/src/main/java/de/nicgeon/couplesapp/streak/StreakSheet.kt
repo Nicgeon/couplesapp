@@ -24,8 +24,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,17 +39,33 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import de.nicgeon.couplesapp.core.network.ApiClient
 import de.nicgeon.couplesapp.core.network.StreakResponse
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
+import de.nicgeon.couplesapp.push.PushBus
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.R
 
-/** Lädt den Streak beim Öffnen der Startseite; null, solange unbekannt (offline, noch nicht geladen). */
+/**
+ * Lädt den Streak beim Öffnen der Startseite; null, solange unbekannt (offline, noch nicht geladen). Neu geholt wird er, wenn sich [refreshKey] ändert,
+ * die App wieder in den Vordergrund kommt und bei jeder Live-Meldung (die andere Person hat etwas getan, das den Tag erfüllen kann).
+ * [refreshKey] muss sich ändern, sobald der Server die eigene Aktion kennt (nicht schon bei der lokalen Vorab-Anzeige), sonst sieht die Abfrage den alten Stand.
+ */
 @Composable
 fun rememberStreak(apiClient: ApiClient, token: String, refreshKey: Any? = null): StreakResponse? {
     var streak by remember { mutableStateOf<StreakResponse?>(null) }
-    LaunchedEffect(token, refreshKey) {
+    var tick by remember { mutableIntStateOf(0) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) tick++ }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(Unit) { PushBus.events.collect { tick++ } }
+    LaunchedEffect(token, refreshKey, tick) {
         apiClient.streak(token).onSuccess { streak = it }
     }
     return streak

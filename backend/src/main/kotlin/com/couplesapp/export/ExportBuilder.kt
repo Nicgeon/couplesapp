@@ -18,6 +18,7 @@ import com.couplesapp.models.Events
 import com.couplesapp.models.ListItems
 import com.couplesapp.models.Moods
 import com.couplesapp.models.Pets
+import com.couplesapp.models.PhotoSourceProposals
 import com.couplesapp.models.PhotoSources
 import com.couplesapp.models.Photos
 import com.couplesapp.models.QuizAnswers
@@ -399,6 +400,16 @@ object ExportBuilder {
         val refs = ArrayList<ExportPhoto>()
         val index = buildJsonObject {
             put("source", source)
+            // Ein offener Vorschlag für eine andere Quelle (ohne Schlüssel)
+            transaction { PhotoSourceProposals.select { PhotoSourceProposals.coupleId eq coupleId }.singleOrNull() }?.let { pr ->
+                put("proposal", buildJsonObject {
+                    put("by", who(pr[PhotoSourceProposals.proposedBy], me))
+                    put("source", pr[PhotoSourceProposals.type])
+                    put("immichHost", str(pr[PhotoSourceProposals.immichUrl]?.let { runCatching { java.net.URI(it).host }.getOrNull() }))
+                    put("immichAlbum", str(pr[PhotoSourceProposals.immichAlbumName]))
+                    put("at", pr[PhotoSourceProposals.createdAt].toString())
+                })
+            }
             if (source == "immich") put("note", "Ein Immich-Album ist verbunden. Diese Fotos liegen bei Immich und sind hier nicht enthalten; unten stehen nur Fotos aus dem eigenen Speicher der App.")
             putJsonArray("photos") {
                 rows.forEach { r ->

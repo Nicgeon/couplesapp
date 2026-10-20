@@ -27,7 +27,19 @@ data class PhotoSourceResponse(
     val immichHost: String? = null,
     val immichAlbum: String? = null,
     // Falls die Quelle gerade nicht erreichbar ist
-    val problem: String? = null
+    val problem: String? = null,
+    // Ein offener Vorschlag für eine andere Quelle; bis zur Annahme gilt die oben genannte
+    val proposal: PhotoSourceProposalDto? = null
+)
+
+/** Der offene Vorschlag ohne Schlüssel. [mine]: von mir; dann wartet er auf die andere Person, sonst muss ich ihn annehmen oder ändern. */
+@Serializable
+data class PhotoSourceProposalDto(
+    val mine: Boolean,
+    // "own" | "immich"
+    val type: String,
+    val immichHost: String? = null,
+    val immichAlbum: String? = null
 )
 
 @Serializable

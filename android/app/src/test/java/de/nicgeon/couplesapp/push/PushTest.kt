@@ -441,6 +441,16 @@ class PushNamedTextTest {
         assertEquals(PushEventType.PARTNER_LIST, PushEventType.fromWire("partner_list"))
     }
 
+    @Test fun `Fotoquelle - der Text hängt an der Aktion, nie Adresse oder Schlüssel`() {
+        assertEquals("Ben schlägt eine Fotoquelle für eure Erinnerungen vor", ev("""{"type":"photo_source","action":"proposed","name":"Ben"}""").body())
+        assertEquals("Ben hat eure Fotoquelle angenommen", ev("""{"type":"photo_source","action":"accepted","name":"Ben"}""").body())
+        assertEquals("Ben hat deinen Vorschlag für die Fotoquelle abgelehnt", ev("""{"type":"photo_source","action":"declined","name":"Ben"}""").body())
+        // Ohne Namen (Klartext-UnifiedPush) heißt der Absender „Dein Schatz“; mitgeschickte Felder erscheinen nie
+        assertEquals("Dein Schatz schlägt eine Fotoquelle für eure Erinnerungen vor", ev("""{"type":"photo_source","action":"proposed","url":"https://geheim.example"}""").body())
+        assertEquals("Neues zur Fotoquelle eurer Erinnerungen", ev("""{"type":"photo_source"}""").body())
+        assertEquals(PushEventType.PHOTO_SOURCE, PushEventType.fromWire("photo_source"))
+    }
+
     @Test fun `Arten ohne Absender bleiben, auch wenn ein Name mitkommt`() {
         assertEquals("Euer Tag ist erfüllt: Die Pflanze wächst weiter 🌱", ev("""{"type":"streak_complete","name":"Ben"}""").body())
         assertEquals("Euer Haustier hat Hunger. Kümmert euch bald!", ev("""{"type":"pet_state","action":"hungry","name":"Ben"}""").body())

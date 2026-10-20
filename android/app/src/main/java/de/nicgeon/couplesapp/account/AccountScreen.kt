@@ -83,6 +83,7 @@ internal val AccountPage.subtitle: String get() = t(subtitleRes)
 
 /** Name der Unterseite „Paar“ (Jahrestag, Verknüpfung), damit andere Seiten sie direkt öffnen können (siehe AppViewModel.requestAccountPage). */
 const val ACCOUNT_PAGE_COUPLE = "COUPLE"
+const val ACCOUNT_PAGE_MEMORIES = "MEMORIES"
 
 /** Konto: Übersicht mit Kacheln, jede öffnet eine eigene Unterseite. */
 @Composable
@@ -118,7 +119,7 @@ fun AccountScreen(viewModel: AppViewModel) {
         AccountPage.QUIZZES -> QuizzesPage(viewModel, onCreate = { building = true }, onBack = back)
         AccountPage.VOUCHERS -> WebVouchersPage(viewModel, partner, back)
         AccountPage.MEMORIES -> SettingsPage(t(R.string.memories_title), back) {
-            MemorySourceContent(viewModel, token, onDone = back)
+            MemorySourceContent(viewModel, token, partner?.shownName() ?: t(R.string.common_partner))
         }
         AccountPage.DATA -> DataPage(viewModel, back)
         AccountPage.CONNECTION -> ConnectionPage(viewModel, back)

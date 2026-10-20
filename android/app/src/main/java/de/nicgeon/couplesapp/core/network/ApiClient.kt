@@ -699,6 +699,15 @@ class ApiClient(
         }.body()
     }
 
+    suspend fun acceptPhotoSource(token: String): Result<StatusResponse> = runCatching {
+        client.post("$baseUrl/photos/source/accept") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
+    }
+
+    /** Den Vorschlag des Partners ablehnen oder den eigenen zurückziehen. */
+    suspend fun declinePhotoSource(token: String): Result<StatusResponse> = runCatching {
+        client.post("$baseUrl/photos/source/decline") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
+    }
+
     suspend fun immichAlbums(token: String, url: String, apiKey: String): Result<List<ImmichAlbumDto>> = runCatching {
         client.post("$baseUrl/photos/immich/albums") {
             header(HttpHeaders.Authorization, "Bearer $token")

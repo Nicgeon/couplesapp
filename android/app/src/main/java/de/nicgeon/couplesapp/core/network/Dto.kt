@@ -260,8 +260,14 @@ data class PhotoSourceInfo(
     val immichHost: String? = null,
     val immichAlbum: String? = null,
     // Warum nichts angezeigt wird (z. B. fehlende Berechtigung bei Immich)
-    val problem: String? = null
+    val problem: String? = null,
+    // Ein offener Vorschlag für eine andere Quelle; bis zur Annahme gilt die oben genannte
+    val proposal: PhotoSourceProposal? = null
 )
+
+/** Der offene Vorschlag für die Fotoquelle (ohne Schlüssel). [mine]: von mir, dann wartet er auf den Partner. */
+@Serializable
+data class PhotoSourceProposal(val mine: Boolean, val type: String = "own", val immichHost: String? = null, val immichAlbum: String? = null)
 
 @Serializable
 data class SetPhotoSourceBody(val type: String, val url: String? = null, val apiKey: String? = null, val albumId: String? = null, val newAlbumName: String? = null)

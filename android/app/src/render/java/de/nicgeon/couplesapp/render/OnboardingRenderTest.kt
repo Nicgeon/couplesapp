@@ -14,7 +14,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.account.SettingsCard
+import de.nicgeon.couplesapp.core.network.PhotoSourceInfo
+import de.nicgeon.couplesapp.core.network.PhotoSourceProposal
 import de.nicgeon.couplesapp.core.session.UiPrefs
+import de.nicgeon.couplesapp.memories.ProposalSection
 import de.nicgeon.couplesapp.notify.NotifPrefs
 import de.nicgeon.couplesapp.onboarding.DoneBody
 import de.nicgeon.couplesapp.onboarding.DoneRow
@@ -65,7 +68,7 @@ class OnboardingRenderTest : RenderTestBase() {
 
     // 1
     private fun welcome(n: String, dark: Boolean, lang: String = "de") = page(n, dark, lang) {
-        OnboardingShell(1 to 8, "", "", t(R.string.onboarding_lets_go), {}, {}) { WelcomeBody() }
+        OnboardingShell(1 to 9, "", "", t(R.string.onboarding_lets_go), {}, {}) { WelcomeBody() }
     }
     @Test fun welcomeLight() = welcome("onb1_welcome_light", false)
     @Test fun welcomeDark() = welcome("onb1_welcome_dark", true)
@@ -73,7 +76,7 @@ class OnboardingRenderTest : RenderTestBase() {
 
     // 2
     private fun notifs(n: String, dark: Boolean, lang: String = "de") = page(n, dark, lang, 1100) {
-        OnboardingShell(2 to 8, t(R.string.onboarding_notifs_title), t(R.string.onboarding_notifs_sub), t(R.string.onboarding_next), {}, {}, onBack = {}) {
+        OnboardingShell(2 to 9, t(R.string.onboarding_notifs_title), t(R.string.onboarding_notifs_sub), t(R.string.onboarding_next), {}, {}, onBack = {}) {
             NotifsBody(NotifPrefs(), {}, providerStub)
         }
     }
@@ -83,14 +86,14 @@ class OnboardingRenderTest : RenderTestBase() {
 
     // 3
     private fun privacy(n: String, dark: Boolean) = page(n, dark) {
-        OnboardingShell(3 to 8, t(R.string.onboarding_privacy_title), t(R.string.onboarding_privacy_sub), t(R.string.onboarding_next), {}, {}, onBack = {}) { PrivacyBody(false) {} }
+        OnboardingShell(3 to 9, t(R.string.onboarding_privacy_title), t(R.string.onboarding_privacy_sub), t(R.string.onboarding_next), {}, {}, onBack = {}) { PrivacyBody(false) {} }
     }
     @Test fun privacyLight() = privacy("onb3_privacy_light", false)
     @Test fun privacyDark() = privacy("onb3_privacy_dark", true)
 
     // 4
     private fun look(n: String, dark: Boolean, lang: String = "de") = page(n, dark, lang, 1240) {
-        OnboardingShell(4 to 8, t(R.string.onboarding_look_title), t(R.string.onboarding_look_sub), t(R.string.onboarding_next), {}, {}, onBack = {}) {
+        OnboardingShell(4 to 9, t(R.string.onboarding_look_title), t(R.string.onboarding_look_sub), t(R.string.onboarding_next), {}, {}, onBack = {}) {
             LookBody(UiPrefs(themeMode = if (dark) "dark" else "light")) {}
         }
     }
@@ -100,7 +103,7 @@ class OnboardingRenderTest : RenderTestBase() {
 
     // 5
     private fun widgets(n: String, dark: Boolean, canPin: Boolean = true) = page(n, dark) {
-        OnboardingShell(5 to 8, t(R.string.onboarding_widgets_title_page), t(R.string.onboarding_widgets_sub), t(R.string.onboarding_next), {}, {}, onBack = {}) {
+        OnboardingShell(5 to 9, t(R.string.onboarding_widgets_title_page), t(R.string.onboarding_widgets_sub), t(R.string.onboarding_next), {}, {}, onBack = {}) {
             WidgetsBody(canPin, {}) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     WidgetPreview(WidgetKind.MOOD, WidgetInput(sampleSnapshot(now, "Ben"), "Anna", now, dark), WidgetSettings(), scale = (280f / WidgetKind.MOOD.previewWidth).coerceAtMost(1f))
@@ -114,7 +117,7 @@ class OnboardingRenderTest : RenderTestBase() {
 
     // 6
     private fun partner(n: String, dark: Boolean, state: PartnerStepState, primary: String, lang: String = "de") = page(n, dark, lang, 1010) {
-        OnboardingShell(6 to 8, t(R.string.onboarding_partner_title), t(R.string.onboarding_partner_sub), primary, {}, {}, onBack = {}) { PartnerBody(state, noPartner) }
+        OnboardingShell(6 to 9, t(R.string.onboarding_partner_title), t(R.string.onboarding_partner_sub), primary, {}, {}, onBack = {}) { PartnerBody(state, noPartner) }
     }
     @Test fun partnerChooseLight() = partner("onb6_partner_light", false, PartnerStepState("Anna"), "Später verknüpfen")
     @Test fun partnerChooseDark() = partner("onb6_partner_dark", true, PartnerStepState("Anna"), "Später verknüpfen")
@@ -125,7 +128,7 @@ class OnboardingRenderTest : RenderTestBase() {
 
     // 7
     private fun pet(n: String, dark: Boolean, banner: String?, lang: String = "de") = page(n, dark, lang, 900) {
-        OnboardingShell(if (banner == null) 7 to 8 else null, t(R.string.onboarding_pet_title), t(R.string.onboarding_pet_sub), t(R.string.onboarding_next), {}, {}, skipLabel = t(R.string.pet_spaeter)) {
+        OnboardingShell(if (banner == null) 7 to 9 else null, t(R.string.onboarding_pet_title), t(R.string.onboarding_pet_sub), t(R.string.onboarding_next), {}, {}, skipLabel = t(R.string.pet_spaeter)) {
             PetBody(banner, "cat", {}, "Mimi", {})
         }
     }
@@ -135,12 +138,25 @@ class OnboardingRenderTest : RenderTestBase() {
     @Test fun petLaterDark() = pet("onb7_pet_later_dark", true, "Mit Ben verbunden")
     @Test fun petEnglish() = pet("onb7_pet_en", false, "Connected with Ben", "en")
 
-    // 8
+    // 8: Fotos (hier mit dem Vorschlag des Partners; die Auswahl darunter braucht das Netz und ist die der Konto-Seite)
+    private fun photos(n: String, dark: Boolean, lang: String = "de") = page(n, dark, lang, 900) {
+        OnboardingShell(8 to 9, t(R.string.onboarding_photos_title), t(R.string.onboarding_photos_sub), t(R.string.onboarding_next), {}, {}, skipLabel = t(R.string.pet_spaeter), onBack = {}) {
+            ProposalSection(
+                PhotoSourceProposal(mine = false, type = "immich", immichHost = "fotos.example.org", immichAlbum = "Unsere Fotos"), "Ben",
+                changing = false, busy = false, onAccept = {}, onChange = {}, onDecline = {}
+            )
+        }
+    }
+    @Test fun photosLight() = photos("onb8_photos_light", false)
+    @Test fun photosDark() = photos("onb8_photos_dark", true)
+    @Test fun photosEnglish() = photos("onb8_photos_en", false, "en")
+
+    // 9
     // Die Zeilen entstehen erst im Fenster, damit sie die Sprache des Tests tragen
     private fun done(n: String, dark: Boolean, lang: String = "de", rows: () -> List<DoneRow>) = page(n, dark, lang, 900) {
-        OnboardingShell(8 to 8, t(R.string.onboarding_done_title), t(R.string.onboarding_done_sub), t(R.string.onboarding_lets_go), {}, null, onBack = {}) { DoneBody(rows()) }
+        OnboardingShell(9 to 9, t(R.string.onboarding_done_title), t(R.string.onboarding_done_sub), t(R.string.onboarding_lets_go), {}, null, onBack = {}) { DoneBody(rows()) }
     }
-    private fun allDone(lang: String = "de") = doneRows(lang, NotifPrefs(enabled = true), PushProvider.UNIFIEDPUSH, "dark" to "room", "Ben", "cat", "Mimi")
+    private fun allDone(lang: String = "de") = doneRows(lang, NotifPrefs(enabled = true), PushProvider.UNIFIEDPUSH, "dark" to "room", "Ben", "cat", "Mimi", PhotoSourceInfo(type = "immich", immichAlbum = "Unsere Fotos"))
     private fun openDone() = doneRows("de", NotifPrefs(enabled = false), PushProvider.OFF, "light" to "list", null, null, null)
     @Test fun doneLight() = done("onb8_done_light", false) { allDone() }
     @Test fun doneDark() = done("onb8_done_dark", true) { allDone() }
@@ -175,7 +191,7 @@ class OnboardingTallRenderTest : RenderTestBase() {
     }
 
     private fun notifs(n: String, dark: Boolean, lang: String = "de", prefs: NotifPrefs = NotifPrefs()) = page(n, dark, lang) {
-        OnboardingShell(2 to 8, t(R.string.onboarding_notifs_title), t(R.string.onboarding_notifs_sub), t(R.string.onboarding_next), {}, {}, onBack = {}) {
+        OnboardingShell(2 to 9, t(R.string.onboarding_notifs_title), t(R.string.onboarding_notifs_sub), t(R.string.onboarding_next), {}, {}, onBack = {}) {
             NotifsBody(prefs, {}, providerStub)
         }
     }
@@ -184,7 +200,7 @@ class OnboardingTallRenderTest : RenderTestBase() {
     @Test fun notifsEnglish() = notifs("onb2_notifs_tall_en", false, "en")
 
     private fun look(n: String, dark: Boolean, lang: String = "de") = page(n, dark, lang) {
-        OnboardingShell(4 to 8, t(R.string.onboarding_look_title), t(R.string.onboarding_look_sub), t(R.string.onboarding_next), {}, {}, onBack = {}) {
+        OnboardingShell(4 to 9, t(R.string.onboarding_look_title), t(R.string.onboarding_look_sub), t(R.string.onboarding_next), {}, {}, onBack = {}) {
             LookBody(UiPrefs(themeMode = if (dark) "dark" else "light")) {}
         }
     }
@@ -193,7 +209,7 @@ class OnboardingTallRenderTest : RenderTestBase() {
     @Test fun lookEnglish() = look("onb4_look_tall_en", false, "en")
 
     private fun partner(n: String, dark: Boolean, state: PartnerStepState, primary: String, lang: String = "de") = page(n, dark, lang) {
-        OnboardingShell(6 to 8, t(R.string.onboarding_partner_title), t(R.string.onboarding_partner_sub), primary, {}, {}, onBack = {}) { PartnerBody(state, noPartner) }
+        OnboardingShell(6 to 9, t(R.string.onboarding_partner_title), t(R.string.onboarding_partner_sub), primary, {}, {}, onBack = {}) { PartnerBody(state, noPartner) }
     }
     @Test fun partnerChooseLight() = partner("onb6_partner_tall_light", false, PartnerStepState("Anna"), "Später verknüpfen")
     @Test fun partnerChooseDark() = partner("onb6_partner_tall_dark", true, PartnerStepState("Anna", message = "Fehler: Code ungültig"), "Später verknüpfen")
@@ -210,12 +226,12 @@ class OnboardingNarrowRenderTest : RenderTestBase() {
         render(name, false, 320, 640, frames = 8, lang = "de") { Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) { content() } }
 
     @Test fun notifsNarrow() = page("onb2_notifs_narrow") {
-        OnboardingShell(2 to 8, t(R.string.onboarding_notifs_title), t(R.string.onboarding_notifs_sub), t(R.string.onboarding_next), {}, {}, onBack = {}) {
+        OnboardingShell(2 to 9, t(R.string.onboarding_notifs_title), t(R.string.onboarding_notifs_sub), t(R.string.onboarding_next), {}, {}, onBack = {}) {
             NotifsBody(NotifPrefs(), {}, {})
         }
     }
     @Test fun partnerNarrow() = page("onb6_partner_narrow") {
-        OnboardingShell(6 to 8, t(R.string.onboarding_partner_title), t(R.string.onboarding_partner_sub), "Später verknüpfen", {}, {}, onBack = {}) {
+        OnboardingShell(6 to 9, t(R.string.onboarding_partner_title), t(R.string.onboarding_partner_sub), "Später verknüpfen", {}, {}, onBack = {}) {
             PartnerBody(PartnerStepState("Anna"), PartnerStepActions({}, {}, {}, {}, {}, {}))
         }
     }

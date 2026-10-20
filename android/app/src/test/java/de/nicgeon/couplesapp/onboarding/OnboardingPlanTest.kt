@@ -14,23 +14,24 @@ import org.junit.Test
 class OnboardingPlanTest {
     private val full = OnboardingMode.FULL
 
-    @Test fun `Rundgang ohne Partner hat kein Haustier`() {
+    @Test fun `Rundgang ohne Partner hat weder Haustier noch Fotos`() {
         assertEquals(
             listOf(OnboardingStep.WELCOME, OnboardingStep.NOTIFS, OnboardingStep.PRIVACY, OnboardingStep.LOOK, OnboardingStep.WIDGETS, OnboardingStep.PARTNER, OnboardingStep.DONE),
             OnboardingPlan.steps(full, paired = false)
         )
     }
 
-    @Test fun `Rundgang mit Partner fragt nach dem Haustier, direkt nach der Verknüpfung`() {
+    @Test fun `Rundgang mit Partner fragt nach Haustier und Fotos, direkt nach der Verknüpfung`() {
         val steps = OnboardingPlan.steps(full, paired = true)
         assertEquals(OnboardingStep.PET, steps[steps.indexOf(OnboardingStep.PARTNER) + 1])
+        assertEquals(OnboardingStep.PHOTOS, steps[steps.indexOf(OnboardingStep.PET) + 1])
         assertEquals(OnboardingStep.DONE, steps.last())
-        assertEquals(8, steps.size)
+        assertEquals(9, steps.size)
     }
 
-    @Test fun `Kurzfassung und Haustier-Wiedereinstieg sind einzelne Schritte`() {
+    @Test fun `Kurzfassung ist ein Schritt, der Wiedereinstieg nach der Verknüpfung hat Haustier und Fotos`() {
         assertEquals(listOf(OnboardingStep.SHORT), OnboardingPlan.steps(OnboardingMode.SHORT, paired = true))
-        assertEquals(listOf(OnboardingStep.PET), OnboardingPlan.steps(OnboardingMode.PET, paired = true))
+        assertEquals(listOf(OnboardingStep.PET, OnboardingStep.PHOTOS), OnboardingPlan.steps(OnboardingMode.PET, paired = true))
         assertTrue(OnboardingPlan.steps(OnboardingMode.DONE, paired = true).isEmpty())
         assertEquals(OnboardingStep.SHORT, OnboardingPlan.start(OnboardingMode.SHORT))
         assertEquals(OnboardingStep.PET, OnboardingPlan.start(OnboardingMode.PET))
@@ -43,7 +44,8 @@ class OnboardingPlanTest {
         while (step != null) { seen += step; step = OnboardingPlan.next(full, paired = true, current = step) }
         assertEquals(OnboardingPlan.steps(full, paired = true), seen)
         assertNull(OnboardingPlan.next(OnboardingMode.SHORT, true, OnboardingStep.SHORT))
-        assertNull(OnboardingPlan.next(OnboardingMode.PET, true, OnboardingStep.PET))
+        assertEquals(OnboardingStep.PHOTOS, OnboardingPlan.next(OnboardingMode.PET, true, OnboardingStep.PET))
+        assertNull(OnboardingPlan.next(OnboardingMode.PET, true, OnboardingStep.PHOTOS))
     }
 
     @Test fun `Nach dem Partner-Schritt kommt ohne Verknüpfung gleich das Ende`() {
@@ -60,19 +62,24 @@ class OnboardingPlanTest {
     @Test fun `Zurück geht einen Schritt, am Anfang und in Einzelschritten gibt es keins`() {
         assertNull(OnboardingPlan.back(full, true, OnboardingStep.WELCOME))
         assertEquals(OnboardingStep.WELCOME, OnboardingPlan.back(full, true, OnboardingStep.NOTIFS))
-        assertEquals(OnboardingStep.PET, OnboardingPlan.back(full, true, OnboardingStep.DONE))
+        assertEquals(OnboardingStep.PHOTOS, OnboardingPlan.back(full, true, OnboardingStep.DONE))
+        assertEquals(OnboardingStep.PET, OnboardingPlan.back(full, true, OnboardingStep.PHOTOS))
         assertEquals(OnboardingStep.PARTNER, OnboardingPlan.back(full, false, OnboardingStep.DONE))
         assertNull(OnboardingPlan.back(OnboardingMode.SHORT, true, OnboardingStep.SHORT))
         assertNull(OnboardingPlan.back(OnboardingMode.PET, true, OnboardingStep.PET))
+        // Nach der späteren Verknüpfung führt „Zurück“ von den Fotos zum Haustier
+        assertEquals(OnboardingStep.PET, OnboardingPlan.back(OnboardingMode.PET, true, OnboardingStep.PHOTOS))
     }
 
-    @Test fun `Zählung Schritt N von 8 bleibt gleich, auch ohne Haustier`() {
-        assertEquals(1 to 8, OnboardingPlan.position(full, OnboardingStep.WELCOME))
-        assertEquals(6 to 8, OnboardingPlan.position(full, OnboardingStep.PARTNER))
-        assertEquals(7 to 8, OnboardingPlan.position(full, OnboardingStep.PET))
-        assertEquals(8 to 8, OnboardingPlan.position(full, OnboardingStep.DONE))
+    @Test fun `Zählung Schritt N von 9 bleibt gleich, auch ohne Haustier und Fotos`() {
+        assertEquals(1 to 9, OnboardingPlan.position(full, OnboardingStep.WELCOME))
+        assertEquals(6 to 9, OnboardingPlan.position(full, OnboardingStep.PARTNER))
+        assertEquals(7 to 9, OnboardingPlan.position(full, OnboardingStep.PET))
+        assertEquals(8 to 9, OnboardingPlan.position(full, OnboardingStep.PHOTOS))
+        assertEquals(9 to 9, OnboardingPlan.position(full, OnboardingStep.DONE))
         assertNull(OnboardingPlan.position(OnboardingMode.SHORT, OnboardingStep.SHORT))
         assertNull(OnboardingPlan.position(OnboardingMode.PET, OnboardingStep.PET))
+        assertNull(OnboardingPlan.position(OnboardingMode.PET, OnboardingStep.PHOTOS))
     }
 
     @Test fun `Welcher Durchgang nach der Anmeldung beginnt`() {
@@ -140,7 +147,7 @@ class OnboardingPlanTest {
         assertEquals(
             NotifPrefs(
                 streak = false, partnerMood = false, partnerQuiz = false, vouchers = false, pet = false, daily = false, review = false, touch = false,
-                anniversary = false, countdown = false, points = false, lists = false
+                anniversary = false, countdown = false, points = false, lists = false, memories = false
             ),
             allOff
         )
@@ -165,6 +172,7 @@ class OnboardingDoneRowsTest {
 
     @Test fun `Alles gewählt`() {
         val r = rows()
+        // Ohne geladenen Stand der Fotoquelle fehlt die Zeile „Fotos“
         assertEquals(5, r.size)
         assertTrue(r.all { it.done })
         assertEquals("An, über UnifiedPush", r[1].value)
@@ -188,5 +196,33 @@ class OnboardingDoneRowsTest {
         assertEquals("Aus", rows(notif = none)[1].value)
         assertEquals("An, die App prüft im Hintergrund", rows(push = PushProvider.OFF)[1].value)
         assertEquals("An, über Google", rows(push = PushProvider.FCM)[1].value)
+    }
+
+    // --- Zeile „Fotos“ ---
+
+    private fun photos(type: String = "own", proposal: de.nicgeon.couplesapp.core.network.PhotoSourceProposal? = null, album: String? = null) =
+        de.nicgeon.couplesapp.core.network.PhotoSourceInfo(type = type, immichAlbum = album, proposal = proposal)
+
+    @Test fun `Fotos - eigener Speicher gilt, Immich nennt das Album`() {
+        assertEquals("Der eigene Speicher der App", photosRow("Ben", photos()).single().value)
+        assertEquals("Immich, Album „Urlaub“", photosRow("Ben", photos("immich", album = "Urlaub")).single().value)
+        assertTrue(photosRow("Ben", photos()).single().done)
+    }
+
+    @Test fun `Fotos - ein offener Vorschlag nennt, wer auf wen wartet`() {
+        val fromBen = de.nicgeon.couplesapp.core.network.PhotoSourceProposal(mine = false, type = "immich", immichAlbum = "Urlaub")
+        val mine = fromBen.copy(mine = true)
+        assertEquals("Vorschlag von Ben wartet auf dich", photosRow("Ben", photos(proposal = fromBen)).single().value)
+        assertEquals("Vorschlag wartet auf Ben", photosRow("Ben", photos(proposal = mine)).single().value)
+        assertFalse(photosRow("Ben", photos(proposal = fromBen)).single().done)
+        assertFalse(photosRow("Ben", photos(proposal = mine)).single().done)
+    }
+
+    @Test fun `Fotos - ohne Partner offen, ohne geladenen Stand keine Zeile`() {
+        assertEquals("Nach der Verknüpfung", photosRow(null, null).single().value)
+        assertFalse(photosRow(null, photos()).single().done)
+        assertTrue(photosRow("Ben", null).isEmpty())
+        // In der Zusammenfassung steht die Zeile am Ende
+        assertEquals("Der eigene Speicher der App", doneRows("de", NotifPrefs(enabled = true), PushProvider.UNIFIEDPUSH, "dark" to "room", "Ben", "cat", "Mimi", photos()).last().value)
     }
 }

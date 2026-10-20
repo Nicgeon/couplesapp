@@ -3,14 +3,14 @@ package de.nicgeon.couplesapp.onboarding
 import de.nicgeon.couplesapp.notify.NotifPrefs
 import java.security.MessageDigest
 
-/** Die Schritte der Einrichtung (Punkt 18); die Reihenfolge der ersten acht ist die des Rundgangs. */
-enum class OnboardingStep { WELCOME, NOTIFS, PRIVACY, LOOK, WIDGETS, PARTNER, PET, DONE, SHORT }
+/** Die Schritte der Einrichtung (Punkt 18); die Reihenfolge der ersten neun ist die des Rundgangs. */
+enum class OnboardingStep { WELCOME, NOTIFS, PRIVACY, LOOK, WIDGETS, PARTNER, PET, PHOTOS, DONE, SHORT }
 
 /**
  * Welcher Durchgang läuft. Fehlt der Stand (ältere Installation, bereits eingerichtet), gilt [DONE].
  * - [FULL]: nach der Registrierung und über Konto > Über („Rundgang erneut starten“)
  * - [SHORT]: Anmeldung mit einem bestehenden Konto auf einem Gerät, das es noch nicht kennt
- * - [PET]: einzelner Schritt, sobald das Paar verknüpft ist, ohne dass das Haustier gewählt wurde
+ * - [PET]: die zwei Schritte, die ein verknüpftes Paar braucht (Haustier, Fotos), sobald es verknüpft ist, ohne dass das Haustier gewählt wurde
  */
 enum class OnboardingMode(val wire: String) {
     FULL("full"), SHORT("short"), PET("pet"), DONE("done");
@@ -22,8 +22,8 @@ enum class OnboardingMode(val wire: String) {
 
 /** Reine Schrittfolge, damit sie sich ohne Oberfläche prüfen lässt. */
 object OnboardingPlan {
-    /** Der Rundgang zählt immer acht Schritte, auch wenn das Haustier mangels Partner entfällt (die Punkte springen dann nicht). */
-    const val FULL_TOTAL = 8
+    /** Der Rundgang zählt immer neun Schritte, auch wenn Haustier und Fotos mangels Partner entfallen (die Punkte springen dann nicht). */
+    const val FULL_TOTAL = 9
 
     fun start(mode: OnboardingMode): OnboardingStep? = when (mode) {
         OnboardingMode.FULL -> OnboardingStep.WELCOME
@@ -32,16 +32,16 @@ object OnboardingPlan {
         OnboardingMode.DONE -> null
     }
 
-    /** Die Schritte des Durchgangs in der Reihenfolge, in der sie erscheinen; das Haustier nur mit verknüpftem Partner. */
+    /** Die Schritte des Durchgangs in der Reihenfolge, in der sie erscheinen; Haustier und Fotos nur mit verknüpftem Partner (beides gehört dem Paar). */
     fun steps(mode: OnboardingMode, paired: Boolean): List<OnboardingStep> = when (mode) {
         OnboardingMode.FULL -> buildList {
             add(OnboardingStep.WELCOME); add(OnboardingStep.NOTIFS); add(OnboardingStep.PRIVACY); add(OnboardingStep.LOOK)
             add(OnboardingStep.WIDGETS); add(OnboardingStep.PARTNER)
-            if (paired) add(OnboardingStep.PET)
+            if (paired) { add(OnboardingStep.PET); add(OnboardingStep.PHOTOS) }
             add(OnboardingStep.DONE)
         }
         OnboardingMode.SHORT -> listOf(OnboardingStep.SHORT)
-        OnboardingMode.PET -> listOf(OnboardingStep.PET)
+        OnboardingMode.PET -> listOf(OnboardingStep.PET, OnboardingStep.PHOTOS)
         OnboardingMode.DONE -> emptyList()
     }
 
@@ -54,7 +54,7 @@ object OnboardingPlan {
         return steps.getOrNull(index + 1)
     }
 
-    /** Der Schritt davor, oder null, wo es kein Zurück gibt (erster Schritt, Kurzfassung, einzelner Haustier-Schritt). */
+    /** Der Schritt davor, oder null, wo es kein Zurück gibt (erster Schritt, Kurzfassung, erster Schritt nach der Verknüpfung). */
     fun back(mode: OnboardingMode, paired: Boolean, current: OnboardingStep): OnboardingStep? {
         val steps = steps(mode, paired)
         val index = steps.indexOf(current)
@@ -62,7 +62,7 @@ object OnboardingPlan {
         return steps.getOrNull(index - 1)
     }
 
-    /** „Schritt N von M“ (nur im Rundgang; die Kurzfassung und der Haustier-Schritt sind einzeln und tragen eine eigene Überschrift). */
+    /** „Schritt N von M“ (nur im Rundgang; die Kurzfassung und die Schritte nach der Verknüpfung stehen für sich und tragen eine eigene Überschrift). */
     fun position(mode: OnboardingMode, step: OnboardingStep): Pair<Int, Int>? =
         if (mode == OnboardingMode.FULL && step.ordinal < FULL_TOTAL) (step.ordinal + 1) to FULL_TOTAL else null
 
@@ -73,7 +73,7 @@ object OnboardingPlan {
         else -> OnboardingMode.SHORT
     }
 
-    /** Der einzelne Haustier-Schritt ist fällig: Rundgang vorbei, Paar verknüpft, Haustier noch nicht gewählt. */
+    /** Die Schritte nach der Verknüpfung (Haustier, Fotos) sind fällig: Rundgang vorbei, Paar verknüpft, Haustier noch nicht gewählt. */
     fun petStepDue(mode: OnboardingMode, paired: Boolean, petChosen: Boolean): Boolean =
         mode == OnboardingMode.DONE && paired && !petChosen
 
@@ -103,14 +103,14 @@ fun NotifPrefs.isOn(group: NotifGroup): Boolean = when (group) {
     NotifGroup.MOOD_TOUCH -> partnerMood || touch
     NotifGroup.DAILY_QUIZ -> daily || partnerQuiz
     NotifGroup.CARE -> pet || streak
-    NotifGroup.MORE -> vouchers || points || countdown || anniversary || review || lists
+    NotifGroup.MORE -> vouchers || points || countdown || anniversary || review || lists || memories
 }
 
 fun NotifPrefs.withGroup(group: NotifGroup, on: Boolean): NotifPrefs = when (group) {
     NotifGroup.MOOD_TOUCH -> copy(partnerMood = on, touch = on)
     NotifGroup.DAILY_QUIZ -> copy(daily = on, partnerQuiz = on)
     NotifGroup.CARE -> copy(pet = on, streak = on)
-    NotifGroup.MORE -> copy(vouchers = on, points = on, countdown = on, anniversary = on, review = on, lists = on)
+    NotifGroup.MORE -> copy(vouchers = on, points = on, countdown = on, anniversary = on, review = on, lists = on, memories = on)
 }
 
 /** Ob irgendeine Meldung gewünscht ist (sonst fragt der Rundgang Android gar nicht erst nach der Erlaubnis). */

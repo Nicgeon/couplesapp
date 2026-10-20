@@ -43,6 +43,7 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
     STREAK_COMPLETE("streak_complete", R.string.push_streak_complete),
     PARTNER_JOINED("partner_joined", R.string.push_partner_joined),
     PARTNER_LIST("partner_list", R.string.push_partner_list), // neuer Punkt auf einer gemeinsamen Liste; der Text des Punkts steht nie darin
+    PHOTO_SOURCE("photo_source", R.string.push_photo_generic), // Vorschlag für die Fotoquelle; der Text hängt an der Aktion (proposed, accepted, declined), Adresse und Schlüssel stehen nie darin
     TOUCH("touch", R.string.push_touch_kiss), // der Text hängt an der Art (kiss, nudge, think, hug)
     POINTS("points", R.string.push_points_generic), // der Text hängt an der Aktion (gift, deduct, reset, purchase …), siehe PushEvent.namedBody
     COUNTDOWN("countdown", R.string.push_countdown_soon_body); // Titel und Text hängen an der Stufe (d30, d7, d1, d0) und der Art (Jahrestag oder eigener Termin), siehe PushEvent.title und body
@@ -87,6 +88,7 @@ data class PushEvent(
     fun body(): String = when {
         isCountdown -> countdownBody()
         type == PushEventType.POINTS -> pointsBody(name)
+        type == PushEventType.PHOTO_SOURCE -> photoSourceBody(name)
         else -> namedBody() ?: t(textRes)
     }
 
@@ -108,6 +110,17 @@ data class PushEvent(
             "amends_confirmed" -> t(R.string.push_points_amends_confirmed, n)
             "amends_declined" -> t(R.string.push_points_amends_declined, n)
             else -> t(R.string.push_points_generic)
+        }
+    }
+
+    /** Fotoquelle: wie bei den Punkten hängt der Text an der Aktion, ohne Namen heißt der Absender „Dein Schatz“. */
+    private fun photoSourceBody(name: String?): String {
+        val n = name ?: t(R.string.push_partner_fallback)
+        return when (action) {
+            "proposed" -> t(R.string.push_photo_proposed, n)
+            "accepted" -> t(R.string.push_photo_accepted, n)
+            "declined" -> t(R.string.push_photo_declined, n)
+            else -> t(R.string.push_photo_generic)
         }
     }
 

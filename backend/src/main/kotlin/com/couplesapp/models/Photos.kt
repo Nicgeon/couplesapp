@@ -30,3 +30,19 @@ object PhotoSources : UUIDTable("photo_sources") {
     val immichAlbumName = varchar("immich_album_name", 200).nullable()
     val updatedAt = timestamp("updated_at").defaultExpression(CurrentTimestamp())
 }
+
+/**
+ * Ein offener Vorschlag für die Fotoquelle des Paars: Eine Person füllt aus (z. B. die Immich-Daten), die andere nimmt an. Ändert die andere ihn,
+ * ersetzt ihre Fassung den Vorschlag und die erste Person wird erneut gefragt. Bis zur Annahme gilt die bisherige Quelle. Der Schlüssel liegt
+ * verschlüsselt wie in [PhotoSources] und wird nie zurückgegeben.
+ */
+object PhotoSourceProposals : UUIDTable("photo_source_proposals") {
+    val coupleId = uuid("couple_id").uniqueIndex()
+    val proposedBy = uuid("proposed_by")
+    val type = varchar("type", 12)
+    val immichUrl = varchar("immich_url", 500).nullable()
+    val immichKeyEnc = text("immich_key_enc").nullable()
+    val immichAlbumId = varchar("immich_album_id", 64).nullable()
+    val immichAlbumName = varchar("immich_album_name", 200).nullable()
+    val createdAt = timestamp("created_at").defaultExpression(CurrentTimestamp())
+}

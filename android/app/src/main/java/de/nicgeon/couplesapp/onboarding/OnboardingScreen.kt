@@ -35,9 +35,11 @@ import de.nicgeon.couplesapp.core.data.Resource
 import de.nicgeon.couplesapp.core.i18n.AppLocale
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.network.PartnerResponse
+import de.nicgeon.couplesapp.core.network.PhotoSourceInfo
 import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.network.userMessage
 import de.nicgeon.couplesapp.core.session.AppViewModel
+import de.nicgeon.couplesapp.memories.MemorySourceContent
 import de.nicgeon.couplesapp.notify.NotifPrefs
 import de.nicgeon.couplesapp.notify.NotifStore
 import de.nicgeon.couplesapp.notify.Notifier
@@ -61,7 +63,7 @@ import java.time.format.FormatStyle
 /**
  * Einrichtung beim ersten Start (Punkt 18): führt durch Sprache, Mitteilungen, Bildschirmschutz, Darstellung, Widgets, Partner und Haustier.
  * Jeder Schritt schreibt in dieselben Einstellungen wie Konto (SessionStore, NotifStore), es gibt keine zweite Wahrheit; jeder lässt sich
- * überspringen. [petOnly] ist der einzelne Haustier-Schritt nach einer späteren Verknüpfung (siehe [OnboardingPlan.petStepDue]).
+ * überspringen. [petOnly] sind die Schritte nach einer späteren Verknüpfung, Haustier und Fotos (siehe [OnboardingPlan.petStepDue]).
  */
 @Composable
 fun OnboardingScreen(viewModel: AppViewModel, petOnly: Boolean = false) {
@@ -69,7 +71,10 @@ fun OnboardingScreen(viewModel: AppViewModel, petOnly: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val mode = if (petOnly) OnboardingMode.PET else viewModel.onboardingMode
-    val step = if (petOnly) OnboardingStep.PET else viewModel.onboardingStep
+    // Der einzelne Durchgang nach der Verknüpfung liegt über der Startseite und führt seinen Schritt selbst (Haustier, dann Fotos)
+    var petOnlyStep by rememberSaveable { mutableStateOf(OnboardingStep.PET) }
+    val step = if (petOnly) petOnlyStep else viewModel.onboardingStep
+    fun goToStep(next: OnboardingStep) { if (petOnly) petOnlyStep = next else viewModel.goToOnboardingStep(next) }
 
     // Partner: aus dem Cache und vom Server (derselbe Weg wie die Startseite); solange ein Code wartet, fragt der Rundgang regelmäßig nach
     var refresh by remember { mutableIntStateOf(0) }
@@ -89,11 +94,11 @@ fun OnboardingScreen(viewModel: AppViewModel, petOnly: Boolean = false) {
     fun goTo(next: OnboardingStep?) {
         if (next == null) {
             if (petOnly) viewModel.markPetOnboardingShown() else viewModel.finishOnboarding()
-        } else viewModel.goToOnboardingStep(next)
+        } else goToStep(next)
     }
     fun next() = goTo(OnboardingPlan.next(mode, paired, step))
     val backStep = OnboardingPlan.back(mode, paired, step)
-    BackHandler(enabled = backStep != null) { backStep?.let { viewModel.goToOnboardingStep(it) } }
+    BackHandler(enabled = backStep != null) { backStep?.let { goToStep(it) } }
 
     // Einstellungen der Mitteilungen: gleich gespeichert, die Erlaubnis und das Einplanen gibt es erst beim Weiter
     val notifStore = remember { NotifStore(context.applicationContext) }
@@ -136,17 +141,17 @@ fun OnboardingScreen(viewModel: AppViewModel, petOnly: Boolean = false) {
                     applyNotif(notif.wantsAny()); next()
                 }
             },
-            onSkip = ::next, onBack = backStep?.let { { viewModel.goToOnboardingStep(it) } }
+            onSkip = ::next, onBack = backStep?.let { { goToStep(it) } }
         ) { NotifsBody(notif, ::changeNotif, providerCard) }
 
         OnboardingStep.PRIVACY -> OnboardingShell(
             position = OnboardingPlan.position(mode, step), title = t(R.string.onboarding_privacy_title), subtitle = t(R.string.onboarding_privacy_sub),
-            primaryLabel = t(R.string.onboarding_next), onPrimary = ::next, onSkip = ::next, onBack = backStep?.let { { viewModel.goToOnboardingStep(it) } }
+            primaryLabel = t(R.string.onboarding_next), onPrimary = ::next, onSkip = ::next, onBack = backStep?.let { { goToStep(it) } }
         ) { PrivacyBody(viewModel.ui.screenshotProtection) { on -> viewModel.updateUi { it.copy(screenshotProtection = on) } } }
 
         OnboardingStep.LOOK -> OnboardingShell(
             position = OnboardingPlan.position(mode, step), title = t(R.string.onboarding_look_title), subtitle = t(R.string.onboarding_look_sub),
-            primaryLabel = t(R.string.onboarding_next), onPrimary = ::next, onSkip = ::next, onBack = backStep?.let { { viewModel.goToOnboardingStep(it) } }
+            primaryLabel = t(R.string.onboarding_next), onPrimary = ::next, onSkip = ::next, onBack = backStep?.let { { goToStep(it) } }
         ) { LookBody(viewModel.ui) { viewModel.updateUi(it) } }
 
         OnboardingStep.WIDGETS -> {
@@ -154,7 +159,7 @@ fun OnboardingScreen(viewModel: AppViewModel, petOnly: Boolean = false) {
             val canPin = remember { AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported }
             OnboardingShell(
                 position = OnboardingPlan.position(mode, step), title = t(R.string.onboarding_widgets_title_page), subtitle = t(R.string.onboarding_widgets_sub),
-                primaryLabel = t(R.string.onboarding_next), onPrimary = ::next, onSkip = ::next, onBack = backStep?.let { { viewModel.goToOnboardingStep(it) } }
+                primaryLabel = t(R.string.onboarding_next), onPrimary = ::next, onSkip = ::next, onBack = backStep?.let { { goToStep(it) } }
             ) {
                 WidgetsBody(canPin, onAdd = { scope.launch { WidgetKind.MOOD.let { pinWidget(context, it.receiver, it.widget()) } } }) {
                     // Das Stimmungs-Widget, das der Knopf darunter ablegt
@@ -170,16 +175,23 @@ fun OnboardingScreen(viewModel: AppViewModel, petOnly: Boolean = false) {
 
         OnboardingStep.PET -> PetStep(viewModel, token, partner, mode, position = OnboardingPlan.position(mode, step), onBack = backStep, onDone = ::next)
 
+        OnboardingStep.PHOTOS -> OnboardingShell(
+            position = OnboardingPlan.position(mode, step), title = t(R.string.onboarding_photos_title), subtitle = t(R.string.onboarding_photos_sub),
+            primaryLabel = if (mode == OnboardingMode.PET) t(R.string.onboarding_lets_go) else t(R.string.onboarding_next),
+            onPrimary = ::next, onSkip = ::next, skipLabel = t(R.string.pet_spaeter), onBack = backStep?.let { { goToStep(it) } }
+        ) { MemorySourceContent(viewModel, token, partner?.shownName() ?: t(R.string.common_partner)) }
+
         OnboardingStep.DONE -> {
             val pet by remember(token) { viewModel.petRepository.observePet(token) }.collectAsState(initial = Resource.Loading(null))
             val ui = viewModel.ui
+            val photos by produceState<PhotoSourceInfo?>(null, token, paired) { value = if (paired) viewModel.apiClient.photoSource(token).getOrNull() else null }
             val rows = doneRows(
                 language = AppLocale.selected(), notif = notif, push = push.provider, ui = ui.themeMode to ui.homeLayout,
-                partnerName = partner?.shownName(), petSpecies = pet.data?.species, petName = pet.data?.name
+                partnerName = partner?.shownName(), petSpecies = pet.data?.species, petName = pet.data?.name, photos = photos
             )
             OnboardingShell(
                 position = OnboardingPlan.position(mode, step), title = t(R.string.onboarding_done_title), subtitle = t(R.string.onboarding_done_sub),
-                primaryLabel = t(R.string.onboarding_lets_go), onPrimary = ::next, onSkip = null, onBack = backStep?.let { { viewModel.goToOnboardingStep(it) } }
+                primaryLabel = t(R.string.onboarding_lets_go), onPrimary = ::next, onSkip = null, onBack = backStep?.let { { goToStep(it) } }
             ) { DoneBody(rows) }
         }
 
@@ -342,10 +354,11 @@ private fun PetStep(
     val banner = partner?.let { t(R.string.onboarding_connected_with, it.shownName()) }
     OnboardingShell(
         position = position, title = t(R.string.onboarding_pet_title), subtitle = t(R.string.onboarding_pet_sub),
-        primaryLabel = if (mode == OnboardingMode.PET) t(R.string.onboarding_lets_go) else t(R.string.onboarding_next),
+        primaryLabel = t(R.string.onboarding_next),
         primaryEnabled = filled,
-        onPrimary = { save(); viewModel.markPetOnboardingShown(); onDone() },
-        onSkip = { viewModel.markPetOnboardingShown(); onDone() }, skipLabel = t(R.string.pet_spaeter),
+        // Im einzelnen Durchgang folgt noch der Schritt „Fotos“: das Merkzeichen setzt erst dessen Ende (sonst verschwindet der Durchgang gleich hier)
+        onPrimary = { save(); if (mode != OnboardingMode.PET) viewModel.markPetOnboardingShown(); onDone() },
+        onSkip = { if (mode != OnboardingMode.PET) viewModel.markPetOnboardingShown(); onDone() }, skipLabel = t(R.string.pet_spaeter),
         onBack = onBack?.let { { viewModel.goToOnboardingStep(it) } }
     ) { PetBody(banner, species.ifEmpty { "cat" }, { species = it }, name, { name = it }) }
 }
@@ -353,7 +366,7 @@ private fun PetStep(
 /** Die Zeilen der Zusammenfassung: was gewählt wurde, und was noch offen ist (Partner, Haustier). */
 internal fun doneRows(
     language: String, notif: NotifPrefs, push: PushProvider, ui: Pair<String, String>,
-    partnerName: String?, petSpecies: String?, petName: String?
+    partnerName: String?, petSpecies: String?, petName: String?, photos: PhotoSourceInfo? = null
 ): List<DoneRow> {
     val languageText = when (language) {
         "de" -> "Deutsch"
@@ -380,6 +393,21 @@ internal fun doneRows(
             if (partnerName != null && petName != null) t(R.string.onboarding_done_pet, species, petName) else t(R.string.onboarding_done_pet_open),
             partnerName != null && petName != null
         )
+    ) + photosRow(partnerName, photos)
+}
+
+/** Die Zeile „Fotos“ der Zusammenfassung: was gilt, oder wer gerade auf wen wartet. Ohne Partner steht sie offen; solange der Stand nicht geladen ist, fehlt sie. */
+internal fun photosRow(partnerName: String?, photos: PhotoSourceInfo?): List<DoneRow> {
+    if (partnerName == null) return listOf(DoneRow(R.string.onboarding_done_photos, t(R.string.onboarding_done_pet_open), false))
+    val info = photos ?: return emptyList()
+    val proposal = info.proposal
+    return listOf(
+        when {
+            proposal != null && !proposal.mine -> DoneRow(R.string.onboarding_done_photos, t(R.string.onboarding_done_photos_open, partnerName), false)
+            proposal != null -> DoneRow(R.string.onboarding_done_photos, t(R.string.onboarding_done_photos_waiting, partnerName), false)
+            info.type == "immich" -> DoneRow(R.string.onboarding_done_photos, t(R.string.onboarding_done_photos_immich, info.immichAlbum ?: "Immich"), true)
+            else -> DoneRow(R.string.onboarding_done_photos, t(R.string.onboarding_done_photos_own), true)
+        }
     )
 }
 

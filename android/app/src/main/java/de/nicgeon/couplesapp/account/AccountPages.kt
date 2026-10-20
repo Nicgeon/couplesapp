@@ -269,6 +269,7 @@ internal fun NotificationsPage(viewModel: AppViewModel, partner: PartnerResponse
                 SwitchRow(t(R.string.countdown_title), t(R.string.account_countdown_switch_hint), prefs.countdown) { update(prefs.copy(countdown = it)) }
                 SwitchRow(t(R.string.notif_points_title), t(R.string.notif_points_hint), prefs.points) { update(prefs.copy(points = it)) }
                 SwitchRow(t(R.string.lists_title), t(R.string.notif_lists_hint), prefs.lists) { update(prefs.copy(lists = it)) }
+                SwitchRow(t(R.string.memories_title), t(R.string.notif_memories_hint), prefs.memories) { update(prefs.copy(memories = it)) }
             }
             PillButton(t(R.string.account_test_mitteilung_senden), tonal = true) {
                 Notifier.post(context, NotifChannel.REMINDER, 9000, t(R.string.account_es_funktioniert), t(R.string.account_so_sehen_mitteilungen_von_eurer))

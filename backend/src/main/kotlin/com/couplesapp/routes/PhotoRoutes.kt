@@ -1,6 +1,7 @@
 package com.couplesapp.routes
 
 import com.couplesapp.models.ErrorResponse
+import com.couplesapp.models.PhotoSourceProposals
 import com.couplesapp.models.PhotoSources
 import com.couplesapp.models.StatusResponse
 import com.couplesapp.photos.ImageProcessing
@@ -15,10 +16,12 @@ import com.couplesapp.photos.PhotoCrypto
 import com.couplesapp.photos.PhotoFiles
 import com.couplesapp.photos.PhotoListResponse
 import com.couplesapp.photos.PhotoSource
+import com.couplesapp.photos.PhotoSourceProposalDto
 import com.couplesapp.photos.PhotoSourceResponse
 import com.couplesapp.photos.QuotaExceededException
 import com.couplesapp.photos.SetPhotoSourceRequest
 import com.couplesapp.photos.SourceUnavailableException
+import com.couplesapp.push.PushDispatcher
 import com.couplesapp.push.UrlGuard
 import com.couplesapp.security.RateLimiter
 import com.couplesapp.security.currentUserId
@@ -46,6 +49,7 @@ private const val MAX_UPLOAD_BYTES = 15 * 1024 * 1024
 private const val MAX_CAPTION = 200
 
 private val uploadLimiter = RateLimiter(60, Duration.ofHours(1))
+private val sourceLimiter = RateLimiter(20, Duration.ofHours(1))
 
 internal data class Resolved(val coupleId: UUID, val source: PhotoSource, val problem: String? = null)
 
@@ -71,6 +75,33 @@ private suspend fun PipelineContext<Unit, ApplicationCall>.requireSource(): Pair
     }
     return userId to resolved
 }
+
+/** Legt den Vorschlag des Paars an; ein offener Vorschlag der anderen Person wird dadurch ersetzt (sie wird erneut gefragt). */
+private fun saveProposal(coupleId: UUID, userId: UUID, type: String, url: String?, keyEnc: String?, albumId: String?, albumName: String?) = transaction {
+    val existing = PhotoSourceProposals.select { PhotoSourceProposals.coupleId eq coupleId }.singleOrNull()
+    if (existing == null) {
+        PhotoSourceProposals.insert {
+            it[PhotoSourceProposals.coupleId] = coupleId
+            it[proposedBy] = userId
+            it[PhotoSourceProposals.type] = type
+            it[immichUrl] = url; it[immichKeyEnc] = keyEnc; it[immichAlbumId] = albumId; it[immichAlbumName] = albumName
+        }
+    } else {
+        PhotoSourceProposals.update({ PhotoSourceProposals.coupleId eq coupleId }) {
+            it[proposedBy] = userId
+            it[PhotoSourceProposals.type] = type
+            it[immichUrl] = url; it[immichKeyEnc] = keyEnc; it[immichAlbumId] = albumId; it[immichAlbumName] = albumName
+            it[createdAt] = Instant.now()
+        }
+    }
+}
+
+private fun proposalDto(row: org.jetbrains.exposed.sql.ResultRow, me: UUID) = PhotoSourceProposalDto(
+    mine = row[PhotoSourceProposals.proposedBy] == me,
+    type = row[PhotoSourceProposals.type],
+    immichHost = row[PhotoSourceProposals.immichUrl]?.let { runCatching { java.net.URI(it).host }.getOrNull() },
+    immichAlbum = row[PhotoSourceProposals.immichAlbumName]
+)
 
 private suspend fun ApplicationCall.respondSourceProblem(e: SourceUnavailableException) =
     respond(HttpStatusCode.BadGateway, ErrorResponse(e.message ?: "Quelle nicht erreichbar", code = "SOURCE_UNAVAILABLE"))
@@ -104,7 +135,8 @@ fun Route.photoRoutes() {
                     limitBytes = if (own != null) PhotoFiles.quotaBytes else null,
                     immichHost = if (own == null) row?.get(PhotoSources.immichUrl)?.let { runCatching { java.net.URI(it).host }.getOrNull() } else null,
                     immichAlbum = if (own == null) row?.get(PhotoSources.immichAlbumName) else null,
-                    problem = (resolved.source as? ImmichPhotoSource)?.diagnose()
+                    problem = (resolved.source as? ImmichPhotoSource)?.diagnose(),
+                    proposal = transaction { PhotoSourceProposals.select { PhotoSourceProposals.coupleId eq resolved.coupleId }.singleOrNull() }?.let { proposalDto(it, userId) }
                 )
             )
         }
@@ -124,13 +156,22 @@ fun Route.photoRoutes() {
             }
         }
 
+        // Eine Quelle vorschlagen: Die Person füllt aus, die andere nimmt an (oder ändert und fragt damit die erste erneut). Bis dahin gilt die bisherige Quelle.
         put("/source") {
             val (userId, resolved) = requireSource() ?: return@put
+            sourceLimiter.hit(userId.toString())?.let { call.respondRateLimited(it); return@put }
             val request = call.receive<SetPhotoSourceRequest>()
             val coupleId = resolved.coupleId
+            val partnerId = findPartner(userId)?.partnerId
             when (request.type) {
-                "own" -> transaction {
-                    PhotoSources.deleteWhere { it.run { PhotoSources.coupleId eq coupleId } }
+                "own" -> {
+                    // Ist schon der eigene Speicher aktiv, gibt es nichts vorzuschlagen; ein offener Vorschlag für Immich wird damit abgelehnt
+                    val active = transaction { PhotoSources.select { PhotoSources.coupleId eq coupleId }.singleOrNull()?.get(PhotoSources.type) } ?: "own"
+                    if (active == "own") {
+                        transaction { PhotoSourceProposals.deleteWhere { it.run { PhotoSourceProposals.coupleId eq coupleId } } }
+                        return@put call.respond(StatusResponse("unchanged"))
+                    }
+                    saveProposal(coupleId, userId, "own", null, null, null, null)
                 }
                 "immich" -> {
                     val url = request.url?.trim().orEmpty()
@@ -158,33 +199,73 @@ fun Route.photoRoutes() {
                         call.respond(HttpStatusCode.BadRequest, ErrorResponse("Album nicht gefunden"))
                         return@put
                     }
-                    transaction {
-                        val existing = PhotoSources.select { PhotoSources.coupleId eq coupleId }.singleOrNull()
-                        if (existing == null) {
-                            PhotoSources.insert {
-                                it[PhotoSources.coupleId] = coupleId
-                                it[type] = "immich"
-                                it[immichUrl] = url
-                                it[immichKeyEnc] = PhotoCrypto.seal(key)
-                                it[immichAlbumId] = album.id
-                                it[immichAlbumName] = album.name.take(200)
-                            }
-                        } else {
-                            PhotoSources.update({ PhotoSources.coupleId eq coupleId }) {
-                                it[type] = "immich"
-                                it[immichUrl] = url
-                                it[immichKeyEnc] = PhotoCrypto.seal(key)
-                                it[immichAlbumId] = album.id
-                                it[immichAlbumName] = album.name.take(200)
-                            }
-                        }
-                    }
-                    ImmichPhotoSource.forget(coupleId)
+                    saveProposal(coupleId, userId, "immich", url, PhotoCrypto.seal(key), album.id, album.name.take(200))
                 }
                 else -> {
                     call.respond(HttpStatusCode.BadRequest, ErrorResponse("type muss own oder immich sein"))
                     return@put
                 }
+            }
+            partnerId?.let { PushDispatcher.notify(it, "photo_source", "action" to "proposed", from = userId) }
+            call.respond(StatusResponse("proposed"))
+        }
+
+        // Den Vorschlag der anderen Person annehmen: Er gilt ab jetzt für beide
+        post("/source/accept") {
+            val (userId, resolved) = requireSource() ?: return@post
+            val coupleId = resolved.coupleId
+            val proposal = transaction { PhotoSourceProposals.select { PhotoSourceProposals.coupleId eq coupleId }.singleOrNull() }
+            if (proposal == null) {
+                call.respond(HttpStatusCode.NotFound, ErrorResponse("Es gibt keinen offenen Vorschlag"))
+                return@post
+            }
+            if (proposal[PhotoSourceProposals.proposedBy] == userId) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("Deinen eigenen Vorschlag muss die andere Person annehmen"))
+                return@post
+            }
+            transaction {
+                if (proposal[PhotoSourceProposals.type] == "immich") {
+                    val existing = PhotoSources.select { PhotoSources.coupleId eq coupleId }.singleOrNull()
+                    if (existing == null) {
+                        PhotoSources.insert {
+                            it[PhotoSources.coupleId] = coupleId
+                            it[type] = "immich"
+                            it[immichUrl] = proposal[PhotoSourceProposals.immichUrl]
+                            it[immichKeyEnc] = proposal[PhotoSourceProposals.immichKeyEnc]
+                            it[immichAlbumId] = proposal[PhotoSourceProposals.immichAlbumId]
+                            it[immichAlbumName] = proposal[PhotoSourceProposals.immichAlbumName]
+                        }
+                    } else {
+                        PhotoSources.update({ PhotoSources.coupleId eq coupleId }) {
+                            it[type] = "immich"
+                            it[immichUrl] = proposal[PhotoSourceProposals.immichUrl]
+                            it[immichKeyEnc] = proposal[PhotoSourceProposals.immichKeyEnc]
+                            it[immichAlbumId] = proposal[PhotoSourceProposals.immichAlbumId]
+                            it[immichAlbumName] = proposal[PhotoSourceProposals.immichAlbumName]
+                        }
+                    }
+                } else {
+                    PhotoSources.deleteWhere { it.run { PhotoSources.coupleId eq coupleId } }
+                }
+                PhotoSourceProposals.deleteWhere { it.run { PhotoSourceProposals.coupleId eq coupleId } }
+            }
+            ImmichPhotoSource.forget(coupleId)
+            PushDispatcher.notify(proposal[PhotoSourceProposals.proposedBy], "photo_source", "action" to "accepted", from = userId)
+            call.respond(StatusResponse("ok"))
+        }
+
+        // Den Vorschlag der anderen Person ablehnen (die bisherige Quelle bleibt) oder den eigenen zurückziehen
+        post("/source/decline") {
+            val (userId, resolved) = requireSource() ?: return@post
+            val coupleId = resolved.coupleId
+            val proposal = transaction { PhotoSourceProposals.select { PhotoSourceProposals.coupleId eq coupleId }.singleOrNull() }
+            if (proposal == null) {
+                call.respond(HttpStatusCode.NotFound, ErrorResponse("Es gibt keinen offenen Vorschlag"))
+                return@post
+            }
+            transaction { PhotoSourceProposals.deleteWhere { it.run { PhotoSourceProposals.coupleId eq coupleId } } }
+            if (proposal[PhotoSourceProposals.proposedBy] != userId) {
+                PushDispatcher.notify(proposal[PhotoSourceProposals.proposedBy], "photo_source", "action" to "declined", from = userId)
             }
             call.respond(StatusResponse("ok"))
         }

@@ -194,6 +194,18 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
                 }
                 Spacer(Modifier.height(8.dp))
             }
+            // Der Partner hat eine andere Fotoquelle vorgeschlagen: gut sichtbar, mit direktem Weg zur Entscheidung
+            source?.proposal?.takeIf { !it.mine }?.let {
+                Surface(
+                    shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.tertiaryContainer,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { showSettings = true }
+                ) {
+                    Row(Modifier.padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(t(R.string.memories_proposal_title, partnerName), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.weight(1f).padding(vertical = 12.dp))
+                        TextButton(onClick = { showSettings = true }) { Text(t(R.string.memories_proposal_view)) }
+                    }
+                }
+            }
             source?.problem?.let { why ->
                 Text(
                     why, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer,
@@ -304,7 +316,7 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
     if (showSettings) {
         Dialog(onDismissRequest = { showSettings = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                MemorySourceScreen(viewModel, token, onBack = { showSettings = false; reload++ })
+                MemorySourceScreen(viewModel, token, partnerName, onBack = { showSettings = false; reload++ })
             }
         }
     }

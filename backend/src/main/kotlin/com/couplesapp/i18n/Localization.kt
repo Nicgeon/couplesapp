@@ -97,6 +97,7 @@ object Texts {
             "Du hast schon dreimal übersprungen" to "You have already skipped three times",
             "Du hast schon geantwortet" to "You have already answered",
             "Ungültige Antworten" to "Invalid answers",
+            "Diese Partie läuft nach den alten Regeln nicht weiter. Entfernt sie und startet eine neue." to "This game can't continue under the old rules. Remove it and start a new one.",
             "Du brauchst einen verknüpften Partner für gemeinsame Erinnerungen" to "You need a linked partner for shared memories",
             "API-Schlüssel fehlt" to "API key missing",
             "Album nicht gefunden" to "Album not found",

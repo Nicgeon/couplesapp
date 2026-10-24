@@ -158,21 +158,6 @@ class GameLogicTest {
 
     // ---------------------------------------------------------------- Wer kennt wen
 
-    @Test fun `Punkte aus richtigen Tipps`() {
-        assertEquals(6, knowScore(listOf(0, 1, 2, 3, 0, 1), listOf(0, 1, 2, 3, 0, 1)))
-        assertEquals(0, knowScore(listOf(1, 1, 1, 1, 1, 1), listOf(0, 0, 0, 0, 0, 0)))
-        assertEquals(2, knowScore(listOf(0, 1, 2), listOf(0, 9, 2)))
-        assertEquals(0, knowScore(listOf(0, 0), emptyList()))
-    }
-
-    @Test fun `Fragen werden aus dem Stand gelesen`() {
-        val state: JsonObject = Json.parseToJsonElement("""{"qs":[{"p":"Frage?","o":["a","b"]},{"p":"Zwei?","o":["c"]}]}""").jsonObject
-        val qs = knowQuestions(state)
-        assertEquals(listOf("Frage?", "Zwei?"), qs.map { it.prompt })
-        assertEquals(listOf("a", "b"), qs[0].options)
-        assertTrue(knowQuestions(JsonObject(emptyMap())).isEmpty())
-    }
-
     @Test fun `Eine abgebrochene Abfrage wirft nicht aus dem Spiel`() {
         assertEquals(GameLoadFailure.CANCELLED, gameLoadFailure(kotlinx.coroutines.CancellationException("neuere Abfrage"), hasDetail = true))
         assertEquals(GameLoadFailure.CANCELLED, gameLoadFailure(kotlinx.coroutines.CancellationException("neuere Abfrage"), hasDetail = false))

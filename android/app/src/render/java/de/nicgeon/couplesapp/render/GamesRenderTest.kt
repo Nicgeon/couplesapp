@@ -164,12 +164,55 @@ class GamesRenderTest : RenderTestBase() {
     @Test fun truthDareCardDark() = board("games_td_card_dark", GameKind.TRUTHDARE, """{"lang":"de","phase":"do","round":3,"maxSkips":3,"card":{"type":"truth","text":"Welche kleine Angewohnheit von mir magst du am liebsten?"},"done":[2,1],"skips":[1,1],"last":null}""", dark = true, height = 800)
     @Test fun truthDareEnglish() = board("games_td_en", GameKind.TRUTHDARE, """{"lang":"en","phase":"do","round":0,"maxSkips":3,"card":{"type":"dare","text":"Tell me three things you love about me without thinking."},"done":[0,0],"skips":[0,0],"last":null}""", lang = "en", height = 800)
 
-    // --- Wer kennt wen besser? ---
-    private val qs = """[{"p":"Wie planst du am liebsten?","o":["Alles durchgeplant","Ganz spontan","Grobe Richtung reicht","Überlasse ich dir"]},{"p":"Wie zeigst du am liebsten Zuneigung?","o":["Liebe Worte","Berührungen","Kleine Geschenke","Gemeinsame Zeit"]}]"""
-    @Test fun knowMeFormLight() = board("games_know_form_light", GameKind.KNOWME, """{"lang":"de","qs":$qs,"submitted":[false,true],"mine":null,"theirs":null}""", height = 1700)
-    @Test fun knowMeResultDark() = board(
-        "games_know_result_dark", GameKind.KNOWME,
-        """{"lang":"de","qs":$qs,"submitted":[true,true],"mine":{"own":[0,1],"guess":[1,3]},"theirs":{"own":[1,3],"guess":[0,0]},"scores":[2,0]}""",
-        info("knowme", "finished", turnMine = false, result = "win"), dark = true, height = 1500
+    // --- Wer kennt wen besser? (Raterunden) ---
+    private val kqChoice = """{"t":"choice","q":"Was machst du an einem freien Sonntag am liebsten?","o":"Was macht {name} an einem freien Sonntag am liebsten?","a":["Ausschlafen und gemütlich frühstücken","Raus in die Natur","Freunde oder Familie treffen","Nichts planen und treiben lassen"]}"""
+    private val kqGauge = """{"t":"gauge","q":"Wie sehr magst du Überraschungen?","o":"Wie sehr mag {name} Überraschungen?","e":["Gar nicht","Sehr gern"]}"""
+    private val kqRank = """{"t":"rank","q":"Ordne diese Urlaubsarten: Ganz oben steht, was du am liebsten machst.","o":"Wie ordnet {name} diese Urlaubsarten? Ganz oben steht das Liebste.","a":["Strand und Meer","Städtetrip","Wandern in den Bergen","Wellness und Ruhe"]}"""
+    private val kqChoice2 = """{"t":"choice","q":"Welches Frühstück wählst du?","o":"Welches Frühstück wählt {name}?","a":["Süß","Herzhaft"]}"""
+    private val kqGauge2 = """{"t":"gauge","q":"Wie ordentlich bist du?","o":"Wie ordentlich ist {name}?","e":["Chaotisch","Sehr ordentlich"]}"""
+    private val kqRank2 = """{"t":"rank","q":"Ordne die Jahreszeiten: Ganz oben steht deine liebste.","o":"Wie ordnet {name} die Jahreszeiten? Ganz oben steht die liebste.","a":["Frühling","Sommer","Herbst","Winter"]}"""
+    private fun know(first: String, second: String = "$kqChoice2,$kqGauge2,$kqRank2", phase: String, ans: String = "[null,null,null,null,null,null]", guess: String = "[null,null,null,null,null,null]", pts: String = "[null,null,null,null,null,null]",
+                     guessed: String = "[false,false,false,false,false,false]", answered: String = "[false,false,false,false,false,false]", scores: String = "") =
+        """{"lang":"de","first":1,"phase":"$phase","qs":[$first,$second],"answered":$answered,"guessed":$guessed,"ans":$ans,"guess":$guess,"pts":$pts$scores}"""
+    private val round1 = "$kqChoice,$kqGauge,$kqRank"
+    private fun knowBoard(name: String, state: String, game: GameInfo, dark: Boolean = false, lang: String = "de", height: Int = 1200, preset: String = "", reveal: Int? = null, switchSeen: Boolean = false) =
+        render(name, dark, 390, height, lang = lang) {
+            Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                    StatusChip(game, "Ben")
+                    TurnFrame(mine = game.isActive && game.turnMine) { de.nicgeon.couplesapp.games.KnowMeBoard(GameCtx(game, json(state), "Ben", busy = false, send = {}), preset, reveal, switchSeen) }
+                }
+            }
+        }
+    private val knowMine = info("knowme", seat = 1, turnMine = true)
+    private val knowTheirs = info("knowme", seat = 1, turnMine = false)
+    private val knowSeat0 = info("knowme", seat = 0, turnMine = true)
+
+    @Test fun knowAnswerChoiceLight() = knowBoard("games_know_answer_choice_light", know(round1, phase = "answer1"), knowMine, preset = "1", height = 900)
+    @Test fun knowAnswerGaugeDark() = knowBoard("games_know_answer_gauge_dark", know("$kqGauge,$kqChoice,$kqRank", phase = "answer1"), knowMine, dark = true, preset = "4", height = 800)
+    @Test fun knowAnswerRankLight() = knowBoard("games_know_answer_rank_light", know("$kqRank,$kqChoice,$kqGauge", phase = "answer1"), knowMine, preset = "2,0", height = 1000)
+    @Test fun knowAnswerRankEnglish() = knowBoard("games_know_answer_rank_en", know("$kqRank,$kqChoice,$kqGauge", phase = "answer1"), knowMine, lang = "en", preset = "2,0,3,1", height = 1000)
+    // Platz 0 raet die Antworten von Platz 1 (ans der ersten Runde sind nur fuer getippte Fragen sichtbar)
+    private val g1 = "[false,false,false,false,false,false]"
+    @Test fun knowGuessChoiceLight() = knowBoard("games_know_guess_choice_light", know(round1, phase = "guess1", answered = "[true,true,true,false,false,false]"), knowSeat0, preset = "0", height = 900)
+    @Test fun knowGuessRankDark() = knowBoard("games_know_guess_rank_dark", know("$kqRank,$kqChoice,$kqGauge", phase = "guess1", answered = "[true,true,true,false,false,false]"), knowSeat0, dark = true, preset = "1,0", height = 1000)
+    // Aufloesung: daneben, knapp daneben (Regler und Rangfolge), richtig
+    @Test fun knowRevealMissLight() = knowBoard("games_know_reveal_miss_light", know(round1, phase = "guess1", answered = "[true,true,true,false,false,false]", guessed = "[true,false,false,false,false,false]", ans = "[1,null,null,null,null,null]", guess = "[0,null,null,null,null,null]", pts = "[0,null,null,null,null,null]"), knowSeat0, reveal = 0, height = 1000)
+    @Test fun knowRevealNearGaugeDark() = knowBoard("games_know_reveal_near_gauge_dark", know("$kqGauge,$kqChoice,$kqRank", phase = "guess1", answered = "[true,true,true,false,false,false]", guessed = "[true,false,false,false,false,false]", ans = "[4,null,null,null,null,null]", guess = "[3,null,null,null,null,null]", pts = "[1,null,null,null,null,null]"), knowSeat0, dark = true, reveal = 0, height = 900)
+    @Test fun knowRevealNearRankLight() = knowBoard("games_know_reveal_near_rank_light", know("$kqRank,$kqChoice,$kqGauge", phase = "guess1", answered = "[true,true,true,false,false,false]", guessed = "[true,false,false,false,false,false]", ans = "[[0,2,1,3],null,null,null,null,null]", guess = "[[0,1,2,3],null,null,null,null,null]", pts = "[1,null,null,null,null,null]"), knowSeat0, reveal = 0, height = 1100)
+    @Test fun knowRevealFullEnglish() = knowBoard("games_know_reveal_full_en", know(round1, phase = "guess1", answered = "[true,true,true,false,false,false]", guessed = "[true,false,false,false,false,false]", ans = "[1,null,null,null,null,null]", guess = "[1,null,null,null,null,null]", pts = "[2,null,null,null,null,null]"), knowSeat0, lang = "en", reveal = 0, height = 1000)
+    // Wechsel, Warten
+    @Test fun knowSwitchLight() = knowBoard("games_know_switch_light", know(round1, phase = "answer2", answered = "[true,true,true,false,false,false]", guessed = "[true,true,true,false,false,false]", ans = "[1,4,[0,1,2,3],null,null,null]", guess = "[1,3,[0,2,1,3],null,null,null]", pts = "[2,1,1,null,null,null]"), knowSeat0, height = 600)
+    @Test fun knowSwitchDark() = knowBoard("games_know_switch_dark", know(round1, phase = "answer2", answered = "[true,true,true,false,false,false]", guessed = "[true,true,true,false,false,false]", ans = "[1,4,[0,1,2,3],null,null,null]", guess = "[1,3,[0,2,1,3],null,null,null]", pts = "[2,1,1,null,null,null]"), knowSeat0, dark = true, height = 600)
+    @Test fun knowWaitAnswerLight() = knowBoard("games_know_wait_answer_light", know(round1, phase = "answer1"), knowTheirs.copy(seat = 0), height = 500)
+    @Test fun knowWaitGuessDark() = knowBoard("games_know_wait_guess_dark", know(round1, phase = "guess1", answered = "[true,true,true,false,false,false]", guessed = "[true,true,false,false,false,false]", ans = "[1,4,[0,1,2,3],null,null,null]"), knowTheirs, dark = true, height = 500)
+    // Ergebnis: gewonnen (hell), verloren (dunkel, englisch), unentschieden
+    private fun knowEnd(s0: Int, s1: Int) = know(
+        round1, phase = "over", answered = "[true,true,true,true,true,true]", guessed = "[true,true,true,true,true,true]",
+        ans = "[1,4,[0,1,2,3],0,3,[3,2,1,0]]", guess = "[0,3,[0,2,1,3],0,2,[3,2,1,0]]", pts = "[0,1,1,2,1,2]", scores = ""","scores":[$s0,$s1]"""
     )
+    @Test fun knowResultWinLight() = knowBoard("games_know_result_win_light", knowEnd(5, 2), info("knowme", "finished", seat = 0, turnMine = false, result = "win"), height = 1500)
+    @Test fun knowResultLoseDarkEnglish() = knowBoard("games_know_result_lose_dark_en", knowEnd(5, 2), info("knowme", "finished", seat = 1, turnMine = false, result = "lose"), dark = true, lang = "en", height = 1500)
+    @Test fun knowResultDrawLight() = knowBoard("games_know_result_draw_light", knowEnd(4, 4), info("knowme", "finished", seat = 0, turnMine = false, result = "draw"), height = 1500)
+    @Test fun knowLegacyLight() = knowBoard("games_know_legacy_light", """{"legacy":true,"scores":[3,2]}""", info("knowme", "finished", seat = 0, turnMine = false, result = "win"), height = 400)
 }

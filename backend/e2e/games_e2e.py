@@ -194,17 +194,40 @@ s, r = req("POST", f"/games/{tid}/move", mover, {"move": {"type": "done"}})
 chk("Erledigt: die andere Person ist dran", s == 200 and r["game"]["turnMine"] is False, r)
 req("DELETE", f"/games/{tid}", a)
 
-# --- Wer kennt wen besser? ---
+# --- Wer kennt wen besser? (Raterunden: Ben antwortet zuerst, Anna rät, dann tauschen sie) ---
+def know_value(q, shift=0):
+    return {"choice": 0, "gauge": 3, "rank": [0, 1, 2, 3]}[q["t"]]
+def know_values(qs):
+    return [know_value(q) for q in qs]
 s, g = req("POST", "/games", a, {"kind": "knowme"}); kid = g["game"]["id"]
 s, acc = req("POST", f"/games/{kid}/accept", b)
-chk("Wer kennt wen: sechs Fragen, beide sind dran", s == 200 and len(acc["state"]["qs"]) == 6 and req("GET", f"/games/{kid}", a)[1]["game"]["turnMine"] is True and acc["game"]["turnMine"] is True, acc)
-chk("falsche Antworten", req("POST", f"/games/{kid}/move", a, {"move": {"type": "answer", "own": [0], "guess": [0]}})[0] == 400)
-s, r = req("POST", f"/games/{kid}/move", a, {"move": {"type": "answer", "own": [0] * 6, "guess": [0] * 6}}); chk("Anna antwortet", s == 200 and r["game"]["turnMine"] is False, r)
+qs = acc["state"]["qs"]
+chk("Wer kennt wen: sechs Fragen, je Runde Auswahl, Regler und Rangfolge", s == 200 and len(qs) == 6 and {q["t"] for q in qs[:3]} == {"choice", "gauge", "rank"} and {q["t"] for q in qs[3:]} == {"choice", "gauge", "rank"}, acc["state"])
+chk("Wer kennt wen: die eingeladene Person antwortet zuerst", acc["game"]["turnMine"] is True and req("GET", f"/games/{kid}", a)[1]["game"]["turnMine"] is False, acc["game"])
+chk("Anna ist noch nicht dran", req("POST", f"/games/{kid}/move", a, {"move": {"type": "answer", "values": know_values(qs[:3])}})[0] == 409)
+chk("falsche Antworten", req("POST", f"/games/{kid}/move", b, {"move": {"type": "answer", "values": [0]}})[0] == 400 and req("POST", f"/games/{kid}/move", b, {"move": {"type": "answer", "values": [9, 9, 9]}})[0] == 400)
+s, r = req("POST", f"/games/{kid}/move", b, {"move": {"type": "answer", "values": know_values(qs[:3])}})
+chk("Ben antwortet, Anna ist dran", s == 200 and r["game"]["turnMine"] is False and r["state"]["phase"] == "guess1", r)
+av = req("GET", f"/games/{kid}", a)[1]
+chk("Anna sieht Bens Antworten noch nicht", av["game"]["turnMine"] is True and all(x is None for x in av["state"]["ans"]) and av["state"]["answered"][:3] == [True, True, True], av["state"])
+chk("Doppelt antworten geht nicht", req("POST", f"/games/{kid}/move", b, {"move": {"type": "answer", "values": know_values(qs[:3])}})[0] in (400, 409))
+chk("Tipps nur der Reihe nach", req("POST", f"/games/{kid}/move", a, {"move": {"type": "guess", "q": 1, "value": know_value(qs[1])}})[0] == 400)
+s, r = req("POST", f"/games/{kid}/move", a, {"move": {"type": "guess", "q": 0, "value": know_value(qs[0])}})
+chk("Anna tippt richtig, die Antwort ist aufgedeckt, sie bleibt dran", s == 200 and r["game"]["turnMine"] is True and r["state"]["ans"][0] is not None and r["state"]["ans"][1] is None and r["state"]["pts"][0] == 2, r["state"])
 bv = req("GET", f"/games/{kid}", b)[1]
-chk("Ben sieht Annas Antworten noch nicht", bv["state"]["theirs"] is None and bv["state"]["submitted"] == [True, False], bv["state"])
-chk("Doppelt antworten geht nicht", req("POST", f"/games/{kid}/move", a, {"move": {"type": "answer", "own": [0] * 6, "guess": [0] * 6}})[0] in (400, 409))
-s, r = req("POST", f"/games/{kid}/move", b, {"move": {"type": "answer", "own": [0] * 6, "guess": [0] * 6}})
-chk("Ben antwortet, das Ergebnis steht", s == 200 and r["game"]["status"] == "finished" and r["state"]["scores"] == [6, 6] and r["game"]["result"] == "draw", r)
+chk("Ben sieht weder Tipp noch Punkte, nur dass getippt wurde", bv["state"]["guessed"][:3] == [True, False, False] and all(x is None for x in bv["state"]["guess"]) and all(x is None for x in bv["state"]["pts"]), bv["state"])
+for q in (1, 2):
+    s, r = req("POST", f"/games/{kid}/move", a, {"move": {"type": "guess", "q": q, "value": know_value(qs[q])}})
+chk("Nach dem dritten Tipp antwortet Anna ihre drei Fragen", s == 200 and r["state"]["phase"] == "answer2" and r["game"]["turnMine"] is True, r["state"])
+chk("Ben ist nicht dran", req("POST", f"/games/{kid}/move", b, {"move": {"type": "answer", "values": know_values(qs[3:])}})[0] == 409)
+s, r = req("POST", f"/games/{kid}/move", a, {"move": {"type": "answer", "values": know_values(qs[3:])}})
+chk("Anna antwortet, Ben rät", s == 200 and r["game"]["turnMine"] is False and r["state"]["phase"] == "guess2", r["state"])
+for q in (3, 4):
+    req("POST", f"/games/{kid}/move", b, {"move": {"type": "guess", "q": q, "value": know_value(qs[q])}})
+s, r = req("POST", f"/games/{kid}/move", b, {"move": {"type": "guess", "q": 5, "value": know_value(qs[5])}})
+chk("Ben tippt zu Ende, das Ergebnis steht (6 : 6, unentschieden)", s == 200 and r["game"]["status"] == "finished" and r["state"]["scores"] == [6, 6] and r["game"]["result"] == "draw", r)
+fv = req("GET", f"/games/{kid}", a)[1]["state"]
+chk("Am Ende sehen beide alles", all(x is not None for x in fv["ans"]) and all(x is not None for x in fv["guess"]) and all(x is not None for x in fv["pts"]), fv)
 req("DELETE", f"/games/{kid}", a)
 
 # --- Beenden ---

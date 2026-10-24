@@ -5,6 +5,7 @@ import com.couplesapp.games.DrawGuess
 import com.couplesapp.games.GameEngine
 import com.couplesapp.games.GameRegistry
 import com.couplesapp.games.KnowMe
+import com.couplesapp.games.KnowMeBank
 import com.couplesapp.games.Memory
 import com.couplesapp.games.Outcome
 import com.couplesapp.games.TruthOrDare
@@ -372,44 +373,182 @@ class GameEnginesTest {
         assertEquals(l.TRUTH_DE.size, l.TRUTH_EN.size); assertEquals(l.DARE_DE.size, l.DARE_EN.size)
     }
 
-    // ---------------------------------------------------------------- Wer kennt wen besser?
+    // ---------------------------------------------------------------- Wer kennt wen besser? (Raterunden)
 
-    @Test fun `Wer kennt wen - sechs Fragen, beide spielen gleichzeitig`() {
+    private fun qsOf(state: JsonObject) = state["qs"]!!.jsonArray.map { it.jsonObject }
+    private fun typeOf(q: JsonObject) = q["t"]!!.jsonPrimitive.content
+    /** Eine gültige Antwort je Frage: Auswahl 0, Regler 3, Rangfolge 0-1-2-3; [shift] verschiebt sie, damit sich Tipps unterscheiden lassen. */
+    private fun valueOf(q: JsonObject, shift: Int = 0): String = when (typeOf(q)) {
+        "choice" -> "${shift % q["a"]!!.jsonArray.size}"
+        "gauge" -> "${3 + shift}"
+        else -> (0..3).map { (it + shift) % 4 }.let { it.joinToString(",", "[", "]") }
+    }
+    private fun valuesOf(state: JsonObject, from: Int, shift: Int = 0) = (from until from + 3).joinToString(",", "[", "]") { valueOf(qsOf(state)[it], shift) }
+    private fun answer(state: JsonObject, seat: Int, from: Int, shift: Int = 0) = KnowMe.mv(state, seat, """{"type":"answer","values":${valuesOf(state, from, shift)}}""").ok()
+    private fun guess(state: JsonObject, seat: Int, q: Int, shift: Int = 0) = KnowMe.mv(state, seat, """{"type":"guess","q":$q,"value":${valueOf(qsOf(state)[q], shift)}}""").ok()
+
+    @Test fun `Wer kennt wen - sechs Fragen in zwei Runden, je Runde Auswahl, Regler und Rangfolge, die eingeladene Person beginnt`() {
         val c = KnowMe.create(none, "de", Random(6))
-        assertEquals(6, c.state["qs"]!!.jsonArray.size)
-        assertNull(c.turn)
-        val prompts = c.state["qs"]!!.jsonArray.map { it.jsonObject["p"]!!.jsonPrimitive.content }
-        assertEquals(6, prompts.distinct().size)
-        assertFalse(prompts.any { it.contains("Nur für uns") })
+        val qs = qsOf(c.state)
+        assertEquals(6, qs.size)
+        assertEquals(1, c.turn)
+        assertEquals(setOf("choice", "gauge", "rank"), qs.take(3).map(::typeOf).toSet())
+        assertEquals(setOf("choice", "gauge", "rank"), qs.drop(3).map(::typeOf).toSet())
+        assertEquals(6, qs.map { it["q"]!!.jsonPrimitive.content }.distinct().size)
+        assertTrue(qs.all { it["o"]!!.jsonPrimitive.content.contains("{name}") })
+        // Der Anfangszustand verrät nichts: keine Antworten, keine Tipps
+        val v = KnowMe.view(c.state, 0)
+        assertEquals("answer1", v["phase"]!!.jsonPrimitive.content)
+        assertTrue(v["ans"]!!.jsonArray.all { it == JsonNull } && v["guess"]!!.jsonArray.all { it == JsonNull })
     }
 
-    @Test fun `Wer kennt wen - Antworten werden geprueft und bleiben bis zum Ende geheim`() {
+    @Test fun `Wer kennt wen - Antworten werden geprueft und nur der erwartete Platz darf ziehen`() {
         val c = KnowMe.create(none, "de", Random(6))
-        KnowMe.mv(c.state, 0, """{"type":"answer","own":[0,0,0],"guess":[0,0,0]}""").rejected()
-        KnowMe.mv(c.state, 0, """{"type":"answer","own":[0,0,0,0,0,9],"guess":[0,0,0,0,0,0]}""").rejected()
-        val first = KnowMe.mv(c.state, 0, """{"type":"answer","own":[0,1,2,3,0,1],"guess":[0,0,0,0,0,0]}""").ok()
+        val qs = qsOf(c.state)
+        KnowMe.mv(c.state, 0, """{"type":"answer","values":${valuesOf(c.state, 0)}}""").rejected()          // falscher Platz
+        KnowMe.mv(c.state, 1, """{"type":"answer","values":[0,0]}""").rejected()                              // zu wenige
+        KnowMe.mv(c.state, 1, """{"type":"answer","values":[9,9,9]}""").rejected()                            // ausserhalb
+        KnowMe.mv(c.state, 1, """{"type":"guess","q":0,"value":0}""").rejected()                              // noch nichts zu tippen
+        KnowMe.mv(c.state, 1, """{"type":"unbekannt"}""").rejected()
+        // Regler 0 oder 6 und eine Rangfolge mit doppelter Nummer sind ungueltig
+        val bad = qs.take(3).joinToString(",", "[", "]") { when (typeOf(it)) { "gauge" -> "6"; "rank" -> "[0,0,1,2]"; else -> "0" } }
+        KnowMe.mv(c.state, 1, """{"type":"answer","values":$bad}""").rejected()
+        val first = answer(c.state, 1, 0)
+        assertEquals(0, first.turn)
         assertNull(first.result)
-        assertEquals(1, first.turn)
-        KnowMe.mv(first.state, 0, """{"type":"answer","own":[0,1,2,3,0,1],"guess":[0,0,0,0,0,0]}""").rejected()
-        // Platz 1 sieht Platz 0 noch nicht
-        val view1 = KnowMe.view(first.state, 1)
-        assertEquals(JsonNull, view1["theirs"])
-        assertFalse(view1.toString().contains("\"own\":[0,1,2,3,0,1]"))
+        KnowMe.mv(first.state, 1, """{"type":"answer","values":${valuesOf(first.state, 0)}}""").rejected()   // schon geantwortet
     }
 
-    @Test fun `Wer kennt wen - richtig geratene Tipps zaehlen, der hoehere Stand gewinnt`() {
+    @Test fun `Wer kennt wen - die Antwort bleibt geheim, bis sie getippt wurde, und dann sieht nur die ratende Person sie`() {
         val c = KnowMe.create(none, "de", Random(6))
-        // 0 antwortet 0,1,2,3,0,1 und tippt fuer 1: alles 0; 1 antwortet 0,0,0,0,0,0 und tippt fuer 0: 0,1,2,3,0,0
-        var s = KnowMe.mv(c.state, 0, """{"type":"answer","own":[0,1,2,3,0,1],"guess":[0,0,0,0,0,0]}""").ok().state
-        val end = KnowMe.mv(s, 1, """{"type":"answer","own":[0,0,0,0,0,0],"guess":[0,1,2,3,0,0]}""").ok()
-        // Platz 0 hat sechs Mal 0 getippt und Platz 1 hat sechs Mal 0 geantwortet: 6 Punkte. Platz 1 hat fuenf von sechs richtig.
-        assertEquals(listOf(6, 5), end.state["scores"]!!.jsonArray.map { it.jsonPrimitive.content.toInt() })
-        assertEquals(0, end.result?.winner)
-        assertTrue(KnowMe.view(end.state, 1)["theirs"] != JsonNull)
+        val a1 = answer(c.state, 1, 0)
+        // Platz 0 rät: die Antworten von Platz 1 sind verdeckt
+        val before = KnowMe.view(a1.state, 0)
+        assertEquals("guess1", before["phase"]!!.jsonPrimitive.content)
+        assertTrue((0..2).all { before["ans"]!!.jsonArray[it] == JsonNull })
+        // Tipps muessen der Reihe nach kommen
+        KnowMe.mv(a1.state, 0, """{"type":"guess","q":1,"value":${valueOf(qsOf(a1.state)[1])}}""").rejected()
+        val g0 = guess(a1.state, 0, 0)
+        assertEquals(0, g0.turn)   // dieselbe Person tippt weiter
+        val seen = KnowMe.view(g0.state, 0)
+        assertTrue(seen["ans"]!!.jsonArray[0] != JsonNull)         // die getippte Antwort ist aufgedeckt
+        assertEquals(JsonNull, seen["ans"]!!.jsonArray[1])          // die naechste noch nicht
+        assertTrue(seen["pts"]!!.jsonArray[0] != JsonNull)
+        // Platz 1 sieht nur, wie viele getippt wurden, aber weder Tipp noch Punkte
+        val mine = KnowMe.view(g0.state, 1)
+        assertEquals(listOf(true, false, false), mine["guessed"]!!.jsonArray.take(3).map { it.jsonPrimitive.content.toBoolean() })
+        assertTrue(mine["guess"]!!.jsonArray.all { it == JsonNull } && mine["pts"]!!.jsonArray.all { it == JsonNull })
+        assertTrue((0..2).all { mine["ans"]!!.jsonArray[it] != JsonNull })   // die eigenen Antworten kennt man
+        // Die Antworten der zweiten Runde gibt es noch nicht
+        assertTrue((3..5).all { seen["ans"]!!.jsonArray[it] == JsonNull })
     }
 
-    @Test fun `Wer kennt wen - die Fragen kommen aus der Sprache des Spiels`() {
-        val en = KnowMe.create(none, "en", Random(6)).state["qs"]!!.jsonArray.map { it.jsonObject["p"]!!.jsonPrimitive.content }
-        assertTrue(en.none { it.contains("Was ist") || it.contains("Wie ") }, en.toString())
+    @Test fun `Wer kennt wen - nach dem dritten Tipp antwortet dieselbe Person gleich, danach rät die erste`() {
+        val c = KnowMe.create(none, "de", Random(6))
+        var s = answer(c.state, 1, 0)
+        s = guess(s.state, 0, 0); s = guess(s.state, 0, 1)
+        val third = guess(s.state, 0, 2)
+        assertEquals(0, third.turn)
+        assertEquals("answer2", KnowMe.view(third.state, 0)["phase"]!!.jsonPrimitive.content)
+        // Platz 1 hat die erste Runde beantwortet und darf nicht schon wieder antworten oder tippen
+        KnowMe.mv(third.state, 1, """{"type":"answer","values":${valuesOf(third.state, 3)}}""").rejected()
+        val a2 = answer(third.state, 0, 3)
+        assertEquals(1, a2.turn)
+        assertEquals("guess2", KnowMe.view(a2.state, 1)["phase"]!!.jsonPrimitive.content)
+        KnowMe.mv(a2.state, 0, """{"type":"guess","q":3,"value":${valueOf(qsOf(a2.state)[3])}}""").rejected()
+        var t = guess(a2.state, 1, 3); t = guess(t.state, 1, 4)
+        val end = guess(t.state, 1, 5)
+        assertNull(end.turn)
+        assertNotNull(end.result)
+    }
+
+    @Test fun `Wer kennt wen - Punkte 2 fuer richtig, 1 fuer knapp daneben, und der hoehere Stand gewinnt`() {
+        val c = KnowMe.create(none, "de", Random(6))
+        val qs = qsOf(c.state)
+        // Platz 1 antwortet (Verschiebung 0), Platz 0 tippt dasselbe: volle Punkte (3 mal 2)
+        var s = answer(c.state, 1, 0).state
+        for (q in 0..2) s = guess(s, 0, q).state
+        // Platz 0 antwortet (Verschiebung 0), Platz 1 tippt jeweils daneben (Verschiebung 1: Regler um eine Stufe, Rangfolge verschoben)
+        s = answer(s, 0, 3).state
+        var end: Outcome.Applied? = null
+        for (q in 3..5) end = guess(s, 1, q, shift = 1).also { s = it.state }
+        val scores = end!!.state.let { KnowMe.view(it, 0)["scores"]!!.jsonArray.map { e -> e.jsonPrimitive.content.toInt() } }
+        assertEquals(6, scores[0])
+        // Platz 1: je Frage nach Art; Auswahl um eins verschoben = 0 (bei zwei Antworten 1 statt 0 ist falsch), Regler 4 statt 3 = 1, Rangfolge 4er-Drehung = 0
+        assertEquals(1, scores[1])
+        assertEquals(0, end.result!!.winner)
+        // Am Ende sehen beide alles
+        val v = KnowMe.view(end.state, 1)
+        assertTrue(v["ans"]!!.jsonArray.none { it == JsonNull } && v["guess"]!!.jsonArray.none { it == JsonNull })
+        assertEquals(6, qs.size)
+    }
+
+    @Test fun `Wer kennt wen - die Wertung je Fragetyp`() {
+        fun q(json: String) = obj(json)
+        val choice = q("""{"t":"choice","a":["a","b","c"]}""")
+        assertEquals(2, KnowMe.points(choice, JsonPrimitive(1), JsonPrimitive(1)))
+        assertEquals(0, KnowMe.points(choice, JsonPrimitive(1), JsonPrimitive(2)))
+        val gauge = q("""{"t":"gauge","e":["a","b"]}""")
+        assertEquals(2, KnowMe.points(gauge, JsonPrimitive(3), JsonPrimitive(3)))
+        assertEquals(1, KnowMe.points(gauge, JsonPrimitive(3), JsonPrimitive(4)))
+        assertEquals(1, KnowMe.points(gauge, JsonPrimitive(3), JsonPrimitive(2)))
+        assertEquals(0, KnowMe.points(gauge, JsonPrimitive(1), JsonPrimitive(3)))
+        val rank = q("""{"t":"rank","a":["a","b","c","d"]}""")
+        fun order(vararg v: Int) = JsonArray(v.map { JsonPrimitive(it) })
+        assertEquals(2, KnowMe.points(rank, order(0, 1, 2, 3), order(0, 1, 2, 3)))
+        assertEquals(1, KnowMe.points(rank, order(0, 1, 2, 3), order(0, 2, 1, 3)))    // ein Tausch
+        assertEquals(1, KnowMe.points(rank, order(0, 1, 2, 3), order(1, 0, 2, 3)))
+        assertEquals(0, KnowMe.points(rank, order(0, 1, 2, 3), order(1, 2, 3, 0)))    // alles verschoben
+        assertEquals(0, KnowMe.points(rank, order(0, 1, 2, 3), order(3, 2, 1, 0)))
+        // Gueltigkeit
+        assertTrue(KnowMe.validValue(rank, order(3, 1, 2, 0)))
+        assertFalse(KnowMe.validValue(rank, order(0, 0, 2, 3)))
+        assertFalse(KnowMe.validValue(rank, order(0, 1, 2)))
+        assertFalse(KnowMe.validValue(gauge, JsonPrimitive(0)))
+        assertFalse(KnowMe.validValue(gauge, JsonPrimitive(6)))
+        assertFalse(KnowMe.validValue(choice, JsonPrimitive(3)))
+        assertFalse(KnowMe.validValue(choice, JsonPrimitive("1")))
+    }
+
+    @Test fun `Wer kennt wen - bei gleichem Stand unentschieden`() {
+        val c = KnowMe.create(none, "de", Random(6))
+        var s = answer(c.state, 1, 0).state
+        for (q in 0..2) s = guess(s, 0, q).state
+        s = answer(s, 0, 3).state
+        var end: Outcome.Applied? = null
+        for (q in 3..5) end = guess(s, 1, q).also { s = it.state }
+        assertNull(end!!.result!!.winner)   // beide haben 6 Punkte
+    }
+
+    @Test fun `Wer kennt wen - Fragenvorrat in beiden Sprachen gleich aufgebaut und sauber`() {
+        val de = KnowMeBank.de; val en = KnowMeBank.en
+        assertEquals(de.size, en.size)
+        assertEquals(de.map { it.type }, en.map { it.type })
+        assertEquals(de.map { it.options.size }, en.map { it.options.size })
+        for (bank in listOf(de, en)) {
+            assertTrue(bank.count { it.type == "choice" } >= 20 && bank.count { it.type == "gauge" } >= 10 && bank.count { it.type == "rank" } >= 8)
+            assertEquals(bank.size, bank.map { it.self }.distinct().size)
+            bank.forEach { q ->
+                assertTrue(q.self.isNotBlank() && q.other.contains("{name}"), q.toString())
+                assertFalse(q.self.contains("{name}"), q.toString())
+                when (q.type) {
+                    "choice" -> assertTrue(q.options.size in 2..4 && q.options.distinct().size == q.options.size, q.toString())
+                    "rank" -> assertTrue(q.options.size == 4 && q.options.distinct().size == 4, q.toString())
+                    "gauge" -> assertTrue(q.ends.size == 2 && q.options.isEmpty(), q.toString())
+                    else -> error("unbekannter Typ: ${q.type}")
+                }
+            }
+        }
+        // Englisch und Deutsch tragen keine Fragen der anderen Sprache
+        val enState = KnowMe.create(none, "en", Random(6)).state
+        assertTrue(qsOf(enState).none { it["q"]!!.jsonPrimitive.content.startsWith("Was ") || it["q"]!!.jsonPrimitive.content.startsWith("Wie ") })
+    }
+
+    @Test fun `Wer kennt wen - eine Partie nach den alten Regeln bleibt lesbar, wird aber nicht weitergespielt`() {
+        val old = obj("""{"lang":"de","qs":[{"p":"Frage","o":["a","b"]}],"answers":[null,null],"scores":[3,2]}""")
+        val v = KnowMe.view(old, 0)
+        assertEquals("true", v["legacy"]!!.jsonPrimitive.content)
+        assertEquals(listOf(3, 2), v["scores"]!!.jsonArray.map { it.jsonPrimitive.content.toInt() })
+        KnowMe.mv(old, 0, """{"type":"answer","values":[0,0,0]}""").rejected()
     }
 }

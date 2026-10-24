@@ -1724,6 +1724,8 @@
     <string name="games_withdraw">Zurückziehen</string>
     <string name="games_invite">Einladen</string>
     <string name="games_open">Spiel öffnen</string>
+    <string name="games_hint_open">Öffnen</string>
+    <string name="games_hint_close">Hinweis schließen</string>
     <string name="games_already_open">Läuft schon oder wartet auf Antwort</string>
     <string name="games_remove">Entfernen</string>
     <string name="games_section_history">Verlauf</string>

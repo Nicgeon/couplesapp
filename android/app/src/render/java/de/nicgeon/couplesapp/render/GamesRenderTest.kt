@@ -106,6 +106,19 @@ class GamesRenderTest : RenderTestBase() {
     @Test fun editorDark() = editor("games_ship_editor_dark", true)
     @Test fun editorEnglish() = editor("games_ship_editor_en", false, "en")
 
+    // Der Hinweis in der offenen App (Einladung, du bist dran), über einer Seite: kurzer und langer Satz
+    private fun hint(name: String, dark: Boolean, lang: String = "de", long: Boolean = false) = render(name, dark, 390, 260, lang = lang) {
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+            val partner = if (long) "Liebste Schnuffelmaus von allen auf der Welt" else "Ben"
+            val invite = de.nicgeon.couplesapp.push.PushEvent(de.nicgeon.couplesapp.push.PushEventType.GAME, null, null, action = "invite", kind = if (long) "knowme" else "connect4", name = partner)
+            de.nicgeon.couplesapp.games.GameHintBanner(de.nicgeon.couplesapp.games.gameHintFor(invite, null)!!, onOpen = {}, onClose = {})
+        }
+    }
+    @Test fun hintLight() = hint("games_hint_light", false)
+    @Test fun hintDark() = hint("games_hint_dark", true)
+    @Test fun hintEnglish() = hint("games_hint_en", false, "en")
+    @Test fun hintLongDark() = hint("games_hint_long_dark", true, long = true)
+
     private fun banners(name: String, dark: Boolean) = render(name, dark, 390, 360) {
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
             Column(Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {

@@ -256,6 +256,11 @@ fun HomeScreen(viewModel: AppViewModel) {
             }
         }
     }
+    // Eine Einladung oder „du bist dran“, während die App offen ist (dann zeigt Android keine Mitteilung)
+    de.nicgeon.couplesapp.games.GameHintHost(
+        partnerName = touchPartnerInfo?.shownName()?.takeIf { it.isNotEmpty() }, onGamesTab = selectedTab == TAB_GAMES,
+        hapticsOn = viewModel.ui.gameHaptics, onOpen = { selectedTab = TAB_GAMES }
+    )
     if (touch != null && touchPartnerInfo != null) {
         viewModel.token?.let { de.nicgeon.couplesapp.touch.TouchOverlays(touch, viewModel, it, touchPartnerName) }
     }

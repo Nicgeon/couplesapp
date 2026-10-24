@@ -1724,6 +1724,8 @@
     <string name="games_withdraw">Withdraw</string>
     <string name="games_invite">Invite</string>
     <string name="games_open">Open game</string>
+    <string name="games_hint_open">Open</string>
+    <string name="games_hint_close">Dismiss</string>
     <string name="games_already_open">One is already running or waiting</string>
     <string name="games_remove">Remove</string>
     <string name="games_section_history">History</string>

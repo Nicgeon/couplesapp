@@ -25,6 +25,8 @@ services:
       BONBON_SSO_SECRET: "${BONBON_SSO_SECRET:-}"
       BONBON_BASE_URL: "${BONBON_BASE_URL:-}"
       STREAK_ZONE: "${STREAK_ZONE:-Europe/Berlin}"
+      REGISTRATION_OPEN: "${REGISTRATION_OPEN:-true}"
+      EVENT_RETENTION_DAYS: "${EVENT_RETENTION_DAYS:-400}"
       # Live-Meldungen: FCM ist optional (Dienstkonto-Datei unter ./secrets/, siehe README)
       FCM_SERVICE_ACCOUNT_FILE: "${FCM_SERVICE_ACCOUNT_FILE:-}"
       PUSH_ALLOW_HTTP: "${PUSH_ALLOW_HTTP:-}"

@@ -110,6 +110,8 @@ fun Application.module() {
         else "BonBon-Anbindung aus (BONBON_SSO_SECRET/BONBON_BASE_URL fehlen oder Geheimnis zu kurz)"
     )
 
+    if (!com.couplesapp.routes.registrationOpen()) environment.log.info("Registrierung geschlossen (REGISTRATION_OPEN=false): Neue Konten sind nicht möglich, Anmelden geht weiter.")
+
     CleanupScheduler.start()
     environment.monitor.subscribe(ApplicationStopped) { CleanupScheduler.stop() }
 

@@ -143,6 +143,7 @@ object Texts {
             "Datum muss im Format JJJJ-MM-TT sein" to "Date must be in the format YYYY-MM-DD",
             "Ungültige E-Mail oder Passwort zu kurz (mindestens 8 Zeichen)" to "Invalid email or password too short (at least 8 characters)",
             "Diese E-Mail ist bereits registriert" to "This email is already registered",
+            "Die Registrierung ist auf diesem Server geschlossen" to "Registration is closed on this server",
             "E-Mail oder Passwort falsch" to "Email or password wrong",
             "Nicht gefunden." to "Not found.",
             "deviceId ist ungültig." to "deviceId is invalid.",

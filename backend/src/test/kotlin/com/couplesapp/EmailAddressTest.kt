@@ -1,6 +1,7 @@
 package com.couplesapp
 
 import com.couplesapp.routes.isPlausibleEmail
+import com.couplesapp.routes.registrationOpen
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -19,5 +20,12 @@ class EmailAddressTest {
             "a@b", "a@@example.com", "@example.com", "a@", "a@.example.com", "a@example..com", "a@example.com,b@example.com", "a(b)@example.com",
             "a\r\nBcc: x@example.com", "a@example.com\n", "x".repeat(300) + "@example.com"
         ).forEach { assertFalse(isPlausibleEmail(it), it) }
+    }
+
+    @Test fun `Die Registrierung ist offen, solange sie nicht ausdruecklich geschlossen wird`() {
+        assertTrue(registrationOpen(emptyMap()))
+        assertTrue(registrationOpen(mapOf("REGISTRATION_OPEN" to "")))
+        assertTrue(registrationOpen(mapOf("REGISTRATION_OPEN" to "true")))
+        listOf("false", "FALSE", " false ", "0", "no").forEach { assertFalse(registrationOpen(mapOf("REGISTRATION_OPEN" to it)), it) }
     }
 }

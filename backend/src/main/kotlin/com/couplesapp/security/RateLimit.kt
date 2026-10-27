@@ -59,6 +59,12 @@ object AuthLimits {
     val loginFailuresPerEmail = RateLimiter(8, Duration.ofMinutes(15))
     val loginPerIp = RateLimiter(30, Duration.ofMinutes(10))
     val registerPerIp = RateLimiter(10, Duration.ofHours(1))
+    /**
+     * Registrierungen mit einer schon vergebenen Adresse (die Antwort 409 verrät, dass es ein Konto gibt): wenige je Adresse und Stunde und insgesamt,
+     * damit sich daran nicht durchzählen lässt, wer hier ein Konto hat. Danach kommt dieselbe Antwort wie bei zu vielen Versuchen (429).
+     */
+    val registerConflictsPerIp = RateLimiter(3, Duration.ofHours(1))
+    val registerConflictsTotal = RateLimiter(60, Duration.ofHours(1))
     val forgotPerIp = RateLimiter(10, Duration.ofHours(1))
     val forgotPerEmail = RateLimiter(3, Duration.ofHours(1))
     val resetPerIp = RateLimiter(20, Duration.ofHours(1))

@@ -51,6 +51,13 @@ private val DUMMY_HASH: String by lazy { PasswordHasher.hash("dummy-password-for
  */
 private val EMAIL_PATTERN = Regex("^[\\p{L}\\p{N}.!#\$%&'*+/=?^_`{|}~-]+@[\\p{L}\\p{N}-]+(\\.[\\p{L}\\p{N}-]+)+\$")
 
+/**
+ * Darf sich jemand neu registrieren? Ein privates Backend für ein Paar schließt die Registrierung, sobald beide Konten da sind (`REGISTRATION_OPEN=false`):
+ * Dann gibt es keine Antwort mehr, die verrät, ob eine Adresse ein Konto hat, und niemand Fremdes legt Konten an. Anmelden geht weiter.
+ */
+internal fun registrationOpen(env: Map<String, String?> = System.getenv()): Boolean =
+    env["REGISTRATION_OPEN"]?.trim()?.lowercase() !in setOf("false", "0", "no")
+
 internal fun isPlausibleEmail(email: String) = email.length in 3..MAX_EMAIL_LENGTH && EMAIL_PATTERN.matches(email)
 
 private fun authResponse(userId: UUID, email: String, deviceName: String?): AuthResponse {
@@ -62,6 +69,10 @@ fun Route.authRoutes() {
     route("/auth") {
 
         post("/register") {
+            if (!registrationOpen()) {
+                call.respond(HttpStatusCode.Forbidden, ErrorResponse("Die Registrierung ist auf diesem Server geschlossen"))
+                return@post
+            }
             AuthLimits.registerPerIp.hit(call.clientIp())?.let { call.respondRateLimited(it); return@post }
             val request = call.receive<RegisterRequest>()
             // E-Mails case-insensitiv behandeln (Trim + Lowercase), sonst
@@ -88,6 +99,8 @@ fun Route.authRoutes() {
                 !Users.select { Users.email eq normalizedEmail }.empty()
             }
             if (emailExists) {
+                // Die Antwort „schon registriert“ ist nur wenige Male zu haben (siehe AuthLimits.registerConflictsPerIp)
+                (AuthLimits.registerConflictsPerIp.hit(call.clientIp()) ?: AuthLimits.registerConflictsTotal.hit("all"))?.let { call.respondRateLimited(it); return@post }
                 call.respond(HttpStatusCode.Conflict, ErrorResponse("Diese E-Mail ist bereits registriert"))
                 return@post
             }

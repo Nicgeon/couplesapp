@@ -229,6 +229,15 @@ for bad in (f"x,victim-{sfx}@test.invalid", f"<x>@test.invalid", "x@y", f"a b-{s
 s, _, _ = req("POST", "/auth/register", headers=IP6, body={"email": f"vor.name+tag-{sfx}@sub.test.invalid", "password": "Kaffee-am-Morgen"})
 check("gewöhnliche Adresse mit Plus und Subdomain wird angenommen", s == 201, s)
 
+# ---- 7. Die Antwort „Adresse schon vergeben“ ist nur wenige Male zu haben (sonst ließe sich durchzählen, wer ein Konto hat) ----------------
+IP7 = {"X-Forwarded-For": f"10.252.{int(sfx[:2],16)}.{int(sfx[2:4],16)}"}
+known = f"sec-dup-{sfx}@test.invalid"
+s0, _, _ = req("POST", "/auth/register", headers=IP7, body={"email": known, "password": "Kaffee-am-Morgen"})
+codes = [req("POST", "/auth/register", headers=IP7, body={"email": known, "password": "Kaffee-am-Morgen"})[0] for _ in range(5)]
+check("erste Registrierung klappt", s0 == 201, s0)
+check("die ersten drei Wiederholungen: 409", codes[:3] == [409, 409, 409], codes)
+check("danach 429 statt 409 (nichts mehr durchzuzählen)", codes[3:] == [429, 429], codes)
+
 print()
 print("ALLES BESTANDEN" if not FAILS else f"{len(FAILS)} FEHLER: " + "; ".join(FAILS[:15]))
 sys.exit(1 if FAILS else 0)

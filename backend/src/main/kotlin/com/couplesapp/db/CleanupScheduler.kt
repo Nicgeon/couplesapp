@@ -34,6 +34,7 @@ object CleanupScheduler {
         executor.scheduleWithFixedDelay(
             {
                 job("Codes und getrennte Paare aufräumen") { cleanupExpiredCodes() }
+                job("Alte Ereignisse kürzen") { com.couplesapp.routes.pruneEvents() }
                 job("Haustier-Werte senken") { decayPetStats() }
                 job("Sitzungen aufräumen") { com.couplesapp.security.SessionService.cleanup() }
                 job("Begrenzungen aufräumen") { com.couplesapp.security.AuthLimits.sweep() }

@@ -10,6 +10,9 @@ import com.couplesapp.models.Pets
 import com.couplesapp.models.QuizAnswers
 import com.couplesapp.models.QuizPacks
 import com.couplesapp.models.QuizQuestions
+import com.couplesapp.routes.DEFAULT_EVENT_RETENTION_DAYS
+import com.couplesapp.routes.eventRetentionDays
+import com.couplesapp.routes.pruneEvents
 import com.couplesapp.models.Users
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.select
@@ -72,5 +75,31 @@ class CleanupTest {
         assertTrue(exists(recent.couple) && hasPet(recent.couple) && hasPack(recent.couple), "ein erst kurz getrenntes Paar bleibt in der Aufbewahrungsfrist")
         assertTrue(exists(active.couple) && hasPet(active.couple) && hasPack(active.couple), "ein verbundenes Paar bleibt unberührt")
         assertEquals(0, transaction { InviteCodes.select { InviteCodes.code eq expiredCode }.count() }.toInt(), "der abgelaufene Code ist weg")
+    }
+
+    @Test fun `Alte Ereignisse werden gekuerzt, die Erinnerungen der Zeitleiste und junge bleiben`() {
+        assumeTrue("Nur mit Test-Datenbank (COUNTDOWN_DB_TEST=1)", System.getenv("COUNTDOWN_DB_TEST") == "1")
+        DatabaseFactory.init()
+        val couple = UUID.randomUUID()
+        val now = Instant.now()
+        fun add(kind: String, daysAgo: Long) = transaction { Events.insert { it[coupleId] = couple; it[Events.kind] = kind; it[createdAt] = now.minus(daysAgo, ChronoUnit.DAYS) } }
+        fun kinds() = transaction { Events.select { Events.coupleId eq couple }.map { it[Events.kind] } }.sorted()
+        add("mood_set", 500); add("touch", 401); add("game_finished", 399); add("mood_set", 1); add("pet_away", 900); add("pet_returned", 800); add("pet_feed", 700)
+
+        pruneEvents(now, retentionDays = 400)
+        assertEquals(listOf("game_finished", "mood_set", "pet_away", "pet_returned"), kinds(), "alt weg (außer pet_away/pet_returned), jung bleibt")
+        // 0 = nie kürzen
+        add("touch", 5000)
+        assertEquals(0, pruneEvents(now, retentionDays = 0))
+        assertTrue("touch" in kinds())
+    }
+
+    @Test fun `Die Aufbewahrung der Ereignisse ist einstellbar, ungueltige Werte gelten als Standard`() {
+        assertEquals(DEFAULT_EVENT_RETENTION_DAYS, eventRetentionDays(emptyMap()))
+        assertEquals(400L, DEFAULT_EVENT_RETENTION_DAYS)
+        assertEquals(90L, eventRetentionDays(mapOf("EVENT_RETENTION_DAYS" to " 90 ")))
+        assertEquals(0L, eventRetentionDays(mapOf("EVENT_RETENTION_DAYS" to "0")))
+        assertEquals(DEFAULT_EVENT_RETENTION_DAYS, eventRetentionDays(mapOf("EVENT_RETENTION_DAYS" to "-5")))
+        assertEquals(DEFAULT_EVENT_RETENTION_DAYS, eventRetentionDays(mapOf("EVENT_RETENTION_DAYS" to "viel")))
     }
 }

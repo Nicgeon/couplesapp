@@ -21,7 +21,6 @@ import de.nicgeon.couplesapp.games.GameInfo
 import de.nicgeon.couplesapp.games.GameKind
 import de.nicgeon.couplesapp.games.StatusChip
 import de.nicgeon.couplesapp.games.TruthOrDareBoard
-import de.nicgeon.couplesapp.games.cardLook
 import de.nicgeon.couplesapp.games.tone
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.serialization.json.Json

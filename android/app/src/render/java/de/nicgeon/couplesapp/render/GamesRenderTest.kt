@@ -21,10 +21,8 @@ import de.nicgeon.couplesapp.games.GameHistoryItem
 import de.nicgeon.couplesapp.games.GameKind
 import de.nicgeon.couplesapp.games.GamesHub
 import de.nicgeon.couplesapp.games.StatusChip
-import de.nicgeon.couplesapp.games.TurnFrame
 import de.nicgeon.couplesapp.games.FleetEditor
 import de.nicgeon.couplesapp.games.GameHaptics
-import de.nicgeon.couplesapp.games.cardLook
 import de.nicgeon.couplesapp.games.tone
 import de.nicgeon.couplesapp.games.DeltaChip
 import de.nicgeon.couplesapp.games.DeltaPop
@@ -61,13 +59,12 @@ class GamesRenderTest : RenderTestBase() {
 
     private fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
 
-    private fun board(name: String, kind: GameKind, state: String, game: GameInfo = info(kind.wire), dark: Boolean = false, lang: String = "de", height: Int = 1500, typed: String = "", frames: Int = 2) =
+    private fun board(name: String, kind: GameKind, state: String, game: GameInfo = info(kind.wire), dark: Boolean = false, lang: String = "de", height: Int = 1500, typed: String = "", frames: Int = 2, series: Pair<Int, Int>? = null) =
         render(name, dark, 390, height, frames = frames, lang = lang) {
             Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                 Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                    StatusChip(game, "Ben", tone = if (kind.cardLook) kind.tone else null)
-                    val ctx = GameCtx(game, json(state), "Ben", busy = false, send = {})
-                    if (kind.cardLook) GameBody(kind, ctx, initialText = typed) else TurnFrame(mine = game.isActive && game.turnMine) { GameBody(kind, ctx, initialText = typed) }
+                    StatusChip(game, "Ben", tone = kind.tone)
+                    GameBody(kind, GameCtx(game, json(state), "Ben", busy = false, send = {}, series = series), initialText = typed)
                 }
             }
         }
@@ -103,11 +100,11 @@ class GamesRenderTest : RenderTestBase() {
     @Test fun hubEmpty() = hub("games_hub_empty", false, games = emptyList())
 
     // --- Tic-Tac-Toe, Vier gewinnt ---
-    @Test fun tictactoeLight() = board("games_ttt_light", GameKind.TICTACTOE, """{"board":[1,2,1,0,2,0,0,0,0],"last":4}""", height = 900)
-    @Test fun tictactoeWonDark() = board("games_ttt_won_dark", GameKind.TICTACTOE, """{"board":[1,1,1,2,2,0,0,0,0],"line":[0,1,2],"last":2}""", info("tictactoe", "finished", turnMine = false, result = "win"), dark = true, height = 900)
+    @Test fun tictactoeLight() = board("games_ttt_light", GameKind.TICTACTOE, """{"board":[1,2,1,0,2,0,0,0,0],"last":4}""", height = 1100, series = 2 to 1)
+    @Test fun tictactoeWonDark() = board("games_ttt_won_dark", GameKind.TICTACTOE, """{"board":[1,1,1,2,2,0,0,0,0],"line":[0,1,2],"last":2}""", info("tictactoe", "finished", turnMine = false, result = "win"), dark = true, height = 1300, frames = 60, series = 3 to 1)
     private val c4Board = (0 until 42).map { i -> when { i == 38 -> 1; i == 37 -> 2; i == 36 -> 1; i == 31 -> 2; i == 30 -> 1; i == 24 -> 2; i == 39 -> 2; i == 40 -> 1; i == 41 -> 2; else -> 0 } }
-    @Test fun connect4Light() = board("games_c4_light", GameKind.CONNECT4, """{"board":$c4Board,"last":39}""", height = 1000)
-    @Test fun connect4WonDark() = board("games_c4_won_dark", GameKind.CONNECT4, """{"board":${(0 until 42).map { if (it in listOf(35, 36, 37, 38)) 1 else if (it in listOf(28, 29, 30)) 2 else 0 }},"line":[35,36,37,38],"last":38}""", info("connect4", "finished", turnMine = false, result = "win"), dark = true, height = 1000)
+    @Test fun connect4Light() = board("games_c4_light", GameKind.CONNECT4, """{"board":$c4Board,"last":39}""", height = 1100, series = 1 to 1)
+    @Test fun connect4WonDark() = board("games_c4_won_dark", GameKind.CONNECT4, """{"board":${(0 until 42).map { if (it in listOf(35, 36, 37, 38)) 1 else if (it in listOf(28, 29, 30)) 2 else 0 }},"line":[35,36,37,38],"last":38}""", info("connect4", "finished", turnMine = false, result = "win"), dark = true, height = 1300, frames = 60, series = 2 to 2)
 
     // --- Schiffe versenken ---
     private val fleet = BattleshipRules.toJson(BattleshipRules.randomFleet(Random(3))).toString()
@@ -276,8 +273,8 @@ class GamesRenderTest : RenderTestBase() {
         render(name, dark, 390, height, lang = lang) {
             Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                 Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                    StatusChip(game, "Ben")
-                    TurnFrame(mine = game.isActive && game.turnMine) { de.nicgeon.couplesapp.games.KnowMeBoard(GameCtx(game, json(state), "Ben", busy = false, send = {}), preset, reveal, switchSeen) }
+                    StatusChip(game, "Ben", tone = GameKind.KNOWME.tone)
+                    de.nicgeon.couplesapp.games.KnowMeBoard(GameCtx(game, json(state), "Ben", busy = false, send = {}), preset, reveal, switchSeen)
                 }
             }
         }

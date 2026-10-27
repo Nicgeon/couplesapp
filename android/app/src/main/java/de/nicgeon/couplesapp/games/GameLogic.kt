@@ -89,13 +89,16 @@ suspend fun <T> loadWithRetry(pauses: List<Long> = LOAD_RETRY_PAUSES_MS, permane
     return result
 }
 
-/** Die Spiele, die schon im neuen Kartenlook stehen (Rahmen in der Farbe des Spiels, Zuganzeige im Ton des Spiels); die übrigen folgen. */
-internal val GameKind.cardLook: Boolean
-    get() = this == GameKind.TRUTHDARE || this == GameKind.DRAW
-
 /**
  * Der Fokus-Modus: Während ich zeichne, nimmt das Blatt den ganzen Bildschirm (ohne Rahmen, Zuganzeige und Navigationsleiste), damit Platz zum Malen ist.
  * Er gilt, solange das Spiel läuft, ich dran bin und die Runde im Zeichnen steht.
  */
 internal fun gameFocus(kind: GameKind, game: GameInfo, state: kotlinx.serialization.json.JsonObject): Boolean =
     kind == GameKind.DRAW && game.isActive && state.str("phase") == "draw" && state.int("drawer") == game.seat
+
+/**
+ * Ob die Navigationsleiste der Startseite weichen soll: im Fokus-Modus des Zeichnens ganz, und im Wörter-Duell, solange man tippen kann (die Tastatur braucht
+ * den Platz; Zurück führt wie immer heraus).
+ */
+internal fun hidesNavigation(kind: GameKind, game: GameInfo, state: kotlinx.serialization.json.JsonObject): Boolean =
+    gameFocus(kind, game, state) || (kind == GameKind.WORDLE && game.isActive && state.objs("mine").size < (state.int("maxGuesses") ?: 6))

@@ -1770,8 +1770,11 @@
     <string name="games_cell_empty">leer</string>
     <string name="games_ttt_you">Du spielst %1$s</string>
     <string name="games_ttt_cell_cd">Feld %1$d: %2$s</string>
-    <string name="games_c4_hint">Tippe auf eine Spalte, um deinen Stein einzuwerfen. Deine Steine sind voll, die deines Partners tragen einen Punkt.</string>
     <string name="games_c4_column_cd">Spalte %1$d, Stein einwerfen</string>
+    <string name="games_c4_you">Du spielst %1$s</string>
+    <string name="games_c4_red">Rot</string>
+    <string name="games_c4_yellow">Gelb</string>
+    <string name="games_series_caption">Eure Siege in diesem Spiel</string>
     <string name="games_ship_setup">Leg deine Flotte fest: Zieh die Schiffe an die Stelle, die dir gefällt. Tippe ein Schiff an, mit einem zweiten Tipp dreht es sich.</string>
     <string name="games_ship_shuffle">Neu würfeln</string>
     <string name="games_ship_ready">Bereit</string>

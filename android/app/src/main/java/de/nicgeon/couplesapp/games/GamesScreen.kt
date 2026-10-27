@@ -16,10 +16,14 @@ import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.History
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -134,7 +138,7 @@ fun GamesScreen(viewModel: AppViewModel, token: String, partnerName: String, onB
                 scope.launch { api.createGame(token, kind).onSuccess { openId = null; tick++ }.onFailure { message = it.userMessage(); openId = null } }
             },
             onGone = { openId = null; tick++ },
-            knownInfo = open, hapticsOn = viewModel.ui.gameHaptics, onFocus = { viewModel.gameFocus = it }
+            knownInfo = open, hapticsOn = viewModel.ui.gameHaptics, onFocus = { viewModel.gameFocus = it }, totals = history?.totals
         )
         return
     }
@@ -239,12 +243,14 @@ internal fun GamesHub(
 private fun HistoryLink(totals: GameTotals, partnerName: String, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val summary = historySummary(totals, partnerName)
-    Surface(
-        shape = MaterialTheme.shapes.large, color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(role = Role.Button, onClickLabel = t(R.string.games_history_open), onClick = onClick).semantics { contentDescription = t(R.string.games_section_history) + ". " + summary }
+    val shape = RoundedCornerShape(26.dp)
+    GameCardFrame(
+        LogoTone.VIOLET, radius = 26.dp, padding = PaddingValues(12.dp),
+        modifier = Modifier.clip(shape).clickable(role = Role.Button, onClickLabel = t(R.string.games_history_open), onClick = onClick).semantics { contentDescription = t(R.string.games_section_history) + ". " + summary }
     ) {
-        Row(Modifier.padding(start = 16.dp, end = 12.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Column(Modifier.weight(1f).padding(vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(Icons.Filled.History, contentDescription = null, tint = LogoTone.VIOLET.cardColors().edge, modifier = Modifier.size(32.dp))
+            Column(Modifier.weight(1f)) {
                 Text(t(R.string.games_section_history), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(summary, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             }
@@ -267,52 +273,47 @@ internal fun statusLine(game: GameInfo, partnerName: String): String = when (val
     is GameStatus.Done -> t(resultText(s.result), partnerName)
 }
 
-/** Eine Zeile für ein Spiel: Symbol, Name, Stand. */
+/** Eine Zeile für ein Spiel als kleine Spielkarte: Logo, Name, Stand; bin ich dran, trägt sie die Marke „Du bist dran“ in der Farbe des Spiels. */
 @Composable
 private fun GameRow(game: GameInfo, partnerName: String, highlight: Boolean = false, trailingRemove: (() -> Unit)? = null, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val kind = GameKind.fromWire(game.kind) ?: return
     val title = t(kind.title)
     val status = statusLine(game, partnerName)
-    Surface(
-        shape = MaterialTheme.shapes.large, color = if (highlight) scheme.primaryContainer else scheme.surface,
-        border = BorderStroke(if (highlight) 2.dp else 1.dp, if (highlight) scheme.primary else scheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(role = Role.Button, onClickLabel = t(R.string.games_open), onClick = onClick)
+    GameCardFrame(
+        kind.tone, radius = 26.dp, padding = PaddingValues(12.dp),
+        modifier = Modifier.clip(RoundedCornerShape(26.dp)).clickable(role = Role.Button, onClickLabel = t(R.string.games_open), onClick = onClick)
     ) {
-        Row(Modifier.padding(start = 16.dp, end = 4.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            GameLogo(kind, 44.dp)
-            Column(Modifier.weight(1f).padding(vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            GameLogo(kind, 48.dp)
+            Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(status, style = MaterialTheme.typography.bodyMedium, color = if (highlight) scheme.onPrimaryContainer else scheme.onSurfaceVariant)
+                Text(if (highlight) t(kind.blurb) else status, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             }
+            if (highlight) ToneChip(t(R.string.games_status_my_turn), kind.tone)
             if (trailingRemove != null) TextButton(onClick = trailingRemove, modifier = Modifier.heightIn(min = 48.dp)) { Text(t(R.string.games_remove)) }
-            else Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.padding(end = 12.dp))
+            else if (!highlight) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = scheme.onSurfaceVariant)
         }
     }
 }
 
-/** Eine Einladung an mich: annehmen oder ablehnen. */
+/** Eine Einladung an mich: annehmen (volle Farbe des Spiels) oder ablehnen (Umriss). */
 @Composable
 private fun InviteRow(game: GameInfo, partnerName: String, busy: Boolean, onAccept: () -> Unit, onDecline: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val kind = GameKind.fromWire(game.kind) ?: return
-    // Salbeigrün wie im Entwurf (Einladungen sind etwas Gutes), nicht die Vorgabe des Materialthemas
-    val dark = de.nicgeon.couplesapp.core.theme.CouplesTheme.extras.isDark
-    val container = if (dark) androidx.compose.ui.graphics.Color(0xFF1F3A2B) else androidx.compose.ui.graphics.Color(0xFFDCEFE2)
-    val onContainer = if (dark) androidx.compose.ui.graphics.Color(0xFFCFE8D8) else androidx.compose.ui.graphics.Color(0xFF1F4A33)
-    Surface(shape = MaterialTheme.shapes.large, color = container, border = BorderStroke(1.dp, scheme.tertiary)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GameLogo(kind, 44.dp)
-                Column {
-                    Text(t(kind.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = onContainer)
-                    Text(t(R.string.games_status_invited_me, partnerName), style = MaterialTheme.typography.bodyMedium, color = onContainer)
-                }
+    GameCardFrame(kind.tone, radius = 26.dp, padding = PaddingValues(12.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            GameLogo(kind, 48.dp)
+            Column(Modifier.weight(1f)) {
+                Text(t(kind.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(t(R.string.games_status_invited_me, partnerName), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = onAccept, enabled = !busy, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(t(R.string.games_accept)) }
-                OutlinedButton(onClick = onDecline, enabled = !busy, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(t(R.string.games_decline)) }
-            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ToneButton(t(R.string.games_accept), kind.tone, Modifier.weight(1f), enabled = !busy, onClick = onAccept)
+            GhostButton(t(R.string.games_decline), Modifier.weight(1f), enabled = !busy, onClick = onDecline)
         }
     }
 }
@@ -322,10 +323,10 @@ private fun InviteRow(game: GameInfo, partnerName: String, busy: Boolean, onAcce
 private fun WaitingInviteRow(game: GameInfo, partnerName: String, busy: Boolean, onWithdraw: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val kind = GameKind.fromWire(game.kind) ?: return
-    Surface(shape = MaterialTheme.shapes.large, color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant)) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            GameLogo(kind, 44.dp)
-            Column(Modifier.weight(1f).padding(vertical = 12.dp)) {
+    GameCardFrame(kind.tone, radius = 26.dp, padding = PaddingValues(12.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            GameLogo(kind, 48.dp)
+            Column(Modifier.weight(1f)) {
                 Text(t(kind.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(t(R.string.games_status_invited_them, partnerName), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             }
@@ -334,19 +335,22 @@ private fun WaitingInviteRow(game: GameInfo, partnerName: String, busy: Boolean,
     }
 }
 
-/** Eine Karte der Auswahl „Neues Spiel“: tippen lädt den Partner ein. Läuft von der Art schon eins, ist sie ausgegraut. */
+/** Eine Karte der Auswahl „Neues Spiel“ im Hochformat: Logo groß, Name, Zeile darunter. Tippen lädt den Partner ein. Läuft von der Art schon eins, ist sie ausgegraut. */
 @Composable
 private fun KindCard(kind: GameKind, open: Boolean, busy: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val enabled = !open && !busy
-    Surface(
-        shape = MaterialTheme.shapes.large, color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant),
-        modifier = modifier.clip(MaterialTheme.shapes.large).clickable(enabled = enabled, role = Role.Button, onClickLabel = t(R.string.games_invite), onClick = onClick)
+    GameCardFrame(
+        kind.tone, radius = 24.dp, padding = PaddingValues(6.dp), fillHeight = true,
+        modifier = modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).clickable(enabled = enabled, role = Role.Button, onClickLabel = t(R.string.games_invite), onClick = onClick)
     ) {
-        Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            GameLogo(kind, 48.dp, dimmed = !enabled)
-            Text(t(kind.title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = if (enabled) scheme.onSurface else scheme.onSurfaceVariant)
-            Text(if (open) t(R.string.games_already_open) else t(kind.blurb), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+        Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 10.dp, start = 4.dp, end = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            GameLogo(kind, 64.dp, dimmed = !enabled)
+            Text(
+                t(kind.title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                color = if (enabled) scheme.onSurface else scheme.onSurfaceVariant, modifier = Modifier.heightIn(min = 40.dp)
+            )
+            Text(if (open) t(R.string.games_already_open) else t(kind.blurb), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
     }
 }
@@ -355,7 +359,8 @@ private fun KindCard(kind: GameKind, open: Boolean, busy: Boolean, modifier: Mod
 @Composable
 internal fun GameScreen(
     api: de.nicgeon.couplesapp.core.network.ApiClient, token: String, id: String, partnerName: String, refresh: Int,
-    onBack: () -> Unit, onRematch: (String) -> Unit, onGone: () -> Unit, knownInfo: GameInfo?, hapticsOn: Boolean = false, onFocus: (Boolean) -> Unit = {}
+    onBack: () -> Unit, onRematch: (String) -> Unit, onGone: () -> Unit, knownInfo: GameInfo?, hapticsOn: Boolean = false, onFocus: (Boolean) -> Unit = {},
+    totals: GameTotals? = null
 ) {
     val scope = rememberCoroutineScope()
     var detail by remember(id) { mutableStateOf<GameDetail?>(null) }
@@ -402,15 +407,17 @@ internal fun GameScreen(
                 }
             },
             photo = { photoId, modifier -> AuthImage(api, token, photoId, thumb = true, modifier = modifier, description = null) },
-            haptics = haptics
+            haptics = haptics,
+            series = totals?.kinds?.firstOrNull { it.kind == d.game.kind }?.let { it.won to it.lost }
         )
     }
     val kind = current?.let { GameKind.fromWire(it.game.kind) }
 
     // Fokus-Modus (Zeichnen): das Blatt nimmt den ganzen Bildschirm, die Navigationsleiste der Startseite verschwindet mit
     val focus = current != null && kind != null && gameFocus(kind, current.game, current.state)
-    DisposableEffect(focus) {
-        onFocus(focus)
+    val navHidden = current != null && kind != null && hidesNavigation(kind, current.game, current.state)
+    DisposableEffect(navHidden) {
+        onFocus(navHidden)
         onDispose { onFocus(false) }
     }
     val density = LocalDensity.current.density
@@ -428,27 +435,21 @@ internal fun GameScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck)) }
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                kind?.let { GameLogo(it, 32.dp); Spacer(Modifier.width(10.dp)) }
-                Text(
-                    kind?.let { t(it.title) } ?: "", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f, fill = false).semantics { heading() }
-                )
-            }
-            Spacer(Modifier.width(48.dp))
+            kind?.let { GameLogo(it, 36.dp); Spacer(Modifier.width(10.dp)) }
+            Text(kind?.let { t(it.title) } ?: "", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).semantics { heading() })
         }
         if (current != null && ctx != null && kind != null) {
-            StatusChip(current.game, partnerName, tone = if (kind.cardLook) kind.tone else null)
+            StatusChip(current.game, partnerName, tone = kind.tone)
             if (error.isNotEmpty()) {
                 Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.errorContainer) {
                     Text(error, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.fillMaxWidth().padding(14.dp))
                 }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Die Spiele im Kartenlook bringen ihren eigenen Rahmen mit
-                if (kind.cardLook) GameBody(kind, ctx) else TurnFrame(mine = current.game.isActive && current.game.turnMine) { GameBody(kind, ctx) }
+                // Jedes Spiel bringt seine Karte (Rahmen in der Farbe des Spiels) selbst mit
+                GameBody(kind, ctx)
                 if (current.game.isFinished) {
-                    Button(onClick = { onRematch(kind.wire) }, shape = CircleShape, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(t(R.string.games_rematch)) }
+                    ToneButton(t(R.string.games_rematch), kind.tone, Modifier.fillMaxWidth()) { onRematch(kind.wire) }
                     TextButton(onClick = { scope.launch { api.deleteGame(token, id); onGone() } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t(R.string.games_remove)) }
                 } else if (current.game.isActive) {
                     TextButton(onClick = { confirmEnd = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t(R.string.games_end)) }
@@ -501,19 +502,12 @@ internal fun StatusChip(game: GameInfo, partnerName: String, tone: LogoTone? = n
     }
 }
 
-/** Ein Rahmen ums Brett: kräftig in der Farbe der Anzeige, wenn ich dran bin, sonst dünn und ruhig. */
-@Composable
-internal fun TurnFrame(mine: Boolean, content: @Composable () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Box(
-        Modifier.fillMaxWidth().border(if (mine) 3.dp else 1.dp, if (mine) scheme.primary else scheme.outlineVariant, MaterialTheme.shapes.large).padding(12.dp)
-    ) { content() }
-}
-
 /** Alles, was ein Brett braucht: den Stand, wer ich bin, ob ich ziehen darf, und wie ich einen Zug abschicke. [photo] zeigt ein Foto des Paars (Memory). */
 class GameCtx(
     val game: GameInfo, val state: JsonObject, val partnerName: String, val busy: Boolean, val send: (JsonObject) -> Unit,
-    val photo: (@Composable (String, Modifier) -> Unit)? = null, val haptics: GameHaptics = GameHaptics.None
+    val photo: (@Composable (String, Modifier) -> Unit)? = null, val haptics: GameHaptics = GameHaptics.None,
+    /** Wie oft ich und die andere Person dieses Spiel bisher gewonnen haben (aus dem Verlauf), für die Münzen bei Tic-Tac-Toe und Vier gewinnt; null, solange unbekannt. */
+    val series: Pair<Int, Int>? = null
 ) {
     /** Ich darf jetzt ziehen: das Spiel läuft, ich bin dran und ein früherer Zug ist angekommen. */
     val myTurn: Boolean get() = game.isActive && game.turnMine && !busy

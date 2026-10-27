@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
@@ -66,6 +67,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.nicgeon.couplesapp.R
+import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import de.nicgeon.couplesapp.core.theme.LocalCouplesUi
 import kotlinx.coroutines.delay
@@ -131,15 +134,15 @@ internal fun reduceMotion(): Boolean = LocalCouplesUi.current.reduceMotion
 @Composable
 internal fun GameCardFrame(
     tone: LogoTone, modifier: Modifier = Modifier, radius: Dp = 30.dp, padding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-    mark: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit
+    mark: (@Composable () -> Unit)? = null, fillHeight: Boolean = false, content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = tone.cardColors()
     val face = MaterialTheme.colorScheme.surface
     val outer = RoundedCornerShape(radius)
     val inner = RoundedCornerShape((radius - 7.dp).coerceAtLeast(10.dp))
     Box(modifier.fillMaxWidth().background(colors.wash, outer).border(3.dp, colors.edge, outer).padding(5.dp)) {
-        Box(Modifier.fillMaxWidth().clip(inner).background(face).border(1.5.dp, lerp(face, colors.edge, 0.5f), inner)) {
-            Column(Modifier.fillMaxWidth().padding(padding), horizontalAlignment = Alignment.CenterHorizontally, content = content)
+        Box(Modifier.fillMaxWidth().then(if (fillHeight) Modifier.fillMaxHeight() else Modifier).clip(inner).background(face).border(1.5.dp, lerp(face, colors.edge, 0.5f), inner)) {
+            Column(Modifier.fillMaxWidth().then(if (fillHeight) Modifier.fillMaxHeight() else Modifier).padding(padding), horizontalAlignment = Alignment.CenterHorizontally, content = content)
             if (mark != null) {
                 Box(Modifier.align(Alignment.TopStart).padding(10.dp).clearAndSetSemantics { }) { mark() }
                 Box(Modifier.align(Alignment.BottomEnd).padding(10.dp).graphicsLayer { rotationZ = 180f }.clearAndSetSemantics { }) { mark() }
@@ -367,6 +370,18 @@ internal fun ToneButton(
     }
 }
 
+/** Der ruhige Knopf neben dem Hauptknopf (Ablehnen, Zur Übersicht): nur ein Umriss. */
+@Composable
+internal fun GhostButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, minHeight: Dp = 52.dp, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val fg = if (enabled) scheme.onSurface else scheme.onSurfaceVariant
+    Row(
+        modifier.heightIn(min = minHeight).clip(CircleShape).border(2.dp, if (enabled) scheme.outline else scheme.outlineVariant, CircleShape)
+            .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+    ) { Text(label, color = fg, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1) }
+}
+
 /** Eine kleine Marke mit Text auf der Tönung des Spiels (etwa „Pflicht“ auf einer Karte). */
 @Composable
 internal fun ToneChip(text: String, tone: LogoTone, modifier: Modifier = Modifier, filled: Boolean = true) {
@@ -409,3 +424,51 @@ internal fun Pips(used: Int, total: Int, tone: LogoTone, label: String, modifier
 
 /** Eine Veränderung als Text mit Vorzeichen: „+2“, „−1“ (echtes Minuszeichen). */
 internal fun signed(value: Int): String = if (value >= 0) "+$value" else "\u2212${-value}"
+
+// ------------------------------------------------------------------ Ende, Punkte der Reihe
+
+/** Das Siegel aus dem Ergebnis meiner Partie: gewonnen, verloren, sonst unentschieden (auch das gemeinsame Ende). */
+internal val GameCtx.sealKind: SealKind get() = when (game.result) { "win" -> SealKind.WIN; "lose" -> SealKind.LOSE; else -> SealKind.DRAW }
+
+/** Das Ende einer Partie: Siegel mit Ergebnis, bei einem Sieg mit Konfetti. [sub] steht darunter (zum Beispiel der Spielstand). */
+@Composable
+internal fun ResultSeal(c: GameCtx, kind: GameKind, modifier: Modifier = Modifier, sub: String? = null) {
+    Box(modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.TopCenter) {
+        GameSeal(c.sealKind, kind.tone, t(resultText(c.game.result), c.partnerName), sub = sub)
+        if (c.sealKind == SealKind.WIN) ConfettiBurst(trigger = c.game.id, modifier = Modifier.matchParentSize())
+    }
+}
+
+/**
+ * Merkt sich die letzten Punkte und liefert die Veränderung als aufsteigende Marke für [PointToken]. Beim ersten Mal steigt nichts auf; danach lässt jede Änderung
+ * (auch ein Minus) die Marke an der betroffenen Münze aufsteigen.
+ */
+@Composable
+internal fun rememberScorePops(mine: Int, theirs: Int): Pair<DeltaPop?, DeltaPop?> {
+    var previous by remember { mutableStateOf(mine to theirs) }
+    var pops by remember { mutableStateOf<Pair<DeltaPop?, DeltaPop?>>(null to null) }
+    var id by remember { mutableIntStateOf(0) }
+    LaunchedEffect(mine, theirs) {
+        val (pm, pt) = previous
+        if (mine == pm && theirs == pt) return@LaunchedEffect
+        id += 2
+        pops = (if (mine != pm) DeltaPop(mine - pm, id) else null) to (if (theirs != pt) DeltaPop(theirs - pt, id + 1) else null)
+        previous = mine to theirs
+    }
+    return pops
+}
+
+/** Zwei Münzen „Du : Ben“ mit den Punkten oder Siegen der Reihe; die Marke steigt auf, wenn sich etwas ändert. */
+@Composable
+internal fun ScoreTokens(mine: Int, theirs: Int, partnerName: String, tone: LogoTone, modifier: Modifier = Modifier, size: Dp = 56.dp) {
+    val pops = rememberScorePops(mine, theirs)
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = t(R.string.games_score_cd, mine, partnerName, theirs) },
+        horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.Bottom
+    ) {
+        PointToken(t(R.string.common_du), mine, tone, you = true, size = size, pop = pops.first)
+        Text(":", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = scheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 22.dp))
+        PointToken(partnerName, theirs, tone, size = size, pop = pops.second)
+    }
+}

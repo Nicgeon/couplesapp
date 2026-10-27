@@ -4,7 +4,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -80,11 +79,5 @@ class TruthDareLogicTest {
         assertEquals(0, skipsLeft(v, 0))
         assertEquals(2, skipsLeft(v, 1))
         assertTrue(skipsLeft(v, 7) >= 0)
-    }
-
-    @Test fun `Wahrheit oder Pflicht steht im Kartenlook, Zeichnen auch`() {
-        assertTrue(GameKind.TRUTHDARE.cardLook)
-        assertTrue(GameKind.DRAW.cardLook)
-        assertNotNull(GameKind.entries.firstOrNull { !it.cardLook })
     }
 }

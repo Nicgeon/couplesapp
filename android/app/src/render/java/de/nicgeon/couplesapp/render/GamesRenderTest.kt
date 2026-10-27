@@ -24,6 +24,23 @@ import de.nicgeon.couplesapp.games.StatusChip
 import de.nicgeon.couplesapp.games.TurnFrame
 import de.nicgeon.couplesapp.games.FleetEditor
 import de.nicgeon.couplesapp.games.GameHaptics
+import de.nicgeon.couplesapp.games.cardLook
+import de.nicgeon.couplesapp.games.tone
+import de.nicgeon.couplesapp.games.DeltaChip
+import de.nicgeon.couplesapp.games.DeltaPop
+import de.nicgeon.couplesapp.games.DrawFocusContent
+import de.nicgeon.couplesapp.games.DrawTool
+import de.nicgeon.couplesapp.games.GameCardFrame
+import de.nicgeon.couplesapp.games.GameSeal
+import de.nicgeon.couplesapp.games.PointToken
+import de.nicgeon.couplesapp.games.SealKind
+import de.nicgeon.couplesapp.games.TdAnim
+import de.nicgeon.couplesapp.games.TdContent
+import de.nicgeon.couplesapp.games.TdEvent
+import de.nicgeon.couplesapp.games.TdStage
+import de.nicgeon.couplesapp.games.tdView
+import de.nicgeon.couplesapp.games.LogoTone
+import de.nicgeon.couplesapp.games.PixelArt
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -48,8 +65,9 @@ class GamesRenderTest : RenderTestBase() {
         render(name, dark, 390, height, lang = lang) {
             Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                 Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                    StatusChip(game, "Ben")
-                    TurnFrame(mine = game.isActive && game.turnMine) { GameBody(kind, GameCtx(game, json(state), "Ben", busy = false, send = {}), initialText = typed) }
+                    StatusChip(game, "Ben", tone = if (kind.cardLook) kind.tone else null)
+                    val ctx = GameCtx(game, json(state), "Ben", busy = false, send = {})
+                    if (kind.cardLook) GameBody(kind, ctx, initialText = typed) else TurnFrame(mine = game.isActive && game.turnMine) { GameBody(kind, ctx, initialText = typed) }
                 }
             }
         }
@@ -159,10 +177,76 @@ class GamesRenderTest : RenderTestBase() {
     @Test fun wordleTypingEnglish() = board("games_wordle_typing_en", GameKind.WORDLE, wordleMidEn, lang = "en", typed = "APPLE", height = 1300)
     @Test fun wordleDoneDark() = board("games_wordle_done_dark", GameKind.WORDLE, wordleState.replace("\"target\":null", "\"target\":\"HERZE\""), info("wordle", "finished", turnMine = false, result = "win"), dark = true, height = 1400)
 
-    // --- Wahrheit oder Pflicht ---
-    @Test fun truthDareChooseLight() = board("games_td_choose_light", GameKind.TRUTHDARE, """{"lang":"de","phase":"choose","round":2,"maxSkips":3,"card":null,"done":[1,1],"skips":[0,1],"last":{"type":"dare","text":"Gib mir eine Minute lang eine Schulter- oder Handmassage.","seat":1,"skipped":false}}""", height = 800)
-    @Test fun truthDareCardDark() = board("games_td_card_dark", GameKind.TRUTHDARE, """{"lang":"de","phase":"do","round":3,"maxSkips":3,"card":{"type":"truth","text":"Welche kleine Angewohnheit von mir magst du am liebsten?"},"done":[2,1],"skips":[1,1],"last":null}""", dark = true, height = 800)
-    @Test fun truthDareEnglish() = board("games_td_en", GameKind.TRUTHDARE, """{"lang":"en","phase":"do","round":0,"maxSkips":3,"card":{"type":"dare","text":"Tell me three things you love about me without thinking."},"done":[0,0],"skips":[0,0],"last":null}""", lang = "en", height = 800)
+    // --- Wahrheit oder Pflicht (Kartenlook) ---
+    private val tdChoose = """{"lang":"de","phase":"choose","round":2,"maxSkips":3,"card":null,"done":[1,2],"skips":[1,1],"last":{"type":"dare","text":"Gib mir eine Minute lang eine Schulter- oder Handmassage.","seat":1,"skipped":false}}"""
+    private val tdDoDare = """{"lang":"de","phase":"do","round":3,"maxSkips":3,"card":{"type":"dare","text":"Gib mir eine Minute lang eine Schulter- oder Handmassage."},"done":[2,2],"skips":[1,1],"last":null}"""
+    private val tdDoTruth = """{"lang":"de","phase":"do","round":3,"maxSkips":3,"card":{"type":"truth","text":"Welche kleine Angewohnheit von mir magst du am liebsten?"},"done":[2,1],"skips":[1,1],"last":null}"""
+    @Test fun truthDareChooseLight() = board("games_td_choose_light", GameKind.TRUTHDARE, tdChoose, height = 1000)
+    @Test fun truthDareChooseDark() = board("games_td_choose_dark", GameKind.TRUTHDARE, tdChoose, dark = true, height = 1000)
+    @Test fun truthDareChooseWaitingLight() = board("games_td_choose_wait_light", GameKind.TRUTHDARE, tdChoose, info("truthdare", turnMine = false), height = 1000)
+    @Test fun truthDareCardLight() = board("games_td_card_light", GameKind.TRUTHDARE, tdDoDare, height = 1200)
+    @Test fun truthDareCardDark() = board("games_td_card_dark", GameKind.TRUTHDARE, tdDoTruth, dark = true, height = 1200)
+    @Test fun truthDareCardWaitingDark() = board("games_td_card_wait_dark", GameKind.TRUTHDARE, tdDoTruth, info("truthdare", turnMine = false), dark = true, height = 1200)
+    @Test fun truthDareEnglish() = board("games_td_en", GameKind.TRUTHDARE, """{"lang":"en","phase":"do","round":0,"maxSkips":3,"card":{"type":"dare","text":"Tell me three things you love about me without thinking."},"done":[0,0],"skips":[3,0],"last":null}""", lang = "en", height = 1200)
+    @Test fun truthDareEnglishChoose() = board("games_td_choose_en", GameKind.TRUTHDARE, tdChoose.replace("\"lang\":\"de\"", "\"lang\":\"en\""), lang = "en", height = 1000)
+    @Test fun truthDareOverLight() = board("games_td_over_light", GameKind.TRUTHDARE, tdChoose.replace("\"phase\":\"choose\"", "\"phase\":\"over\""), info("truthdare", "finished", turnMine = false, result = "done"), height = 1000)
+
+    // Die Bewegung als Standbilder: Karte dreht sich weg, dreht sich auf, Stempel, Wegfliegen, Überspringen, aufsteigende Marken
+    private fun tdFrame(name: String, state: String, stage: TdStage, anim: TdAnim, dark: Boolean = false, shown: String = state, pops: List<DeltaPop?> = listOf(null, null), skipPop: DeltaPop? = null, lang: String = "de", height: Int = 1000) =
+        render(name, dark, 390, height, lang = lang) {
+            Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                    val game = info("truthdare")
+                    StatusChip(game, "Ben", tone = GameKind.TRUTHDARE.tone)
+                    TdContent(GameCtx(game, json(state), "Ben", busy = false, send = {}), tdView(json(state)), tdView(json(shown)), stage, anim, pops, skipPop, null) {}
+                }
+            }
+        }
+    @Test fun truthDareFlipOutLight() = tdFrame("games_td_flip_out_light", tdDoDare, TdStage.FlipOut("dare"), TdAnim(angle = { 62f }))
+    @Test fun truthDareFlipInDark() = tdFrame("games_td_flip_in_dark", tdDoTruth, TdStage.FlipIn("truth"), TdAnim(angle = { -38f }), dark = true, height = 1200)
+    private val tdAfterDone = """{"lang":"de","phase":"choose","round":4,"maxSkips":3,"card":null,"done":[3,2],"skips":[1,1],"last":{"type":"dare","text":"Gib mir eine Minute lang eine Schulter- oder Handmassage.","seat":0,"skipped":false}}"""
+    private val doneEvent = TdEvent.Finished(0, false, "dare", "Gib mir eine Minute lang eine Schulter- oder Handmassage.")
+    @Test fun truthDareStampLight() = tdFrame("games_td_stamp_light", tdAfterDone, TdStage.Exit(doneEvent), TdAnim(stamp = { 0.6f }, ripple = { 0.35f }), shown = tdDoDare, height = 1200)
+    @Test fun truthDareFlyingDark() = tdFrame("games_td_flying_dark", tdAfterDone, TdStage.Exit(doneEvent), TdAnim(exit = { 0.45f }, stamp = { 1f }), dark = true, pops = listOf(DeltaPop(1, 1), null), height = 1200)
+    private val skipEvent = TdEvent.Finished(0, true, "dare", "Gib mir eine Minute lang eine Schulter- oder Handmassage.")
+    private val tdAfterSkip = """{"lang":"de","phase":"choose","round":4,"maxSkips":3,"card":null,"done":[2,2],"skips":[2,1],"last":{"type":"dare","text":"Gib mir eine Minute lang eine Schulter- oder Handmassage.","seat":0,"skipped":true}}"""
+    @Test fun truthDareSkipLight() = tdFrame("games_td_skip_light", tdAfterSkip, TdStage.Exit(skipEvent), TdAnim(exit = { 0.3f }, stamp = { 1f }), skipPop = DeltaPop(-1, 1), height = 1200)
+    @Test fun truthDareSkipEnglishDark() = tdFrame("games_td_skip_en_dark", tdAfterSkip.replace("\"lang\":\"de\"", "\"lang\":\"en\""), TdStage.Exit(skipEvent), TdAnim(exit = { 0.3f }, stamp = { 1f }), dark = true, skipPop = DeltaPop(-1, 1), lang = "en", height = 1200)
+    @Test fun truthDarePopsLight() = tdFrame("games_td_pops_light", tdAfterDone, TdStage.Idle, TdAnim(), pops = listOf(DeltaPop(1, 1), null))
+
+    // --- Bausteine der Spielkarten ---
+    private fun cards(name: String, dark: Boolean, lang: String = "de") = render(name, dark, 390, 1180, lang = lang) {
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+            Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                GameKind.entries.take(4).forEach { k -> GameCardFrame(k) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(k.title), modifier = Modifier.padding(vertical = 14.dp)) } }
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                    PointToken("Du", 5, LogoTone.HONEY, you = true, pop = DeltaPop(3, 1))
+                    PointToken("Ben", 4, LogoTone.HONEY, pop = DeltaPop(-1, 2))
+                }
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) { DeltaChip(2); DeltaChip(-1); DeltaChip(-1, label = "\u22121 übrig") }
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                    GameSeal(SealKind.WIN, LogoTone.VIOLET, "Gewonnen", size = 84.dp)
+                    GameSeal(SealKind.DRAW, LogoTone.VIOLET, "Remis", size = 84.dp)
+                    GameSeal(SealKind.LOSE, LogoTone.VIOLET, "Verloren", size = 84.dp)
+                }
+            }
+        }
+    }
+    @Test fun cardsLight() = cards("games_cards_light", false)
+    @Test fun cardsDark() = cards("games_cards_dark", true)
+
+    // --- Zeichnen: Fokus-Modus und die Ansichten auf der Karte ---
+    private val apple = PixelArt.blank().let { var p = it; for (i in listOf(54, 55, 56, 57, 70, 71, 72, 73, 74, 86, 87, 88, 89, 90, 102, 103, 104, 105, 106, 119, 120, 121, 122)) p = PixelArt.paint(p, i, if (i < 60) '5' else '2'); p }
+    private fun focus(name: String, dark: Boolean, lang: String = "de", pixels: String = apple, tool: DrawTool = DrawTool.BRUSH, color: Char = '3', notice: String = "", partner: String = "Ben", word: String = "Apfel") =
+        render(name, dark, 390, 800, lang = lang) {
+            Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                DrawFocusContent(word, 2, 4, partner, pixels, color, tool, enabled = true, canFinish = PixelArt.isValid(pixels), notice = notice, onPaint = {}, onColor = {}, onTool = {}, onClear = {}, onFinish = {}, onBack = {})
+            }
+        }
+    @Test fun drawFocusLight() = focus("games_draw_focus_light", false)
+    @Test fun drawFocusDark() = focus("games_draw_focus_dark", true, tool = DrawTool.ERASER)
+    @Test fun drawFocusEnglish() = focus("games_draw_focus_en", false, "en", tool = DrawTool.FILL, word = "Cake")
+    @Test fun drawFocusEmptyLight() = focus("games_draw_focus_empty_light", false, pixels = PixelArt.blank(), partner = "Liebste Schnuffelmaus von allen auf der Welt", notice = "Das Bild ist zu leer oder ungültig")
 
     // --- Wer kennt wen besser? (Raterunden) ---
     private val kqChoice = """{"t":"choice","q":"Was machst du an einem freien Sonntag am liebsten?","o":"Was macht {name} an einem freien Sonntag am liebsten?","a":["Ausschlafen und gemütlich frühstücken","Raus in die Natur","Freunde oder Familie treffen","Nichts planen und treiben lassen"]}"""

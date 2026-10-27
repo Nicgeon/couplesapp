@@ -166,7 +166,8 @@ fun HomeScreen(viewModel: AppViewModel) {
     Scaffold(
         // Schlanke Leiste: Start, in der Mitte der Berührungs-Knopf, Konto. Quiz, Haustier, Gutscheine usw. liegen als Möbel in den Räumen.
         bottomBar = {
-            NavigationBar {
+            // Beim Zeichnen im Fokus-Modus bleibt der Platz für das Blatt: keine Leiste
+            if (!viewModel.gameFocus) NavigationBar {
                 NavigationBarItem(
                     selected = selectedTab != TAB_ACCOUNT,
                     onClick = { selectedTab = TAB_START },

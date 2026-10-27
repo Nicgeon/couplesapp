@@ -54,6 +54,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Welcher Raum der Startseite zuletzt offen war (0 Wohnzimmer, 1 Küche): beim Zurückkommen von Quiz, Gutscheinen usw. derselbe Raum. */
     var homeRoom by mutableStateOf(0)
+    /** Ein Spiel hat den ganzen Bildschirm (Zeichnen im Fokus-Modus): die Navigationsleiste der Startseite verschwindet. */
+    var gameFocus by mutableStateOf(false)
     /** Wie weit die Startseite als Liste gescrollt war: beim Zurückkehren von einer Unterseite geht es an derselben Stelle weiter, nicht oben. */
     var homeListScroll: Int = 0
 

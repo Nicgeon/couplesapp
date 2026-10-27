@@ -156,6 +156,88 @@ class GameLogicTest {
         assertEquals(PIXEL_COLORS[0], PixelArt.colorOf('0'))
     }
 
+    @Test fun `Fuellen faerbt nur die zusammenhaengende Flaeche`() {
+        var p = PixelArt.blank()
+        // eine senkrechte Wand in Spalte 5 trennt das Blatt in links und rechts
+        for (y in 0 until 16) p = PixelArt.paint(p, y * 16 + 5, '1')
+        val filled = PixelArt.fill(p, 0, '2')
+        assertEquals('2', filled[0]); assertEquals('2', filled[4 * 16 + 4])
+        assertEquals('0', filled[6]); assertEquals('0', filled[15])
+        assertEquals('1', filled[5])
+        assertEquals(5 * 16, filled.count { it == '2' })
+        // dieselbe Farbe, ausserhalb und falsche Laenge aendern nichts
+        assertEquals(p, PixelArt.fill(p, 5, '1'))
+        assertEquals(p, PixelArt.fill(p, -1, '2'))
+        assertEquals("abc", PixelArt.fill("abc", 1, '2'))
+        // das ganze leere Blatt faerbt sich in einem Zug, auch ohne Rekursionstiefe
+        assertEquals("3".repeat(256), PixelArt.fill(PixelArt.blank(), 100, '3'))
+        // schraege Nachbarn zaehlen nicht
+        var diagonal = PixelArt.blank()
+        diagonal = PixelArt.paint(diagonal, 1, '1'); diagonal = PixelArt.paint(diagonal, 16, '1')
+        assertEquals('0', PixelArt.fill(diagonal, 0, '2')[17])
+    }
+
+    @Test fun `Eine Linie fuellt Luecken beim schnellen Ziehen`() {
+        assertEquals(listOf(0, 1, 2, 3), PixelArt.line(0, 3))
+        assertEquals(listOf(0, 16, 32), PixelArt.line(0, 32))
+        assertEquals(listOf(0, 17, 34), PixelArt.line(0, 34))
+        assertEquals(listOf(5), PixelArt.line(5, 5))
+        assertEquals(listOf(3, 2, 1, 0), PixelArt.line(3, 0))
+        assertEquals(listOf(7), PixelArt.line(-1, 7))
+        assertEquals(emptyList<Int>(), PixelArt.line(-1, 300))
+        // jeder Schritt ist ein Nachbar (auch schraeg)
+        val steps = PixelArt.line(2, 16 * 9 + 13)
+        steps.zipWithNext().forEach { (a, b) -> assertTrue(kotlin.math.abs(a % 16 - b % 16) <= 1 && kotlin.math.abs(a / 16 - b / 16) <= 1) }
+        assertEquals(2, steps.first()); assertEquals(16 * 9 + 13, steps.last())
+    }
+
+    @Test fun `Werkzeuge malen, radieren und fuellen`() {
+        val blank = PixelArt.blank()
+        val brush = applyTool(DrawTool.BRUSH, blank, 20, '4')
+        assertEquals('4', brush[20])
+        assertEquals(blank, applyTool(DrawTool.ERASER, brush, 20, '4'))
+        assertEquals("5".repeat(256), applyTool(DrawTool.FILL, blank, 0, '5'))
+        assertTrue(PixelArt.hasInk(brush)); assertFalse(PixelArt.hasInk(blank))
+        // die Farben des Zeichenmodus: zwoelf, ohne Weiss
+        assertEquals(12, FOCUS_PALETTE.size)
+        assertFalse(PixelArt.BLANK in FOCUS_PALETTE)
+        assertEquals('1', FOCUS_PALETTE.first()); assertEquals('c', FOCUS_PALETTE.last())
+    }
+
+    @Test fun `Punkte der Runde wie im Server`() {
+        // erraten im ersten Versuch: 3 fuer die Ratende, 1 fuer den Zeichnenden
+        assertEquals(1 to 3, drawDeltas(true, 1, drawer = 0, mySeat = 0))
+        assertEquals(3 to 1, drawDeltas(true, 1, drawer = 0, mySeat = 1))
+        assertEquals(2 to 1, drawDeltas(true, 2, drawer = 1, mySeat = 0))
+        assertEquals(1 to 1, drawDeltas(true, 3, drawer = 1, mySeat = 0))
+        assertEquals(0 to 0, drawDeltas(false, 3, drawer = 0, mySeat = 0))
+    }
+
+    @Test fun `Der Fokus-Modus gilt nur beim Zeichnen in meiner Runde`() {
+        fun game(seat: Int, status: String = "active") = GameInfo("g", "draw", status, seat = seat, turnMine = true)
+        fun st(phase: String, drawer: Int) = Json.parseToJsonElement("""{"phase":"$phase","drawer":$drawer}""").jsonObject
+        assertTrue(gameFocus(GameKind.DRAW, game(0), st("draw", 0)))
+        assertFalse(gameFocus(GameKind.DRAW, game(1), st("draw", 0)))
+        assertFalse(gameFocus(GameKind.DRAW, game(0), st("guess", 0)))
+        assertFalse(gameFocus(GameKind.DRAW, game(0), st("pick", 0)))
+        assertFalse(gameFocus(GameKind.DRAW, game(0, "finished"), st("draw", 0)))
+        assertFalse(gameFocus(GameKind.TICTACTOE, game(0), st("draw", 0)))
+    }
+
+    @Test fun `Schrift auf einer Farbflaeche hat genug Kontrast`() {
+        // die Toene aller Spiele, hell und dunkel: Zeichen auf dem Rand erreicht mindestens 4,5 : 1
+        for (tone in LogoTone.entries) for (dark in listOf(false, true)) {
+            val edge = tone.ink(dark)
+            assertTrue("${tone.name} dark=$dark", contrastRatio(edge, onColorFor(edge)) >= 4.5f)
+        }
+        // Gruen und Rot der Marken
+        for (dark in listOf(false, true)) {
+            assertTrue(contrastRatio(goodColor(dark), onColorFor(goodColor(dark))) >= 4.5f)
+            assertTrue(contrastRatio(badColor(dark), onColorFor(badColor(dark))) >= 4.5f)
+        }
+        assertEquals("+2", signed(2)); assertEquals("\u22121", signed(-1))
+    }
+
     // ---------------------------------------------------------------- Wer kennt wen
 
     @Test fun `Eine abgebrochene Abfrage wirft nicht aus dem Spiel`() {

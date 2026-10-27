@@ -134,7 +134,7 @@ fun GamesScreen(viewModel: AppViewModel, token: String, partnerName: String, onB
                 scope.launch { api.createGame(token, kind).onSuccess { openId = null; tick++ }.onFailure { message = it.userMessage(); openId = null } }
             },
             onGone = { openId = null; tick++ },
-            knownInfo = open, hapticsOn = viewModel.ui.gameHaptics
+            knownInfo = open, hapticsOn = viewModel.ui.gameHaptics, onFocus = { viewModel.gameFocus = it }
         )
         return
     }
@@ -355,7 +355,7 @@ private fun KindCard(kind: GameKind, open: Boolean, busy: Boolean, modifier: Mod
 @Composable
 internal fun GameScreen(
     api: de.nicgeon.couplesapp.core.network.ApiClient, token: String, id: String, partnerName: String, refresh: Int,
-    onBack: () -> Unit, onRematch: (String) -> Unit, onGone: () -> Unit, knownInfo: GameInfo?, hapticsOn: Boolean = false
+    onBack: () -> Unit, onRematch: (String) -> Unit, onGone: () -> Unit, knownInfo: GameInfo?, hapticsOn: Boolean = false, onFocus: (Boolean) -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     var detail by remember(id) { mutableStateOf<GameDetail?>(null) }
@@ -407,8 +407,21 @@ internal fun GameScreen(
     }
     val kind = current?.let { GameKind.fromWire(it.game.kind) }
 
-    // Kopf, Zuganzeige und Fehler bleiben oben stehen, nur das Brett scrollt: so sieht man auch auf einem langen Brett (Schiffe) immer, wer dran ist
+    // Fokus-Modus (Zeichnen): das Blatt nimmt den ganzen Bildschirm, die Navigationsleiste der Startseite verschwindet mit
+    val focus = current != null && kind != null && gameFocus(kind, current.game, current.state)
+    DisposableEffect(focus) {
+        onFocus(focus)
+        onDispose { onFocus(false) }
+    }
     val density = LocalDensity.current.density
+    if (focus && ctx != null) {
+        Box(Modifier.fillMaxSize().graphicsLayer { translationX = shake.offsetDp * density }) {
+            DrawFocusScreen(ctx, onBack = onBack, notice = error)
+        }
+        return
+    }
+
+    // Kopf, Zuganzeige und Fehler bleiben oben stehen, nur das Brett scrollt: so sieht man auch auf einem langen Brett (Schiffe) immer, wer dran ist
     Column(
         Modifier.fillMaxSize().graphicsLayer { translationX = shake.offsetDp * density }.padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -425,14 +438,15 @@ internal fun GameScreen(
             Spacer(Modifier.width(48.dp))
         }
         if (current != null && ctx != null && kind != null) {
-            StatusChip(current.game, partnerName)
+            StatusChip(current.game, partnerName, tone = if (kind.cardLook) kind.tone else null)
             if (error.isNotEmpty()) {
                 Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.errorContainer) {
                     Text(error, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.fillMaxWidth().padding(14.dp))
                 }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TurnFrame(mine = current.game.isActive && current.game.turnMine) { GameBody(kind, ctx) }
+                // Die Spiele im Kartenlook bringen ihren eigenen Rahmen mit
+                if (kind.cardLook) GameBody(kind, ctx) else TurnFrame(mine = current.game.isActive && current.game.turnMine) { GameBody(kind, ctx) }
                 if (current.game.isFinished) {
                     Button(onClick = { onRematch(kind.wire) }, shape = CircleShape, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(t(R.string.games_rematch)) }
                     TextButton(onClick = { scope.launch { api.deleteGame(token, id); onGone() } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t(R.string.games_remove)) }
@@ -462,13 +476,15 @@ internal fun GameScreen(
  * Zustand steht immer in Wort, Symbol und Farbe zugleich; ein Bildschirmleser liest Änderungen von selbst vor. Nichts blinkt.
  */
 @Composable
-internal fun StatusChip(game: GameInfo, partnerName: String) {
+internal fun StatusChip(game: GameInfo, partnerName: String, tone: LogoTone? = null) {
     val scheme = MaterialTheme.colorScheme
     val state = statusOf(game)
     val mine = state is GameStatus.MyTurn
     val over = state is GameStatus.Done
-    val container = if (mine) scheme.primary else if (over) scheme.secondaryContainer else scheme.surfaceVariant
-    val content = if (mine) scheme.onPrimary else if (over) scheme.onSecondaryContainer else scheme.onSurfaceVariant
+    // Im Kartenlook trägt „Du bist dran“ die volle Farbe des Spiels
+    val card = tone?.cardColors()
+    val container = if (mine) card?.edge ?: scheme.primary else if (over) scheme.secondaryContainer else scheme.surfaceVariant
+    val content = if (mine) card?.ink ?: scheme.onPrimary else if (over) scheme.onSecondaryContainer else scheme.onSurfaceVariant
     val icon = when (state) {
         is GameStatus.MyTurn -> Icons.Filled.PlayArrow
         is GameStatus.Done -> if (state.result == "win") Icons.Filled.EmojiEvents else Icons.Filled.Flag

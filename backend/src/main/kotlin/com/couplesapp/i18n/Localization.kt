@@ -57,6 +57,12 @@ object Texts {
             "Ihr habt schon 50 eigene Quizze. Löscht zuerst eins." to "You already have 50 custom quizzes. Delete one first.",
             "Jede Antwortmöglichkeit darf höchstens 200 Zeichen lang sein" to "Each answer option can be at most 200 characters long",
             "Anfrage ist zu groß" to "Request is too large",
+            "Antwort zu groß" to "Response too large",
+            "Album konnte nicht angelegt werden" to "The album could not be created",
+            "Kein Foto übermittelt" to "No photo was sent",
+            "Das Foto ist zu groß (höchstens 15 MB)" to "The photo is too large (15 MB at most)",
+            "Dieses Bild kann nicht verwendet werden (nur JPEG oder PNG, nicht zu groß)" to "This image can't be used (JPEG or PNG only, not too large)",
+            "Euer Speicher für Fotos ist voll" to "Your photo storage is full",
             "Noch keine Stimmung gesetzt" to "No mood set yet",
             "Kein Partner verknüpft" to "No partner linked",
             "Du brauchst einen verknüpften Partner für Punkte" to "You need a linked partner for points",
@@ -199,11 +205,20 @@ object Texts {
         "en" to listOf(
             Regex("^Ungültige Stimmung\\. Erlaubt: (.*)$") to "Invalid mood. Allowed: $1",
             Regex("^Du hast schon (\\d+) Zustellwege\\. Entferne zuerst einen\\.$") to "You already have $1 delivery paths. Remove one first.",
+            Regex("^Immich antwortet mit (\\d+)$") to "Immich answered with $1",
+            Regex("^Das Album enthält (\\d+) Einträge, aber Immich liefert keine Bilder\\. Prüft die Berechtigungen asset\\.read und album\\.read\\.$") to
+                "The album contains $1 entries, but Immich returns no images. Check the permissions asset.read and album.read.",
         )
     )
 
+    /** „Die Bilder sind aufgelistet, aber die Vorschau lässt sich nicht abrufen (Grund)…“: Der Grund ist selbst ein übersetzbarer Text. */
+    private val previewFailed = Regex("^Die Bilder sind aufgelistet, aber die Vorschau lässt sich nicht abrufen \\((.*)\\)\\. Prüft die Berechtigung asset\\.view\\.$")
+
     fun translate(message: String, language: String): String {
         if (language == Localization.DEFAULT) return message
+        if (language == "en") previewFailed.matchEntire(message)?.let {
+            return "The images are listed, but the preview can't be fetched (${translate(it.groupValues[1], language)}). Check the permission asset.view."
+        }
         exact[language]?.get(message)?.let { return it }
         patterns[language]?.forEach { (regex, replacement) ->
             if (regex.matches(message)) return regex.replace(message, replacement)

@@ -4,6 +4,7 @@ import de.nicgeon.couplesapp.pairing.shownName
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -127,9 +128,9 @@ fun DailyScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
             listOf(t(R.string.daily_tab_today), t(R.string.daily_tab_history)).forEachIndexed { i, label ->
                 val on = tab == i
                 Box(
-                    Modifier.weight(1f).height(40.dp).clip(CircleShape)
+                    Modifier.weight(1f).height(48.dp).clip(CircleShape)
                         .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
-                        .clickable(role = Role.Tab, onClick = { tab = i }),
+                        .selectable(selected = on, role = Role.Tab, onClick = { tab = i }),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(label, style = MaterialTheme.typography.titleSmall, color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)

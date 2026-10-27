@@ -323,6 +323,8 @@
     <string name="lists_empty_list">Noch leer</string>
     <string name="lists_wish_summary">%1$d Wünsche von %2$s, %3$d von dir</string>
     <string name="lists_chip_new">neu</string>
+    <string name="lists_checkbox_cd">Erledigt</string>
+    <string name="lists_menu_cd">Listenoptionen</string>
     <string name="lists_menu_rename">Umbenennen</string>
     <string name="lists_menu_delete">Liste löschen</string>
     <string name="lists_delete_title">Liste löschen?</string>

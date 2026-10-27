@@ -8,6 +8,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -300,7 +305,7 @@ private fun ListDetail(viewModel: AppViewModel, token: String, listId: String, p
     Column(Modifier.fillMaxSize()) {
         TopBar(d?.title ?: t(R.string.lists_title), onBack) {
             if (d != null) {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = null) }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = t(R.string.lists_menu_cd)) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text(t(R.string.lists_menu_rename)) }, onClick = { menu = false; rename = d.title })
                     DropdownMenuItem(text = { Text(t(R.string.lists_menu_delete), color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; confirmDelete = true })
@@ -393,7 +398,7 @@ private fun WishTabs(selected: Int, partnerName: String, onSelect: (Int) -> Unit
     Row(Modifier.fillMaxWidth().clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).padding(4.dp)) {
         listOf(t(R.string.wish_tab_mine), t(R.string.wish_tab_partner, partnerName)).forEachIndexed { i, label ->
             val on = selected == i
-            Box(Modifier.weight(1f).height(40.dp).clip(CircleShape).background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent).clickable { onSelect(i) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.weight(1f).height(48.dp).clip(CircleShape).background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent).selectable(selected = on, role = Role.Tab, onClick = { onSelect(i) }), contentAlignment = Alignment.Center) {
                 Text(label, color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
@@ -440,7 +445,8 @@ private fun ItemRow(item: SharedListItem, kind: String, partnerName: String, tok
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!foreignWish) {
                 Box(
-                    Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).background(if (item.done) famColor(MoodFamily.JOY) else Color.Transparent).border(2.dp, if (item.done) Color.Transparent else scheme.outlineVariant, RoundedCornerShape(9.dp)).clickable(onClick = onToggle),
+                    Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).background(if (item.done) famColor(MoodFamily.JOY) else Color.Transparent).border(2.dp, if (item.done) Color.Transparent else scheme.outlineVariant, RoundedCornerShape(9.dp))
+                        .toggleable(value = item.done, role = Role.Checkbox, onValueChange = { onToggle() }).semantics { contentDescription = t(R.string.lists_checkbox_cd) },
                     contentAlignment = Alignment.Center
                 ) { if (item.done) Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp)) }
             }

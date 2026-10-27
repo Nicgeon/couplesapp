@@ -30,6 +30,21 @@ class LocalizationTest {
     }
 
     @Test
+    fun `Die Fehlersuche der Fotoquelle wird uebersetzt, auch mit verschachteltem Grund`() {
+        assertEquals("Immich answered with 502", Texts.translate("Immich antwortet mit 502", "en"))
+        assertEquals("Immich antwortet mit 502", Texts.translate("Immich antwortet mit 502", "de"))
+        assertEquals(
+            "The album contains 12 entries, but Immich returns no images. Check the permissions asset.read and album.read.",
+            Texts.translate("Das Album enthält 12 Einträge, aber Immich liefert keine Bilder. Prüft die Berechtigungen asset.read und album.read.", "en")
+        )
+        assertEquals(
+            "The images are listed, but the preview can't be fetched (Immich is not reachable). Check the permission asset.view.",
+            Texts.translate("Die Bilder sind aufgelistet, aber die Vorschau lässt sich nicht abrufen (Immich ist nicht erreichbar). Prüft die Berechtigung asset.view.", "en")
+        )
+        assertEquals("No photo was sent", Texts.translate("Kein Foto übermittelt", "en"))
+    }
+
+    @Test
     fun `die FCM-Meldung bleibt fuer die App erkennbar`() {
         assertTrue(Texts.translate("FCM ist auf diesem Server nicht eingerichtet.", "en").contains("FCM is not set up on this server."))
     }

@@ -133,7 +133,7 @@ fun AboutScreen(onBack: () -> Unit, onRestartTour: () -> Unit = {}) {
                         entry.url,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clickable { uriHandler.openUri(entry.url) }
+                        modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { uriHandler.openUri(entry.url) }
                     )
                     if (index != licenses.lastIndex) Spacer(Modifier.height(14.dp))
                 }

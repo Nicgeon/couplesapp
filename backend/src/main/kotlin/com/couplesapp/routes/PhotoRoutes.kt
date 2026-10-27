@@ -140,7 +140,8 @@ fun Route.photoRoutes() {
                     limitBytes = if (own != null) PhotoFiles.quotaBytes else null,
                     immichHost = if (own == null) row?.get(PhotoSources.immichUrl)?.let { runCatching { java.net.URI(it).host }.getOrNull() } else null,
                     immichAlbum = if (own == null) row?.get(PhotoSources.immichAlbumName) else null,
-                    problem = (resolved.source as? ImmichPhotoSource)?.diagnose(),
+                    // Die Fehlersuche steht als Text im Antwortfeld (nicht als ErrorResponse): in der Sprache der Anfrage
+                    problem = (resolved.source as? ImmichPhotoSource)?.diagnose()?.let { com.couplesapp.i18n.Texts.translate(it, com.couplesapp.i18n.Localization.languageOf(call)) },
                     proposal = transaction { PhotoSourceProposals.select { PhotoSourceProposals.coupleId eq resolved.coupleId }.singleOrNull() }?.let { proposalDto(it, userId) }
                 )
             )

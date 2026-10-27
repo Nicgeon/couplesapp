@@ -1856,6 +1856,8 @@
     <string name="games_know_hint_guess">%1$s hat die Frage schon beantwortet. Tippe, was du für die Antwort hältst.</string>
     <string name="games_know_rank_answer_hint">Tippe die Dinge nacheinander an: zuerst das Liebste. Ein zweiter Tipp nimmt ein Ding wieder weg.</string>
     <string name="games_know_rank_guess_hint">Tippe die Dinge so an, wie %1$s sie wohl ordnet: zuerst das Liebste.</string>
+    <string name="games_know_rank_next">Jetzt Platz %1$d von %2$d wählen</string>
+    <string name="games_know_rank_complete">Alles eingeordnet.</string>
     <string name="games_know_rank_reset">Reihenfolge zurücksetzen</string>
     <string name="games_know_next">Weiter</string>
     <string name="games_know_back">Zurück</string>

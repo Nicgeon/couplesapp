@@ -78,7 +78,7 @@ import kotlinx.serialization.json.JsonObject
 /**
  * Minispiele für zwei (Punkt „Minispiele“): die Übersicht mit Einladungen und laufenden Spielen, darunter das Brett des geöffneten Spiels. Der Server
  * kennt die Regeln und den ganzen Stand; die App schickt Züge und zeigt, was er zurückgibt. Aktualisiert wird live (Netzkanal und Meldungen), beim
- * Zurückkehren in die App und nach jedem eigenen Zug.
+ * Zurückkehren in die App und nach jedem eigenen Zug; scheitert eine Abfrage im aufwachenden Netz, wiederholt sie sich ([loadWithRetry]).
  */
 @Composable
 fun GamesScreen(viewModel: AppViewModel, token: String, partnerName: String, onBack: () -> Unit) {
@@ -93,12 +93,13 @@ fun GamesScreen(viewModel: AppViewModel, token: String, partnerName: String, onB
     var showHistory by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(token, tick) {
-        api.games(token).onSuccess { games = it.games; message = "" }.onFailure { if (it is CancellationException) throw it; if (games == null) message = it.userMessage() }
+        loadWithRetry { api.games(token) }.onSuccess { games = it.games; message = "" }.onFailure { if (it is CancellationException) throw it; if (games == null) message = it.userMessage() }
     }
     // Der Netzkanal meldet nur „bei einem Spiel hat sich etwas geändert“; nach einem Abbruch verbindet er sich nach ein paar Sekunden neu
     LaunchedEffect(token) {
         while (true) {
-            runCatching { api.connectGamesSocket(token) { tick++ } }
+            // Beim Verbinden gleich nachladen: Was während einer Unterbrechung passiert ist, hat der Kanal nicht gemeldet
+            runCatching { api.connectGamesSocket(token, onOpen = { tick++ }) { tick++ } }
             delay(5_000)
         }
     }
@@ -378,7 +379,7 @@ internal fun GameScreen(
     }
 
     LaunchedEffect(id, token, refresh) {
-        api.game(token, id).onSuccess { detail = it; error = "" }.onFailure { e ->
+        loadWithRetry { api.game(token, id) }.onSuccess { detail = it; error = "" }.onFailure { e ->
             // Netzkanal und Meldung melden denselben Zug und lösen zwei Abfragen kurz nacheinander aus: die erste wird abgebrochen und darf nicht aus dem Spiel werfen
             when (gameLoadFailure(e, hasDetail = detail != null)) {
                 GameLoadFailure.CANCELLED -> throw e

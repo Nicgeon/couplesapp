@@ -748,11 +748,12 @@ class ApiClient(
     }
 
     /** Live-Meldungen „bei einem Spiel hat sich etwas geändert“ (nur Kennung und Zustand); der Aufrufer holt den Stand selbst. */
-    suspend fun connectGamesSocket(token: String, onChange: () -> Unit) {
+    suspend fun connectGamesSocket(token: String, onOpen: () -> Unit = {}, onChange: () -> Unit) {
         client.webSocket(
             urlString = "$wsBaseUrl/ws/games",
             request = { header(HttpHeaders.Authorization, "Bearer $token"); timeout { requestTimeoutMillis = null } }
         ) {
+            onOpen()
             for (frame in incoming) if (frame is Frame.Text) onChange()
         }
     }

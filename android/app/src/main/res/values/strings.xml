@@ -1856,6 +1856,8 @@
     <string name="games_know_hint_guess">%1$s has already answered the question. Tap what you think the answer is.</string>
     <string name="games_know_rank_answer_hint">Tap the items one after another: your favourite first. Tapping an item again removes it.</string>
     <string name="games_know_rank_guess_hint">Tap the items the way %1$s would probably order them: favourite first.</string>
+    <string name="games_know_rank_next">Now pick place %1$d of %2$d</string>
+    <string name="games_know_rank_complete">All placed.</string>
     <string name="games_know_rank_reset">Reset order</string>
     <string name="games_know_next">Next</string>
     <string name="games_know_back">Back</string>

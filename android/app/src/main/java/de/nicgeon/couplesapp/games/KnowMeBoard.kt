@@ -212,6 +212,11 @@ private fun RankInput(q: KnowQ, draft: String, enabled: Boolean, onChange: (Stri
     val scheme = MaterialTheme.colorScheme
     val order = rankDraft(draft)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Zeigt, was als Nächstes dran ist: Ohne diese Zeile ist nicht klar, dass die Reihenfolge durch das Antippen entsteht
+        Text(
+            if (order.size < q.options.size) t(R.string.games_know_rank_next, order.size + 1, q.options.size) else t(R.string.games_know_rank_complete),
+            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = scheme.primary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+        )
         q.options.forEachIndexed { i, text ->
             val place = order.indexOf(i).takeIf { it >= 0 }?.plus(1)
             val desc = if (place != null) t(R.string.games_know_rank_item_cd, text, place) else t(R.string.games_know_rank_item_open_cd, text)

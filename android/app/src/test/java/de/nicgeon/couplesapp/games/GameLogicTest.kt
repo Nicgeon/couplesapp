@@ -323,4 +323,47 @@ class GameLogicTest {
         assertEquals("HEAR", WordleKeys.erase(text))
         assertEquals("", WordleKeys.erase(""))
     }
+
+    // ---------------------------------------------------------------- Abfragen wiederholen
+
+    @Test fun `Eine Abfrage wird nach einem Netzfehler wiederholt, bis sie klappt`() = kotlinx.coroutines.runBlocking {
+        var calls = 0
+        val result = loadWithRetry(pauses = listOf(0L, 0L, 0L)) { calls++; if (calls < 3) Result.failure(java.io.IOException("Netz weg")) else Result.success("ok") }
+        assertEquals("ok", result.getOrNull())
+        assertEquals(3, calls)
+    }
+
+    @Test fun `Nach den Pausen ist Schluss, der letzte Fehler kommt zurueck`() = kotlinx.coroutines.runBlocking {
+        var calls = 0
+        val result = loadWithRetry<String>(pauses = listOf(0L, 0L)) { calls++; Result.failure(java.io.IOException("Netz $calls")) }
+        assertEquals(3, calls)   // erster Versuch plus zwei Wiederholungen
+        assertEquals("Netz 3", result.exceptionOrNull()?.message)
+    }
+
+    @Test fun `Ein Erfolg wird nicht wiederholt, ein bleibender Fehler auch nicht`() = kotlinx.coroutines.runBlocking {
+        var calls = 0
+        loadWithRetry(pauses = listOf(0L, 0L)) { calls++; Result.success(1) }
+        assertEquals(1, calls)
+        calls = 0
+        val gone = loadWithRetry<Int>(pauses = listOf(0L, 0L), permanent = { it is IllegalStateException }) { calls++; Result.failure(IllegalStateException("404")) }
+        assertEquals(1, calls)
+        assertTrue(gone.isFailure)
+    }
+
+    @Test fun `Eine abgebrochene Abfrage wird nicht wiederholt`() = kotlinx.coroutines.runBlocking {
+        var calls = 0
+        loadWithRetry<Int>(pauses = listOf(0L, 0L)) { calls++; Result.failure(kotlinx.coroutines.CancellationException("neuere Abfrage")) }
+        assertEquals(1, calls)
+    }
+
+    @Test fun `Bleibende Fehler sind die Ablehnungen des Servers, ausser zu spaet und zu viele`() {
+        assertTrue(isPermanentLoadError(RuntimeException(), 404))
+        assertTrue(isPermanentLoadError(RuntimeException(), 401))
+        assertTrue(isPermanentLoadError(RuntimeException(), 403))
+        assertFalse(isPermanentLoadError(RuntimeException(), 408))
+        assertFalse(isPermanentLoadError(RuntimeException(), 429))
+        assertFalse(isPermanentLoadError(RuntimeException(), 500))
+        assertFalse(isPermanentLoadError(RuntimeException(), 503))
+        assertFalse(isPermanentLoadError(java.io.IOException("Netz weg"), null))
+    }
 }

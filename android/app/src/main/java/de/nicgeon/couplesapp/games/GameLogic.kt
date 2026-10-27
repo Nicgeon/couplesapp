@@ -2,6 +2,8 @@ package de.nicgeon.couplesapp.games
 
 import androidx.annotation.StringRes
 import de.nicgeon.couplesapp.R
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 /** Wie das Spiel in der Liste und über dem Brett beschrieben wird (rein, damit es sich ohne Oberfläche prüfen lässt). */
 sealed interface GameStatus {
@@ -62,4 +64,27 @@ fun gameLoadFailure(error: Throwable, hasDetail: Boolean, status: Int? = (error 
     status == 404 -> GameLoadFailure.GONE
     hasDetail -> GameLoadFailure.KEEP
     else -> GameLoadFailure.SHOW
+}
+
+/** Pausen zwischen den Wiederholungen einer Abfrage: nach dem Zurückkehren in die App wacht das Netz oft erst nach einem Moment auf. */
+val LOAD_RETRY_PAUSES_MS: List<Long> = listOf(1_500L, 3_000L, 6_000L)
+
+/** Ein Fehler, den eine Wiederholung nicht behebt: der Server hat die Anfrage verstanden und abgelehnt (4xx, außer „zu spät“ und „zu viele“). */
+fun isPermanentLoadError(error: Throwable, status: Int? = (error as? io.ktor.client.plugins.ResponseException)?.response?.status?.value): Boolean =
+    status != null && status in 400..499 && status != 408 && status != 429
+
+/**
+ * Holt etwas vom Server und versucht es bei einem Netzfehler nach den [pauses] noch einmal. Ohne das bleibt nach dem Zurückkehren in die App eine alte Liste
+ * stehen, wenn die erste Abfrage im aufwachenden Netz scheitert (so fehlte eine Einladung, die man über die Meldung öffnete). Eine abgebrochene Abfrage
+ * (neuere ersetzt sie) wird nicht wiederholt, und die Pause bricht mit ab.
+ */
+suspend fun <T> loadWithRetry(pauses: List<Long> = LOAD_RETRY_PAUSES_MS, permanent: (Throwable) -> Boolean = ::isPermanentLoadError, load: suspend () -> Result<T>): Result<T> {
+    var result = load()
+    for (pause in pauses) {
+        val error = result.exceptionOrNull() ?: return result
+        if (error is CancellationException || permanent(error)) return result
+        delay(pause)
+        result = load()
+    }
+    return result
 }

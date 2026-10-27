@@ -33,15 +33,15 @@ object CleanupScheduler {
     fun start() {
         executor.scheduleWithFixedDelay(
             {
-                runCatching { cleanupExpiredCodes() }
-                runCatching { decayPetStats() }
-                runCatching { com.couplesapp.security.SessionService.cleanup() }
-                runCatching { com.couplesapp.security.AuthLimits.sweep() }
-                runCatching { tickPets() }
-                runCatching { com.couplesapp.routes.dailyTickAll() }
-                runCatching { com.couplesapp.routes.weeklyReviewTickAll() }
-                runCatching { com.couplesapp.routes.countdownTickAll() }
-                runCatching { com.couplesapp.routes.deleteStaleGames() }
+                job("Codes und getrennte Paare aufräumen") { cleanupExpiredCodes() }
+                job("Haustier-Werte senken") { decayPetStats() }
+                job("Sitzungen aufräumen") { com.couplesapp.security.SessionService.cleanup() }
+                job("Begrenzungen aufräumen") { com.couplesapp.security.AuthLimits.sweep() }
+                job("Haustier und Streak melden") { tickPets() }
+                job("Frage des Tages") { com.couplesapp.routes.dailyTickAll() }
+                job("Wochenrückblick") { com.couplesapp.routes.weeklyReviewTickAll() }
+                job("Countdowns") { com.couplesapp.routes.countdownTickAll() }
+                job("Alte Spiele aufräumen") { com.couplesapp.routes.deleteStaleGames() }
             },
             1, 1, TimeUnit.HOURS
         )
@@ -49,6 +49,20 @@ object CleanupScheduler {
 
     fun stop() {
         executor.shutdown()
+    }
+
+    private val log = org.slf4j.LoggerFactory.getLogger(CleanupScheduler::class.java)
+
+    /**
+     * Eine stündliche Arbeit, deren Fehler die anderen nicht aufhält und trotzdem im Log stehen (früher blieb ein dauerhaft scheiterndes Aufräumen
+     * unbemerkt). Nur Art und kurze Meldung des Fehlers, nie Inhalte.
+     */
+    private fun job(name: String, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: Throwable) {
+            log.warn("Stündliche Arbeit „{}“ ist fehlgeschlagen ({}): {}", name, e.javaClass.simpleName, e.message?.lineSequence()?.firstOrNull()?.take(200))
+        }
     }
 
     internal fun cleanupExpiredCodes() {

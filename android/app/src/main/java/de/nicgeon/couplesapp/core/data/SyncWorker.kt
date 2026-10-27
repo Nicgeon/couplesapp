@@ -47,43 +47,58 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val petDao = db.petDao()
 
         for (action in pendingActionDao.getAll()) {
-            val success = when (action.type) {
-                ACTION_SET_MOOD -> {
-                    val payload = Json.decodeFromString<SetMoodPayload>(action.payloadJson)
-                    apiClient.setMood(token, payload.moodId)
-                        .onSuccess {
-                            moodDao.upsert(it.toEntity(MOOD_OWNER_SELF))
-                            updateMoodWidget(applicationContext)
-                        }
-                        .isSuccess
-                }
-                ACTION_ANSWER_QUIZ_QUESTION -> {
-                    val payload = Json.decodeFromString<AnswerQuizQuestionPayload>(action.payloadJson)
-                    apiClient.submitQuizAnswer(token, payload.questionId, payload.selectedOptionIndex)
-                        .onSuccess {
-                            quizDao.getQuestion(payload.questionId)?.let { cached ->
-                                quizDao.upsertQuestion(cached.copy(myAnswerIndex = payload.selectedOptionIndex))
+            var failure: Throwable? = null
+            val success = try {
+                when (action.type) {
+                    ACTION_SET_MOOD -> {
+                        val payload = Json.decodeFromString<SetMoodPayload>(action.payloadJson)
+                        apiClient.setMood(token, payload.moodId)
+                            .onSuccess {
+                                moodDao.upsert(it.toEntity(MOOD_OWNER_SELF))
+                                updateMoodWidget(applicationContext)
                             }
-                        }
-                        .isSuccess
+                            .onFailure { failure = it }
+                            .isSuccess
+                    }
+                    ACTION_ANSWER_QUIZ_QUESTION -> {
+                        val payload = Json.decodeFromString<AnswerQuizQuestionPayload>(action.payloadJson)
+                        apiClient.submitQuizAnswer(token, payload.questionId, payload.selectedOptionIndex)
+                            .onSuccess {
+                                quizDao.getQuestion(payload.questionId)?.let { cached ->
+                                    quizDao.upsertQuestion(cached.copy(myAnswerIndex = payload.selectedOptionIndex))
+                                }
+                            }
+                            .onFailure { failure = it }
+                            .isSuccess
+                    }
+                    ACTION_UPDATE_PET_NAME -> {
+                        val payload = Json.decodeFromString<UpdatePetNamePayload>(action.payloadJson)
+                        apiClient.updatePetName(token, payload.name)
+                            .onSuccess { petDao.upsert(it.toEntity()) }
+                            .onFailure { failure = it }
+                            .isSuccess
+                    }
+                    ACTION_UPDATE_PET_SPECIES -> {
+                        val payload = Json.decodeFromString<UpdatePetSpeciesPayload>(action.payloadJson)
+                        apiClient.updatePetSpecies(token, payload.species)
+                            .onSuccess { petDao.upsert(it.toEntity()) }
+                            .onFailure { failure = it }
+                            .isSuccess
+                    }
+                    // Haustier-Aktionen (FEED/PLAY/PAT) werden nicht mehr nachgesendet: sie hängen an Live-Zustand, den der Server entscheidet.
+                    // Unbekannter Typ (z.B. von einer neueren App-Version angelegt): verwerfen statt endlos zu blockieren.
+                    else -> true
                 }
-                ACTION_UPDATE_PET_NAME -> {
-                    val payload = Json.decodeFromString<UpdatePetNamePayload>(action.payloadJson)
-                    apiClient.updatePetName(token, payload.name)
-                        .onSuccess { petDao.upsert(it.toEntity()) }
-                        .isSuccess
-                }
-                ACTION_UPDATE_PET_SPECIES -> {
-                    val payload = Json.decodeFromString<UpdatePetSpeciesPayload>(action.payloadJson)
-                    apiClient.updatePetSpecies(token, payload.species)
-                        .onSuccess { petDao.upsert(it.toEntity()) }
-                        .isSuccess
-                }
-                // Haustier-Aktionen (FEED/PLAY/PAT) werden nicht mehr nachgesendet: sie hängen an Live-Zustand, den der Server entscheidet.
-                // Unbekannter Typ (z.B. von einer neueren App-Version angelegt): verwerfen statt endlos zu blockieren.
-                else -> true
+            } catch (e: kotlinx.serialization.SerializationException) {
+                failure = e
+                false
+            } catch (e: IllegalArgumentException) {
+                failure = e
+                false
             }
-            if (success) {
+            // Was der Server dauerhaft ablehnt (ungültiger Wert) oder sich nicht lesen lässt, wird verworfen: Sonst bliebe diese Aktion für immer vorn
+            // in der Warteschlange und hielte alle dahinter auf
+            if (success || isPermanentFailure(failure)) {
                 pendingActionDao.delete(action.id)
             } else {
                 return Result.retry()
@@ -100,4 +115,15 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             workManager.enqueueUniqueWork(SYNC_WORK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
     }
+}
+
+/** HTTP-Status, bei dem ein erneuter Versuch nichts ändert: Fehler der Anfrage selbst (400er), außer „nicht angemeldet“, „Zeitüberschreitung“ und „zu viele Anfragen“. */
+internal fun isPermanentStatus(status: Int): Boolean = status in 400..499 && status != 401 && status != 408 && status != 429
+
+/** Lohnt sich ein erneuter Versuch nicht mehr? Bei einem abgelehnten Wert des Servers oder einer nicht lesbaren Aktion. */
+internal fun isPermanentFailure(failure: Throwable?): Boolean = when (failure) {
+    null -> false
+    is kotlinx.serialization.SerializationException, is IllegalArgumentException -> true
+    is io.ktor.client.plugins.ClientRequestException -> isPermanentStatus(failure.response.status.value)
+    else -> false
 }

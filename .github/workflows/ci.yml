@@ -58,6 +58,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.8" }
       - name: Tests
+        # Mit der Datenbank des Dienstes laufen auch die Tests, die Postgres brauchen (Countdown-Tick, Aufräumen getrennter Paare)
+        env:
+          COUNTDOWN_DB_TEST: "1"
+          DB_URL: jdbc:postgresql://localhost:5432/couples_app
+          DB_USER: couples
+          DB_PASSWORD: ci_only_password
         run: gradle test
       - name: Fat-JAR bauen (wie im Dockerfile)
         run: gradle shadowJar -x test

@@ -36,6 +36,7 @@ import io.ktor.client.plugins.timeout
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
 import io.ktor.http.contentType
@@ -127,8 +128,10 @@ class ApiClient(
 
         install(HttpRequestRetry) {
             maxRetries = 2
-            retryOnServerErrors()
-            retryOnException(retryOnTimeout = true)
+            // Nur wiederholen, was sich gefahrlos wiederholen lässt (siehe RetryPolicy): Eine Buchung, ein Kauf oder ein Foto darf nicht doppelt ankommen,
+            // nur weil die Antwort verloren ging
+            retryIf { request, response -> RetryPolicy.retryStatus(request.method, response.status.value) }
+            retryOnExceptionIf { request, cause -> RetryPolicy.retryException(request.method, cause) }
             exponentialDelay()
         }
 
@@ -1009,5 +1012,26 @@ class ApiClient(
             val sender = launch { for (m in outbox) send(Frame.Text(m)) }
             try { for (frame in incoming) if (frame is Frame.Text) onText(frame.readText()) } finally { sender.cancel() }
         }
+    }
+}
+
+/**
+ * Wann der HTTP-Client eine Anfrage von selbst wiederholt. Lesen, Ersetzen und Löschen (GET, HEAD, PUT, DELETE, OPTIONS) lassen sich bei Serverfehlern und
+ * Zeitüberschreitungen wiederholen. Alles andere (POST: Buchungen, Käufe, Berührungen, Listenpunkte, Fotos …) nur, wenn die Anfrage den Server nie erreicht hat
+ * (Verbindung kam nicht zustande); sonst entstünde bei einer verlorenen Antwort die Aktion zweimal.
+ */
+internal object RetryPolicy {
+    private val repeatable = setOf(HttpMethod.Get, HttpMethod.Head, HttpMethod.Put, HttpMethod.Delete, HttpMethod.Options)
+
+    fun retryStatus(method: HttpMethod, status: Int): Boolean = method in repeatable && status in 500..599
+
+    fun retryException(method: HttpMethod, cause: Throwable): Boolean {
+        if (cause is kotlinx.coroutines.CancellationException && cause !is io.ktor.client.plugins.HttpRequestTimeoutException) return false
+        return method in repeatable || neverSent(cause)
+    }
+
+    /** Die Anfrage ist nie beim Server angekommen: Verbindung abgelehnt, Adresse unbekannt, kein Weg oder die Verbindung kam nicht in der Zeit zustande. */
+    private fun neverSent(cause: Throwable): Boolean = generateSequence(cause) { it.cause }.take(4).any {
+        it is io.ktor.client.network.sockets.ConnectTimeoutException || it is java.net.ConnectException || it is java.net.UnknownHostException || it is java.net.NoRouteToHostException
     }
 }

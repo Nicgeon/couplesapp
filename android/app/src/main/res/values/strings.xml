@@ -1798,6 +1798,11 @@
     <string name="games_ship_right">Move right</string>
     <string name="games_ship_rotate">Rotate</string>
     <string name="games_ship_no_room">There is no room there.</string>
+    <string name="games_ship_hint">Pick a square and fire</string>
+    <string name="games_ship_hit_callout">Hit!</string>
+    <string name="games_ship_sunk_callout">Sunk!</string>
+    <string name="games_ship_fleet_cd">Fleet: %1$d of %2$d ships sunk</string>
+    <string name="games_ship_my_fleet_stats">%1$d hits from %2$s, %3$d ships still afloat.</string>
     <string name="games_memory_photos">With your shared photos</string>
     <string name="games_memory_symbols">With symbols (with eight or more shared photos it plays with your photos)</string>
     <string name="games_memory_card_hidden_cd">Card %1$d, face down</string>

@@ -79,17 +79,6 @@ import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 
-/** Der Stand „Du 3 : 2 Ben“ als Text (für die Spiele, die noch keine Münzen haben). */
-@Composable
-internal fun Scoreboard(mine: Int, theirs: Int, partnerName: String) {
-    val scheme = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = t(R.string.games_score_cd, mine, partnerName, theirs) }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Text(t(R.string.common_du), style = MaterialTheme.typography.titleMedium, color = scheme.primary, fontWeight = FontWeight.Bold)
-        Text("  $mine : $theirs  ", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = scheme.onSurface)
-        Text(partnerName, style = MaterialTheme.typography.titleMedium, color = scheme.tertiary, fontWeight = FontWeight.Bold)
-    }
-}
-
 /** Die Siege der Reihe als Münzen unter dem Brett (aus dem Verlauf), mit einer Zeile, was sie zählen. */
 @Composable
 private fun SeriesTokens(c: GameCtx, kind: GameKind) {

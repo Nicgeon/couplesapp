@@ -72,6 +72,7 @@ import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import de.nicgeon.couplesapp.core.theme.LocalCouplesUi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.sin
@@ -153,8 +154,8 @@ internal fun GameCardFrame(
 
 /** Die Karte eines Spiels: Rand und Eckzeichen in seinem Ton, in den Ecken das Logo. */
 @Composable
-internal fun GameCardFrame(kind: GameKind, modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(16.dp), content: @Composable ColumnScope.() -> Unit) =
-    GameCardFrame(kind.tone, modifier, padding = padding, mark = { GameLogo(kind, 20.dp) }, content = content)
+internal fun GameCardFrame(kind: GameKind, modifier: Modifier = Modifier, radius: Dp = 30.dp, padding: PaddingValues = PaddingValues(16.dp), content: @Composable ColumnScope.() -> Unit) =
+    GameCardFrame(kind.tone, modifier, radius = radius, padding = padding, mark = { GameLogo(kind, 20.dp) }, content = content)
 
 // ------------------------------------------------------------------ Punkte
 
@@ -471,4 +472,27 @@ internal fun ScoreTokens(mine: Int, theirs: Int, partnerName: String, tone: Logo
         Text(":", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = scheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 22.dp))
         PointToken(partnerName, theirs, tone, size = size, pop = pops.second)
     }
+}
+
+/**
+ * Merkt sich, welche Felder neu hinzugekommen sind (Schüsse), und liefert für jedes den Fortschritt 0 bis 1 seiner Einblendung (0,52 s, federt etwas über 1 hinaus);
+ * alle anderen stehen auf 1. Beim ersten Mal und mit „Weniger Bewegung“ ist alles gleich fertig.
+ */
+@Composable
+internal fun rememberFreshProgress(keys: Set<Int>): (Int) -> Float {
+    val reduce = reduceMotion()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val anims = remember { androidx.compose.runtime.mutableStateMapOf<Int, Animatable<Float, androidx.compose.animation.core.AnimationVector1D>>() }
+    var previous by remember { mutableStateOf<Set<Int>?>(null) }
+    LaunchedEffect(keys) {
+        val before = previous
+        previous = keys
+        if (before == null || reduce) return@LaunchedEffect
+        for (k in keys - before) {
+            val a = Animatable(0f)
+            anims[k] = a
+            scope.launch { a.animateTo(1f, tween(520, easing = CardMotion.Overshoot)); anims.remove(k) }
+        }
+    }
+    return { k -> anims[k]?.value ?: 1f }
 }

@@ -147,6 +147,16 @@ class GamesRenderTest : RenderTestBase() {
     @Test fun bannersLight() = banners("games_status_light", false)
     @Test fun bannersDark() = banners("games_status_dark", true)
 
+    private val fleetCells = BattleshipRules.randomFleet(Random(3))
+    @Test fun battleshipWonLight() = board(
+        "games_ship_won_light", GameKind.BATTLESHIP,
+        """{"phase":"over","size":10,"ready":[true,true],"myShips":$fleet,"myShots":[{"cell":5,"hit":true},{"cell":6,"hit":false},{"cell":15,"hit":true},{"cell":25,"hit":true}],"theirShots":[0,1,22],"sunk":${BattleshipRules.toJson(fleetCells.take(2))},"enemyShips":${BattleshipRules.toJson(fleetCells)}}""",
+        info("battleship", "finished", turnMine = false, result = "win"), height = 1900, frames = 60
+    )
+    @Test fun battleshipBattleLight() = board(
+        "games_ship_battle_light", GameKind.BATTLESHIP,
+        """{"phase":"battle","size":10,"ready":[true,true],"myShips":$fleet,"myShots":[{"cell":5,"hit":true},{"cell":6,"hit":false},{"cell":44,"hit":false},{"cell":15,"hit":true}],"theirShots":[0,1,22,23,57],"sunk":[],"enemyShips":null}""", height = 1700
+    )
     @Test fun battleshipBattleDark() = board(
         "games_ship_battle_dark", GameKind.BATTLESHIP,
         """{"phase":"battle","size":10,"ready":[true,true],"myShips":$fleet,"myShots":[{"cell":5,"hit":true},{"cell":6,"hit":false},{"cell":44,"hit":false},{"cell":15,"hit":true}],"theirShots":[0,1,22,23,57],"sunk":[],"enemyShips":null}""", dark = true, height = 1800
@@ -269,8 +279,8 @@ class GamesRenderTest : RenderTestBase() {
                      guessed: String = "[false,false,false,false,false,false]", answered: String = "[false,false,false,false,false,false]", scores: String = "") =
         """{"lang":"de","first":1,"phase":"$phase","qs":[$first,$second],"answered":$answered,"guessed":$guessed,"ans":$ans,"guess":$guess,"pts":$pts$scores}"""
     private val round1 = "$kqChoice,$kqGauge,$kqRank"
-    private fun knowBoard(name: String, state: String, game: GameInfo, dark: Boolean = false, lang: String = "de", height: Int = 1200, preset: String = "", reveal: Int? = null, switchSeen: Boolean = false) =
-        render(name, dark, 390, height, lang = lang) {
+    private fun knowBoard(name: String, state: String, game: GameInfo, dark: Boolean = false, lang: String = "de", height: Int = 1200, preset: String = "", reveal: Int? = null, switchSeen: Boolean = false, frames: Int = 2) =
+        render(name, dark, 390, height, frames = frames, lang = lang) {
             Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                 Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
                     StatusChip(game, "Ben", tone = GameKind.KNOWME.tone)
@@ -305,8 +315,8 @@ class GamesRenderTest : RenderTestBase() {
         round1, phase = "over", answered = "[true,true,true,true,true,true]", guessed = "[true,true,true,true,true,true]",
         ans = "[1,4,[0,1,2,3],0,3,[3,2,1,0]]", guess = "[0,3,[0,2,1,3],0,2,[3,2,1,0]]", pts = "[0,1,1,2,1,2]", scores = ""","scores":[$s0,$s1]"""
     )
-    @Test fun knowResultWinLight() = knowBoard("games_know_result_win_light", knowEnd(5, 2), info("knowme", "finished", seat = 0, turnMine = false, result = "win"), height = 1500)
-    @Test fun knowResultLoseDarkEnglish() = knowBoard("games_know_result_lose_dark_en", knowEnd(5, 2), info("knowme", "finished", seat = 1, turnMine = false, result = "lose"), dark = true, lang = "en", height = 1500)
-    @Test fun knowResultDrawLight() = knowBoard("games_know_result_draw_light", knowEnd(4, 4), info("knowme", "finished", seat = 0, turnMine = false, result = "draw"), height = 1500)
+    @Test fun knowResultWinLight() = knowBoard("games_know_result_win_light", knowEnd(5, 2), info("knowme", "finished", seat = 0, turnMine = false, result = "win"), height = 1500, frames = 60)
+    @Test fun knowResultLoseDarkEnglish() = knowBoard("games_know_result_lose_dark_en", knowEnd(5, 2), info("knowme", "finished", seat = 1, turnMine = false, result = "lose"), dark = true, lang = "en", height = 1500, frames = 60)
+    @Test fun knowResultDrawLight() = knowBoard("games_know_result_draw_light", knowEnd(4, 4), info("knowme", "finished", seat = 0, turnMine = false, result = "draw"), height = 1500, frames = 60)
     @Test fun knowLegacyLight() = knowBoard("games_know_legacy_light", """{"legacy":true,"scores":[3,2]}""", info("knowme", "finished", seat = 0, turnMine = false, result = "win"), height = 400)
 }

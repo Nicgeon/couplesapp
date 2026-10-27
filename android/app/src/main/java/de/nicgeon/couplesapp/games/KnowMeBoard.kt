@@ -1,6 +1,7 @@
 package de.nicgeon.couplesapp.games
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -89,11 +90,13 @@ internal fun KnowMeBoard(c: GameCtx, preset: String = "", reveal: Int? = null, s
 
 // ------------------------------------------------------------------ Bausteine
 
+private val KNOW_TONE = LogoTone.PLUM
+
+/** Eine Karte in Pflaume mit dem Inhalt untereinander (Frage, Antworten, Auflösung). */
 @Composable
 private fun KnowCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Surface(shape = MaterialTheme.shapes.large, color = scheme.surface, border = BorderStroke(1.5.dp, scheme.outlineVariant), modifier = modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+    GameCardFrame(GameKind.KNOWME, modifier = modifier, padding = PaddingValues(start = 16.dp, end = 16.dp, top = 36.dp, bottom = 34.dp)) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
     }
 }
 
@@ -101,13 +104,14 @@ private fun KnowCard(modifier: Modifier = Modifier, content: @Composable () -> U
 @Composable
 private fun KnowProgress(step: Int, total: Int) {
     val scheme = MaterialTheme.colorScheme
+    val tone = KNOW_TONE.cardColors()
     Column(
         Modifier.semantics(mergeDescendants = true) { contentDescription = t(R.string.games_know_progress, step, total) },
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(t(R.string.games_know_progress, step, total), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(total) { i -> Box(Modifier.weight(1f).height(6.dp).background(if (i < step) scheme.primary else scheme.outlineVariant, CircleShape)) }
+            repeat(total) { i -> Box(Modifier.weight(1f).height(7.dp).background(if (i < step) tone.edge else lerp(scheme.surface, tone.edge, 0.25f), CircleShape)) }
         }
     }
 }
@@ -160,16 +164,17 @@ private fun VerdictMark(v: KnowVerdict, size: Int = 26) {
 @Composable
 private fun PickRow(label: String, selected: Boolean, enabled: Boolean, description: String, lead: @Composable (() -> Unit)? = null, tags: @Composable () -> Unit = {}, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val tone = KNOW_TONE.cardColors()
     Surface(
-        shape = RoundedCornerShape(16.dp), color = if (selected) scheme.primaryContainer else scheme.surface,
-        border = BorderStroke(if (selected) 2.dp else 1.5.dp, if (selected) scheme.primary else scheme.outlineVariant),
+        shape = RoundedCornerShape(18.dp), color = if (selected) tone.wash else scheme.surface,
+        border = BorderStroke(if (selected) 2.5.dp else 1.5.dp, if (selected) tone.edge else lerp(scheme.surface, tone.edge, 0.35f)),
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = description }
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             lead?.invoke()
-            Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = if (selected) scheme.onPrimaryContainer else scheme.onSurface, modifier = Modifier.weight(1f))
+            Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, modifier = Modifier.weight(1f))
             tags()
         }
     }
@@ -186,17 +191,18 @@ private fun ChoiceInput(q: KnowQ, draft: String, enabled: Boolean, onChange: (St
 @Composable
 private fun GaugeInput(q: KnowQ, draft: String, enabled: Boolean, onChange: (String) -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val tone = KNOW_TONE.cardColors()
     val picked = draft.toIntOrNull()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (k in 1..KNOW_GAUGE_MAX) {
                 val on = picked == k
                 Surface(
-                    shape = RoundedCornerShape(14.dp), color = if (on) scheme.primary else scheme.surface, border = BorderStroke(if (on) 2.dp else 1.5.dp, if (on) scheme.primary else scheme.outlineVariant),
+                    shape = RoundedCornerShape(14.dp), color = if (on) tone.edge else scheme.surface, border = BorderStroke(if (on) 2.5.dp else 1.5.dp, if (on) tone.edge else lerp(scheme.surface, tone.edge, 0.35f)),
                     modifier = Modifier.weight(1f).heightIn(min = 56.dp)
                         .selectable(selected = on, enabled = enabled, role = Role.RadioButton, onClick = { onChange(k.toString()) })
                         .semantics { contentDescription = t(R.string.games_know_gauge_cd, k) + (q.ends.getOrNull(if (k == 1) 0 else if (k == KNOW_GAUGE_MAX) 1 else -1)?.let { ", $it" } ?: "") }
-                ) { Box(contentAlignment = Alignment.Center) { Text(k.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = if (on) scheme.onPrimary else scheme.onSurface) } }
+                ) { Box(contentAlignment = Alignment.Center) { Text(k.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = if (on) tone.ink else scheme.onSurface) } }
             }
         }
         Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -210,19 +216,20 @@ private fun GaugeInput(q: KnowQ, draft: String, enabled: Boolean, onChange: (Str
 @Composable
 private fun RankInput(q: KnowQ, draft: String, enabled: Boolean, onChange: (String) -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val tone = KNOW_TONE.cardColors()
     val order = rankDraft(draft)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Zeigt, was als Nächstes dran ist: Ohne diese Zeile ist nicht klar, dass die Reihenfolge durch das Antippen entsteht
         Text(
             if (order.size < q.options.size) t(R.string.games_know_rank_next, order.size + 1, q.options.size) else t(R.string.games_know_rank_complete),
-            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = scheme.primary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = tone.edge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
         )
         q.options.forEachIndexed { i, text ->
             val place = order.indexOf(i).takeIf { it >= 0 }?.plus(1)
             val desc = if (place != null) t(R.string.games_know_rank_item_cd, text, place) else t(R.string.games_know_rank_item_open_cd, text)
             PickRow(text, place != null, enabled, desc, lead = {
-                Box(Modifier.size(34.dp).background(if (place != null) scheme.primary else scheme.surfaceVariant, CircleShape), contentAlignment = Alignment.Center) {
-                    if (place != null) Text(place.toString(), color = scheme.onPrimary, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium)
+                Box(Modifier.size(34.dp).background(if (place != null) tone.edge else scheme.surfaceVariant, CircleShape), contentAlignment = Alignment.Center) {
+                    if (place != null) Text(place.toString(), color = tone.ink, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium)
                 }
             }) { onChange(rankTap(order, i).joinToString(",")) }
         }
@@ -253,15 +260,14 @@ private fun KnowAnswer(c: GameCtx, v: KnowView, from: Int, preset: String) {
         KnowInput(q, drafts[step], c.myTurn) { x -> drafts = drafts.toMutableList().also { it[step] = x } }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (step > 0) OutlinedButton(onClick = { step -= 1 }, shape = CircleShape, modifier = Modifier.heightIn(min = 56.dp)) { Text(t(R.string.games_know_back)) }
-        Button(
-            onClick = {
-                if (!last) step += 1
-                else c.send(move("type" to "answer", "values" to List<JsonElement>(KNOW_ROUND) { i -> draftValue(v.qs[from + i].kind, v.qs[from + i].options.size, drafts[i])!! }))
-            },
-            enabled = value != null && c.myTurn && (!last || (0 until KNOW_ROUND).all { draftValue(v.qs[from + it].kind, v.qs[from + it].options.size, drafts[it]) != null }),
-            shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 56.dp)
-        ) { Text(if (last) t(R.string.games_know_submit_answers) else t(R.string.games_know_next)) }
+        if (step > 0) GhostButton(t(R.string.games_know_back), minHeight = 56.dp) { step -= 1 }
+        ToneButton(
+            if (last) t(R.string.games_know_submit_answers) else t(R.string.games_know_next), KNOW_TONE, Modifier.weight(1f),
+            enabled = value != null && c.myTurn && (!last || (0 until KNOW_ROUND).all { draftValue(v.qs[from + it].kind, v.qs[from + it].options.size, drafts[it]) != null }), minHeight = 56.dp
+        ) {
+            if (!last) step += 1
+            else c.send(move("type" to "answer", "values" to List<JsonElement>(KNOW_ROUND) { i -> draftValue(v.qs[from + i].kind, v.qs[from + i].options.size, drafts[i])!! }))
+        }
     }
 }
 
@@ -275,10 +281,9 @@ private fun KnowGuess(c: GameCtx, v: KnowView, q: Int, preset: String) {
         KnowQuestionText(question.aboutOther(c.partnerName), if (question.kind == KnowKind.RANK) t(R.string.games_know_rank_guess_hint, c.partnerName) else t(R.string.games_know_hint_guess, c.partnerName))
         KnowInput(question, draft, c.myTurn) { draft = it }
     }
-    Button(
-        onClick = { value?.let { c.send(move("type" to "guess", "q" to q, "value" to it)) } },
-        enabled = value != null && c.myTurn, shape = CircleShape, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-    ) { Text(t(R.string.games_know_submit_guess)) }
+    ToneButton(t(R.string.games_know_submit_guess), KNOW_TONE, Modifier.fillMaxWidth(), enabled = value != null && c.myTurn, minHeight = 56.dp) {
+        value?.let { c.send(move("type" to "guess", "q" to q, "value" to it)) }
+    }
 }
 
 // ------------------------------------------------------------------ Auflösung
@@ -314,7 +319,7 @@ private fun KnowReveal(c: GameCtx, v: KnowView, q: Int, onNext: () -> Unit) {
         }
         RevealBody(question, answer, guess, c.partnerName, verdict)
     }
-    Button(onClick = onNext, shape = CircleShape, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(t(R.string.games_know_next)) }
+    ToneButton(t(R.string.games_know_next), KNOW_TONE, Modifier.fillMaxWidth(), minHeight = 56.dp, onClick = onNext)
 }
 
 /** Die Auflösung je Fragetyp: bei Auswahl beide Antworten markiert, beim Regler beide Stufen, bei der Rangfolge die richtige Reihenfolge mit meinem Platz daneben. */
@@ -404,11 +409,11 @@ private fun KnowSwitch(c: GameCtx, v: KnowView, onGo: () -> Unit) {
     KnowCard {
         Text(t(R.string.games_know_switch_title, score, max), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(max) { i -> Box(Modifier.weight(1f).height(10.dp).background(if (i < score) scheme.primary else scheme.outlineVariant, CircleShape)) }
+            repeat(max) { i -> Box(Modifier.weight(1f).height(10.dp).background(if (i < score) KNOW_TONE.cardColors().edge else lerp(scheme.surface, KNOW_TONE.cardColors().edge, 0.25f), CircleShape)) }
         }
         Text(t(R.string.games_know_switch_body, c.partnerName), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
     }
-    Button(onClick = onGo, enabled = !c.busy, shape = CircleShape, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(t(R.string.games_know_switch_go, c.partnerName)) }
+    ToneButton(t(R.string.games_know_switch_go, c.partnerName), KNOW_TONE, Modifier.fillMaxWidth(), enabled = !c.busy, minHeight = 56.dp, onClick = onGo)
 }
 
 @Composable
@@ -416,7 +421,7 @@ private fun KnowWait(title: String, body: String, progress: String?) {
     KnowCard {
         Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (progress != null) Text(progress, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        if (progress != null) Text(progress, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = KNOW_TONE.cardColors().edge)
     }
 }
 
@@ -430,11 +435,13 @@ private fun KnowResult(c: GameCtx, v: KnowView) {
         KnowOutcome.LOSE -> t(R.string.games_know_result_lose, c.partnerName)
         KnowOutcome.DRAW -> t(R.string.games_know_result_draw)
     }
-    KnowCard {
-        Text(headline, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
-        Scoreboard(mine, theirs, c.partnerName)
-        Text(t(R.string.games_know_score_of, max), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    val outcome = knowOutcome(mine, theirs)
+    Box(Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }, contentAlignment = Alignment.TopCenter) {
+        GameSeal(when (outcome) { KnowOutcome.WIN -> SealKind.WIN; KnowOutcome.LOSE -> SealKind.LOSE; KnowOutcome.DRAW -> SealKind.DRAW }, KNOW_TONE, headline)
+        if (outcome == KnowOutcome.WIN) ConfettiBurst(trigger = c.game.id, modifier = Modifier.matchParentSize())
     }
+    ScoreTokens(mine, theirs, c.partnerName, KNOW_TONE, modifier = Modifier.fillMaxWidth())
+    Text(t(R.string.games_know_score_of, max), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     Recap(c, v, t(R.string.games_know_recap_mine), c.seat, mineGuesser = true)
     Recap(c, v, t(R.string.games_know_recap_theirs, c.partnerName), 1 - c.seat, mineGuesser = false)
 }
@@ -472,7 +479,7 @@ private fun KnowLegacy(c: GameCtx) {
     val scores = c.state.ints("scores").takeIf { it.size == 2 }
     KnowCard {
         Text(t(R.string.games_know_legacy), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        if (scores != null) Scoreboard(scores[c.seat], scores[1 - c.seat], c.partnerName)
+        if (scores != null) ScoreTokens(scores[c.seat], scores[1 - c.seat], c.partnerName, KNOW_TONE)
         else Text(t(R.string.games_know_legacy_active), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
     }
 }

@@ -1,6 +1,17 @@
 package de.nicgeon.couplesapp.games
 
 import androidx.compose.foundation.BorderStroke
+import kotlinx.coroutines.delay
+import de.nicgeon.couplesapp.core.theme.CouplesTheme
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -68,25 +79,37 @@ internal fun WordleBoard(c: GameCtx, initialText: String = "") {
     var hint by remember { mutableStateOf<Int?>(null) }
     val states = remember(mine) { WordleKeys.states(mine) }
 
+    // Ist der Tipp angekommen, wird die Zeile leer; bis dahin bleiben die Buchstaben stehen (scheitert der Tipp, kann man ihn ändern)
+    var seen by remember { mutableStateOf(mine.size) }
+    LaunchedEffect(mine.size) { if (mine.size != seen) { text = ""; seen = mine.size } }
+    // Im Bild, in dem der Tipp ankommt, steht der Text noch im Feld: nicht gleich noch einmal in die nächste Zeile schreiben
+    val typedText = if (mine.size != seen) "" else text
+
     fun enter() {
         when {
             c.busy -> Unit
             text.length < length -> { hint = R.string.games_wordle_short; c.haptics.reject() }
             !c.myTurn -> { hint = R.string.games_wordle_wait; c.haptics.reject() }
-            else -> { c.send(move("word" to text)); text = ""; hint = null }
+            else -> { c.send(move("word" to text)); hint = null }
         }
     }
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(t(R.string.games_wordle_hint, length, maxGuesses), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        Column(Modifier.widthIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (row in 0 until maxGuesses) {
-                val g = mine.getOrNull(row)
-                val typing = playing && row == mine.size
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (col in 0 until length) {
-                        if (typing) WordleTile(text.getOrNull(col), null, Modifier.weight(1f), typed = text.getOrNull(col) != null)
-                        else WordleTile(g?.word?.getOrNull(col), g?.feedback?.getOrNull(col), Modifier.weight(1f))
+        if (c.game.isFinished) ResultSeal(c, GameKind.WORDLE, sub = target?.let { t(R.string.games_wordle_target, it) })
+        GameCardFrame(GameKind.WORDLE, padding = PaddingValues(horizontal = 12.dp, vertical = 26.dp)) {
+            Text(t(R.string.games_wordle_hint, length, maxGuesses), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 14.dp))
+            Spacer(Modifier.height(10.dp))
+            Column(Modifier.widthIn(max = 312.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                for (row in 0 until maxGuesses) {
+                    val g = mine.getOrNull(row)
+                    val typing = playing && row == mine.size
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        for (col in 0 until length) {
+                            // Eine Stelle für getippt und abgeschickt: so dreht sich das Feld beim Abschicken um, statt neu zu erscheinen
+                            val letter = if (typing) typedText.getOrNull(col) else g?.word?.getOrNull(col)
+                            val feedback = if (typing) null else g?.feedback?.getOrNull(col)
+                            WordleTile(letter, feedback, Modifier.weight(1f), typed = typing && letter != null, flipDelay = col * 130)
+                        }
                     }
                 }
             }
@@ -96,11 +119,6 @@ internal fun WordleBoard(c: GameCtx, initialText: String = "") {
             hint?.let { id -> t(id, c.partnerName) }.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = scheme.error, textAlign = TextAlign.Center,
             modifier = Modifier.heightIn(min = 20.dp)
         )
-        if (target != null) {
-            Surface(shape = MaterialTheme.shapes.large, color = scheme.secondaryContainer) {
-                Text(t(R.string.games_wordle_target, target), style = MaterialTheme.typography.titleMedium, color = scheme.onSecondaryContainer, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
-            }
-        }
         if (playing) {
             WordleKeyboard(
                 lang = lang, states = states,
@@ -112,10 +130,10 @@ internal fun WordleBoard(c: GameCtx, initialText: String = "") {
         // Die Tipps des Gegners nur als Farben (die Wörter würden beim Raten helfen)
         if (theirs.isNotEmpty()) {
             Text(t(R.string.games_wordle_theirs, c.partnerName, theirs.size), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.semantics { contentDescription = t(R.string.games_wordle_theirs_cd, c.partnerName, theirs.size) }) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.semantics { contentDescription = t(R.string.games_wordle_theirs_cd, c.partnerName, theirs.size) }) {
                 theirs.forEach { g ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.clearAndSetSemantics { }) {
-                        g.feedback.forEach { f -> Box(Modifier.size(18.dp).background(feedbackColor(f), RoundedCornerShape(4.dp))) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.clearAndSetSemantics { }) {
+                        g.feedback.forEach { f -> Box(Modifier.size(20.dp).background(feedbackColor(f), RoundedCornerShape(5.dp))) }
                     }
                 }
             }
@@ -149,7 +167,7 @@ internal fun WordleKeyboard(lang: String, states: Map<Char, Char>, onLetter: (Ch
 @Composable
 private fun WordleKey(modifier: Modifier, label: String?, icon: ImageVector?, state: Char?, description: String, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val bg = when (state) { 'c' -> WORDLE_GREEN; 'p' -> WORDLE_AMBER; 'a' -> scheme.outline; else -> scheme.surfaceVariant }
+    val bg = when (state) { 'c' -> WORDLE_GREEN; 'p' -> WORDLE_AMBER; 'a' -> scheme.outline; else -> lerp(scheme.surface, GameKind.WORDLE.tone.ink(CouplesTheme.extras.isDark), 0.18f) }
     val fg = when (state) { 'c', 'a' -> Color.White; 'p' -> WORDLE_ON_AMBER; else -> scheme.onSurface }
     // Die Tippfläche ist die ganze Zelle (56 dp hoch, ohne Lücke zur Nachbartaste); die sichtbare Taste sitzt mit etwas Rand darin
     Box(
@@ -166,28 +184,42 @@ private fun WordleKey(modifier: Modifier, label: String?, icon: ImageVector?, st
 @Composable
 private fun feedbackColor(f: Char): Color = when (f) { 'c' -> WORDLE_GREEN; 'p' -> WORDLE_AMBER; else -> MaterialTheme.colorScheme.outline }
 
+/** Eine Kachel. Kommt die Rückmeldung nachträglich dazu (Tipp abgeschickt), dreht sie sich nach [flipDelay] ms um: erst zur Kante, dann mit Farbe wieder auf. */
 @Composable
-private fun WordleTile(letter: Char?, feedback: Char?, modifier: Modifier, typed: Boolean = false) {
+private fun WordleTile(letter: Char?, feedback: Char?, modifier: Modifier, typed: Boolean = false, flipDelay: Int = 0) {
     val scheme = MaterialTheme.colorScheme
-    val filled = feedback != null && letter != null
-    val bg = if (filled) feedbackColor(feedback!!) else scheme.surface
-    val fg = when { filled && feedback == 'p' -> WORDLE_ON_AMBER; filled -> Color.White; else -> scheme.onSurface }
-    val mark = when (feedback) { 'c' -> "✓"; 'p' -> "~"; else -> "" }
-    // Ein getippter, noch nicht abgeschickter Buchstabe bekommt einen kräftigen Rand (wie im Original)
-    val border = if (filled) bg else if (typed) scheme.onSurfaceVariant else scheme.outlineVariant
+    val reduce = reduceMotion()
+    var shown by remember { mutableStateOf(feedback) }
+    val rotation = remember { Animatable(0f) }
+    LaunchedEffect(feedback) {
+        if (feedback == shown) return@LaunchedEffect
+        if (feedback == null || reduce) { shown = feedback; return@LaunchedEffect }
+        delay(flipDelay.toLong())
+        rotation.animateTo(90f, tween(150, easing = FastOutLinearInEasing))
+        shown = feedback
+        rotation.snapTo(-90f)
+        rotation.animateTo(0f, tween(180, easing = LinearOutSlowInEasing))
+    }
+    val filled = shown != null && letter != null
+    val bg = if (filled) feedbackColor(shown!!) else scheme.surface
+    val fg = when { filled && shown == 'p' -> WORDLE_ON_AMBER; filled -> Color.White; else -> scheme.onSurface }
+    val mark = when (shown) { 'c' -> "\u2713"; 'p' -> "~"; else -> "" }
+    val tone = GameKind.WORDLE.tone.cardColors()
+    // Ein getippter, noch nicht abgeschickter Buchstabe bekommt einen kräftigen Rand in der Farbe des Spiels
+    val border = if (filled) bg else if (typed) tone.edge else lerp(scheme.surface, tone.edge, 0.35f)
     Surface(
-        shape = RoundedCornerShape(10.dp), color = bg, border = BorderStroke(if (typed) 2.dp else 1.dp, border),
-        modifier = modifier.aspectRatio(1f).semantics {
+        shape = RoundedCornerShape(12.dp), color = bg, border = BorderStroke(if (typed) 2.5.dp else 1.5.dp, border),
+        modifier = modifier.aspectRatio(1f).graphicsLayer { rotationX = rotation.value; cameraDistance = 12f * density }.semantics {
             contentDescription = when {
-                filled -> t(R.string.games_wordle_tile_cd, letter.toString(), t(when (feedback) { 'c' -> R.string.games_wordle_right; 'p' -> R.string.games_wordle_elsewhere; else -> R.string.games_wordle_absent }))
+                filled -> t(R.string.games_wordle_tile_cd, letter.toString(), t(when (shown) { 'c' -> R.string.games_wordle_right; 'p' -> R.string.games_wordle_elsewhere; else -> R.string.games_wordle_absent }))
                 typed -> t(R.string.games_wordle_tile_typed_cd, letter.toString())
                 else -> t(R.string.games_wordle_tile_empty)
             }
         }
     ) {
         Box(Modifier.heightIn(min = 40.dp), contentAlignment = Alignment.Center) {
-            Text(letter?.toString().orEmpty(), color = fg, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-            if (mark.isNotEmpty()) Text(mark, color = fg, fontSize = 11.sp, modifier = Modifier.align(Alignment.TopEnd).padding(end = 4.dp, top = 1.dp))
+            Text(letter?.toString().orEmpty(), color = fg, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+            if (mark.isNotEmpty()) Text(mark, color = fg, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopEnd).padding(end = 5.dp, top = 2.dp))
         }
     }
 }

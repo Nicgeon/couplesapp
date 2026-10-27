@@ -1,6 +1,24 @@
 package de.nicgeon.couplesapp.games
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.DirectionsBoat
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +45,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -36,34 +56,41 @@ import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.i18n.t
 import kotlin.random.Random
 
-/** Schiffe versenken: erst die Flotte würfeln und „Bereit“ sagen, dann abwechselnd schießen (zielen, dann „Feuer!“). */
+/**
+ * Schiffe versenken auf einer Karte in Türkis: erst die Flotte aufstellen und „Bereit“ sagen, dann abwechselnd schießen (zielen, dann „Feuer!“). Neue Schüsse
+ * erscheinen mit Bewegung (Treffer wachsen, Wasser wirft einen Ring), darüber steht für einen Augenblick „Treffer!“ oder „Versenkt!“; unter dem Feld zeigen
+ * Chips, welche Schiffe schon unten liegen. Das Ende besiegelt das Siegel.
+ */
 @Composable
 internal fun BattleshipBoard(c: GameCtx) {
     val scheme = MaterialTheme.colorScheme
+    val kind = GameKind.BATTLESHIP
     val phase = c.state.str("phase") ?: "setup"
     val myShips = BattleshipRules.parse(c.state.arr("myShips"))
     val ready = c.state.arr("ready")?.map { it.toString() == "true" } ?: listOf(false, false)
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (phase == "setup") {
-            if (ready.getOrElse(c.seat) { false } && myShips != null) {
-                Text(t(R.string.games_ship_wait_setup, c.partnerName), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
-                SeaGrid(ships = myShips, myShots = emptyMap(), sunk = emptyList(), incoming = emptySet(), target = null, enabled = false, description = t(R.string.games_ship_my_fleet), modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth())
-            } else {
-                // Die Flotte liegt zuerst zufällig; man kann sie ziehen, drehen oder neu würfeln. Gespeichert wird sie als Zahlen, damit sie eine Drehung des Geräts übersteht
-                var codes by rememberSaveable { mutableStateOf(ArrayList(BattleshipRules.encode(BattleshipRules.randomFleet(Random(Random.nextLong()))))) }
-                val fleet = remember(codes) { BattleshipRules.decode(codes) }
-                var shuffles by remember { mutableStateOf(0) }
-                Text(t(R.string.games_ship_setup), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
-                FleetEditor(
-                    ships = fleet, onChange = { codes = ArrayList(BattleshipRules.encode(it)) }, haptics = c.haptics, resetKey = shuffles,
-                    modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth()
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(
-                        onClick = { codes = ArrayList(BattleshipRules.encode(BattleshipRules.randomFleet(Random(Random.nextLong())))); shuffles++; c.haptics.tick() },
-                        shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 52.dp)
-                    ) { Text(t(R.string.games_ship_shuffle)) }
-                    Button(onClick = { c.send(move("type" to "ready", "ships" to BattleshipRules.toJson(fleet))) }, enabled = !c.busy, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text(t(R.string.games_ship_ready)) }
+            GameCardFrame(kind, padding = PaddingValues(horizontal = 12.dp, vertical = 26.dp)) {
+                if (ready.getOrElse(c.seat) { false } && myShips != null) {
+                    Text(t(R.string.games_ship_wait_setup, c.partnerName), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(12.dp))
+                    SeaGrid(ships = myShips, myShots = emptyMap(), sunk = emptyList(), incoming = emptySet(), target = null, enabled = false, description = t(R.string.games_ship_my_fleet), modifier = Modifier.widthIn(max = 340.dp).fillMaxWidth())
+                } else {
+                    // Die Flotte liegt zuerst zufällig; man kann sie ziehen, drehen oder neu würfeln. Gespeichert wird sie als Zahlen, damit sie eine Drehung des Geräts übersteht
+                    var codes by rememberSaveable { mutableStateOf(ArrayList(BattleshipRules.encode(BattleshipRules.randomFleet(Random(Random.nextLong()))))) }
+                    val fleet = remember(codes) { BattleshipRules.decode(codes) }
+                    var shuffles by remember { mutableStateOf(0) }
+                    Text(t(R.string.games_ship_setup), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(12.dp))
+                    FleetEditor(
+                        ships = fleet, onChange = { codes = ArrayList(BattleshipRules.encode(it)) }, haptics = c.haptics, resetKey = shuffles,
+                        modifier = Modifier.widthIn(max = 340.dp).fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        GhostButton(t(R.string.games_ship_shuffle), Modifier.weight(1f)) { codes = ArrayList(BattleshipRules.encode(BattleshipRules.randomFleet(Random(Random.nextLong())))); shuffles++; c.haptics.tick() }
+                        ToneButton(t(R.string.games_ship_ready), kind.tone, Modifier.weight(1f), enabled = !c.busy) { c.send(move("type" to "ready", "ships" to BattleshipRules.toJson(fleet))) }
+                    }
                 }
             }
             return@Column
@@ -75,28 +102,108 @@ internal fun BattleshipBoard(c: GameCtx) {
         val incoming = c.state.ints("theirShots").toSet()
         var target by remember { mutableStateOf<Int?>(null) }
         val hits = shots.values.count { it }
+        val fresh = rememberFreshProgress(shots.keys)
+        val freshIncoming = rememberFreshProgress(incoming)
+        val callout = rememberShotCallout(shots, sunk.size)
+        val theirHits = myShips?.let { ships -> incoming.count { cell -> ships.any { cell in it.cells } } } ?: 0
+        val afloat = myShips?.count { ship -> !ship.cells.all { it in incoming } } ?: BattleshipRules.FLEET.size
 
-        Text(t(R.string.games_ship_enemy, c.partnerName), style = MaterialTheme.typography.titleMedium)
-        SeaGrid(
-            ships = enemy ?: sunk, myShots = shots, sunk = sunk, incoming = emptySet(), target = target, enabled = c.myTurn,
-            description = t(R.string.games_ship_enemy_cd, c.partnerName, shots.size, hits, sunk.size, BattleshipRules.FLEET.size),
-            modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth()
-        ) { cell -> if (cell !in shots) target = cell }
-        if (c.game.isActive) {
+        if (c.game.isFinished) ResultSeal(c, kind)
+        GameCardFrame(kind, padding = PaddingValues(horizontal = 10.dp, vertical = 26.dp)) {
             Text(
-                t(R.string.games_ship_stats, hits, sunk.size, BattleshipRules.FLEET.size), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant
+                if (c.game.isActive) t(R.string.games_ship_hint) else t(R.string.games_ship_enemy, c.partnerName),
+                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = scheme.onSurfaceVariant
             )
-            Button(
-                onClick = { target?.let { cell -> c.send(move("type" to "fire", "x" to cell % BattleshipRules.SIZE, "y" to cell / BattleshipRules.SIZE)); target = null } },
-                enabled = c.myTurn && target != null && target !in shots, shape = CircleShape,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            ) { Text(target?.let { t(R.string.games_ship_fire_at, BattleshipRules.cellName(it)) } ?: t(R.string.games_ship_fire)) }
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.widthIn(max = 340.dp).fillMaxWidth()) {
+                SeaGrid(
+                    ships = enemy ?: sunk, myShots = shots, sunk = sunk, incoming = emptySet(), target = target, enabled = c.myTurn,
+                    description = t(R.string.games_ship_enemy_cd, c.partnerName, shots.size, hits, sunk.size, BattleshipRules.FLEET.size),
+                    modifier = Modifier.fillMaxWidth(), shotProgress = fresh
+                ) { cell -> if (cell !in shots) target = cell }
+                callout?.let { (text, id) -> ShotCallout(text, id, Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 8.dp)) }
+            }
+            Spacer(Modifier.height(10.dp))
+            FleetPips(sunk.size)
         }
-        Text(t(R.string.games_ship_mine), style = MaterialTheme.typography.titleMedium)
-        SeaGrid(
-            ships = myShips ?: emptyList(), myShots = emptyMap(), sunk = emptyList(), incoming = incoming, target = null, enabled = false,
-            description = t(R.string.games_ship_my_fleet_cd, incoming.size), modifier = Modifier.widthIn(max = 240.dp).fillMaxWidth()
-        )
+        if (c.game.isActive) {
+            ToneButton(
+                target?.let { t(R.string.games_ship_fire_at, BattleshipRules.cellName(it)) } ?: t(R.string.games_ship_fire), kind.tone, Modifier.fillMaxWidth(),
+                icon = Icons.Filled.Send, enabled = c.myTurn && target != null && target !in shots, minHeight = 56.dp
+            ) { target?.let { cell -> c.send(move("type" to "fire", "x" to cell % BattleshipRules.SIZE, "y" to cell / BattleshipRules.SIZE)); target = null } }
+        }
+        GameCardFrame(kind, radius = 24.dp, padding = PaddingValues(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                SeaGrid(
+                    ships = myShips ?: emptyList(), myShots = emptyMap(), sunk = emptyList(), incoming = incoming, target = null, enabled = false,
+                    description = t(R.string.games_ship_my_fleet_cd, incoming.size), modifier = Modifier.width(150.dp), shotProgress = freshIncoming
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(t(R.string.games_ship_mine), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(t(R.string.games_ship_my_fleet_stats, theirHits, c.partnerName, afloat), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+/** Welche Meldung zu meinem letzten Schuss gehört: „Versenkt!“, wenn ein Schiff hinzugekommen ist, sonst „Treffer!“; nach dem ersten Laden, nie beim Öffnen. */
+@Composable
+private fun rememberShotCallout(shots: Map<Int, Boolean>, sunkCount: Int): Pair<String, Int>? {
+    val reduce = reduceMotion()
+    var previous by remember { mutableStateOf<Pair<Set<Int>, Int>?>(null) }
+    var callout by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    var id by remember { mutableStateOf(0) }
+    val hitText = t(R.string.games_ship_hit_callout)
+    val sunkText = t(R.string.games_ship_sunk_callout)
+    LaunchedEffect(shots, sunkCount) {
+        val before = previous
+        previous = shots.keys to sunkCount
+        if (before == null) return@LaunchedEffect
+        val newCells = shots.keys - before.first
+        val text = when {
+            sunkCount > before.second -> sunkText
+            newCells.any { shots[it] == true } -> hitText
+            else -> null
+        }
+        if (text != null) {
+            id++
+            callout = text to id
+            kotlinx.coroutines.delay(if (reduce) 2_000 else 1_600)
+            if (callout?.second == id) callout = null
+        }
+    }
+    return callout
+}
+
+/** Die Meldung über dem Feld: wächst kurz auf (mit „Weniger Bewegung“ steht sie ruhig da). */
+@Composable
+private fun ShotCallout(text: String, id: Int, modifier: Modifier = Modifier) {
+    val reduce = reduceMotion()
+    val grow = androidx.compose.runtime.remember(id) { androidx.compose.animation.core.Animatable(if (reduce) 1f else 0.5f) }
+    androidx.compose.runtime.LaunchedEffect(id) { if (!reduce) grow.animateTo(1f, androidx.compose.animation.core.tween(320, easing = CardMotion.Overshoot)) }
+    Box(modifier.graphicsLayer { scaleX = grow.value; scaleY = grow.value }.semantics { liveRegion = LiveRegionMode.Polite }) { ToneChip(text, LogoTone.EMBER) }
+}
+
+/** Die Flotte als Chips: je Schiff ein Symbol mit seiner Länge, versenkte voll in Glutfarbe und durchgekreuzt. */
+@Composable
+private fun FleetPips(sunkCount: Int) {
+    val dark = de.nicgeon.couplesapp.core.theme.CouplesTheme.extras.isDark
+    val scheme = MaterialTheme.colorScheme
+    val fire = LogoTone.EMBER.ink(dark)
+    Row(
+        Modifier.semantics(mergeDescendants = true) { contentDescription = t(R.string.games_ship_fleet_cd, sunkCount, BattleshipRules.FLEET.size) },
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        BattleshipRules.FLEET.forEachIndexed { i, len ->
+            val done = i < sunkCount
+            val bg = if (done) fire else scheme.surfaceVariant
+            val fg = if (done) onColorFor(fire) else scheme.onSurfaceVariant
+            Row(Modifier.background(bg, CircleShape).padding(horizontal = 9.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Icon(Icons.Filled.DirectionsBoat, contentDescription = null, tint = fg, modifier = Modifier.size(15.dp))
+                Text(if (done) "$len \u2715" else "$len", color = fg, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }
 
@@ -107,7 +214,7 @@ internal fun BattleshipBoard(c: GameCtx) {
 @Composable
 internal fun SeaGrid(
     ships: List<Ship>, myShots: Map<Int, Boolean>, sunk: List<Ship>, incoming: Set<Int>, target: Int?, enabled: Boolean, description: String,
-    modifier: Modifier = Modifier, selected: Ship? = null, ghost: Ship? = null, ghostOk: Boolean = true, onTap: (Int) -> Unit = {}
+    modifier: Modifier = Modifier, selected: Ship? = null, ghost: Ship? = null, ghostOk: Boolean = true, shotProgress: (Int) -> Float = { 1f }, onTap: (Int) -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
     // Meer und Schiffe haben eigene Töne (blau und grau), damit man sie in jedem Thema gut unterscheidet; ein Treffer ist rot, Wasser ein heller Punkt
@@ -115,11 +222,12 @@ internal fun SeaGrid(
     val water = if (dark) Color(0xFF21395C) else Color(0xFFD3E6F8)
     val line = if (dark) Color(0xFF35557F) else Color(0xFFA9C7E8)
     val shipColor = if (dark) Color(0xFF9DB6D6) else Color(0xFF4F6A8A)
-    val hitColor = Color(0xFFE0524D)
+    val hitColor = LogoTone.EMBER.ink(dark)
+    val hitMark = onColorFor(hitColor)
     val shipCells = remember(ships) { ships.flatMap { it.cells }.toSet() }
     val sunkCells = remember(sunk) { sunk.flatMap { it.cells }.toSet() }
     Canvas(
-        modifier.aspectRatio(1f).clipToBounds().semantics { contentDescription = description }
+        modifier.aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).semantics { contentDescription = description }
             .pointerInput(enabled) { if (enabled) detectTapGestures { off ->
                 val cell = size.width / BattleshipRules.SIZE.toFloat()
                 val x = (off.x / cell).toInt().coerceIn(0, BattleshipRules.SIZE - 1)
@@ -137,17 +245,19 @@ internal fun SeaGrid(
             if (isShip) drawRoundRect(shipColor, Offset(x + cell * 0.08f, y + cell * 0.08f), Size(cell * 0.84f, cell * 0.84f), CornerRadius(cell * 0.2f))
             if (i in sunkCells) drawRoundRect(hitColor, Offset(x + cell * 0.08f, y + cell * 0.08f), Size(cell * 0.84f, cell * 0.84f), CornerRadius(cell * 0.2f), style = Stroke(cell * 0.12f))
             val shot = myShots[i]
+            val pr = shotProgress(i).coerceAtLeast(0f)
             if (shot == true) {
-                drawCircle(hitColor, cell * 0.3f, Offset(x + cell / 2, y + cell / 2))
-                drawLine(Color.White, Offset(x + cell * 0.32f, y + cell * 0.32f), Offset(x + cell * 0.68f, y + cell * 0.68f), cell * 0.1f)
-                drawLine(Color.White, Offset(x + cell * 0.68f, y + cell * 0.32f), Offset(x + cell * 0.32f, y + cell * 0.68f), cell * 0.1f)
+                drawCircle(hitColor, cell * 0.3f * pr, Offset(x + cell / 2, y + cell / 2))
+                val m = hitMark.copy(alpha = pr.coerceIn(0f, 1f))
+                drawLine(m, Offset(x + cell * 0.32f, y + cell * 0.32f), Offset(x + cell * 0.68f, y + cell * 0.68f), cell * 0.1f)
+                drawLine(m, Offset(x + cell * 0.68f, y + cell * 0.32f), Offset(x + cell * 0.32f, y + cell * 0.68f), cell * 0.1f)
             } else if (shot == false) {
-                drawCircle(Color.White.copy(alpha = 0.95f), cell * 0.12f, Offset(x + cell / 2, y + cell / 2))
+                drawMiss(x, y, cell, pr, line)
             }
             if (i in incoming) {
                 if (isShip) {
-                    drawCircle(hitColor, cell * 0.3f, Offset(x + cell / 2, y + cell / 2))
-                } else drawCircle(Color.White.copy(alpha = 0.95f), cell * 0.12f, Offset(x + cell / 2, y + cell / 2))
+                    drawCircle(hitColor, cell * 0.3f * pr, Offset(x + cell / 2, y + cell / 2))
+                } else drawMiss(x, y, cell, pr, line)
             }
         }
         for (k in 0..n) {
@@ -169,6 +279,13 @@ internal fun SeaGrid(
             drawRoundRect(scheme.tertiary, Offset(x + 2.dp.toPx(), y + 2.dp.toPx()), Size(cell - 4.dp.toPx(), cell - 4.dp.toPx()), CornerRadius(cell * 0.2f), style = Stroke(3.dp.toPx()))
         }
     }
+}
+
+/** Ein Fehlschuss: ein heller Punkt, und beim Einschlagen läuft ein Ring nach außen (verblasst dabei). */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMiss(x: Float, y: Float, cell: Float, progress: Float, ring: Color) {
+    val centre = Offset(x + cell / 2, y + cell / 2)
+    drawCircle(Color.White.copy(alpha = 0.95f), cell * 0.12f, centre)
+    if (progress < 1f) drawCircle(Color.White.copy(alpha = 0.8f * (1f - progress.coerceIn(0f, 1f))), cell * (0.12f + 0.4f * progress.coerceIn(0f, 1f)), centre, style = Stroke(cell * 0.06f))
 }
 
 /** Die Größe eines Schiffs als Rechteck ([cell] = Kästchen, [inset] = Rand ringsum). */

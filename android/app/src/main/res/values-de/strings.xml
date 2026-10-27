@@ -1798,6 +1798,11 @@
     <string name="games_ship_right">Nach rechts</string>
     <string name="games_ship_rotate">Drehen</string>
     <string name="games_ship_no_room">Dort ist kein Platz.</string>
+    <string name="games_ship_hint">Wähle ein Feld und feuere</string>
+    <string name="games_ship_hit_callout">Treffer!</string>
+    <string name="games_ship_sunk_callout">Versenkt!</string>
+    <string name="games_ship_fleet_cd">Flotte: %1$d von %2$d Schiffen versenkt</string>
+    <string name="games_ship_my_fleet_stats">%1$d Treffer von %2$s, %3$d Schiffe schwimmen noch.</string>
     <string name="games_memory_photos">Mit euren gemeinsamen Fotos</string>
     <string name="games_memory_symbols">Mit Symbolen (ab acht gemeinsamen Fotos spielt es mit euren Fotos)</string>
     <string name="games_memory_card_hidden_cd">Karte %1$d, verdeckt</string>

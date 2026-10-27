@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import de.nicgeon.couplesapp.core.i18n.AppLocale
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
+import de.nicgeon.couplesapp.games.BattleshipRules
 import de.nicgeon.couplesapp.games.GameBody
 import de.nicgeon.couplesapp.games.GameCtx
 import de.nicgeon.couplesapp.games.GameInfo
@@ -32,6 +33,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import kotlin.random.Random
 import kotlin.math.roundToInt
 
 /**
@@ -44,7 +46,7 @@ import kotlin.math.roundToInt
 class BoardSequenceRenderTest : RenderTestBase() {
     private fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
 
-    private fun sequence(name: String, kind: GameKind, from: String, to: String, game: GameInfo = GameInfo("x-${kind.wire}", kind.wire, "active", seat = 0, turnMine = true), dark: Boolean = false, steps: Int = 60, every: Int = 2) {
+    private fun sequence(name: String, kind: GameKind, from: String, to: String, game: GameInfo = GameInfo("x-${kind.wire}", kind.wire, "active", seat = 0, turnMine = true), dark: Boolean = false, steps: Int = 60, every: Int = 2, typed: String = "") {
         AppLocale.init(ApplicationProvider.getApplicationContext())
         AppLocale.setLanguage(ApplicationProvider.getApplicationContext(), "de")
         var state by mutableStateOf(json(from))
@@ -55,7 +57,7 @@ class BoardSequenceRenderTest : RenderTestBase() {
                     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
                             StatusChip(game, "Ben", tone = kind.tone)
-                            GameBody(kind, GameCtx(game, state, "Ben", busy = false, send = {}))
+                            GameBody(kind, GameCtx(game, state, "Ben", busy = false, send = {}), initialText = typed)
                         }
                     }
                 }
@@ -98,4 +100,13 @@ class BoardSequenceRenderTest : RenderTestBase() {
         "games_seq_memory_pair", GameKind.MEMORY, mem(faces(5 to "heart")),
         mem(faces(5 to "heart", 9 to "heart"), matched = "[false,false,false,false,false,true,false,false,false,true,false,false,false,false,false,false]").replace("\"scores\":[0,0]", "\"scores\":[1,0]"), steps = 90, every = 3
     )
+
+    private val wordleBefore = """{"lang":"de","length":5,"maxGuesses":6,"mine":[{"w":"TISCH","f":"aaapa"},{"w":"LIEBE","f":"pacaa"}],"theirs":[{"w":"?????","f":"aapaa"}],"target":null}"""
+    private val wordleAfter = """{"lang":"de","length":5,"maxGuesses":6,"mine":[{"w":"TISCH","f":"aaapa"},{"w":"LIEBE","f":"pacaa"},{"w":"HERZE","f":"ccapc"}],"theirs":[{"w":"?????","f":"aapaa"}],"target":null}"""
+    @Test fun wordleSubmit() = sequence("games_seq_wordle_submit", GameKind.WORDLE, wordleBefore, wordleAfter, steps = 50, every = 2, typed = "HERZE")
+
+    private val fleet = BattleshipRules.toJson(BattleshipRules.randomFleet(Random(3))).toString()
+    private fun ship(shots: String) = """{"phase":"battle","size":10,"ready":[true,true],"myShips":$fleet,"myShots":$shots,"theirShots":[],"sunk":[],"enemyShips":null}"""
+    @Test fun battleshipMiss() = sequence("games_seq_ship_miss", GameKind.BATTLESHIP, ship("""[{"cell":5,"hit":true}]"""), ship("""[{"cell":5,"hit":true},{"cell":44,"hit":false}]"""), steps = 40, every = 1)
+    @Test fun battleshipHit() = sequence("games_seq_ship_hit", GameKind.BATTLESHIP, ship("""[{"cell":44,"hit":false}]"""), ship("""[{"cell":44,"hit":false},{"cell":25,"hit":true}]"""), steps = 60, every = 2)
 }

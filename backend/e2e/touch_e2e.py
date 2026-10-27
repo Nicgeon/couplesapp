@@ -69,6 +69,9 @@ wa = WS("/ws/touch", a); chk("WebSocket A verbunden", wa.ok); wa.drain()
 
 s, _ = req("POST", "/touch/send", a, {"kind": "kiss"}); chk("Kuss senden", s == 200)
 m = wb.recv(); chk("B bekommt Kuss live", m == {"type": "touch", "kind": "kiss"}, m)
+# Eine gesendete Berührung zählt für den Streak der sendenden Person (die andere hat ja nichts getan)
+_, sa = req("GET", "/streak", a); _, sb = req("GET", "/streak", b)
+chk("Berührung zählt für den Streak des Absenders", sa["todayMine"] and not sa["todayPartner"] and not sb["todayMine"], (sa, sb))
 chk("zweite Berührung sofort: 429 (Abstand)", req("POST", "/touch/send", a, {"kind": "nudge"})[0] == 429)
 time.sleep(3.2)
 s, _ = req("POST", "/touch/send", a, {"kind": "think"}); m = wb.recv(); chk("Ich denk an dich live", s == 200 and m and m["kind"] == "think", m)
@@ -91,6 +94,8 @@ for i in range(6):
     if any(x["state"] == "both" for x in msgs): both = True
     if any(x["state"] == "done" for x in msgs): done = True; break
 chk("beide halten: Umarmung geschafft", done)
+_, sb = req("GET", "/streak", b); _, sa = req("GET", "/streak", a)
+chk("geschaffte Umarmung zählt für beide im Streak", sa["todayMine"] and sa["todayPartner"] and sb["todayMine"] and sb["todayPartner"] and sa["current"] >= 1, (sa, sb))
 _, g = req("GET", "/touch/hug", a); chk("danach keine Sitzung", g["state"] == "none", g)
 # Loslassen setzt zurück
 time.sleep(3.2); req("POST", "/touch/send", b, {"kind": "hug"}); wa.drain(); wb.drain()

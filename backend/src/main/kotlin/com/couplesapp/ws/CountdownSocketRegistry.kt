@@ -1,33 +1,4 @@
 package com.couplesapp.ws
 
-import io.ktor.server.websocket.DefaultWebSocketServerSession
-import io.ktor.websocket.Frame
-import kotlinx.coroutines.cancel
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CopyOnWriteArraySet
-
-private const val MAX_SOCKETS_PER_USER = 6
-
 /** Live-Meldungen der Countdowns: „es hat sich etwas geändert“ ohne Inhalt, die App lädt die Liste dann neu. */
-object CountdownSocketRegistry {
-    private val sessions = ConcurrentHashMap<UUID, MutableSet<DefaultWebSocketServerSession>>()
-
-    fun register(userId: UUID, session: DefaultWebSocketServerSession) {
-        val set = sessions.getOrPut(userId) { CopyOnWriteArraySet() }
-        while (set.size >= MAX_SOCKETS_PER_USER) {
-            val oldest = set.firstOrNull() ?: break
-            set.remove(oldest)
-            runCatching { oldest.cancel() }
-        }
-        set.add(session)
-    }
-
-    fun unregister(userId: UUID, session: DefaultWebSocketServerSession) {
-        sessions[userId]?.remove(session)
-    }
-
-    suspend fun sendToUser(userId: UUID, message: String) {
-        sessions[userId]?.forEach { runCatching { it.send(Frame.Text(message)) } }
-    }
-}
+object CountdownSocketRegistry : SocketRegistry(6)

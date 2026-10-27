@@ -45,11 +45,17 @@ fun Route.touchRoutes() {
     webSocket("/ws/touch") {
         val userId = call.currentUserId()
         val partner = findPartner(userId)
-        TouchSocketRegistry.register(userId, this)
+        TouchSocketRegistry.register(userId, this, call.currentSessionId())
         try {
             if (partner != null) send(Frame.Text(hugStore.snapshot(partner.coupleId, userId, partner.partnerId).json()))
             // Die App meldet jede Sekunde „hold“, beim Loslassen „release“ und alle paar Sekunden „here“, solange der Umarmungs-Bildschirm offen ist.
+            // Höchstens ein paar Meldungen je Sekunde: jede löst Abfragen der Datenbank aus, und die App sendet nie mehr als eine je Sekunde plus ein paar „here“
+            var windowStart = 0L
+            var inWindow = 0
             for (frame in incoming) {
+                val now = System.currentTimeMillis()
+                if (now - windowStart >= 1_000) { windowStart = now; inWindow = 0 }
+                if (++inWindow > 10) continue
                 val text = (frame as? Frame.Text)?.readText()?.take(16) ?: continue
                 val p = findPartner(userId) ?: continue
                 when (text) {
@@ -57,6 +63,9 @@ fun Route.touchRoutes() {
                         val snap = hugStore.hold(p.coupleId, userId, p.partnerId)
                         if (snap.state == "done") {
                             recordEvent(p.coupleId, userId, "hug_done")
+                            // Eine Umarmung ist ein gemeinsamer Moment: Sie zählt für beide im Streak
+                            recordActivity(userId)
+                            recordActivity(p.partnerId)
                             val hugRef = "hug:" + java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MINUTES)
                             PointsEngine.award(p.coupleId, userId, hugRef, PointRules.HUG)
                             PointsEngine.award(p.coupleId, p.partnerId, hugRef, PointRules.HUG)
@@ -104,6 +113,7 @@ fun Route.touchRoutes() {
                 return@post call.respond(TouchSendResponse(hug = hugStore.snapshot(p.coupleId, userId, p.partnerId).dto()))
             }
             recordEvent(p.coupleId, userId, "touch", "kind" to req.kind)
+            recordActivity(userId)
             TouchSocketRegistry.sendToUser(p.partnerId, """{"type":"touch","kind":"${req.kind}"}""")
             PushDispatcher.notify(p.partnerId, "touch", "action" to req.kind, from = userId)
             call.respond(TouchSendResponse())

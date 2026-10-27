@@ -5,7 +5,9 @@ import com.couplesapp.models.MoodResponse
 import com.couplesapp.models.Moods
 import com.couplesapp.models.SetMoodRequest
 import com.couplesapp.push.PushDispatcher
+import com.couplesapp.security.RateLimiter
 import com.couplesapp.security.currentUserId
+import com.couplesapp.security.respondRateLimited
 import com.couplesapp.ws.MoodSocketRegistry
 import io.ktor.http.*
 import io.ktor.server.application.*
@@ -17,8 +19,12 @@ import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+
+/** Jede Änderung geht als Meldung an den Partner und ins Ereignisprotokoll: wenige je Stunde reichen, mehr wäre ein Fehler der App oder Spielerei. */
+private val moodLimiter = RateLimiter(120, Duration.ofHours(1))
 
 // Muss zur MOOD_OPTIONS-Liste im Android-Client (mood/MoodScreen.kt) passen: 43 Gefühle in sechs Bereichen
 // (Zuneigung, Freude, Neugier, Ruhe, Stille, Anspannung). Die Namen je Sprache stehen nur in der App.
@@ -51,6 +57,7 @@ fun Route.moodRoutes() {
 
         post {
             val userId = call.currentUserId()
+            moodLimiter.hit(userId.toString())?.let { call.respondRateLimited(it); return@post }
             val request = call.receive<SetMoodRequest>()
             val normalizedMood = request.mood.trim().uppercase()
 

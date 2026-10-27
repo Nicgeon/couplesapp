@@ -14,7 +14,7 @@ Sitzungen. „Design“ heißt: erst ein Entwurf mit Claude Design, dann die Ums
 - Quiz (Packs, Kategorien, Listenansicht mit Fortschritt des Partners, eigene Quizzes per Textdatei oder Builder)
 - Haustier (Katze/Hund als Vektorgrafik, füttern/spielen/streicheln mit Abklingzeit, Werte sinken stündlich, Live-Updates)
 - Gutscheine über BonBon (gift.g3on.de): Liste, Erstellen, Einlösen/Bestätigen, Web-Zugang
-- **Streak**: gemeinsamer Tages-Check-in (Stimmung, Quiz durchgespielt oder Haustier gestreichelt), Pflanze auf dem
+- **Streak**: gemeinsamer Tages-Check-in (Stimmung, Quiz durchgespielt, Haustier gestreichelt, Frage des Tages, ein Spielzug oder eine Berührung), Pflanze auf dem
   Fensterbrett in 7 Stufen, Sterne im Nachthimmel, Sternschnuppe an Meilensteinen, Streak-Blatt
 - **Benachrichtigungen**: lokale Erinnerungen (Streak, Haustier, Jahrestag) und Live-Push mit frei wählbarem
   Zustellweg (UnifiedPush mit beliebigem Server oder optional Google/FCM) für Stimmung, Quiz, Haustier, Streak,

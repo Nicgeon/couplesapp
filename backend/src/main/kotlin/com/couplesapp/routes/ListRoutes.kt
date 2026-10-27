@@ -104,7 +104,7 @@ fun deleteListData(coupleId: UUID) {
 fun Route.listRoutes() {
     webSocket("/ws/lists") {
         val userId = call.currentUserId()
-        ListSocketRegistry.register(userId, this)
+        ListSocketRegistry.register(userId, this, call.currentSessionId())
         try { for (frame in incoming) { /* vom Client erwarten wir nichts */ } } finally { ListSocketRegistry.unregister(userId, this) }
     }
 

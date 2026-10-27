@@ -102,6 +102,9 @@ chk("Spiel ist zu Ende, der erste Platz hat gewonnen", last[1]["game"]["status"]
 res_a = req("GET", f"/games/{gid}", a)[1]["game"]["result"]; res_b = req("GET", f"/games/{gid}", b)[1]["game"]["result"]
 chk("Ausgang aus beiden Sichten", {res_a, res_b} == {"win", "lose"} and (res_a == "win") == (first == 0), (res_a, res_b, first))
 chk("nach dem Ende kein Zug mehr", req("POST", f"/games/{gid}/move", tok[1 - first], {"move": {"cell": 5}})[0] == 409)
+# Gemeinsam zu spielen füllt den Streak (beide haben gezogen)
+sa = req("GET", "/streak", a)[1]; sb = req("GET", "/streak", b)[1]
+chk("Spielzüge zählen für den Streak", sa["todayMine"] and sa["todayPartner"] and sb["todayMine"] and sa["current"] >= 1, (sa, sb))
 if push_ok:
     p = pushes(); acts = [x.get("action") for x in p]
     chk("Meldungen: Zug, Ende (nur Art und Aktion)", "finished" in acts or "turn" in acts and all(set(x) <= {"type", "action", "kind", "name"} for x in p), p)

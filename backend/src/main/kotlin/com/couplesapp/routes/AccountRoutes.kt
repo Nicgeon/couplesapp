@@ -143,26 +143,8 @@ fun Route.accountRoutes() {
                     .map { it[Couples.id].value }
 
                 coupleIds.forEach { coupleId ->
-                    // Selbst erstellte Quizzes des Paars samt Fragen und Antworten
-                    val packIds = QuizPacks.select { QuizPacks.coupleId eq coupleId }.map { it[QuizPacks.id].value }
-                    if (packIds.isNotEmpty()) {
-                        val questionIds = QuizQuestions.select { QuizQuestions.packId inList packIds }.map { it[QuizQuestions.id].value }
-                        if (questionIds.isNotEmpty()) {
-                            QuizAnswers.deleteWhere { it.run { QuizAnswers.questionId inList questionIds } }
-                            QuizQuestions.deleteWhere { it.run { QuizQuestions.id inList questionIds } }
-                        }
-                        QuizPacks.deleteWhere { it.run { QuizPacks.id inList packIds } }
-                    }
-                    Pets.deleteWhere { it.run { Pets.coupleId eq coupleId } }
-                    Events.deleteWhere { it.run { Events.coupleId eq coupleId } }
-                    com.couplesapp.models.PhotoSources.deleteWhere { it.run { com.couplesapp.models.PhotoSources.coupleId eq coupleId } }
-                    com.couplesapp.models.PhotoSourceProposals.deleteWhere { it.run { com.couplesapp.models.PhotoSourceProposals.coupleId eq coupleId } }
-                    com.couplesapp.photos.PhotoFiles.deleteAll(coupleId)
-                    deleteDailyData(coupleId)
-                    deleteListData(coupleId)
-                    deleteCountdownData(coupleId)
-                    deleteGameData(coupleId)
-                    deletePointsData(coupleId)
+                    // Alles, was am Paar hängt (siehe deleteCoupleData: dieselbe Stelle räumt auch getrennte Paare nach der Aufbewahrungsfrist auf)
+                    deleteCoupleData(coupleId)
                     CoupleMembers.deleteWhere { it.run { CoupleMembers.coupleId eq coupleId } }
                     Couples.deleteWhere { it.run { Couples.id eq coupleId } }
                 }
@@ -180,6 +162,8 @@ fun Route.accountRoutes() {
                 Users.deleteWhere { it.run { Users.id eq userId } }
             }
 
+            // Offene Live-Verbindungen des gelöschten Kontos schließen
+            com.couplesapp.ws.SocketRegistry.closeSessions(userId)
             call.respond(HttpStatusCode.OK, StatusResponse("ok"))
         }
     }

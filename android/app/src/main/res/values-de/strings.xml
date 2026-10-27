@@ -90,7 +90,7 @@
     <string name="streak_welktag">Welktag</string>
     <string name="streak_welk_rule">Fehlt ein Tag, welkt die Pflanze. Nach zwei Tagen zerfällt sie; der Bestwert bleibt.</string>
     <string name="streak_wilt1_title">Eure Pflanze welkt</string>
-    <string name="streak_wilt1_text">Gestern hat der gemeinsame Tag gefehlt. Setzt heute beide eine Stimmung oder spielt ein Quiz durch, dann erholt sie sich. Übermorgen zerfällt sie.</string>
+    <string name="streak_wilt1_text">Gestern hat der gemeinsame Tag gefehlt. Setzt heute beide eine Stimmung, spielt ein Quiz oder ein Spiel, dann erholt sie sich. Übermorgen zerfällt sie.</string>
     <string name="streak_wilt2_title">Eure Pflanze ist kurz davor</string>
     <string name="streak_wilt2_text">Seit zwei Tagen fehlt ein gemeinsamer Tag. Heute ist die letzte Gelegenheit: Wenn heute nichts passiert, zerfällt sie morgen.</string>
     <string name="streak_crumbled_title">Eure Pflanze ist zerfallen</string>
@@ -650,7 +650,7 @@
     <string name="notify_hat_dir_einen_gutschein_geschenkt">hat dir einen Gutschein geschenkt: %1$s %2$s</string>
     <string name="notify_hat_hunger">hat Hunger</string>
     <string name="notify_hat_quizfragen_beantwortet_schau_ob">hat Quizfragen beantwortet. Schau, ob ihr übereinstimmt!</string>
-    <string name="notify_heute_fehlt_noch_etwas_von">Heute fehlt noch etwas von euch beiden. Stimmung setzen, Quiz spielen oder das Haustier streicheln.</string>
+    <string name="notify_heute_fehlt_noch_etwas_von">Heute fehlt noch etwas von euch beiden. Stimmung setzen, Quiz oder Spiel spielen, das Haustier streicheln.</string>
     <string name="notify_jahr">Jahr</string>
     <string name="notify_jahre">Jahre</string>
     <string name="notify_kuemmerst_du_dich">%1$s. Kümmerst du dich?</string>
@@ -767,7 +767,7 @@
     <string name="streak_die_junge_pflanze">die junge Pflanze</string>
     <string name="streak_die_knospe">die Knospe</string>
     <string name="streak_die_pause_dieser_woche_ist">Die Pause dieser Woche ist schon verbraucht.</string>
-    <string name="streak_ein_tag_zaehlt_wenn_ihr">Ein Tag zählt, wenn ihr beide eine Stimmung setzt, ein Quiz durchspielt oder das Haustier streichelt. </string>
+    <string name="streak_ein_tag_zaehlt_wenn_ihr">Ein Tag zählt, wenn ihr beide etwas zusammen tut: eine Stimmung setzen, ein Quiz durchspielen, die Frage des Tages beantworten, das Haustier streicheln, ein Spiel spielen oder eine Berührung schicken.</string>
     <string name="streak_eine_pause_pro_woche_ist">Eine Pause pro Woche ist frei.</string>
     <string name="streak_fehlt_noch">Fehlt noch</string>
     <string name="streak_heute_erledigt">Heute erledigt</string>

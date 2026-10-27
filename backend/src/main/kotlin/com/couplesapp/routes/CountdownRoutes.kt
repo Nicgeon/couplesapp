@@ -128,7 +128,7 @@ suspend fun notifyCountdownsChanged(partnerId: UUID) = notifyPartner(partnerId)
 fun Route.countdownRoutes() {
     webSocket("/ws/countdowns") {
         val userId = call.currentUserId()
-        CountdownSocketRegistry.register(userId, this)
+        CountdownSocketRegistry.register(userId, this, call.currentSessionId())
         try { for (frame in incoming) { /* vom Client erwarten wir nichts */ } } finally { CountdownSocketRegistry.unregister(userId, this) }
     }
 

@@ -94,6 +94,25 @@ class UrlGuardTest {
     }
 
     @Test
+    fun `IPv4 in IPv6-Uebergangsadressen wird wie die IPv4-Adresse behandelt`() {
+        // NAT64, 6to4 und IPv4-kompatibel mit Loopback, privatem Netz und Metadaten
+        listOf("64:ff9b::7f00:1", "64:ff9b::a00:1", "64:ff9b::a9fe:a9fe", "2002:7f00:1::", "2002:a9fe:a9fe::", "::7f00:1", "::a00:1")
+            .forEach { assertTrue(bad("https://x.example.org/e", it), it) }
+        // dieselben Übergangsadressen mit einer öffentlichen IPv4-Adresse (93.184.216.34) bleiben erlaubt
+        listOf("64:ff9b::5db8:d822", "2002:5db8:d822::").forEach { assertFalse(bad("https://x.example.org/e", it), it) }
+    }
+
+    @Test
+    fun `private Netze lassen sich erlauben, Link-Local und Metadaten nie`() {
+        fun lan(ip: String) = UrlGuard.check("https://immich.example.org/", allowHttp = false, allowPrivate = true) { listOf(InetAddress.getByName(ip)) }
+        // Immich im eigenen Netz (und auf dem Rechner selbst, wie in den lokalen Tests)
+        listOf("10.0.0.5", "192.168.1.10", "172.16.3.1", "127.0.0.1", "fd00::1", "100.64.1.1").forEach { assertEquals(UrlGuard.Check.Ok, lan(it), it) }
+        // aber nie die Cloud-Metadaten, „alle Adressen“, Multicast, Link-Local und Reserviertes, auch nicht über IPv6-Übergangsadressen
+        listOf("169.254.169.254", "0.0.0.0", "224.0.0.1", "240.0.0.1", "fe80::1", "::", "64:ff9b::a9fe:a9fe", "2002:a9fe:a9fe::", "::ffff:169.254.169.254")
+            .forEach { assertTrue(lan(it) is UrlGuard.Check.Bad, it) }
+    }
+
+    @Test
     fun `ein einziger verbotener Treffer bei mehreren Adressen genuegt`() {
         val r = UrlGuard.check("https://x.example.org/e") { listOf(InetAddress.getByName("93.184.216.34"), InetAddress.getByName("10.0.0.1")) }
         assertTrue(r is UrlGuard.Check.Bad)

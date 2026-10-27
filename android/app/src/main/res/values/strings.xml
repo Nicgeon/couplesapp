@@ -90,7 +90,7 @@
     <string name="streak_welktag">Wilted day</string>
     <string name="streak_welk_rule">If a day is missing, the plant wilts. After two days it crumbles; your best stays.</string>
     <string name="streak_wilt1_title">Your plant is wilting</string>
-    <string name="streak_wilt1_text">Yesterday the shared day was missing. If you both set a mood or play through a quiz today, it recovers. The day after tomorrow it crumbles.</string>
+    <string name="streak_wilt1_text">Yesterday the shared day was missing. If you both set a mood, play a quiz or a game today, it recovers. The day after tomorrow it crumbles.</string>
     <string name="streak_wilt2_title">Your plant is almost gone</string>
     <string name="streak_wilt2_text">A shared day has been missing for two days. Today is the last chance: if nothing happens today, it crumbles tomorrow.</string>
     <string name="streak_crumbled_title">Your plant has crumbled</string>
@@ -650,7 +650,7 @@
     <string name="notify_hat_dir_einen_gutschein_geschenkt">gave you a voucher: %1$s %2$s</string>
     <string name="notify_hat_hunger">is hungry</string>
     <string name="notify_hat_quizfragen_beantwortet_schau_ob">answered quiz questions. See whether you match!</string>
-    <string name="notify_heute_fehlt_noch_etwas_von">You both still have something to do today. Set a mood, play a quiz or pet the pet.</string>
+    <string name="notify_heute_fehlt_noch_etwas_von">You both still have something to do today. Set a mood, play a quiz or a game, or pet the pet.</string>
     <string name="notify_jahr">Year</string>
     <string name="notify_jahre">Years</string>
     <string name="notify_kuemmerst_du_dich">%1$s. Will you take care of it?</string>
@@ -767,7 +767,7 @@
     <string name="streak_die_junge_pflanze">the young plant</string>
     <string name="streak_die_knospe">the bud</string>
     <string name="streak_die_pause_dieser_woche_ist">This week\'s pause has already been used.</string>
-    <string name="streak_ein_tag_zaehlt_wenn_ihr">A day counts when you both set a mood, play through a quiz or pet the pet. </string>
+    <string name="streak_ein_tag_zaehlt_wenn_ihr">A day counts when you both do something together: set a mood, play through a quiz, answer the daily question, pet the pet, play a game or send a touch.</string>
     <string name="streak_eine_pause_pro_woche_ist">One pause per week is free.</string>
     <string name="streak_fehlt_noch">Still missing</string>
     <string name="streak_heute_erledigt">Done today</string>

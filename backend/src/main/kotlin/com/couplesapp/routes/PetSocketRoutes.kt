@@ -8,7 +8,7 @@ import io.ktor.server.websocket.webSocket
 fun Route.petSocketRoutes() {
     webSocket("/ws/pet") {
         val userId = call.currentUserId()
-        PetSocketRegistry.register(userId, this)
+        PetSocketRegistry.register(userId, this, call.currentSessionId())
         try {
             for (frame in incoming) {
                 // Wir erwarten aktuell keine Nachrichten vom Client.

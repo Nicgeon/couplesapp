@@ -69,6 +69,7 @@ internal object GameLimits {
 
 private val createLimiter = RateLimiter(30, Duration.ofHours(1))
 private val moveLimiter = RateLimiter(240, Duration.ofMinutes(10))
+private val acceptLimiter = RateLimiter(60, Duration.ofMinutes(10))
 private val json = Json { ignoreUnknownKeys = true }
 
 private fun ResultRow.seatOf(userId: UUID): Int? = when (userId) {
@@ -189,6 +190,10 @@ fun Route.gameRoutes() {
             val id = idParam(call) ?: return@post call.notFound()
             val engineRow = loadGame(id, userId) ?: return@post call.notFound()
             val engine = GameRegistry.engine(engineRow[Games.kind]) ?: return@post call.notFound()
+            // Erst prüfen, ob die Annahme überhaupt möglich ist: Die Vorbereitung (beim Memory eine Abfrage der Fotoquelle) soll nicht jeder beliebige Aufruf auslösen
+            if (engineRow.seatOf(userId) != 1) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("Die Einladung gilt nur für die eingeladene Person"))
+            if (engineRow[Games.status] != "invited") return@post call.respond(HttpStatusCode.Conflict, ErrorResponse("Das Spiel läuft schon oder ist vorbei"))
+            acceptLimiter.hit(userId.toString())?.let { return@post call.respondRateLimited(it) }
             val prepared = GameSetup.prepare(engine.kind, userId, optionsOf(engineRow))
             val outcome = transaction {
                 val row = Games.select { Games.id eq id }.forUpdate().singleOrNull() ?: return@transaction "missing"
@@ -216,6 +221,8 @@ fun Route.gameRoutes() {
             }
             val row = loadGame(id, userId)!!
             announce(row)
+            // Gemeinsam zu spielen zählt für den Streak (wie Stimmung, Quiz, Haustier und Frage des Tages)
+            recordActivity(userId)
             // Wer das Spiel mit der Annahme beginnt, hat die Einladung ausgelöst: Die Einladende wird bei Spielen, die mit ihrem Zug beginnen, benachrichtigt
             if (row[Games.turnSeat] == 0 || row[Games.turnSeat] == null) PushDispatcher.notify(row[Games.creatorId], "game", "action" to "turn", "kind" to row[Games.kind], from = userId)
             call.respond(detailOf(row, userId))
@@ -275,6 +282,8 @@ fun Route.gameRoutes() {
             }
             val row = loadGame(id, userId)!!
             val partnerId = row.userAt(other(row.seatOf(userId)!!))
+            // Ein gültiger Zug zählt für den Streak; ein abgelehnter (falscher Zug, nicht dran) kam nie bis hierher
+            recordActivity(userId)
             if (row[Games.status] == "finished") {
                 recordEvent(row[Games.coupleId], userId, "game_finished", "kind" to row[Games.kind])
                 PushDispatcher.notify(partnerId, "game", "action" to "finished", "kind" to row[Games.kind], from = userId)
@@ -300,7 +309,7 @@ fun Route.gameRoutes() {
 fun Route.gameSocketRoutes() {
     webSocket("/ws/games") {
         val userId = call.currentUserId()
-        GameSocketRegistry.register(userId, this)
+        GameSocketRegistry.register(userId, this, call.currentSessionId())
         try {
             for (frame in incoming) {
                 // Vom Client kommt nichts; Züge gehen über POST /games/{id}/move

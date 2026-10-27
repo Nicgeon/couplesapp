@@ -45,8 +45,13 @@ private fun generateResetCode(): String = (100000 + secureRandom.nextInt(900000)
 /** Für unbekannte E-Mails wird trotzdem gerechnet, damit die Antwortzeit nicht verrät, ob es das Konto gibt. */
 private val DUMMY_HASH: String by lazy { PasswordHasher.hash("dummy-password-for-timing") }
 
-private fun isPlausibleEmail(email: String) =
-    email.length in 3..MAX_EMAIL_LENGTH && email.count { it == '@' } == 1 && !email.startsWith("@") && !email.endsWith("@") && email.none { it.isWhitespace() }
+/**
+ * Eine Adresse wie `name@domain.tld`: Buchstaben, Ziffern und die üblichen Sonderzeichen vor dem @, Domain mit Punkt. Komma, Strichpunkt, Klammern und
+ * Anführungszeichen sind nicht erlaubt: Sie machten aus einer „Adresse“ mehrere Empfänger der Mail mit dem Reset-Code.
+ */
+private val EMAIL_PATTERN = Regex("^[\\p{L}\\p{N}.!#\$%&'*+/=?^_`{|}~-]+@[\\p{L}\\p{N}-]+(\\.[\\p{L}\\p{N}-]+)+\$")
+
+internal fun isPlausibleEmail(email: String) = email.length in 3..MAX_EMAIL_LENGTH && EMAIL_PATTERN.matches(email)
 
 private fun authResponse(userId: UUID, email: String, deviceName: String?): AuthResponse {
     val issued = SessionService.start(userId, email, deviceName)
@@ -159,8 +164,9 @@ fun Route.authRoutes() {
                     }
                 }
 
-                // Ein Mailfehler darf nicht verraten, dass es das Konto gibt (sonst 500 nur bei bestehenden Adressen)
-                runCatching { EmailSender.sendPasswordResetCode(normalizedEmail, code, com.couplesapp.i18n.Localization.languageOf(call)) }
+                // Ein Mailfehler darf nicht verraten, dass es das Konto gibt (sonst 500 nur bei bestehenden Adressen), und der Versand läuft im
+                // Hintergrund, damit auch seine Dauer nichts verrät
+                EmailSender.sendPasswordResetCodeAsync(normalizedEmail, code, com.couplesapp.i18n.Localization.languageOf(call))
             }
 
             // Immer dieselbe Antwort, egal ob die E-Mail existiert - so lässt

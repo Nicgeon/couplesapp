@@ -50,6 +50,10 @@ private const val MAX_CAPTION = 200
 
 private val uploadLimiter = RateLimiter(60, Duration.ofHours(1))
 private val sourceLimiter = RateLimiter(20, Duration.ofHours(1))
+/** Albumlisten einer Immich-Adresse (das Backend ruft sie auf): wenige je Stunde reichen für die Einrichtung, mehr wäre Abtasten fremder Adressen. */
+private val albumsLimiter = RateLimiter(20, Duration.ofHours(1))
+/** Die Quellenseite fragt Immich zur Fehlersuche ab (siehe diagnose); ohne Grenze ließe sich Immich damit beschäftigen. */
+private val sourceReadLimiter = RateLimiter(60, Duration.ofMinutes(10))
 
 internal data class Resolved(val coupleId: UUID, val source: PhotoSource, val problem: String? = null)
 
@@ -125,6 +129,7 @@ fun Route.photoRoutes() {
 
         get("/source") {
             val (userId, resolved) = requireSource() ?: return@get
+            sourceReadLimiter.hit(userId.toString())?.let { call.respondRateLimited(it); return@get }
             val row = transaction { PhotoSources.select { PhotoSources.coupleId eq resolved.coupleId }.singleOrNull() }
             val own = resolved.source as? OwnPhotoSource
             call.respond(
@@ -143,7 +148,8 @@ fun Route.photoRoutes() {
 
         // Alben einer Immich-Instanz auflisten, bevor sie gespeichert wird (Schritt 1 der Einrichtung)
         post("/immich/albums") {
-            requireSource() ?: return@post
+            val (userId, _) = requireSource() ?: return@post
+            albumsLimiter.hit(userId.toString())?.let { call.respondRateLimited(it); return@post }
             val request = call.receive<ImmichAlbumsRequest>()
             (ImmichClient.checkUrl(request.url.trim()) as? UrlGuard.Check.Bad)?.let {
                 call.respond(HttpStatusCode.BadRequest, ErrorResponse(it.message))

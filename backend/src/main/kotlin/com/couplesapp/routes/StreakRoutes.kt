@@ -21,7 +21,7 @@ internal val STREAK_ZONE: ZoneId = ZoneId.of(System.getenv("STREAK_ZONE") ?: "Eu
 
 fun streakToday(): LocalDate = LocalDate.now(STREAK_ZONE)
 
-/** Merkt, dass die Person heute etwas getan hat (Stimmung, Quiz durchgespielt, Haustier gestreichelt). */
+/** Merkt, dass die Person heute etwas getan hat (Stimmung, Quiz durchgespielt, Haustier gestreichelt, Frage des Tages, ein Spielzug, eine Berührung). */
 fun recordActivity(userId: UUID) {
     val today = streakToday()
     val inserted = transaction {

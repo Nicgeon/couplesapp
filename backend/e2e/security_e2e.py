@@ -190,6 +190,45 @@ check("WebSocket ohne Token abgewiesen", " 401" in ws_status(None), ws_status(No
 check("WebSocket mit falschem Token abgewiesen", " 401" in ws_status("abc.def.ghi"))
 check("WebSocket mit Token erlaubt", " 101" in ws_status(a1), ws_status(a1))
 
+# ---- 6. Abgemeldete Sitzungen verlieren auch ihre Live-Verbindungen; Adressen mit mehreren Empfängern gibt es nicht -----------------------
+def ws_open(token):
+    so = socket.create_connection((u.hostname, u.port or 80), timeout=10)
+    so.sendall((f"GET /ws/mood HTTP/1.1\r\nHost: {u.hostname}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nX-Forwarded-For: {IP['X-Forwarded-For']}\r\nAuthorization: Bearer {token}\r\n\r\n").encode())
+    head = so.recv(400)
+    return so if b" 101 " in head.split(b"\r\n")[0] else None
+
+def closed_within(so, seconds=5):
+    so.settimeout(seconds)
+    try:
+        while True:
+            if not so.recv(100): return True   # Gegenstelle hat geschlossen
+    except socket.timeout: return False
+    except OSError: return True
+
+IP6 = {"X-Forwarded-For": f"10.251.{int(sfx[:2],16)}.{int(sfx[2:4],16)}"}  # eigene Adresse, damit die Begrenzung der Registrierung aus den Abschnitten davor nicht mitzählt
+wt = register("ws", IP6)
+so = ws_open(wt)
+check("Live-Verbindung steht", so is not None)
+req("POST", "/auth/logout", wt)
+check("Abmelden schließt die Live-Verbindung der Sitzung", so is not None and closed_within(so))
+
+email = f"sec-ws2-{sfx}@test.invalid"
+s, b, _ = req("POST", "/auth/register", headers=IP6, body={"email": email, "password": "Kaffee-am-Morgen"}); first = js(b)
+s, b, _ = req("POST", "/auth/login", headers=IP6, body={"email": email, "password": "Kaffee-am-Morgen"}); second = js(b)
+so1 = ws_open(first["token"]); so2 = ws_open(second["token"])
+check("zwei Live-Verbindungen zweier Sitzungen", so1 is not None and so2 is not None)
+req("DELETE", f"/account/sessions/{[x for x in js(req('GET', '/account/sessions', second['token'])[1])['sessions'] if not x['current']][0]['id']}", second["token"])
+check("ein widerrufenes Gerät verliert seine Live-Verbindung", so1 is not None and closed_within(so1))
+check("die Verbindung der anderen Sitzung bleibt", so2 is not None and not closed_within(so2, 1.5))
+req("POST", "/auth/logout-all", second["token"])
+check("Überall abmelden schließt auch den Rest", so2 is not None and closed_within(so2))
+
+for bad in (f"x,victim-{sfx}@test.invalid", f"<x>@test.invalid", "x@y", f"a b-{sfx}@test.invalid", f"\"x\"@test.invalid", f"x;y-{sfx}@test.invalid"):
+    s, _, _ = req("POST", "/auth/register", headers=IP6, body={"email": bad, "password": "Kaffee-am-Morgen"})
+    check(f"Adresse {bad!r} wird abgewiesen", s == 400, s)
+s, _, _ = req("POST", "/auth/register", headers=IP6, body={"email": f"vor.name+tag-{sfx}@sub.test.invalid", "password": "Kaffee-am-Morgen"})
+check("gewöhnliche Adresse mit Plus und Subdomain wird angenommen", s == 201, s)
+
 print()
 print("ALLES BESTANDEN" if not FAILS else f"{len(FAILS)} FEHLER: " + "; ".join(FAILS[:15]))
 sys.exit(1 if FAILS else 0)

@@ -111,13 +111,18 @@ object SessionService {
             ?.let { it[AuthSessions.revokedAt] == null && it[AuthSessions.expiresAt].isAfter(Instant.now()) } ?: false
     }
 
-    fun revoke(userId: UUID, sessionId: UUID): Boolean = transaction {
-        AuthSessions.update({ (AuthSessions.id eq sessionId) and (AuthSessions.userId eq userId) and (AuthSessions.revokedAt.isNull()) }) {
-            it[revokedAt] = Instant.now()
-        } > 0
+    /** Beendet die Sitzung samt ihren offenen Live-Verbindungen (ein widerrufenes Gerät bekäme sonst weiter Meldungen). */
+    fun revoke(userId: UUID, sessionId: UUID): Boolean {
+        val revoked = transaction {
+            AuthSessions.update({ (AuthSessions.id eq sessionId) and (AuthSessions.userId eq userId) and (AuthSessions.revokedAt.isNull()) }) {
+                it[revokedAt] = Instant.now()
+            } > 0
+        }
+        if (revoked) com.couplesapp.ws.SocketRegistry.closeSessions(userId, sessionId = sessionId)
+        return revoked
     }
 
-    /** Beendet alle Sitzungen der Person, außer [except] (z. B. nach einer Passwortänderung die aktuelle). */
+    /** Beendet alle Sitzungen der Person, außer [except] (z. B. nach einer Passwortänderung die aktuelle), und schließt deren Live-Verbindungen. */
     fun revokeAll(userId: UUID, except: UUID? = null) {
         transaction {
             AuthSessions.update({
@@ -125,6 +130,7 @@ object SessionService {
                     (if (except != null) AuthSessions.id neq except else org.jetbrains.exposed.sql.Op.TRUE)
             }) { it[revokedAt] = Instant.now() }
         }
+        com.couplesapp.ws.SocketRegistry.closeSessions(userId, except = except)
     }
 
     data class SessionInfo(val id: UUID, val deviceName: String?, val createdAt: Instant, val lastUsedAt: Instant)

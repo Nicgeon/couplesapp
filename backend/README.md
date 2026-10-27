@@ -141,7 +141,9 @@ SMTP_PASSWORD=dein-passwort-oder-app-passwort
 SMTP_FROM=couples-app@deine-domain.de
 ```
 Bei Gmail z. B. braucht es ein "App-Passwort" statt des normalen
-Kontopassworts.
+Kontopassworts. Das Backend verlangt eine verschlüsselte Verbindung (STARTTLS auf Port 587, TLS auf Port 465) und prüft das Zertifikat des
+Mailservers; nur für ein lokales Relay ohne TLS gibt es `SMTP_INSECURE=true`. Der Versand läuft im Hintergrund mit Zeitgrenzen, ein Fehler steht
+nur als Klasse im Log (nie Adresse oder Code). Als E-Mail-Adresse gilt nur `name@domain.tld` ohne Komma, Strichpunkt, Klammern und Anführungszeichen.
 
 ## Anmeldung und Sitzungen
 
@@ -150,13 +152,15 @@ Kontopassworts.
   später noch einmal benutzt (außer in den ersten 60 Sekunden, falls eine Antwort verloren ging), endet die ganze Sitzung.
 - Jede Anmeldung ist eine **Sitzung** (`auth_sessions`). `GET /account/sessions` listet sie, `DELETE /account/sessions/{id}` beendet
   eine, `POST /auth/logout` die aktuelle, `POST /auth/logout-all` alle. Eine Passwortänderung beendet alle anderen Sitzungen,
-  ein Passwort-Reset alle. Beendete Sitzungen sind sofort ungültig, auch ihr Zugriffs-Token.
+  ein Passwort-Reset alle. Beendete Sitzungen sind sofort ungültig, auch ihr Zugriffs-Token, und ihre offenen Live-Verbindungen (Websockets)
+  werden geschlossen (`ws/SocketRegistry`; auch beim Löschen des Kontos). Eine Live-Verbindung merkt sich dafür ihre Sitzung.
 - Alte Tokens ohne Sitzung (vor dieser Version) gelten bis zu ihrem Ablauf; `POST /auth/upgrade` stellt sie auf eine Sitzung um (macht die App von selbst).
 - **Begrenzungen** (im Speicher, je Instanz): Anmeldung 8 Fehlversuche je E-Mail in 15 Minuten, danach Pause (`429` mit `Retry-After`),
   dazu Grenzen je IP für Anmeldung, Registrierung, Passwort-Reset und Erneuerung; Reset-Codes werden nach 5 falschen Versuchen ungültig.
 - **Passwörter:** 8 bis 72 Byte, nicht zu einfach, nicht die E-Mail-Adresse.
 - Hinter einem Reverse-Proxy steht die Client-Adresse im letzten Eintrag von `X-Forwarded-For`. Ohne Proxy `TRUST_PROXY=false` setzen,
-  sonst ließe sich die Begrenzung je IP umgehen. Meldet der Proxy `X-Forwarded-Proto: https`, sendet das Backend `Strict-Transport-Security`.
+  sonst ließe sich die Begrenzung je IP umgehen. Stehen zwei Proxys hintereinander (zum Beispiel Cloudflare vor dem eigenen Proxy), ist der letzte
+  Eintrag die Adresse des ersten Proxys: Dann teilen sich alle Personen eine Begrenzung, und der eigene Proxy muss die echte Adresse als letzten Eintrag setzen. Meldet der Proxy `X-Forwarded-Proto: https`, sendet das Backend `Strict-Transport-Security`.
 - Die App spricht nur https (Debug-Builds dürfen http), speichert die Tokens mit einem Schlüssel im Android Keystore verschlüsselt und
   nimmt nichts in Backups auf. Zertifikats-Pinning gibt es bewusst nicht: Bei eigenen Servern mit wechselnden Zertifikaten würde es aussperren.
 
@@ -332,7 +336,10 @@ wiederholt, ein dauerhaft verschwundenes Ziel (404/410, FCM „UNREGISTERED“) 
   (Nginx: `client_max_body_size 20m;`).
 - **Immich:** Das Paar gibt Adresse und API-Schlüssel an und wählt ein Album. Das Backend ruft Immich auf (der Schlüssel erreicht nie ein Gerät und
   liegt mit AES-GCM verschlüsselt in der Datenbank; `SECRETS_KEY` bestimmt den Schlüssel). Läuft Immich im selben Netz wie das Backend, brauchen
-  `IMMICH_ALLOW_HTTP=1` und `IMMICH_ALLOW_PRIVATE=1`.
+  `IMMICH_ALLOW_HTTP=1` und `IMMICH_ALLOW_PRIVATE=1`. Auch dann bleiben Link-Local-Adressen (dort liegen die Cloud-Metadaten), „alle Adressen“, Multicast und
+  Reserviertes gesperrt, ebenso IPv6-Übergangsadressen (NAT64, 6to4), die darauf zeigen (`push/UrlGuard`). Wer private Netze erlaubt, erlaubt allen
+  Personen mit einem Paar, von diesem Server aus Adressen im eigenen Netz abzufragen (die Albumliste ist auf 20 je Stunde begrenzt): nur auf einem
+  Server einschalten, dem ihr vertraut.
   **Nötige Berechtigungen des API-Schlüssels** (Immich: Kontoeinstellungen > API-Schlüssel > Neuer Schlüssel): `album.read`, `album.create`,
   `albumAsset.create`, `albumAsset.delete`, `asset.read`, `asset.view`, `asset.upload`. Mehr nicht. Heißen sie in einer älteren Immich-Version anders, hilft „Alle“ als Notlösung. „Löschen“ nimmt das Foto nur aus dem Album, es bleibt in Immich.
 - **Fotoquelle als Vorschlag:** `PUT /photos/source` ändert die Quelle nicht sofort, sondern legt einen **Vorschlag** an (Tabelle `photo_source_proposals`, ein offener je Paar, der Schlüssel liegt verschlüsselt wie bei `photo_sources`). Die **andere** Person nimmt ihn an (`POST /photos/source/accept`) oder lehnt ihn ab; wer vorgeschlagen hat, zieht ihn über `POST /photos/source/decline` zurück. Schlägt die andere Person etwas anderes vor, ersetzt das den offenen Vorschlag und die erste wird erneut gefragt. Bis zur Annahme gilt die bisherige Quelle; `GET /photos/source` nennt den offenen Vorschlag als `proposal` (`mine`, `type`, `immichHost`, `immichAlbum`, nie den Schlüssel). `PUT` antwortet `proposed` oder `unchanged` (der eigene Speicher ist schon aktiv). Meldung `photo_source` mit `action` `proposed`, `accepted`, `declined` (nie mit Adresse oder Schlüssel), Grenze 20 Vorschläge je Stunde und Person, Export `photos/index.json` (Feld `proposal`), Löschung mit Konto und Paar. `e2e/photos_e2e.py` startet dafür ein kleines Fake-Immich und braucht `IMMICH_ALLOW_HTTP=1` und `IMMICH_ALLOW_PRIVATE=1`.

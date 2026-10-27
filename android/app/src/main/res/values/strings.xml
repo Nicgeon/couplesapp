@@ -1820,7 +1820,6 @@
     <string name="games_draw_color">Colour %1$d</string>
     <string name="games_draw_canvas_cd">Drawing canvas, 16 by 16 pixels. Tap or drag to paint.</string>
     <string name="games_draw_picture_cd">Pixel drawing</string>
-    <string name="games_draw_last_title">Last round</string>
     <string name="games_draw_last_solved">Guessed in %1$d tries</string>
     <string name="games_draw_last_missed">Not guessed</string>
     <string name="games_draw_your_word_label">Your word</string>

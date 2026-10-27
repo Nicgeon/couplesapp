@@ -1820,7 +1820,6 @@
     <string name="games_draw_color">Farbe %1$d</string>
     <string name="games_draw_canvas_cd">Zeichenblatt, 16 mal 16 Pixel. Tippen oder ziehen zum Malen.</string>
     <string name="games_draw_picture_cd">Pixelbild</string>
-    <string name="games_draw_last_title">Letzte Runde</string>
     <string name="games_draw_last_solved">Erraten in %1$d Versuchen</string>
     <string name="games_draw_last_missed">Nicht erraten</string>
     <string name="games_draw_your_word_label">Dein Wort</string>

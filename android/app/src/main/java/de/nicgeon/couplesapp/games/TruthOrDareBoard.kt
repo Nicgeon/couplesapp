@@ -169,7 +169,7 @@ internal fun TdContent(
         }
         Counters(c, shown, pops)
         if (view.phase != "over") {
-            Box(contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.padding(top = 12.dp), contentAlignment = Alignment.TopCenter) {
                 Pips(shown.skips.getOrElse(c.seat) { 0 }, shown.maxSkips, LogoTone.EMBER, t(R.string.games_td_skips_used))
                 skipPop?.let { SinkChip(it, t(R.string.games_td_minus_left), Modifier.align(Alignment.TopCenter)) }
             }
@@ -182,7 +182,7 @@ internal fun TdContent(
 @Composable
 private fun Choose(c: GameCtx, view: TdView, active: Boolean, onPick: (String) -> Unit, chosen: String?, angle: () -> Float, pressed: String?) {
     val scheme = MaterialTheme.colorScheme
-    GameCardFrame(GameKind.TRUTHDARE, padding = PaddingValues(start = 12.dp, end = 12.dp, top = 22.dp, bottom = 20.dp)) {
+    GameCardFrame(GameKind.TRUTHDARE, padding = PaddingValues(start = 12.dp, end = 12.dp, top = 36.dp, bottom = 22.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val width = ((maxWidth - 12.dp * 3) / 2).coerceAtMost(136.dp)
             val height = width * 190f / 136f
@@ -440,7 +440,7 @@ private fun SinkChip(pop: DeltaPop, label: String, modifier: Modifier = Modifier
         pop.value, label = label,
         modifier = modifier.graphicsLayer {
             val p = if (reduce) 0f else progress.value
-            translationY = -30.dp.toPx() + 28.dp.toPx() * p
+            translationY = -26.dp.toPx() + 24.dp.toPx() * p
             alpha = if (p > 0.4f) 1f - (p - 0.4f) / 0.6f else 1f
         }
     )

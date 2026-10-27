@@ -257,21 +257,21 @@ enum class SealKind { WIN, DRAW, LOSE }
 
 /**
  * Das Siegel am Ende einer Partie: Stern (gewonnen, volle Farbe des Spiels), Gleichheitszeichen (unentschieden, Kartenfläche) oder Fahne (verloren, grau).
- * Es fällt von oben auf die Karte (0,45 s); mit „Weniger Bewegung“ liegt es einfach da.
+ * Es fällt von oben auf die Karte (0,45 s); mit „Weniger Bewegung“ (oder [animate] = false, für Standbilder) liegt es einfach da.
  */
 @Composable
-internal fun GameSeal(kind: SealKind, tone: LogoTone, label: String, modifier: Modifier = Modifier, sub: String? = null, size: Dp = 96.dp) {
+internal fun GameSeal(kind: SealKind, tone: LogoTone, label: String, modifier: Modifier = Modifier, sub: String? = null, size: Dp = 96.dp, animate: Boolean = true) {
     val colors = tone.cardColors()
     val scheme = MaterialTheme.colorScheme
-    val reduce = reduceMotion()
-    val drop = remember { Animatable(if (reduce) 1f else 0f) }
-    LaunchedEffect(Unit) { if (!reduce) drop.animateTo(1f, tween(450, easing = CardMotion.Overshoot)) }
+    val still = reduceMotion() || !animate
+    val drop = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) { if (!still) drop.animateTo(1f, tween(450, easing = CardMotion.Overshoot)) }
     val fill = when (kind) { SealKind.WIN -> colors.edge; SealKind.DRAW -> scheme.surface; SealKind.LOSE -> scheme.surfaceVariant }
     val ink = when (kind) { SealKind.WIN -> colors.ink; SealKind.DRAW -> colors.edge; SealKind.LOSE -> scheme.onSurfaceVariant }
     val ring = if (kind == SealKind.LOSE) scheme.outlineVariant else colors.edge
     val ribbon = lerp(scheme.background, colors.edge, 0.75f)
     val height = size * 108f / 96f
-    Column(modifier.semantics(mergeDescendants = true) { contentDescription = if (sub != null) "$label. $sub" else label }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier.semantics(mergeDescendants = true) { contentDescription = if (sub != null) "$label. $sub" else label }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
             Modifier.size(size, height).graphicsLayer {
                 val p = drop.value

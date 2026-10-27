@@ -61,8 +61,8 @@ class GamesRenderTest : RenderTestBase() {
 
     private fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
 
-    private fun board(name: String, kind: GameKind, state: String, game: GameInfo = info(kind.wire), dark: Boolean = false, lang: String = "de", height: Int = 1500, typed: String = "") =
-        render(name, dark, 390, height, lang = lang) {
+    private fun board(name: String, kind: GameKind, state: String, game: GameInfo = info(kind.wire), dark: Boolean = false, lang: String = "de", height: Int = 1500, typed: String = "", frames: Int = 2) =
+        render(name, dark, 390, height, frames = frames, lang = lang) {
             Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                 Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
                     StatusChip(game, "Ben", tone = if (kind.cardLook) kind.tone else null)
@@ -164,6 +164,11 @@ class GamesRenderTest : RenderTestBase() {
     private val picture = ("0".repeat(34) + "2".repeat(8) + "0".repeat(8) + "1".repeat(6) + "0".repeat(10) + "5".repeat(12) + "0".repeat(30) + "6".repeat(6) + "0".repeat(142)).take(256).padEnd(256, '0')
     @Test fun drawPickLight() = board("games_draw_pick_light", GameKind.DRAW, """{"lang":"de","round":0,"rounds":4,"phase":"pick","drawer":0,"maxGuesses":3,"choices":["Haus","Katze","Kuchen"],"word":null,"pixels":null,"guesses":[],"scores":[0,0],"last":null}""", height = 800)
     @Test fun drawEditDark() = board("games_draw_edit_dark", GameKind.DRAW, """{"lang":"de","round":1,"rounds":4,"phase":"draw","drawer":0,"maxGuesses":3,"choices":null,"word":"Katze","pixels":null,"guesses":[],"scores":[2,1],"last":{"word":"Haus","solved":true,"guesses":["Dach","Haus"],"pixels":"$picture","drawer":1}}""", dark = true, height = 1700)
+    private val drawOver = """{"lang":"de","round":3,"rounds":4,"phase":"over","drawer":1,"maxGuesses":3,"choices":null,"word":null,"pixels":null,"guesses":["Auto","Haus"],"scores":[7,5],"last":{"word":"Haus","solved":true,"guesses":["Auto","Haus"],"pixels":"$picture","drawer":0}}"""
+    @Test fun drawOverWinLight() = board("games_draw_over_win_light", GameKind.DRAW, drawOver, info("draw", "finished", turnMine = false, result = "win"), height = 1400, frames = 60)
+    @Test fun drawOverLoseDark() = board("games_draw_over_lose_dark", GameKind.DRAW, drawOver.replace("[7,5]", "[5,7]"), info("draw", "finished", turnMine = false, result = "lose"), dark = true, height = 1400, frames = 60)
+    @Test fun drawOverDrawEnglish() = board("games_draw_over_draw_en", GameKind.DRAW, drawOver.replace("[7,5]", "[6,6]").replace("\"lang\":\"de\"", "\"lang\":\"en\""), info("draw", "finished", turnMine = false, result = "draw"), lang = "en", height = 1400, frames = 60)
+    @Test fun drawWaitDark() = board("games_draw_wait_dark", GameKind.DRAW, """{"lang":"de","round":1,"rounds":4,"phase":"draw","drawer":1,"maxGuesses":3,"choices":null,"word":null,"pixels":null,"guesses":[],"scores":[2,1],"last":null}""", info("draw", turnMine = false), dark = true, height = 900)
     @Test fun drawGuessLight() = board("games_draw_guess_light", GameKind.DRAW, """{"lang":"de","round":2,"rounds":4,"phase":"guess","drawer":1,"maxGuesses":3,"choices":null,"word":null,"pixels":"$picture","guesses":["Auto"],"scores":[2,3],"last":null}""", info("draw", turnMine = true), height = 1300)
 
     // --- Wörter-Duell ---
@@ -225,9 +230,9 @@ class GamesRenderTest : RenderTestBase() {
                 }
                 androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) { DeltaChip(2); DeltaChip(-1); DeltaChip(-1, label = "\u22121 übrig") }
                 androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-                    GameSeal(SealKind.WIN, LogoTone.VIOLET, "Gewonnen", size = 84.dp)
-                    GameSeal(SealKind.DRAW, LogoTone.VIOLET, "Remis", size = 84.dp)
-                    GameSeal(SealKind.LOSE, LogoTone.VIOLET, "Verloren", size = 84.dp)
+                    GameSeal(SealKind.WIN, LogoTone.VIOLET, "Gewonnen", size = 84.dp, animate = false)
+                    GameSeal(SealKind.DRAW, LogoTone.VIOLET, "Remis", size = 84.dp, animate = false)
+                    GameSeal(SealKind.LOSE, LogoTone.VIOLET, "Verloren", size = 84.dp, animate = false)
                 }
             }
         }

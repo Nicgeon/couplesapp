@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.random.Random
@@ -12,6 +13,10 @@ import kotlin.random.Random
  * Wahrheit oder Pflicht: ein Spiel ohne Sieger. Wer dran ist, wählt Wahrheit oder Pflicht (`{"type":"choose","pick":"truth"|"dare"}`), bekommt eine Karte
  * und sagt danach „erledigt“ oder „überspringen“ (`{"type":"done"}`, `{"type":"skip"}`, je Person höchstens dreimal). Dann ist die andere Person dran.
  * Wer genug hat, beendet das Spiel (`{"type":"end"}`). Alle Karten sind liebevoll gemeint; es gibt nichts, was man nicht ablehnen dürfte.
+ *
+ * Den Text der gezogenen Karte sieht nur, wer sie gezogen hat (`actor` im Zustand): Ein Pflicht kann eine Überraschung sein, und eine Frage liest die Person
+ * der anderen vor. Die andere Person sieht die Art der Karte, aber keinen Text. Ist die Karte erledigt, steht der Text in `last` für beide; eine übersprungene
+ * Karte bleibt für die andere Person geheim. Zustände ohne `actor` (Spiele von vor dieser Regel) zeigen die Karte weiter beiden.
  */
 object TruthOrDare : GameEngine {
     override val kind = "truthdare"
@@ -54,7 +59,7 @@ object TruthOrDare : GameEngine {
                 val pick = free.random(rng)
                 used.add(key(pick))
                 val card = JsonObject(mapOf("type" to JsonPrimitive(type), "text" to JsonPrimitive(cards[pick])))
-                Outcome.Applied(JsonObject(state + mapOf("phase" to JsonPrimitive("do"), "card" to card, "used" to intArray(used))), seat)
+                Outcome.Applied(JsonObject(state + mapOf("phase" to JsonPrimitive("do"), "card" to card, "actor" to JsonPrimitive(seat), "used" to intArray(used))), seat)
             }
             "done", "skip" -> {
                 if (phase != "do") return reject("Erst eine Karte ziehen")
@@ -68,7 +73,7 @@ object TruthOrDare : GameEngine {
                 val card = state.obj("card")
                 val last = JsonObject(mapOf("type" to (card?.get("type") ?: JsonNull), "text" to (card?.get("text") ?: JsonNull), "seat" to JsonPrimitive(seat), "skipped" to JsonPrimitive(skipped)))
                 Outcome.Applied(
-                    JsonObject(state + mapOf("phase" to JsonPrimitive("choose"), "card" to JsonNull, "round" to JsonPrimitive(round + 1), "done" to intArray(done), "skips" to intArray(skips), "last" to last)),
+                    JsonObject((state - "actor") + mapOf("phase" to JsonPrimitive("choose"), "card" to JsonNull, "round" to JsonPrimitive(round + 1), "done" to intArray(done), "skips" to intArray(skips), "last" to last)),
                     other(seat)
                 )
             }
@@ -78,13 +83,18 @@ object TruthOrDare : GameEngine {
     }
 
     override fun view(state: JsonObject, seat: Int): JsonObject = buildJsonObject {
+        val actor = state.int("actor")
+        val card = state.obj("card")
+        val last = state.obj("last")
         put("lang", state.str("lang") ?: "de")
         put("phase", state.str("phase") ?: "choose")
         put("round", state.int("round") ?: 0)
         put("maxSkips", MAX_SKIPS)
-        put("card", state["card"] ?: JsonNull)
+        // Die Art der Karte sieht die andere Person, den Text nicht
+        put("card", if (card != null && actor != null && actor != seat) JsonObject(card.filterKeys { it != "text" } + ("hidden" to JsonPrimitive(true))) else state["card"] ?: JsonNull)
         put("done", state["done"] ?: JsonArray(emptyList()))
         put("skips", state["skips"] ?: JsonArray(emptyList()))
-        put("last", state["last"] ?: JsonNull)
+        // Eine übersprungene Karte bleibt für die andere Person geheim, eine erledigte ist danach kein Geheimnis mehr
+        put("last", if (last != null && (last["skipped"] as? JsonPrimitive)?.booleanOrNull == true && last.int("seat") != seat) JsonObject(last.filterKeys { it != "text" } + ("hidden" to JsonPrimitive(true))) else last ?: JsonNull)
     }
 }

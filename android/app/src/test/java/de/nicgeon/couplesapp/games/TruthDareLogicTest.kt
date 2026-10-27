@@ -59,6 +59,22 @@ class TruthDareLogicTest {
         assertNull(tdEvent(tdView(state("do", 3, dare)), tdView(state("choose", 4))))
     }
 
+    @Test fun `Eine geheime Karte hat keinen Text, die uebersprungene der anderen auch nicht`() {
+        val hidden = tdView(state("do", 3, """{"type":"dare","hidden":true}"""))
+        assertEquals("dare", hidden.cardType)
+        assertNull(hidden.cardText)
+        assertTrue(hidden.cardHidden)
+        assertTrue(!tdView(state("do", 3, dare)).cardHidden)
+        assertTrue(!tdView(state("choose", 3)).cardHidden)
+        val last = tdView(state("choose", 4, last = """{"type":"dare","seat":1,"skipped":true,"hidden":true}""")).last!!
+        assertNull(last.text)
+        assertEquals(1, last.seat)
+        // erledigt und geheim gezogen: die Karte fliegt ohne Text weg, der Text steht danach nur in „last“
+        val done = tdView(state("choose", 4, "null", "[1,1]", "[0,0]", """{"type":"dare","text":"Eine Umarmung.","seat":1,"skipped":false}"""))
+        assertEquals(TdEvent.Finished(1, false, "dare", null), tdEvent(hidden, done))
+        assertEquals("Eine Umarmung.", done.last!!.text)
+    }
+
     @Test fun `Uebrige Ueberspringen zaehlt je Platz`() {
         val v = tdView(state("do", 1, dare, skips = "[3,1]"))
         assertEquals(0, skipsLeft(v, 0))

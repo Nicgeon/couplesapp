@@ -334,6 +334,34 @@ class GameEnginesTest {
         assertEquals(JsonNull, done.state["card"])
     }
 
+    @Test fun `Wahrheit oder Pflicht - den Text der Karte sieht nur, wer sie zieht`() {
+        val c = TruthOrDare.create(none, "de", Random(4))
+        val seat = c.turn!!
+        val drawn = TruthOrDare.mv(c.state, seat, """{"type":"choose","pick":"dare"}""").ok()
+        val mine = TruthOrDare.view(drawn.state, seat)["card"]!!.jsonObject
+        assertTrue(mine["text"]!!.jsonPrimitive.content.isNotEmpty())
+        assertNull(mine["hidden"])
+        val theirs = TruthOrDare.view(drawn.state, 1 - seat)["card"]!!.jsonObject
+        assertEquals("dare", theirs["type"]!!.jsonPrimitive.content)
+        assertNull(theirs["text"])
+        assertEquals("true", theirs["hidden"]!!.jsonPrimitive.content)
+        // erledigt: der Text steht danach für beide in „last“ (kein Geheimnis mehr)
+        val text = mine["text"]!!.jsonPrimitive.content
+        val done = TruthOrDare.mv(drawn.state, seat, """{"type":"done"}""").ok()
+        assertNull(done.state["actor"])
+        for (s in 0..1) assertEquals(text, TruthOrDare.view(done.state, s)["last"]!!.jsonObject["text"]!!.jsonPrimitive.content)
+        // übersprungen: die andere Person erfährt den Text nie, wer übersprungen hat, sieht ihn weiter
+        val skipped = TruthOrDare.mv(drawn.state, seat, """{"type":"skip"}""").ok()
+        assertEquals(text, TruthOrDare.view(skipped.state, seat)["last"]!!.jsonObject["text"]!!.jsonPrimitive.content)
+        val lastTheirs = TruthOrDare.view(skipped.state, 1 - seat)["last"]!!.jsonObject
+        assertNull(lastTheirs["text"])
+        assertEquals("true", lastTheirs["hidden"]!!.jsonPrimitive.content)
+        assertEquals("dare", lastTheirs["type"]!!.jsonPrimitive.content)
+        // ein Spiel von vor dieser Regel (ohne „actor“) zeigt die Karte beiden
+        val legacy = JsonObject(drawn.state - "actor")
+        for (s in 0..1) assertEquals(text, TruthOrDare.view(legacy, s)["card"]!!.jsonObject["text"]!!.jsonPrimitive.content)
+    }
+
     @Test fun `Wahrheit oder Pflicht - hoechstens dreimal ueberspringen`() {
         var s = TruthOrDare.create(none, "en", Random(4)).state
         var seat = 0

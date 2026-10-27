@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -88,6 +89,16 @@ internal fun TruthOrDareBoard(c: GameCtx) {
     val stamp = remember { Animatable(1f) }
     val ripple = remember { Animatable(0f) }
 
+    // Das Ereignis dieses Stands steht schon in der Komposition fest, nicht erst im Effekt: sonst zeigt genau ein Bild den neuen Stand ohne Bewegung (das
+    // Aufblitzen der fertigen Karte zwischen den Stapeln). Bis der Effekt läuft, zeigt dieses Bild den ersten Augenblick der Bewegung.
+    val pending = if (!reduce && stage is TdStage.Idle && view != previous) tdEvent(previous, view) else null
+    val shownStage = if (stage !is TdStage.Idle) stage else when (pending) {
+        is TdEvent.Drawn -> TdStage.FlipOut(pending.type)
+        is TdEvent.Finished -> TdStage.Exit(pending)
+        null -> TdStage.Idle
+    }
+    val starting = stage is TdStage.Idle && pending != null
+
     LaunchedEffect(c.busy) { if (!c.busy) pressed = null }
     LaunchedEffect(view) {
         val before = previous
@@ -99,26 +110,27 @@ internal fun TruthOrDareBoard(c: GameCtx) {
         try {
             when (event) {
                 is TdEvent.Drawn -> {
-                    stage = TdStage.FlipOut(event.type)
                     angle.snapTo(0f)
-                    angle.animateTo(90f, tween(260, easing = FastOutLinearInEasing))
-                    stage = TdStage.FlipIn(event.type)
+                    stage = TdStage.FlipOut(event.type)
+                    angle.animateTo(90f, tween(240, easing = FastOutLinearInEasing))
                     angle.snapTo(-90f)
-                    angle.animateTo(0f, tween(460, easing = CardMotion.Flip))
+                    stage = TdStage.FlipIn(event.type)
+                    angle.animateTo(0f, tween(420, easing = LinearOutSlowInEasing))
                 }
                 is TdEvent.Finished -> {
                     held = before
-                    stage = TdStage.Exit(event)
                     exit.snapTo(0f); stamp.snapTo(0f); ripple.snapTo(0f)
+                    stage = TdStage.Exit(event)
                     coroutineScope {
                         launch { stamp.animateTo(1f, tween(260, easing = CardMotion.Overshoot)) }
                         if (!event.skipped) launch { ripple.animateTo(1f, tween(700, easing = LinearOutSlowInEasing)) }
-                        delay(if (event.skipped) 380 else 520)
+                        delay(if (event.skipped) 320 else 440)
                         held = null
                         popId++
                         if (!event.skipped) pops = pops.mapIndexed { i, p -> if (i == event.seat) DeltaPop(1, popId) else p }
                         else if (event.seat == c.seat) skipPop = DeltaPop(-1, popId)
-                        exit.animateTo(1f, tween(if (event.skipped) 500 else 550, easing = CardMotion.Flip))
+                        // Wegfliegen beschleunigt (langsam los, dann schnell hinaus); mit einer schnell startenden Kurve wäre die Karte im ersten Augenblick schon weg
+                        exit.animateTo(1f, tween(if (event.skipped) 480 else 560, easing = FastOutLinearInEasing))
                     }
                 }
             }
@@ -129,7 +141,10 @@ internal fun TruthOrDareBoard(c: GameCtx) {
     }
 
     TdContent(
-        c = c, view = view, shown = held ?: view, stage = stage, anim = TdAnim(angle = { angle.value }, exit = { exit.value }, stamp = { stamp.value }, ripple = { ripple.value }),
+        c = c, view = view,
+        shown = if (starting && pending is TdEvent.Finished) previous ?: view else held ?: view,
+        stage = shownStage,
+        anim = if (starting) TdAnim.START else TdAnim(angle = { angle.value }, exit = { exit.value }, stamp = { stamp.value }, ripple = { ripple.value }),
         pops = pops, skipPop = skipPop, pressed = pressed,
         onPick = { type -> pressed = type; c.send(move("type" to "choose", "pick" to type)) }
     )
@@ -146,7 +161,12 @@ internal sealed interface TdStage {
 }
 
 /** Die laufenden Werte der Bewegung, als Funktionen gelesen, damit nur die Zeichenebene neu gezeichnet wird. */
-internal class TdAnim(val angle: () -> Float = { 0f }, val exit: () -> Float = { 0f }, val stamp: () -> Float = { 1f }, val ripple: () -> Float = { 0f })
+internal class TdAnim(val angle: () -> Float = { 0f }, val exit: () -> Float = { 0f }, val stamp: () -> Float = { 1f }, val ripple: () -> Float = { 0f }) {
+    companion object {
+        /** Der erste Augenblick jeder Bewegung: Stapel gerade, Karte an ihrem Platz, Stempel noch groß. */
+        val START = TdAnim(stamp = { 0f })
+    }
+}
 
 private val TRUTH_TONE = LogoTone.DUSK
 private val DARE_TONE = LogoTone.EMBER
@@ -163,7 +183,7 @@ internal fun TdContent(
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         when {
             stage is TdStage.FlipOut -> Choose(c, view, active = c.game.isActive, onPick = onPick, chosen = stage.type, angle = anim.angle, pressed = null)
-            stage is TdStage.Exit -> Leaving(stage.event, anim)
+            stage is TdStage.Exit -> Leaving(c, shown, stage.event, anim)
             drawn -> Card(c, view, if (stage is TdStage.FlipIn) anim.angle else { { 0f } })
             else -> Choose(c, view, active = c.game.isActive && view.phase == "choose", onPick = onPick, chosen = null, angle = { 0f }, pressed = pressed)
         }
@@ -222,7 +242,7 @@ private fun LastLine(last: TdLast, c: GameCtx) {
     val kind = nameOf(last.type)
     val verb = t(if (last.skipped) R.string.games_td_last_skipped_word else R.string.games_td_last_done_word)
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 26.dp).semantics(mergeDescendants = true) { contentDescription = t(R.string.games_td_last_line, who, kind, verb) + ": " + last.text },
+        Modifier.fillMaxWidth().padding(horizontal = 26.dp).semantics(mergeDescendants = true) { contentDescription = t(R.string.games_td_last_line, who, kind, verb) + (last.text?.let { ": $it" } ?: "") },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -230,7 +250,7 @@ private fun LastLine(last: TdLast, c: GameCtx) {
             ToneChip(kind, toneOf(last.type))
             Text(verb, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
         }
-        Text(last.text, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 3)
+        last.text?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 3) }
     }
 }
 
@@ -294,12 +314,10 @@ private fun TdIcon(truth: Boolean, size: Dp, color: Color, cutout: Color) {
 /** Die gezogene Karte (dreht sich beim Ziehen auf), darunter der Hinweis und die Knöpfe. */
 @Composable
 private fun Card(c: GameCtx, view: TdView, angle: () -> Float) {
-    val scheme = MaterialTheme.colorScheme
     val type = view.cardType ?: return
-    val left = skipsLeft(view, c.seat)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         TdFace(
-            type, view.cardText.orEmpty(),
+            type, view.cardText, c.partnerName,
             Modifier.graphicsLayer {
                 val a = angle()
                 rotationY = a
@@ -307,43 +325,63 @@ private fun Card(c: GameCtx, view: TdView, angle: () -> Float) {
                 translationY = -8.dp.toPx() * min(1f, abs(a) / 90f)
             }
         )
-        if (c.game.isActive) {
-            if (c.game.turnMine) {
-                Text(
-                    if (left > 0) t(R.string.games_td_read_hint, left) else t(R.string.games_td_read_hint_none),
-                    style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TdButton(t(R.string.games_td_done), Icons.Filled.Check, done = true, enabled = c.myTurn, modifier = Modifier.weight(1f)) { c.send(move("type" to "done")) }
-                    TdButton(t(R.string.games_td_skip_label), Icons.Filled.SkipNext, done = false, enabled = c.myTurn && left > 0, modifier = Modifier.weight(1f)) { c.send(move("type" to "skip")) }
-                }
-            } else Text(t(R.string.games_td_wait_do, c.partnerName), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        }
+        CardControls(c, view, live = true)
     }
 }
 
-/** Die Vorderseite: Ecken mit Buchstabe und Zeichen (unten auf dem Kopf), in der Mitte großes Zeichen, Marke und Text. */
+/** Unter der Karte: für die Person am Zug der Hinweis und „Erledigt“ und „Überspringen“, sonst der Satz „… ist dabei“. Ohne [live] nur als unsichtbarer Platzhalter (die Karte fliegt gerade weg). */
 @Composable
-private fun TdFace(type: String, text: String, modifier: Modifier = Modifier) {
+private fun CardControls(c: GameCtx, view: TdView, live: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    if (!c.game.isActive) return
+    val left = skipsLeft(view, c.seat)
+    val hidden = if (live) Modifier else Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics { }
+    Column(hidden.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (c.game.turnMine) {
+            Text(
+                if (left > 0) t(R.string.games_td_read_hint, left) else t(R.string.games_td_read_hint_none),
+                style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TdButton(t(R.string.games_td_done), Icons.Filled.Check, done = true, enabled = live && c.myTurn, modifier = Modifier.weight(1f)) { c.send(move("type" to "done")) }
+                TdButton(t(R.string.games_td_skip_label), Icons.Filled.SkipNext, done = false, enabled = live && c.myTurn && left > 0, modifier = Modifier.weight(1f)) { c.send(move("type" to "skip")) }
+            }
+        } else Text(t(R.string.games_td_wait_do, c.partnerName), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+}
+
+/**
+ * Die Vorderseite: Ecken mit Buchstabe und Zeichen (unten auf dem Kopf), in der Mitte großes Zeichen, Marke und Text. Ohne [text] ist die Karte geheim (die
+ * andere Person zieht sie, [actorName]): dann steht dort ein Schloss und der Hinweis, dass nur sie sieht, was draufsteht.
+ */
+@Composable
+private fun TdFace(type: String, text: String?, actorName: String, modifier: Modifier = Modifier) {
     val tone = toneOf(type)
     val colors = tone.cardColors()
     val name = nameOf(type)
     val shape = RoundedCornerShape(34.dp)
-    Box(modifier.fillMaxWidth().shadow(6.dp, shape)) {
+    Box(modifier.fillMaxWidth()) {
+        // Ein einfacher Schatten (versetzte dunkle Fläche): ein echter Elevations-Schatten wird in jedem Bild neu berechnet, sobald die Karte sich dreht, und ruckelt
+        Box(Modifier.matchParentSize().offset(y = 6.dp).background(Color.Black.copy(alpha = 0.16f), shape))
         GameCardFrame(
             tone, radius = 34.dp, padding = PaddingValues(0.dp),
             mark = { CornerIndex(name.take(1).uppercase(), tone) { color -> TdIcon(type == "truth", 20.dp, color, colors.wash) } }
         ) {
             Column(
                 Modifier.fillMaxWidth().heightIn(min = 340.dp).padding(horizontal = 32.dp, vertical = 36.dp)
-                    .semantics(mergeDescendants = true) { contentDescription = "$name: $text" },
+                    .semantics(mergeDescendants = true) { contentDescription = if (text != null) "$name: $text" else "$name: " + t(R.string.games_td_secret_title) + ". " + t(R.string.games_td_secret_text, actorName) },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
             ) {
                 Box(Modifier.size(92.dp).background(colors.wash, CircleShape).border(3.dp, colors.edge, CircleShape), contentAlignment = Alignment.Center) {
                     TdIcon(type == "truth", 52.dp, colors.edge, colors.wash)
                 }
                 ToneChip(name, tone)
-                Text(text, fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                if (text != null) Text(text, fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                else {
+                    Icon(Icons.Filled.Lock, contentDescription = null, tint = colors.edge, modifier = Modifier.size(30.dp))
+                    Text(t(R.string.games_td_secret_title), fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(t(R.string.games_td_secret_text, actorName), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                }
             }
         }
     }
@@ -372,15 +410,16 @@ private fun TdButton(label: String, icon: androidx.compose.ui.graphics.vector.Im
 
 /** Die Karte verlässt das Spiel: Stempel („Erledigt“ mit Ring) und Wegfliegen nach oben, „Übersprungen“ kippt und gleitet nach links. */
 @Composable
-private fun Leaving(event: TdEvent.Finished, anim: TdAnim) {
+private fun Leaving(c: GameCtx, view: TdView, event: TdEvent.Finished, anim: TdAnim) {
     val ring = goodColor(CouplesTheme.extras.isDark)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(
             Modifier.fillMaxWidth().graphicsLayer {
                 val p = anim.exit()
                 if (event.skipped) {
                     translationX = -p * (size.width + 80.dp.toPx())
-                    rotationZ = -14f * minOf(1f, p * 3f + 0.4f)
+                    rotationZ = -14f * minOf(1f, p * 4f)
                 } else {
                     translationY = -p * (size.height + 160.dp.toPx())
                     rotationZ = 5f * p
@@ -388,9 +427,9 @@ private fun Leaving(event: TdEvent.Finished, anim: TdAnim) {
             },
             contentAlignment = Alignment.Center
         ) {
-            TdFace(event.type, event.text)
+            TdFace(event.type, event.text, c.partnerName)
             TdStamp(event.skipped, Modifier.graphicsLayer {
-                val grow = 1.9f - 0.9f * anim.stamp()
+                val grow = 1.7f - 0.7f * anim.stamp()
                 scaleX = grow; scaleY = grow
                 rotationZ = if (event.skipped) 6f else -9f
             })
@@ -401,6 +440,9 @@ private fun Leaving(event: TdEvent.Finished, anim: TdAnim) {
                 if (p > 0f && p < 1f) drawCircle(ring.copy(alpha = 0.5f * (1f - p)), radius = (40.dp.toPx() + 130.dp.toPx() * p), center = Offset(size.width / 2f, size.height / 2f), style = Stroke(4.dp.toPx()))
             }
         }
+    }
+    // Der Platz unter der Karte bleibt, damit nichts nach oben springt, während sie davonfliegt
+    CardControls(c, view, live = false)
     }
 }
 

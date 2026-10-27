@@ -190,8 +190,13 @@ mover = a if req("GET", f"/games/{tid}", a)[1]["game"]["turnMine"] else b
 chk("Pflicht ohne Karte geht nicht", req("POST", f"/games/{tid}/move", mover, {"move": {"type": "done"}})[0] == 400)
 s, r = req("POST", f"/games/{tid}/move", mover, {"move": {"type": "choose", "pick": "dare"}})
 chk("Karte gezogen", s == 200 and r["state"]["card"]["type"] == "dare" and r["state"]["card"]["text"], r)
+watcher = b if mover is a else a
+wv = req("GET", f"/games/{tid}", watcher)[1]["state"]
+chk("Wahrheit oder Pflicht: die andere Person sieht die Art der Karte, aber keinen Text", wv["card"]["type"] == "dare" and wv["card"].get("hidden") is True and "text" not in wv["card"], wv)
 s, r = req("POST", f"/games/{tid}/move", mover, {"move": {"type": "done"}})
 chk("Erledigt: die andere Person ist dran", s == 200 and r["game"]["turnMine"] is False, r)
+wl = req("GET", f"/games/{tid}", watcher)[1]["state"]["last"]
+chk("Erledigt: der Text der Karte steht danach für beide in „last“", wl and wl["text"] and wl["skipped"] is False and wl.get("hidden") is None, wl)
 req("DELETE", f"/games/{tid}", a)
 
 # --- Wer kennt wen besser? (Raterunden: Ben antwortet zuerst, Anna rät, dann tauschen sie) ---

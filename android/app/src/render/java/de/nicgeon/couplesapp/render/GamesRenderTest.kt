@@ -192,6 +192,14 @@ class GamesRenderTest : RenderTestBase() {
     @Test fun truthDareCardLight() = board("games_td_card_light", GameKind.TRUTHDARE, tdDoDare, height = 1200)
     @Test fun truthDareCardDark() = board("games_td_card_dark", GameKind.TRUTHDARE, tdDoTruth, dark = true, height = 1200)
     @Test fun truthDareCardWaitingDark() = board("games_td_card_wait_dark", GameKind.TRUTHDARE, tdDoTruth, info("truthdare", turnMine = false), dark = true, height = 1200)
+    // Die geheime Karte der anderen Person: Art sichtbar, Text nicht
+    private val tdHidden = """{"lang":"de","phase":"do","round":3,"maxSkips":3,"card":{"type":"dare","hidden":true},"done":[2,2],"skips":[1,1],"last":null}"""
+    @Test fun truthDareHiddenLight() = board("games_td_hidden_light", GameKind.TRUTHDARE, tdHidden, info("truthdare", turnMine = false), height = 1200)
+    @Test fun truthDareHiddenDarkEnglish() = board("games_td_hidden_en_dark", GameKind.TRUTHDARE, tdHidden.replace("\"lang\":\"de\"", "\"lang\":\"en\""), info("truthdare", turnMine = false), dark = true, lang = "en", height = 1200)
+    @Test fun truthDareChooseSkippedHidden() = board(
+        "games_td_choose_skipped_hidden", GameKind.TRUTHDARE,
+        tdChoose.replace("\"last\":{\"type\":\"dare\",\"text\":\"Gib mir eine Minute lang eine Schulter- oder Handmassage.\",\"seat\":1,\"skipped\":false}", "\"last\":{\"type\":\"dare\",\"seat\":1,\"skipped\":true,\"hidden\":true}"), height = 1000
+    )
     @Test fun truthDareEnglish() = board("games_td_en", GameKind.TRUTHDARE, """{"lang":"en","phase":"do","round":0,"maxSkips":3,"card":{"type":"dare","text":"Tell me three things you love about me without thinking."},"done":[0,0],"skips":[3,0],"last":null}""", lang = "en", height = 1200)
     @Test fun truthDareEnglishChoose() = board("games_td_choose_en", GameKind.TRUTHDARE, tdChoose.replace("\"lang\":\"de\"", "\"lang\":\"en\""), lang = "en", height = 1000)
     @Test fun truthDareOverLight() = board("games_td_over_light", GameKind.TRUTHDARE, tdChoose.replace("\"phase\":\"choose\"", "\"phase\":\"over\""), info("truthdare", "finished", turnMine = false, result = "done"), height = 1000)

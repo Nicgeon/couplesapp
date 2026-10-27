@@ -1872,6 +1872,8 @@
     <string name="games_td_last_done_word">did it</string>
     <string name="games_td_last_skipped_word">skipped</string>
     <string name="games_td_last_line">Last: %1$s, %2$s, %3$s</string>
+    <string name="games_td_secret_title">Secret card</string>
+    <string name="games_td_secret_text">Only %1$s sees what is on it.</string>
     <string name="games_know_progress">Question %1$d of %2$d</string>
     <string name="games_know_hint_answer">%1$s will guess what you pick later. Only you can see your answer.</string>
     <string name="games_know_hint_guess">%1$s has already answered the question. Tap what you think the answer is.</string>

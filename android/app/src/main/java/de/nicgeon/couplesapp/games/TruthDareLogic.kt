@@ -2,21 +2,23 @@ package de.nicgeon.couplesapp.games
 
 import kotlinx.serialization.json.JsonObject
 
-/** Die zuletzt gespielte Karte: [seat] hat sie erledigt oder ([skipped]) übersprungen. */
-internal data class TdLast(val type: String, val text: String, val seat: Int, val skipped: Boolean)
+/** Die zuletzt gespielte Karte: [seat] hat sie erledigt oder ([skipped]) übersprungen. Der [text] fehlt, wenn die Karte übersprungen wurde und die andere Person sie nie sehen soll. */
+internal data class TdLast(val type: String, val text: String?, val seat: Int, val skipped: Boolean)
 
 /** Der Stand von Wahrheit oder Pflicht, so wie ihn das Brett braucht. */
 internal data class TdView(
     val phase: String, val round: Int, val cardType: String?, val cardText: String?, val done: List<Int>, val skips: List<Int>, val maxSkips: Int, val last: TdLast?
 ) {
     val truthCard: Boolean get() = cardType == "truth"
+    /** Die Karte ist gezogen, ihren Text sieht aber nur die andere Person: [cardText] fehlt dann. */
+    val cardHidden: Boolean get() = cardType != null && cardText == null
 }
 
 internal fun tdView(state: JsonObject): TdView {
     val card = state.obj("card")
     val last = state.obj("last")?.let { l ->
         val type = l.str("type") ?: return@let null
-        TdLast(type, l.str("text").orEmpty(), l.int("seat") ?: 0, l.bool("skipped") == true)
+        TdLast(type, l.str("text"), l.int("seat") ?: 0, l.bool("skipped") == true)
     }
     return TdView(
         phase = state.str("phase") ?: "choose", round = state.int("round") ?: 0,
@@ -30,8 +32,8 @@ internal fun tdView(state: JsonObject): TdView {
 internal sealed interface TdEvent {
     /** Es wurde eine Karte der Art [type] gezogen: die Karte dreht sich um. */
     data class Drawn(val type: String) : TdEvent
-    /** Die Karte [type] mit dem Text [text] ist erledigt oder übersprungen: sie fliegt weg. */
-    data class Finished(val seat: Int, val skipped: Boolean, val type: String, val text: String) : TdEvent
+    /** Die Karte [type] mit dem Text [text] (null, wenn ich ihn nicht sehe) ist erledigt oder übersprungen: sie fliegt weg. */
+    data class Finished(val seat: Int, val skipped: Boolean, val type: String, val text: String?) : TdEvent
 }
 
 /**
@@ -43,7 +45,7 @@ internal fun tdEvent(prev: TdView?, now: TdView): TdEvent? {
     if (prev.phase == "choose" && now.phase == "do" && now.cardType != null && now.round == prev.round) return TdEvent.Drawn(now.cardType)
     if (prev.phase == "do" && now.phase == "choose" && now.round == prev.round + 1) {
         val last = now.last ?: return null
-        return TdEvent.Finished(last.seat, last.skipped, prev.cardType ?: last.type, prev.cardText ?: last.text)
+        return TdEvent.Finished(last.seat, last.skipped, prev.cardType ?: last.type, prev.cardText)
     }
     return null
 }

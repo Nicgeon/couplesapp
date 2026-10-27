@@ -103,4 +103,28 @@ object BattleshipRules {
 
     /** Felder → (Spalte, Reihe) als „B3“ für den Bildschirmleser. */
     fun cellName(cell: Int): String = "${'A' + cell % SIZE}${cell / SIZE + 1}"
+
+    /** Nur der Buchstabe der Spalte („B“) und nur die Nummer der Reihe („3“) eines Feldes. */
+    fun columnName(cell: Int): String = "${'A' + cell % SIZE}"
+    fun rowName(cell: Int): String = "${cell / SIZE + 1}"
+
+    /** Das erste Feld, auf das ich noch nicht geschossen habe: dort beginnt das Zielen mit den Knöpfen (Feld 0, wenn alles beschossen ist). */
+    fun firstFree(shots: Set<Int>): Int = (0 until SIZE * SIZE).firstOrNull { it !in shots } ?: 0
+
+    /** Das Zielfeld um [dx] Spalten und [dy] Reihen verschoben; am Rand bleibt es stehen. */
+    fun aimMoved(cell: Int, dx: Int, dy: Int): Int {
+        val x = (cell % SIZE + dx).coerceIn(0, SIZE - 1)
+        val y = (cell / SIZE + dy).coerceIn(0, SIZE - 1)
+        return y * SIZE + x
+    }
+
+    /** Was über ein Feld des Gegners bekannt ist: noch nicht beschossen, Wasser, Treffer oder Treffer auf ein inzwischen versenktes Schiff. */
+    enum class AimState { FREE, MISS, HIT, SUNK }
+
+    fun aimState(cell: Int, shots: Map<Int, Boolean>, sunkCells: Set<Int>): AimState = when {
+        cell !in shots -> AimState.FREE
+        shots[cell] != true -> AimState.MISS
+        cell in sunkCells -> AimState.SUNK
+        else -> AimState.HIT
+    }
 }

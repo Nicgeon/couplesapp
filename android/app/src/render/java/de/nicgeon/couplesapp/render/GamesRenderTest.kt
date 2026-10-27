@@ -21,6 +21,7 @@ import de.nicgeon.couplesapp.games.GameHistoryItem
 import de.nicgeon.couplesapp.games.GameKind
 import de.nicgeon.couplesapp.games.GamesHub
 import de.nicgeon.couplesapp.games.StatusChip
+import de.nicgeon.couplesapp.games.AimPad
 import de.nicgeon.couplesapp.games.FleetEditor
 import de.nicgeon.couplesapp.games.GameHaptics
 import de.nicgeon.couplesapp.games.tone
@@ -117,6 +118,17 @@ class GamesRenderTest : RenderTestBase() {
             }
         }
     }
+    // Zielen mit Koordinaten (nur bei eingeschalteter Bedienhilfe): frei, getroffen und eine Zeile mit langem Namen in großer Schrift
+    private fun aim(name: String, dark: Boolean, lang: String = "de", cell: Int = 21, state: BattleshipRules.AimState = BattleshipRules.AimState.FREE, enabled: Boolean = true) =
+        render(name, dark, 390, 300, lang = lang) {
+            Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                Column(Modifier.padding(16.dp)) { AimPad(cell, state, enabled, onAim = {}) }
+            }
+        }
+    @Test fun aimLight() = aim("games_ship_aim_light", false)
+    @Test fun aimDark() = aim("games_ship_aim_dark", true, cell = 99, state = BattleshipRules.AimState.SUNK)
+    @Test fun aimEnglish() = aim("games_ship_aim_en", false, "en", cell = 45, state = BattleshipRules.AimState.HIT)
+    @Test fun aimDisabled() = aim("games_ship_aim_off", false, state = BattleshipRules.AimState.MISS, enabled = false)
     @Test fun editorLight() = editor("games_ship_editor_light", false)
     @Test fun editorDark() = editor("games_ship_editor_dark", true)
     @Test fun editorEnglish() = editor("games_ship_editor_en", false, "en")

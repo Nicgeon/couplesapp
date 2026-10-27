@@ -124,6 +124,38 @@ class GameLogicTest {
         assertEquals("A1", BattleshipRules.cellName(0))
         assertEquals("J10", BattleshipRules.cellName(99))
         assertEquals("B3", BattleshipRules.cellName(21))
+        assertEquals("B", BattleshipRules.columnName(21))
+        assertEquals("3", BattleshipRules.rowName(21))
+        assertEquals("J", BattleshipRules.columnName(99))
+        assertEquals("10", BattleshipRules.rowName(99))
+    }
+
+    @Test fun `Zielen mit Knoepfen bleibt im Feld und beginnt beim ersten freien Kaestchen`() {
+        assertEquals(1, BattleshipRules.aimMoved(0, 1, 0))
+        assertEquals(10, BattleshipRules.aimMoved(0, 0, 1))
+        // am Rand bleibt das Ziel stehen, es springt nicht in die nächste Reihe
+        assertEquals(0, BattleshipRules.aimMoved(0, -1, 0))
+        assertEquals(0, BattleshipRules.aimMoved(0, 0, -1))
+        assertEquals(9, BattleshipRules.aimMoved(9, 1, 0))
+        assertEquals(99, BattleshipRules.aimMoved(99, 0, 1))
+        assertEquals(21, BattleshipRules.aimMoved(21, 0, 0))
+        // jedes Feld ist über Schritte erreichbar: von A1 nach J10
+        var cell = 0
+        repeat(9) { cell = BattleshipRules.aimMoved(cell, 1, 0) }
+        repeat(9) { cell = BattleshipRules.aimMoved(cell, 0, 1) }
+        assertEquals(99, cell)
+        assertEquals(0, BattleshipRules.firstFree(emptySet()))
+        assertEquals(2, BattleshipRules.firstFree(setOf(0, 1, 5)))
+        assertEquals(0, BattleshipRules.firstFree((0 until 100).toSet()))
+    }
+
+    @Test fun `Der Stand eines Zielfelds unterscheidet frei, Wasser, Treffer und versenkt`() {
+        val shots = mapOf(5 to true, 6 to false, 7 to true)
+        val sunk = setOf(7)
+        assertEquals(BattleshipRules.AimState.FREE, BattleshipRules.aimState(0, shots, sunk))
+        assertEquals(BattleshipRules.AimState.MISS, BattleshipRules.aimState(6, shots, sunk))
+        assertEquals(BattleshipRules.AimState.HIT, BattleshipRules.aimState(5, shots, sunk))
+        assertEquals(BattleshipRules.AimState.SUNK, BattleshipRules.aimState(7, shots, sunk))
     }
 
     // ---------------------------------------------------------------- Zeichnen

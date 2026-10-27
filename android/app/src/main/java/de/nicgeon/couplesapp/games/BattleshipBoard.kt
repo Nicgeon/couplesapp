@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.core.ui.rememberAssistiveTech
 import kotlin.random.Random
 
 /**
@@ -62,7 +63,7 @@ import kotlin.random.Random
  * Chips, welche Schiffe schon unten liegen. Das Ende besiegelt das Siegel.
  */
 @Composable
-internal fun BattleshipBoard(c: GameCtx) {
+internal fun BattleshipBoard(c: GameCtx, aimPad: Boolean = rememberAssistiveTech()) {
     val scheme = MaterialTheme.colorScheme
     val kind = GameKind.BATTLESHIP
     val phase = c.state.str("phase") ?: "setup"
@@ -107,6 +108,11 @@ internal fun BattleshipBoard(c: GameCtx) {
         val callout = rememberShotCallout(shots, sunk.size)
         val theirHits = myShips?.let { ships -> incoming.count { cell -> ships.any { cell in it.cells } } } ?: 0
         val afloat = myShips?.count { ship -> !ship.cells.all { it in incoming } } ?: BattleshipRules.FLEET.size
+        val sunkCells = remember(sunk) { sunk.flatMap { it.cells }.toSet() }
+
+        // Mit Bedienhilfe beginnt das Zielen von selbst auf dem ersten freien Feld; „Feuer!“ sagt dann, wohin es geht
+        val aiming = aimPad && c.game.isActive
+        LaunchedEffect(aiming, c.myTurn, target, shots.keys) { if (aiming && c.myTurn && target == null) target = BattleshipRules.firstFree(shots.keys) }
 
         if (c.game.isFinished) ResultSeal(c, kind)
         GameCardFrame(kind, padding = PaddingValues(horizontal = 10.dp, vertical = 26.dp)) {
@@ -118,13 +124,20 @@ internal fun BattleshipBoard(c: GameCtx) {
             Box(Modifier.widthIn(max = 340.dp).fillMaxWidth()) {
                 SeaGrid(
                     ships = enemy ?: sunk, myShots = shots, sunk = sunk, incoming = emptySet(), target = target, enabled = c.myTurn,
-                    description = t(R.string.games_ship_enemy_cd, c.partnerName, shots.size, hits, sunk.size, BattleshipRules.FLEET.size),
+                    description = t(R.string.games_ship_enemy_cd, c.partnerName, shots.size, hits, sunk.size, BattleshipRules.FLEET.size) + shotReport(
+                        shots.filterValues { it }.keys, shots.filterValues { !it }.keys, R.string.games_ship_enemy_hits, R.string.games_ship_enemy_misses
+                    ),
                     modifier = Modifier.fillMaxWidth(), shotProgress = fresh
                 ) { cell -> if (cell !in shots) target = cell }
                 callout?.let { (text, id) -> ShotCallout(text, id, Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 8.dp)) }
             }
             Spacer(Modifier.height(10.dp))
             FleetPips(sunk.size)
+            if (aiming) {
+                Spacer(Modifier.height(14.dp))
+                val aim = target ?: BattleshipRules.firstFree(shots.keys)
+                AimPad(aim, BattleshipRules.aimState(aim, shots, sunkCells), enabled = c.myTurn, onAim = { target = it })
+            }
         }
         if (c.game.isActive) {
             ToneButton(
@@ -136,7 +149,11 @@ internal fun BattleshipBoard(c: GameCtx) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 SeaGrid(
                     ships = myShips ?: emptyList(), myShots = emptyMap(), sunk = emptyList(), incoming = incoming, target = null, enabled = false,
-                    description = t(R.string.games_ship_my_fleet_cd, incoming.size), modifier = Modifier.width(150.dp), shotProgress = freshIncoming
+                    description = t(R.string.games_ship_my_fleet_cd, incoming.size) + shotReport(
+                        incoming.filter { cell -> myShips?.any { cell in it.cells } == true }.toSet(),
+                        incoming.filter { cell -> myShips?.none { cell in it.cells } == true }.toSet(), R.string.games_ship_my_hits, R.string.games_ship_my_misses
+                    ),
+                    modifier = Modifier.width(150.dp), shotProgress = freshIncoming
                 )
                 Column(Modifier.weight(1f)) {
                     Text(t(R.string.games_ship_mine), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -145,6 +162,15 @@ internal fun BattleshipBoard(c: GameCtx) {
             }
         }
     }
+}
+
+/** Der Zusatz für den Bildschirmleser am Feld: auf welchen Feldern (A1, B3 …) Treffer und Wasser liegen; leer, solange noch nichts gefallen ist. */
+@Composable
+private fun shotReport(hitCells: Set<Int>, missCells: Set<Int>, @androidx.annotation.StringRes hitsRes: Int, @androidx.annotation.StringRes missesRes: Int): String {
+    fun names(cells: Set<Int>) = cells.sorted().joinToString(", ") { BattleshipRules.cellName(it) }
+    val hits = if (hitCells.isEmpty()) "" else " " + t(hitsRes, names(hitCells))
+    val misses = if (missCells.isEmpty()) "" else " " + t(missesRes, names(missCells))
+    return hits + misses
 }
 
 /** Welche Meldung zu meinem letzten Schuss gehört: „Versenkt!“, wenn ein Schiff hinzugekommen ist, sonst „Treffer!“; nach dem ersten Laden, nie beim Öffnen. */

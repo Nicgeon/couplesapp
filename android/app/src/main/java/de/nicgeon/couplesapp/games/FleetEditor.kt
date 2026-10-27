@@ -145,8 +145,8 @@ internal fun FleetEditor(ships: List<Ship>, onChange: (List<Ship>) -> Unit, hapt
 }
 
 @Composable
-private fun NudgeButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit) {
-    FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(52.dp)) { Icon(icon, contentDescription = description) }
+internal fun NudgeButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, enabled: Boolean = true, onClick: () -> Unit) {
+    FilledTonalIconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(52.dp)) { Icon(icon, contentDescription = description) }
 }
 
 /** „Schiff mit 4 Feldern, B3, waagerecht“ für Bildschirmleser und die Zeile unter dem Feld. */

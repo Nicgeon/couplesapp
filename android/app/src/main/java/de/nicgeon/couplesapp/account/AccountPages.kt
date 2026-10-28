@@ -503,6 +503,9 @@ internal fun CouplePage(viewModel: AppViewModel, partner: PartnerResponse?, onBa
     var showNickname by remember { mutableStateOf(false) }
     var nickBusy by remember { mutableStateOf(false) }
     var nickError by remember { mutableStateOf("") }
+    var showLanguage by remember { mutableStateOf(false) }
+    var languageBusy by remember { mutableStateOf(false) }
+    var languageError by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     val context = LocalContext.current
 
@@ -526,6 +529,8 @@ internal fun CouplePage(viewModel: AppViewModel, partner: PartnerResponse?, onBa
             }
             StatusText(status)
         }
+        // Die Sprache für Spiele mit Wörtern: gilt für beide, jede Person darf sie ändern
+        SettingsCard { CoupleLanguageRow(partner.gameLanguage) { languageError = ""; showLanguage = true } }
         SettingsCard(containerColor = MaterialTheme.colorScheme.errorContainer) {
             Text(t(R.string.account_paar_aufloesen), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onErrorContainer)
             Text(
@@ -561,6 +566,25 @@ internal fun CouplePage(viewModel: AppViewModel, partner: PartnerResponse?, onBa
                 }
             },
             onDismiss = { showNickname = false }
+        )
+    }
+
+    if (showLanguage && partner != null) {
+        CoupleLanguageSheet(
+            current = partner.gameLanguage, busy = languageBusy, error = languageError,
+            onSave = { value ->
+                languageBusy = true; languageError = ""
+                scope.launch {
+                    viewModel.apiClient.setGameLanguage(token, value)
+                        .onSuccess {
+                            viewModel.pairingRepository.onPartnerFound(PartnerStatus.Found(it))
+                            showLanguage = false
+                        }
+                        .onFailure { languageError = t(R.string.couple_lang_error, it.userMessage()) }
+                    languageBusy = false
+                }
+            },
+            onDismiss = { showLanguage = false }
         )
     }
 

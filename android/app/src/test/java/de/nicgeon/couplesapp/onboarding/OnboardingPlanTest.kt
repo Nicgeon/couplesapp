@@ -14,27 +14,28 @@ import org.junit.Test
 class OnboardingPlanTest {
     private val full = OnboardingMode.FULL
 
-    @Test fun `Rundgang ohne Partner hat weder Haustier noch Fotos`() {
+    @Test fun `Rundgang ohne Partner hat weder Sprache noch Haustier noch Fotos`() {
         assertEquals(
             listOf(OnboardingStep.WELCOME, OnboardingStep.NOTIFS, OnboardingStep.PRIVACY, OnboardingStep.LOOK, OnboardingStep.WIDGETS, OnboardingStep.PARTNER, OnboardingStep.DONE),
             OnboardingPlan.steps(full, paired = false)
         )
     }
 
-    @Test fun `Rundgang mit Partner fragt nach Haustier und Fotos, direkt nach der Verknüpfung`() {
+    @Test fun `Rundgang mit Partner fragt nach Sprache, Haustier und Fotos, direkt nach der Verknüpfung`() {
         val steps = OnboardingPlan.steps(full, paired = true)
-        assertEquals(OnboardingStep.PET, steps[steps.indexOf(OnboardingStep.PARTNER) + 1])
+        assertEquals(OnboardingStep.LANGUAGE, steps[steps.indexOf(OnboardingStep.PARTNER) + 1])
+        assertEquals(OnboardingStep.PET, steps[steps.indexOf(OnboardingStep.LANGUAGE) + 1])
         assertEquals(OnboardingStep.PHOTOS, steps[steps.indexOf(OnboardingStep.PET) + 1])
         assertEquals(OnboardingStep.DONE, steps.last())
-        assertEquals(9, steps.size)
+        assertEquals(10, steps.size)
     }
 
-    @Test fun `Kurzfassung ist ein Schritt, der Wiedereinstieg nach der Verknüpfung hat Haustier und Fotos`() {
+    @Test fun `Kurzfassung ist ein Schritt, der Wiedereinstieg nach der Verknüpfung hat Sprache, Haustier und Fotos`() {
         assertEquals(listOf(OnboardingStep.SHORT), OnboardingPlan.steps(OnboardingMode.SHORT, paired = true))
-        assertEquals(listOf(OnboardingStep.PET, OnboardingStep.PHOTOS), OnboardingPlan.steps(OnboardingMode.PET, paired = true))
+        assertEquals(listOf(OnboardingStep.LANGUAGE, OnboardingStep.PET, OnboardingStep.PHOTOS), OnboardingPlan.steps(OnboardingMode.PET, paired = true))
         assertTrue(OnboardingPlan.steps(OnboardingMode.DONE, paired = true).isEmpty())
         assertEquals(OnboardingStep.SHORT, OnboardingPlan.start(OnboardingMode.SHORT))
-        assertEquals(OnboardingStep.PET, OnboardingPlan.start(OnboardingMode.PET))
+        assertEquals(OnboardingStep.LANGUAGE, OnboardingPlan.start(OnboardingMode.PET))
         assertNull(OnboardingPlan.start(OnboardingMode.DONE))
     }
 
@@ -44,17 +45,19 @@ class OnboardingPlanTest {
         while (step != null) { seen += step; step = OnboardingPlan.next(full, paired = true, current = step) }
         assertEquals(OnboardingPlan.steps(full, paired = true), seen)
         assertNull(OnboardingPlan.next(OnboardingMode.SHORT, true, OnboardingStep.SHORT))
+        assertEquals(OnboardingStep.PET, OnboardingPlan.next(OnboardingMode.PET, true, OnboardingStep.LANGUAGE))
         assertEquals(OnboardingStep.PHOTOS, OnboardingPlan.next(OnboardingMode.PET, true, OnboardingStep.PET))
         assertNull(OnboardingPlan.next(OnboardingMode.PET, true, OnboardingStep.PHOTOS))
     }
 
     @Test fun `Nach dem Partner-Schritt kommt ohne Verknüpfung gleich das Ende`() {
         assertEquals(OnboardingStep.DONE, OnboardingPlan.next(full, paired = false, current = OnboardingStep.PARTNER))
-        assertEquals(OnboardingStep.PET, OnboardingPlan.next(full, paired = true, current = OnboardingStep.PARTNER))
+        assertEquals(OnboardingStep.LANGUAGE, OnboardingPlan.next(full, paired = true, current = OnboardingStep.PARTNER))
     }
 
     @Test fun `Ein Schritt außerhalb der Folge springt zum nächsten späteren`() {
-        // Das Paar hat sich gelöst, während der Rundgang im Haustier-Schritt stand
+        // Das Paar hat sich gelöst, während der Rundgang im Haustier-Schritt stand (ebenso in dem für die Sprache)
+        assertEquals(OnboardingStep.DONE, OnboardingPlan.next(full, paired = false, current = OnboardingStep.LANGUAGE))
         assertEquals(OnboardingStep.DONE, OnboardingPlan.next(full, paired = false, current = OnboardingStep.PET))
         assertEquals(OnboardingStep.PARTNER, OnboardingPlan.back(full, paired = false, current = OnboardingStep.PET))
     }
@@ -64,20 +67,24 @@ class OnboardingPlanTest {
         assertEquals(OnboardingStep.WELCOME, OnboardingPlan.back(full, true, OnboardingStep.NOTIFS))
         assertEquals(OnboardingStep.PHOTOS, OnboardingPlan.back(full, true, OnboardingStep.DONE))
         assertEquals(OnboardingStep.PET, OnboardingPlan.back(full, true, OnboardingStep.PHOTOS))
+        assertEquals(OnboardingStep.LANGUAGE, OnboardingPlan.back(full, true, OnboardingStep.PET))
+        assertEquals(OnboardingStep.PARTNER, OnboardingPlan.back(full, true, OnboardingStep.LANGUAGE))
         assertEquals(OnboardingStep.PARTNER, OnboardingPlan.back(full, false, OnboardingStep.DONE))
         assertNull(OnboardingPlan.back(OnboardingMode.SHORT, true, OnboardingStep.SHORT))
-        assertNull(OnboardingPlan.back(OnboardingMode.PET, true, OnboardingStep.PET))
+        assertNull(OnboardingPlan.back(OnboardingMode.PET, true, OnboardingStep.LANGUAGE))
         // Nach der späteren Verknüpfung führt „Zurück“ von den Fotos zum Haustier
         assertEquals(OnboardingStep.PET, OnboardingPlan.back(OnboardingMode.PET, true, OnboardingStep.PHOTOS))
     }
 
-    @Test fun `Zählung Schritt N von 9 bleibt gleich, auch ohne Haustier und Fotos`() {
-        assertEquals(1 to 9, OnboardingPlan.position(full, OnboardingStep.WELCOME))
-        assertEquals(6 to 9, OnboardingPlan.position(full, OnboardingStep.PARTNER))
-        assertEquals(7 to 9, OnboardingPlan.position(full, OnboardingStep.PET))
-        assertEquals(8 to 9, OnboardingPlan.position(full, OnboardingStep.PHOTOS))
-        assertEquals(9 to 9, OnboardingPlan.position(full, OnboardingStep.DONE))
+    @Test fun `Zählung Schritt N von 10 bleibt gleich, auch ohne Sprache, Haustier und Fotos`() {
+        assertEquals(1 to 10, OnboardingPlan.position(full, OnboardingStep.WELCOME))
+        assertEquals(6 to 10, OnboardingPlan.position(full, OnboardingStep.PARTNER))
+        assertEquals(7 to 10, OnboardingPlan.position(full, OnboardingStep.LANGUAGE))
+        assertEquals(8 to 10, OnboardingPlan.position(full, OnboardingStep.PET))
+        assertEquals(9 to 10, OnboardingPlan.position(full, OnboardingStep.PHOTOS))
+        assertEquals(10 to 10, OnboardingPlan.position(full, OnboardingStep.DONE))
         assertNull(OnboardingPlan.position(OnboardingMode.SHORT, OnboardingStep.SHORT))
+        assertNull(OnboardingPlan.position(OnboardingMode.PET, OnboardingStep.LANGUAGE))
         assertNull(OnboardingPlan.position(OnboardingMode.PET, OnboardingStep.PET))
         assertNull(OnboardingPlan.position(OnboardingMode.PET, OnboardingStep.PHOTOS))
     }

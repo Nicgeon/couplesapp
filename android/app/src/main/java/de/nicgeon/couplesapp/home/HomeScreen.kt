@@ -231,7 +231,7 @@ fun HomeScreen(viewModel: AppViewModel) {
                     de.nicgeon.couplesapp.memories.MemoriesScreen(viewModel = viewModel, token = token, onBack = { selectedTab = TAB_START })
                 }
                 TAB_GAMES -> viewModel.token?.let { token ->
-                    de.nicgeon.couplesapp.games.GamesScreen(viewModel = viewModel, token = token, partnerName = touchPartnerName, onBack = { selectedTab = TAB_START })
+                    de.nicgeon.couplesapp.games.GamesScreen(viewModel = viewModel, token = token, partnerName = touchPartnerName, coupleLanguage = touchPartnerInfo?.gameLanguage, onBack = { selectedTab = TAB_START })
                 }
                 TAB_MOOD_HISTORY -> viewModel.token?.let { token ->
                     de.nicgeon.couplesapp.mood.MoodHistoryScreen(viewModel = viewModel, token = token, partnerName = touchPartnerName, onBack = { selectedTab = TAB_START })

@@ -1952,4 +1952,44 @@
     <string name="push_game_declined">%1$s hat die Einladung zu „%2$s“ abgelehnt</string>
     <string name="push_game_generic">Neues bei euren Minispielen</string>
     <string name="notif_games_hint">Einladungen, „du bist dran“ und das Ende eines Spiels. In der Meldung steht nur das Spiel, nie sein Inhalt.</string>
+
+    <!-- Sprache der Spiele und des Paars -->
+    <string name="games_lang_endonym_de">Deutsch</string>
+    <string name="games_lang_endonym_en">English</string>
+    <string name="games_lang_name_de">Deutsch</string>
+    <string name="games_lang_name_en">Englisch</string>
+    <string name="games_lang_kbd_de">Tastatur mit Ä Ö Ü</string>
+    <string name="games_lang_kbd_en">Tastatur QWERTY</string>
+    <string name="games_lang_words_in">Wörter auf %1$s</string>
+    <string name="games_lang_chip_cd">Sprache der Wörter: %1$s</string>
+    <string name="games_lang_sheet_sub">Neue Partie mit %1$s</string>
+    <string name="games_lang_sheet_intro">Ihr ratet beide dasselbe Wort. Wähle, in welcher Sprache die Wörter sind. %1$s sieht sie in der Einladung.</string>
+    <string name="games_lang_label">Sprache der Wörter</string>
+    <string name="games_lang_default_label">Vorgabe von euch</string>
+    <string name="games_lang_default_none">Keine festgelegt</string>
+    <string name="games_lang_default_change">Ändern</string>
+    <string name="games_lang_default_set">Festlegen</string>
+    <string name="games_lang_default_cd">Vorgabe von euch: %1$s</string>
+    <string name="games_lang_invite">%1$s einladen</string>
+    <string name="couple_lang_title">Sprache für euch</string>
+    <string name="couple_lang_row_value">%1$s · Vorgabe für Spiele mit Wörtern</string>
+    <string name="couple_lang_row_none">Keine Vorgabe · ihr wählt bei jeder Partie</string>
+    <string name="couple_lang_row_cd">Sprache für euch: %1$s</string>
+    <string name="couple_lang_intro">Diese Sprache ist die Vorgabe, wenn ihr ein Spiel mit Wörtern startet, zum Beispiel das Wörter-Duell. Bei jeder Partie könnt ihr sie noch ändern.</string>
+    <string name="couple_lang_words_in">Wörter und Tastatur auf %1$s</string>
+    <string name="couple_lang_none">Keine Vorgabe</string>
+    <string name="couple_lang_none_sub">Vorgewählt ist dann deine App-Sprache</string>
+    <string name="couple_lang_both_lead">Gilt für euch beide.</string>
+    <string name="couple_lang_both_rest">Jede Person kann sie ändern, die andere muss nicht zustimmen.</string>
+    <string name="couple_lang_scope">Betrifft nur Spiele mit Wörtern. Stimmung, Quiz, Fragen und Meldungen bleiben in der Sprache, die jede Person in der App eingestellt hat.</string>
+    <string name="couple_lang_save">Speichern</string>
+    <string name="couple_lang_error">Die Sprache konnte nicht gespeichert werden: %1$s</string>
+    <string name="onboarding_lang_title">Sprache für euch</string>
+    <string name="onboarding_lang_sub">Welche Sprache nutzt ihr beim Spielen? Du behältst deine App-Sprache.</string>
+    <string name="onboarding_lang_label">Sprache für eure Spiele</string>
+    <string name="onboarding_lang_each">Bei jeder Partie entscheiden</string>
+    <string name="onboarding_lang_set">Ihr spielt auf %1$s</string>
+    <string name="onboarding_lang_set_sub">Ändere es, wenn es nicht passt. %1$s muss nicht zustimmen.</string>
+    <string name="onboarding_lang_shared">Die Wahl gilt für euch beide und lässt sich jederzeit unter Konto > Paar ändern.</string>
+    <string name="onboarding_lang_scope">Sie betrifft nur Spiele mit Wörtern, etwa das Wörter-Duell. Stimmung, Quiz, Fragen und Meldungen bleiben in der Sprache deiner App.</string>
 </resources>

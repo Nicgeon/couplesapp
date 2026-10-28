@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -19,11 +21,13 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +46,7 @@ import de.nicgeon.couplesapp.account.SwitchRow
 import de.nicgeon.couplesapp.account.ThemePreview
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.session.UiPrefs
+import de.nicgeon.couplesapp.games.GameLang
 import de.nicgeon.couplesapp.notify.NotifPrefs
 import de.nicgeon.couplesapp.pet.SpeciesCard
 
@@ -217,6 +222,48 @@ const val MAX_NAME = 100
 const val MAX_CODE = 16
 
 // --- 7. Haustier ---
+
+// --- 7. Sprache für euch ---
+
+/**
+ * Die Sprache, die ihr für Spiele mit Wörtern vorgebt. [noticeTitle] und [noticeSub] stehen über der Wahl, wenn für euch schon eine eingestellt ist; [shown] ist die
+ * gewählte Sprache, null heißt „bei jeder Partie entscheiden“.
+ */
+@Composable
+fun LanguageBody(noticeTitle: String?, noticeSub: String?, shown: GameLang?, onSelect: (GameLang) -> Unit, onEach: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    if (noticeTitle != null) {
+        Row(
+            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(scheme.primaryContainer).padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            DoneMark(true)
+            Column(Modifier.weight(1f)) {
+                Text(noticeTitle, style = MaterialTheme.typography.titleMedium, color = scheme.onPrimaryContainer)
+                if (noticeSub != null) Text(noticeSub, style = MaterialTheme.typography.bodySmall, color = scheme.onPrimaryContainer)
+            }
+        }
+    }
+    SettingsCard {
+        Text(t(R.string.onboarding_lang_label), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().selectableGroup()) {
+            GameLang.entries.forEach { lang ->
+                ChoiceCard(label = t(lang.endonymRes), selected = shown == lang, modifier = Modifier.weight(1f), onClick = { onSelect(lang) }) {
+                    Text(lang.code, style = MaterialTheme.typography.titleLarge)
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = shown == null, role = Role.RadioButton, onClick = onEach),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            RadioButton(selected = shown == null, onClick = null)
+            Text(t(R.string.onboarding_lang_each), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        }
+    }
+    InfoNote(t(R.string.onboarding_lang_shared))
+    InfoNote(t(R.string.onboarding_lang_scope))
+}
 
 /** [banner] steht über der Wahl, wenn man eben erst verbunden wurde. */
 @Composable

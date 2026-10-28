@@ -38,7 +38,9 @@ data class PartnerResponse(
     val pairedAt: String,
     val anniversaryDate: String? = null,
     /** Der Spitzname, den man selbst für den Partner vergeben hat. Nur man selbst sieht ihn, der Partner nie. */
-    val nickname: String? = null
+    val nickname: String? = null,
+    /** Die Sprache, die das Paar für Spiele mit Wörtern vorgibt („de“ oder „en“); null = keine Vorgabe. Beide dürfen sie ändern. */
+    val gameLanguage: String? = null
 )
 
 @Serializable
@@ -47,6 +49,10 @@ data class UpdateAnniversaryRequest(val date: String)
 /** Spitzname für den Partner; leer oder null entfernt ihn. */
 @Serializable
 data class SetNicknameRequest(val nickname: String? = null)
+
+/** Die Sprache des Paars für Spiele mit Wörtern setzen; null nimmt die Vorgabe zurück. */
+@Serializable
+data class SetGameLanguageRequest(val language: String? = null)
 
 @Serializable
 data class SetMoodRequest(val mood: String)

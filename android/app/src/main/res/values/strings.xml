@@ -1952,4 +1952,44 @@
     <string name="push_game_declined">%1$s declined the invitation to “%2$s”</string>
     <string name="push_game_generic">News in your mini games</string>
     <string name="notif_games_hint">Invitations, “your turn” and the end of a game. The notification only names the game, never its content.</string>
+
+    <!-- Sprache der Spiele und des Paars -->
+    <string name="games_lang_endonym_de">Deutsch</string>
+    <string name="games_lang_endonym_en">English</string>
+    <string name="games_lang_name_de">German</string>
+    <string name="games_lang_name_en">English</string>
+    <string name="games_lang_kbd_de">Keyboard with Ä Ö Ü</string>
+    <string name="games_lang_kbd_en">QWERTY keyboard</string>
+    <string name="games_lang_words_in">Words in %1$s</string>
+    <string name="games_lang_chip_cd">Language of the words: %1$s</string>
+    <string name="games_lang_sheet_sub">New game with %1$s</string>
+    <string name="games_lang_sheet_intro">You both guess the same word. Choose which language the words are in. %1$s sees it in the invitation.</string>
+    <string name="games_lang_label">Language of the words</string>
+    <string name="games_lang_default_label">Your default</string>
+    <string name="games_lang_default_none">None set</string>
+    <string name="games_lang_default_change">Change</string>
+    <string name="games_lang_default_set">Set</string>
+    <string name="games_lang_default_cd">Default language for you two: %1$s</string>
+    <string name="games_lang_invite">Invite %1$s</string>
+    <string name="couple_lang_title">Language for you two</string>
+    <string name="couple_lang_row_value">%1$s · default for word games</string>
+    <string name="couple_lang_row_none">No default · you choose for each game</string>
+    <string name="couple_lang_row_cd">Language for you two: %1$s</string>
+    <string name="couple_lang_intro">This language is the default when you start a word game, such as Word duel. You can still change it for each game.</string>
+    <string name="couple_lang_words_in">Words and keyboard in %1$s</string>
+    <string name="couple_lang_none">No default</string>
+    <string name="couple_lang_none_sub">Your app language is then preselected</string>
+    <string name="couple_lang_both_lead">Applies to both of you.</string>
+    <string name="couple_lang_both_rest">Either of you can change it, the other doesn\'t have to agree.</string>
+    <string name="couple_lang_scope">Only word games. Mood, quiz, questions and notifications stay in the language each of you set in the app.</string>
+    <string name="couple_lang_save">Save</string>
+    <string name="couple_lang_error">Couldn\'t save the language: %1$s</string>
+    <string name="onboarding_lang_title">Language for you two</string>
+    <string name="onboarding_lang_sub">Which language do you play in? You keep your app language.</string>
+    <string name="onboarding_lang_label">Language for your games</string>
+    <string name="onboarding_lang_each">Decide for each game</string>
+    <string name="onboarding_lang_set">You two play in %1$s</string>
+    <string name="onboarding_lang_set_sub">Change it if it doesn\'t suit you. %1$s doesn\'t have to agree.</string>
+    <string name="onboarding_lang_shared">The choice applies to both of you and can be changed any time in Account > Couple.</string>
+    <string name="onboarding_lang_scope">It only affects word games like Word duel. Mood, quiz, questions and notifications stay in your app\'s language.</string>
 </resources>

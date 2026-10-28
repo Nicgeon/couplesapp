@@ -14,7 +14,9 @@ import kotlinx.serialization.json.intOrNull
 @Serializable
 data class GameInfo(
     val id: String, val kind: String, val status: String, val seat: Int = 0, val turnMine: Boolean = false, val result: String? = null,
-    val createdAt: String = "", val updatedAt: String = ""
+    val createdAt: String = "", val updatedAt: String = "",
+    /** Die Sprache der Wörter („de“ oder „en“) bei Spielen, die eine für die ganze Partie haben (Wörter-Duell); sonst null. */
+    val lang: String? = null
 ) {
     val isInvited: Boolean get() = status == "invited"
     val isActive: Boolean get() = status == "active"
@@ -48,7 +50,7 @@ data class GameTotals(val played: Int = 0, val won: Int = 0, val lost: Int = 0, 
 data class GameHistoryResponse(val items: List<GameHistoryItem> = emptyList(), val hasMore: Boolean = false, val totals: GameTotals = GameTotals())
 
 @Serializable
-data class CreateGameBody(val kind: String)
+data class CreateGameBody(val kind: String, val options: JsonObject = JsonObject(emptyMap()))
 
 @Serializable
 data class GameMoveBody(val move: JsonObject)

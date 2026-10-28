@@ -287,6 +287,16 @@ class ApiClient(
         }.body()
     }
 
+    /** Die Sprache des Paars für Spiele mit Wörtern setzen („de“ oder „en“), null nimmt sie zurück. Beide dürfen das, ohne Freigabe. */
+    suspend fun setGameLanguage(token: String, language: String?): Result<PartnerResponse> = runCatching {
+        client.put("$baseUrl/pairing/language") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            // Ohne Wert (null, dann fehlt das Feld) nimmt der Server die Vorgabe zurück
+            setBody(SetGameLanguageRequest(language))
+        }.body()
+    }
+
     suspend fun unpair(token: String): Result<StatusResponse> = runCatching {
         client.post("$baseUrl/pairing/unpair") {
             header(HttpHeaders.Authorization, "Bearer $token")
@@ -720,11 +730,12 @@ class ApiClient(
         client.get("$baseUrl/games/$id") { header(HttpHeaders.Authorization, "Bearer $token") }.body()
     }
 
-    suspend fun createGame(token: String, kind: String): Result<de.nicgeon.couplesapp.games.GameDetail> = runCatching {
+    /** Eine Einladung anlegen. [lang] ist bei Spielen mit Wörtern die Sprache der Wörter („de“ oder „en“), sonst null (der Server wählt dann die Vorgabe des Paars). */
+    suspend fun createGame(token: String, kind: String, lang: String? = null): Result<de.nicgeon.couplesapp.games.GameDetail> = runCatching {
         client.post("$baseUrl/games") {
             header(HttpHeaders.Authorization, "Bearer $token")
             contentType(ContentType.Application.Json)
-            setBody(de.nicgeon.couplesapp.games.CreateGameBody(kind))
+            setBody(de.nicgeon.couplesapp.games.CreateGameBody(kind, de.nicgeon.couplesapp.games.gameOptions(lang)))
         }.body()
     }
 

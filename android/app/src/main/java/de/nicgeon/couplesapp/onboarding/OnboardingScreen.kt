@@ -39,6 +39,7 @@ import de.nicgeon.couplesapp.core.network.PhotoSourceInfo
 import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.network.userMessage
 import de.nicgeon.couplesapp.core.session.AppViewModel
+import de.nicgeon.couplesapp.games.GameLang
 import de.nicgeon.couplesapp.memories.MemorySourceContent
 import de.nicgeon.couplesapp.notify.NotifPrefs
 import de.nicgeon.couplesapp.notify.NotifStore
@@ -53,6 +54,7 @@ import de.nicgeon.couplesapp.widget.WidgetPreview
 import de.nicgeon.couplesapp.widget.WidgetSettings
 import de.nicgeon.couplesapp.widget.loadWidgetInput
 import de.nicgeon.couplesapp.widget.previewInput
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -61,9 +63,9 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /**
- * Einrichtung beim ersten Start (Punkt 18): führt durch Sprache, Mitteilungen, Bildschirmschutz, Darstellung, Widgets, Partner und Haustier.
+ * Einrichtung beim ersten Start (Punkt 18): führt durch Sprache, Mitteilungen, Bildschirmschutz, Darstellung, Widgets, Partner, die Sprache für eure Spiele, Haustier und Fotos.
  * Jeder Schritt schreibt in dieselben Einstellungen wie Konto (SessionStore, NotifStore), es gibt keine zweite Wahrheit; jeder lässt sich
- * überspringen. [petOnly] sind die Schritte nach einer späteren Verknüpfung, Haustier und Fotos (siehe [OnboardingPlan.petStepDue]).
+ * überspringen. [petOnly] sind die Schritte nach einer späteren Verknüpfung, Sprache, Haustier und Fotos (siehe [OnboardingPlan.petStepDue]).
  */
 @Composable
 fun OnboardingScreen(viewModel: AppViewModel, petOnly: Boolean = false) {
@@ -72,7 +74,7 @@ fun OnboardingScreen(viewModel: AppViewModel, petOnly: Boolean = false) {
     val scope = rememberCoroutineScope()
     val mode = if (petOnly) OnboardingMode.PET else viewModel.onboardingMode
     // Der einzelne Durchgang nach der Verknüpfung liegt über der Startseite und führt seinen Schritt selbst (Haustier, dann Fotos)
-    var petOnlyStep by rememberSaveable { mutableStateOf(OnboardingStep.PET) }
+    var petOnlyStep by rememberSaveable { mutableStateOf(OnboardingStep.LANGUAGE) }
     val step = if (petOnly) petOnlyStep else viewModel.onboardingStep
     fun goToStep(next: OnboardingStep) { if (petOnly) petOnlyStep = next else viewModel.goToOnboardingStep(next) }
 
@@ -171,9 +173,11 @@ fun OnboardingScreen(viewModel: AppViewModel, petOnly: Boolean = false) {
         }
 
         OnboardingStep.PARTNER -> PartnerStep(viewModel, token, partner, onNext = ::next, onBack = backStep, position = OnboardingPlan.position(mode, step),
-            statusMayChange = { refresh++ }, onLinked = { goTo(OnboardingStep.PET) })
+            statusMayChange = { refresh++ }, onLinked = { goTo(OnboardingStep.LANGUAGE) })
 
-        OnboardingStep.PET -> PetStep(viewModel, token, partner, mode, position = OnboardingPlan.position(mode, step), onBack = backStep, onDone = ::next)
+        OnboardingStep.LANGUAGE -> LanguageStep(viewModel, token, partner, position = OnboardingPlan.position(mode, step), onBack = backStep?.let { { goToStep(it) } }, onDone = ::next)
+
+        OnboardingStep.PET -> PetStep(viewModel, token, partner, mode, position = OnboardingPlan.position(mode, step), onBack = backStep?.let { { goToStep(it) } }, onDone = ::next)
 
         OnboardingStep.PHOTOS -> OnboardingShell(
             position = OnboardingPlan.position(mode, step), title = t(R.string.onboarding_photos_title), subtitle = t(R.string.onboarding_photos_sub),
@@ -323,11 +327,56 @@ private fun PartnerStep(
     ) { PartnerBody(state, actions) }
 }
 
-/** Schritt 7: Haustier. Eine Wahl von Tierart und Name; wer von beiden zuerst wählt, macht den Vorschlag, der andere sieht ihn und kann ihn ändern. */
+/**
+ * Schritt 7: Sprache für euch, die Vorgabe für Spiele mit Wörtern. Jede Person darf sie setzen oder ändern, die andere muss nicht zustimmen. Ist schon eine eingestellt, steht sie
+ * da und bleibt, solange man nichts anderes tippt; sonst ist die App-Sprache vorgewählt. „Weiter“ speichert die Wahl, „Später“ lässt alles, wie es ist.
+ */
+@Composable
+private fun LanguageStep(
+    viewModel: AppViewModel, token: String, partner: PartnerResponse?,
+    position: Pair<Int, Int>?, onBack: (() -> Unit)?, onDone: () -> Unit
+) {
+    val current = partner?.gameLanguage
+    // null: noch nichts getippt (es gilt die Vorgabe des Paars, sonst die App-Sprache); „each“: bei jeder Partie entscheiden
+    var choice by rememberSaveable { mutableStateOf<String?>(null) }
+    val appLang = AppLocale.language()
+    val target: String? = when (choice) {
+        null -> current ?: appLang
+        EACH -> null
+        else -> choice
+    }
+    fun save() {
+        if (partner == null || target == current) return
+        // Im Hintergrund des ViewModels: der Schritt ist gleich weg und würde einen eigenen Auftrag abbrechen
+        viewModel.viewModelScope.launch {
+            viewModel.apiClient.setGameLanguage(token, target).onSuccess { viewModel.pairingRepository.onPartnerFound(PartnerStatus.Found(it)) }
+        }
+    }
+    val set = GameLang.fromWire(current)
+    val name = partner?.shownName() ?: t(R.string.common_partner)
+    OnboardingShell(
+        position = position, title = t(R.string.onboarding_lang_title), subtitle = t(R.string.onboarding_lang_sub),
+        primaryLabel = t(R.string.onboarding_next),
+        onPrimary = { save(); onDone() }, onSkip = onDone, skipLabel = t(R.string.pet_spaeter),
+        onBack = onBack
+    ) {
+        LanguageBody(
+            noticeTitle = if (set != null && choice == null) t(R.string.onboarding_lang_set, t(set.endonymRes)) else null,
+            noticeSub = if (set != null && choice == null) t(R.string.onboarding_lang_set_sub, name) else null,
+            shown = GameLang.fromWire(target),
+            onSelect = { choice = it.wire },
+            onEach = { choice = EACH }
+        )
+    }
+}
+
+private const val EACH = "each"
+
+/** Schritt 8: Haustier. Eine Wahl von Tierart und Name; wer von beiden zuerst wählt, macht den Vorschlag, der andere sieht ihn und kann ihn ändern. */
 @Composable
 private fun PetStep(
     viewModel: AppViewModel, token: String, partner: PartnerResponse?, mode: OnboardingMode,
-    position: Pair<Int, Int>?, onBack: OnboardingStep?, onDone: () -> Unit
+    position: Pair<Int, Int>?, onBack: (() -> Unit)?, onDone: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val petRepository = viewModel.petRepository
@@ -359,7 +408,7 @@ private fun PetStep(
         // Im einzelnen Durchgang folgt noch der Schritt „Fotos“: das Merkzeichen setzt erst dessen Ende (sonst verschwindet der Durchgang gleich hier)
         onPrimary = { save(); if (mode != OnboardingMode.PET) viewModel.markPetOnboardingShown(); onDone() },
         onSkip = { if (mode != OnboardingMode.PET) viewModel.markPetOnboardingShown(); onDone() }, skipLabel = t(R.string.pet_spaeter),
-        onBack = onBack?.let { { viewModel.goToOnboardingStep(it) } }
+        onBack = onBack
     ) { PetBody(banner, species.ifEmpty { "cat" }, { species = it }, name, { name = it }) }
 }
 

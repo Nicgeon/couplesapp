@@ -85,7 +85,7 @@ import kotlinx.serialization.json.JsonObject
  * Zurückkehren in die App und nach jedem eigenen Zug; scheitert eine Abfrage im aufwachenden Netz, wiederholt sie sich ([loadWithRetry]).
  */
 @Composable
-fun GamesScreen(viewModel: AppViewModel, token: String, partnerName: String, onBack: () -> Unit) {
+fun GamesScreen(viewModel: AppViewModel, token: String, partnerName: String, coupleLanguage: String?, onBack: () -> Unit) {
     val api = viewModel.apiClient
     val scope = rememberCoroutineScope()
     var games by remember { mutableStateOf<List<GameInfo>?>(null) }
@@ -95,6 +95,19 @@ fun GamesScreen(viewModel: AppViewModel, token: String, partnerName: String, onB
     var tick by remember { mutableIntStateOf(0) }
     var history by remember { mutableStateOf<GameHistoryResponse?>(null) }
     var showHistory by rememberSaveable { mutableStateOf(false) }
+    // Spiele mit Wörtern (Wörter-Duell) fragen beim Einladen nach der Sprache der Wörter; die Vorgabe kommt aus Konto > Paar
+    var languageFor by remember { mutableStateOf<GameKind?>(null) }
+    var chosenLang by remember { mutableStateOf(GameLang.EN) }
+    var showCoupleLang by remember { mutableStateOf(false) }
+    var coupleBusy by remember { mutableStateOf(false) }
+    var coupleError by remember { mutableStateOf("") }
+    fun invite(kind: GameKind, lang: String?) {
+        busy = true
+        scope.launch {
+            api.createGame(token, kind.wire, lang).onSuccess { message = ""; tick++ }.onFailure { message = it.userMessage() }
+            busy = false
+        }
+    }
 
     LaunchedEffect(token, tick) {
         loadWithRetry { api.games(token) }.onSuccess { games = it.games; message = "" }.onFailure { if (it is CancellationException) throw it; if (games == null) message = it.userMessage() }
@@ -134,8 +147,8 @@ fun GamesScreen(viewModel: AppViewModel, token: String, partnerName: String, onB
         GameScreen(
             api = viewModel.apiClient, token = token, id = openId!!, partnerName = partnerName, refresh = tick,
             onBack = { openId = null; tick++ },
-            onRematch = { kind ->
-                scope.launch { api.createGame(token, kind).onSuccess { openId = null; tick++ }.onFailure { message = it.userMessage(); openId = null } }
+            onRematch = { kind, lang ->
+                scope.launch { api.createGame(token, kind, lang).onSuccess { openId = null; tick++ }.onFailure { message = it.userMessage(); openId = null } }
             },
             onGone = { openId = null; tick++ },
             knownInfo = open, hapticsOn = viewModel.ui.gameHaptics, onFocus = { viewModel.gameFocus = it }, totals = history?.totals
@@ -148,11 +161,8 @@ fun GamesScreen(viewModel: AppViewModel, token: String, partnerName: String, onB
         onBack = onBack,
         onOpen = { openId = it.id },
         onCreate = { kind ->
-            busy = true
-            scope.launch {
-                api.createGame(token, kind.wire).onSuccess { message = ""; tick++ }.onFailure { message = it.userMessage() }
-                busy = false
-            }
+            if (kind.choosesLanguage) { chosenLang = defaultGameLang(coupleLanguage, de.nicgeon.couplesapp.core.i18n.AppLocale.language()); languageFor = kind }
+            else invite(kind, null)
         },
         onAccept = { game ->
             busy = true
@@ -169,6 +179,36 @@ fun GamesScreen(viewModel: AppViewModel, token: String, partnerName: String, onB
             scope.launch { api.deleteGame(token, game.id).onFailure { message = it.userMessage() }; tick++ }
         }
     )
+
+    languageFor?.let { kind ->
+        GameLanguageSheet(
+            kind = kind, partnerName = partnerName, selected = chosenLang, couple = GameLang.fromWire(coupleLanguage), busy = busy,
+            onSelect = { chosenLang = it },
+            onInvite = { languageFor = null; invite(kind, chosenLang.wire) },
+            onChangeCouple = { coupleError = ""; showCoupleLang = true },
+            onDismiss = { languageFor = null }
+        )
+    }
+    if (showCoupleLang) {
+        de.nicgeon.couplesapp.account.CoupleLanguageSheet(
+            current = coupleLanguage, busy = coupleBusy, error = coupleError,
+            onSave = { value ->
+                coupleBusy = true; coupleError = ""
+                scope.launch {
+                    api.setGameLanguage(token, value)
+                        .onSuccess {
+                            viewModel.pairingRepository.onPartnerFound(de.nicgeon.couplesapp.core.network.PartnerStatus.Found(it))
+                            // Die neue Vorgabe belegt die Wahl vor
+                            GameLang.fromWire(it.gameLanguage)?.let { lang -> chosenLang = lang }
+                            showCoupleLang = false
+                        }
+                        .onFailure { if (it is CancellationException) throw it; coupleError = t(R.string.couple_lang_error, it.userMessage()) }
+                    coupleBusy = false
+                }
+            },
+            onDismiss = { showCoupleLang = false }
+        )
+    }
 }
 
 /** Die Übersicht ohne Netz (für den Render-Prüfstand): Spiele, bei denen ich dran bin, Einladungen, wartende und beendete, dazu „Neues Spiel“. */
@@ -285,7 +325,7 @@ private fun GameRow(game: GameInfo, partnerName: String, highlight: Boolean = fa
         modifier = Modifier.clip(RoundedCornerShape(26.dp)).clickable(role = Role.Button, onClickLabel = t(R.string.games_open), onClick = onClick)
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GameLogo(kind, 48.dp)
+            GameLogoWithLang(kind, GameLang.fromWire(game.lang), 48.dp)
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(if (highlight) t(kind.blurb) else status, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
@@ -302,14 +342,17 @@ private fun GameRow(game: GameInfo, partnerName: String, highlight: Boolean = fa
 private fun InviteRow(game: GameInfo, partnerName: String, busy: Boolean, onAccept: () -> Unit, onDecline: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val kind = GameKind.fromWire(game.kind) ?: return
+    val lang = GameLang.fromWire(game.lang)
     GameCardFrame(kind.tone, radius = 26.dp, padding = PaddingValues(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GameLogo(kind, 48.dp)
+            GameLogoWithLang(kind, lang, 48.dp)
             Column(Modifier.weight(1f)) {
                 Text(t(kind.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(t(R.string.games_status_invited_me, partnerName), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             }
         }
+        // Worauf man sich einlässt, bevor man annimmt: die Sprache der Wörter, ausgeschrieben
+        if (lang != null) { Spacer(Modifier.height(10.dp)); LangStrip(lang, kind.tone) }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ToneButton(t(R.string.games_accept), kind.tone, Modifier.weight(1f), enabled = !busy, onClick = onAccept)
@@ -325,7 +368,7 @@ private fun WaitingInviteRow(game: GameInfo, partnerName: String, busy: Boolean,
     val kind = GameKind.fromWire(game.kind) ?: return
     GameCardFrame(kind.tone, radius = 26.dp, padding = PaddingValues(12.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GameLogo(kind, 48.dp)
+            GameLogoWithLang(kind, GameLang.fromWire(game.lang), 48.dp)
             Column(Modifier.weight(1f)) {
                 Text(t(kind.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(t(R.string.games_status_invited_them, partnerName), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
@@ -359,7 +402,7 @@ private fun KindCard(kind: GameKind, open: Boolean, busy: Boolean, modifier: Mod
 @Composable
 internal fun GameScreen(
     api: de.nicgeon.couplesapp.core.network.ApiClient, token: String, id: String, partnerName: String, refresh: Int,
-    onBack: () -> Unit, onRematch: (String) -> Unit, onGone: () -> Unit, knownInfo: GameInfo?, hapticsOn: Boolean = false, onFocus: (Boolean) -> Unit = {},
+    onBack: () -> Unit, onRematch: (String, String?) -> Unit, onGone: () -> Unit, knownInfo: GameInfo?, hapticsOn: Boolean = false, onFocus: (Boolean) -> Unit = {},
     totals: GameTotals? = null
 ) {
     val scope = rememberCoroutineScope()
@@ -437,6 +480,9 @@ internal fun GameScreen(
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck)) }
             kind?.let { GameLogo(it, 36.dp); Spacer(Modifier.width(10.dp)) }
             Text(kind?.let { t(it.title) } ?: "", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).semantics { heading() })
+            // Bei Spielen mit Wörtern steht die Sprache der Partie im Kopf
+            val lang = GameLang.fromWire(current?.game?.lang ?: knownInfo?.lang)
+            if (kind != null && lang != null) LangChip(lang, kind.tone)
         }
         if (current != null && ctx != null && kind != null) {
             StatusChip(current.game, partnerName, tone = kind.tone)
@@ -449,7 +495,7 @@ internal fun GameScreen(
                 // Jedes Spiel bringt seine Karte (Rahmen in der Farbe des Spiels) selbst mit
                 GameBody(kind, ctx)
                 if (current.game.isFinished) {
-                    ToneButton(t(R.string.games_rematch), kind.tone, Modifier.fillMaxWidth()) { onRematch(kind.wire) }
+                    ToneButton(t(R.string.games_rematch), kind.tone, Modifier.fillMaxWidth()) { onRematch(kind.wire, current.game.lang) }
                     TextButton(onClick = { scope.launch { api.deleteGame(token, id); onGone() } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t(R.string.games_remove)) }
                 } else if (current.game.isActive) {
                     TextButton(onClick = { confirmEnd = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t(R.string.games_end)) }

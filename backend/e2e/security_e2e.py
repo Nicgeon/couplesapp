@@ -173,6 +173,16 @@ except (BrokenPipeError, ConnectionResetError, urllib.error.URLError):
     s = 413  # der Server hat die Verbindung nach dem Header gekappt
 check("riesiger JSON-Body wird abgewiesen (413)", s == 413, s)
 s, r, _ = req("POST", "/pairing/join", a1, {"code": "x" * 100000}); check("langer Einladungscode: 4xx", 400 <= s < 500, s)
+# Einladungscodes: erwartetes Format (6 Zeichen aus dem eindeutigen Alphabet) und von Mal zu Mal verschieden (SecureRandom)
+import re as _re
+_alpha = _re.compile(r"^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$")
+_invite_codes = set()
+for _i in range(12):
+    _cu = register(f"iv{_i}", {"X-Forwarded-For": "10.251.0.1"})
+    _ic = js(req("POST", "/pairing/invite", _cu, headers={"X-Forwarded-For": "10.251.0.1"})[1])["code"]
+    _invite_codes.add(_ic)
+check("Einladungscodes haben das erwartete Format", all(_alpha.match(x) for x in _invite_codes), _invite_codes)
+check("Einladungscodes wiederholen sich nicht", len(_invite_codes) == 12, _invite_codes)
 c = register("z", {"X-Forwarded-For": "10.250.250.250"})
 codes = [req("POST", "/pairing/join", c, {"code": f"ZZZ{i:03d}"}, headers={"X-Forwarded-For": "10.250.250.250"})[0] for i in range(12)]
 check("falsche Einladungscodes werden begrenzt (429)", 429 in codes, codes)

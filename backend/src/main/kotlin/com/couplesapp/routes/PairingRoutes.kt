@@ -32,8 +32,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import java.time.temporal.ChronoUnit
+import java.security.SecureRandom
 import java.util.UUID
-import kotlin.random.Random
 
 /** Geht die cause-Kette hoch und prüft auf Postgres' "unique_violation" (SQLState 23505). */
 private fun isUniqueViolation(e: Throwable): Boolean {
@@ -49,8 +49,12 @@ private const val CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 private const val CODE_LENGTH = 6
 private const val CODE_VALIDITY_MINUTES = 15L
 
+// Ein Einladungscode verbindet zwei Konten zu einem Paar (voller Datenaustausch): Er muss unvorhersehbar sein, also
+// SecureRandom statt des vorhersagbaren kotlin.random.Random (wie beim Reset-Code und den Sitzungs-Geheimnissen).
+private val codeRandom = SecureRandom()
+
 private fun generateCode(): String =
-    (1..CODE_LENGTH).map { CODE_CHARS.random(Random) }.joinToString("")
+    (1..CODE_LENGTH).map { CODE_CHARS[codeRandom.nextInt(CODE_CHARS.length)] }.joinToString("")
 
 private fun partnerResponseFor(viewerId: UUID, partnerInfo: PartnerInfo): PartnerResponse {
     val row = transaction { Users.select { Users.id eq partnerInfo.partnerId }.single() }

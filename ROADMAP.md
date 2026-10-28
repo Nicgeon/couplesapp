@@ -307,6 +307,8 @@ Die Startseite hat zwei Räume, zwischen denen man wischt, über die Tür in der
 
 _Zurzeit keine offenen Probleme._
 
+**Behoben:** Zweite Sicherheitsdurchsicht (2026-10-28): Backend-Routen (Auth, Sitzungen, Zugriff, Punkte/Shop-Wettläufe, Fotos, Push-Ziele, BonBon, Löschung) erneut durchgegangen. Ein konkreter Befund: Einladungscodes wurden mit dem vorhersehbaren `kotlin.random.Random` erzeugt; jetzt `SecureRandom` (wie Reset-Codes und Sitzungs-Geheimnisse). Der Code verbindet zwei Konten zu einem Paar (voller Datenaustausch), also muss er unvorhersehbar sein. Format und Variation prüft `security_e2e.py`. Alles Übrige war sauber oder steht schon als Restrisiko unten.
+
 **Behoben:** App-Check (2026-10-27): Backend und App auf Sicherheitslücken, Fehler und Unstimmigkeiten durchgesehen.
 - **Streak:** Spielzüge, Annehmen einer Einladung und Berührungen (gesendet; geschaffte Umarmung für beide) füllten den Streak nicht, die Frage des Tages stand nicht in den Texten. Jetzt zählt alles zwischen den beiden (`recordActivity`), Texte de/en und e2e angepasst.
 - **Aufräumen getrennter Paare (Fehler):** Haustier und eigene Quizze hängen per Fremdschlüssel am Paar; das Löschen der Paar-Zeile nach 30 Tagen scheiterte daran, und weil der stündliche Lauf es mit dem Löschen abgelaufener Codes in einer Transaktion machte, blieb auch das liegen. Jetzt eine Stelle für Kontolöschung und Aufräumen (`deleteCoupleData`), `CleanupTest`. Dazu bekamen getrennte Paare bis zu 30 Tage „Haustier hungrig“-Meldungen; Haustier-Arbeiten laufen nur noch für verbundene Paare.

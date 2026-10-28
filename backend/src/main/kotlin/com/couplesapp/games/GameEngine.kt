@@ -32,7 +32,20 @@ interface GameEngine {
     fun move(state: JsonObject, seat: Int, move: JsonObject, rng: Random): Outcome
     /** Der Zustand, wie ihn der Platz sehen darf (ohne Geheimnisse des anderen). */
     fun view(state: JsonObject, seat: Int): JsonObject
+    /**
+     * Wie [view], für die App-Sprache der betrachtenden Person ([language] „de“ oder „en“): Spiele mit Texten (Zeichnen, Wahrheit oder Pflicht, Wer kennt
+     * wen besser?) halten nur Nummern im Zustand und setzen den Text hier in der Sprache des Betrachters ein, sodass jede Person das Spiel in ihrer Sprache sieht.
+     */
+    fun view(state: JsonObject, seat: Int, language: String): JsonObject = view(state, seat)
+    /** Wählt das Spiel eine Sprache für die ganze Partie (Wörter-Duell: die Wörter sind in einer Sprache), die beim Einladen gewählt wird? */
+    val choosesLanguage: Boolean get() = false
 }
+
+/** „de“ oder „en“: alles andere gilt als Deutsch (wie ohne `Accept-Language`). */
+internal fun gameLanguage(code: String?): String = if (code == "en") "en" else "de"
+
+/** Die Fassung des Zustands, die Texte nur als Nummern hält (die Texte setzt [GameEngine.view] in der Sprache des Betrachters ein). Ältere Partien tragen ihre Texte selbst. */
+internal const val INDEXED_STATE = 2
 
 internal fun reject(message: String): Outcome = Outcome.Rejected(message)
 

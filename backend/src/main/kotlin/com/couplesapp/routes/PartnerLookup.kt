@@ -13,7 +13,9 @@ data class PartnerInfo(
     val coupleId: UUID,
     val partnerId: UUID,
     val pairedAt: Instant,
-    val anniversaryDate: LocalDate?
+    val anniversaryDate: LocalDate?,
+    /** Die Sprache, die das Paar für Spiele mit Wörtern vorgibt („de“ oder „en“), null = keine Vorgabe. */
+    val gameLanguage: String? = null
 )
 
 /** Liefert Partner-Infos, oder null falls kein (noch aktiver) Partner existiert. */
@@ -34,7 +36,8 @@ fun findPartner(userId: UUID): PartnerInfo? {
         coupleId = coupleRow[Couples.id].value,
         partnerId = partnerId,
         pairedAt = coupleRow[Couples.createdAt],
-        anniversaryDate = coupleRow[Couples.anniversaryDate]
+        anniversaryDate = coupleRow[Couples.anniversaryDate],
+        gameLanguage = coupleRow[Couples.gameLanguage]
     )
 }
 

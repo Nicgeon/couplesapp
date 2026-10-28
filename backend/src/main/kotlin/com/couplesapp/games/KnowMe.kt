@@ -20,6 +20,10 @@ import kotlin.random.Random
  * ist die Nummer der Auswahl, die Stufe 1 bis 5 oder die Reihenfolge der Nummern der vier Dinge (das Liebste zuerst). Punkte je Tipp: 2 für richtig, 1 für knapp
  * daneben (Regler um eine Stufe, Rangfolge mit einem Tausch), sonst 0; wer mehr hat, gewinnt. Geheim bleibt eine Antwort, bis sie getippt wurde (oder das
  * Spiel zu Ende ist).
+ *
+ * Sprache: Der Zustand hält nur die Nummern der Fragen (`qs`; `KnowMeBank.de` und `.en` haben dieselben Fragen an derselben Stelle, mit gleich vielen
+ * Antworten in derselben Reihenfolge), [view] setzt die Texte in der App-Sprache des Betrachters ein. Eine Antwort ist ohnehin eine Nummer. Partien von vor
+ * dieser Fassung (ohne `v`) tragen ihre Fragen als Text und bleiben, wie sie sind.
  */
 object KnowMe : GameEngine {
     override val kind = "knowme"
@@ -43,7 +47,14 @@ object KnowMe : GameEngine {
     /** Wer Frage [q] beantwortet (die ersten drei die erste Person, die letzten drei die andere). */
     private fun answerer(first: Int, q: Int) = if (q < ROUND) first else other(first)
 
-    private class Parsed(val first: Int, val qs: List<JsonObject>, val ans: MutableList<JsonElement>, val guess: MutableList<JsonElement>, val pts: MutableList<JsonElement>) {
+    /**
+     * [raw] sind die Fragen, wie sie im Zustand stehen (Nummern oder, bei älteren Partien, Text), [qs] dieselben als Frage mit Typ und Antworten,
+     * woran sich Antworten und Tipps prüfen lassen (Typ und Zahl der Antworten sind in beiden Sprachen gleich).
+     */
+    private class Parsed(
+        val first: Int, val indexed: Boolean, val raw: List<JsonElement>, val qs: List<JsonObject>,
+        val ans: MutableList<JsonElement>, val guess: MutableList<JsonElement>, val pts: MutableList<JsonElement>
+    ) {
         private fun done(list: List<JsonElement>, range: IntRange) = range.all { list[it] !is JsonNull }
         val phase: Phase get() = when {
             !done(ans, 0 until ROUND) -> Phase.ANSWER_1
@@ -55,17 +66,21 @@ object KnowMe : GameEngine {
         /** Die Punkte, die ein Platz mit seinen Tipps gesammelt hat. */
         fun score(seat: Int) = (0 until QUESTIONS).filter { other(answerer(first, it)) == seat }.sumOf { (pts[it] as? JsonPrimitive)?.content?.toIntOrNull() ?: 0 }
         fun toState(lang: String?): JsonObject = buildJsonObject {
-            lang?.let { put("lang", it) }
+            if (indexed) put("v", INDEXED_STATE) else lang?.let { put("lang", it) }
             put("first", first)
-            put("qs", JsonArray(qs)); put("ans", JsonArray(ans)); put("guess", JsonArray(guess)); put("pts", JsonArray(pts))
+            put("qs", JsonArray(raw)); put("ans", JsonArray(ans)); put("guess", JsonArray(guess)); put("pts", JsonArray(pts))
         }
     }
 
     private fun parse(state: JsonObject): Parsed? {
         val first = state.int("first")?.takeIf { it in 0..1 } ?: return null
-        val qs = state.arr("qs")?.map { it as? JsonObject ?: return null }?.takeIf { it.size == QUESTIONS } ?: return null
+        val indexed = state.int("v") == INDEXED_STATE
+        val raw = state.arr("qs")?.toList()?.takeIf { it.size == QUESTIONS } ?: return null
+        val qs = raw.map { e ->
+            if (indexed) questionJson(KnowMeBank.de.getOrNull(e.asInt() ?: return null) ?: return null) else e as? JsonObject ?: return null
+        }
         fun list(key: String) = state.arr(key)?.toMutableList()?.takeIf { it.size == QUESTIONS }
-        return Parsed(first, qs, list("ans") ?: return null, list("guess") ?: return null, list("pts") ?: return null)
+        return Parsed(first, indexed, raw, qs, list("ans") ?: return null, list("guess") ?: return null, list("pts") ?: return null)
     }
 
     private fun questionJson(q: KnowQuestion): JsonObject = buildJsonObject {
@@ -75,14 +90,13 @@ object KnowMe : GameEngine {
     }
 
     override fun create(options: JsonObject, language: String, rng: Random): Created {
-        val lang = if (language == "en") "en" else "de"
-        val bank = KnowMeBank.of(lang)
-        fun pick(type: String) = bank.filter { it.type == type }.shuffled(rng).take(2)
+        val bank = KnowMeBank.de
+        fun pick(type: String) = bank.indices.filter { bank[it].type == type }.shuffled(rng).take(2)
         val choice = pick("choice"); val gauge = pick("gauge"); val rank = pick("rank")
         // Je Runde eine Auswahl-, eine Regler- und eine Rangfrage, in der Runde gemischt
         val picked = listOf(choice[0], gauge[0], rank[0]).shuffled(rng) + listOf(choice[1], gauge[1], rank[1]).shuffled(rng)
         val none = List<JsonElement>(QUESTIONS) { JsonNull }
-        val state = Parsed(FIRST, picked.map { questionJson(it) }, none.toMutableList(), none.toMutableList(), none.toMutableList()).toState(lang)
+        val state = Parsed(FIRST, true, picked.map { JsonPrimitive(it) }, picked.map { questionJson(bank[it]) }, none.toMutableList(), none.toMutableList(), none.toMutableList()).toState(null)
         return Created(state, turn = FIRST)
     }
 
@@ -145,7 +159,9 @@ object KnowMe : GameEngine {
         return Outcome.Applied(state2, null, GameResult(winner))
     }
 
-    override fun view(state: JsonObject, seat: Int): JsonObject {
+    override fun view(state: JsonObject, seat: Int): JsonObject = view(state, seat, state.str("lang") ?: "de")
+
+    override fun view(state: JsonObject, seat: Int, language: String): JsonObject {
         if (legacy(state)) return buildJsonObject {
             put("legacy", true)
             state["scores"]?.let { put("scores", it) }
@@ -154,10 +170,12 @@ object KnowMe : GameEngine {
         val over = s.phase == Phase.OVER
         fun mineOrOver(q: Int, visible: Boolean, list: List<JsonElement>): JsonElement = if (over || visible) list[q] else JsonNull
         return buildJsonObject {
-            put("lang", state.str("lang") ?: "de")
+            val lang = gameLanguage(language)
+            put("lang", if (s.indexed) lang else state.str("lang") ?: "de")
             put("first", s.first)
             put("phase", s.phase.wire)
-            put("qs", JsonArray(s.qs))
+            // Die Fragen in der Sprache des Betrachters (Nummern aus dem Zustand), bei älteren Partien so, wie sie gespeichert sind
+            put("qs", JsonArray(if (s.indexed) s.raw.map { questionJson(KnowMeBank.of(lang)[it.asInt()!!]) } else s.qs))
             put("answered", JsonArray(s.ans.map { JsonPrimitive(it !is JsonNull) }))
             put("guessed", JsonArray(s.guess.map { JsonPrimitive(it !is JsonNull) }))
             // Die eigene Antwort kennt man; die der anderen Person erst, wenn man sie getippt hat

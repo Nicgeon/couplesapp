@@ -17,10 +17,15 @@ import kotlin.random.Random
  * Den Text der gezogenen Karte sieht nur, wer sie gezogen hat (`actor` im Zustand): Ein Pflicht kann eine Überraschung sein, und eine Frage liest die Person
  * der anderen vor. Die andere Person sieht die Art der Karte, aber keinen Text. Ist die Karte erledigt, steht der Text in `last` für beide; eine übersprungene
  * Karte bleibt für die andere Person geheim. Zustände ohne `actor` (Spiele von vor dieser Regel) zeigen die Karte weiter beiden.
+ *
+ * Sprache: Der Zustand hält nur die Nummer der Karte (`card.i`; die deutschen und englischen Listen haben dieselben Karten an derselben Stelle), den Text setzt
+ * [view] in der App-Sprache des Betrachters ein. Partien von vor dieser Fassung (ohne `v`) tragen den Text der Karte selbst und bleiben, wie sie sind.
  */
 object TruthOrDare : GameEngine {
     override val kind = "truthdare"
     const val MAX_SKIPS = 3
+
+    private fun indexed(state: JsonObject) = state.int("v") == INDEXED_STATE
 
     private fun deck(lang: String, type: String): List<String> = when {
         lang == "en" && type == "truth" -> WordLists.TRUTH_EN
@@ -30,11 +35,10 @@ object TruthOrDare : GameEngine {
     }
 
     override fun create(options: JsonObject, language: String, rng: Random): Created {
-        val lang = if (language == "en") "en" else "de"
         return Created(
             JsonObject(
                 mapOf(
-                    "lang" to JsonPrimitive(lang), "phase" to JsonPrimitive("choose"), "round" to JsonPrimitive(0), "card" to JsonNull,
+                    "v" to JsonPrimitive(INDEXED_STATE), "phase" to JsonPrimitive("choose"), "round" to JsonPrimitive(0), "card" to JsonNull,
                     "used" to intArray(emptyList()), "done" to intArray(listOf(0, 0)), "skips" to intArray(listOf(0, 0)), "last" to JsonNull
                 )
             ),
@@ -58,7 +62,7 @@ object TruthOrDare : GameEngine {
                 if (free.isEmpty()) { used.removeAll { (it >= 1000) == (type == "dare") }; free = cards.indices.toList() }
                 val pick = free.random(rng)
                 used.add(key(pick))
-                val card = JsonObject(mapOf("type" to JsonPrimitive(type), "text" to JsonPrimitive(cards[pick])))
+                val card = JsonObject(mapOf("type" to JsonPrimitive(type), if (indexed(state)) "i" to JsonPrimitive(pick) else "text" to JsonPrimitive(cards[pick])))
                 Outcome.Applied(JsonObject(state + mapOf("phase" to JsonPrimitive("do"), "card" to card, "actor" to JsonPrimitive(seat), "used" to intArray(used))), seat)
             }
             "done", "skip" -> {
@@ -71,7 +75,8 @@ object TruthOrDare : GameEngine {
                     skips[seat] += 1
                 } else done[seat] += 1
                 val card = state.obj("card")
-                val last = JsonObject(mapOf("type" to (card?.get("type") ?: JsonNull), "text" to (card?.get("text") ?: JsonNull), "seat" to JsonPrimitive(seat), "skipped" to JsonPrimitive(skipped)))
+                val face = if (indexed(state)) "i" else "text"
+                val last = JsonObject(mapOf("type" to (card?.get("type") ?: JsonNull), face to (card?.get(face) ?: JsonNull), "seat" to JsonPrimitive(seat), "skipped" to JsonPrimitive(skipped)))
                 Outcome.Applied(
                     JsonObject((state - "actor") + mapOf("phase" to JsonPrimitive("choose"), "card" to JsonNull, "round" to JsonPrimitive(round + 1), "done" to intArray(done), "skips" to intArray(skips), "last" to last)),
                     other(seat)
@@ -82,16 +87,26 @@ object TruthOrDare : GameEngine {
         }
     }
 
-    override fun view(state: JsonObject, seat: Int): JsonObject = buildJsonObject {
+    override fun view(state: JsonObject, seat: Int): JsonObject = view(state, seat, state.str("lang") ?: "de")
+
+    /** Eine Karte mit Nummer wird zu einer mit Text in [lang]; Karten der älteren Fassung tragen ihren Text schon. */
+    private fun withText(card: JsonObject?, lang: String): JsonObject? {
+        val index = card?.int("i") ?: return card
+        val type = card.str("type") ?: return card
+        return JsonObject(card.filterKeys { it != "i" } + ("text" to JsonPrimitive(deck(lang, type).getOrElse(index) { "" })))
+    }
+
+    override fun view(state: JsonObject, seat: Int, language: String): JsonObject = buildJsonObject {
+        val lang = gameLanguage(language)
         val actor = state.int("actor")
-        val card = state.obj("card")
-        val last = state.obj("last")
-        put("lang", state.str("lang") ?: "de")
+        val card = withText(state.obj("card"), lang)
+        val last = withText(state.obj("last"), lang)
+        put("lang", if (indexed(state)) lang else state.str("lang") ?: "de")
         put("phase", state.str("phase") ?: "choose")
         put("round", state.int("round") ?: 0)
         put("maxSkips", MAX_SKIPS)
         // Die Art der Karte sieht die andere Person, den Text nicht
-        put("card", if (card != null && actor != null && actor != seat) JsonObject(card.filterKeys { it != "text" } + ("hidden" to JsonPrimitive(true))) else state["card"] ?: JsonNull)
+        put("card", if (card != null && actor != null && actor != seat) JsonObject(card.filterKeys { it != "text" } + ("hidden" to JsonPrimitive(true))) else card ?: JsonNull)
         put("done", state["done"] ?: JsonArray(emptyList()))
         put("skips", state["skips"] ?: JsonArray(emptyList()))
         // Eine übersprungene Karte bleibt für die andere Person geheim, eine erledigte ist danach kein Geheimnis mehr

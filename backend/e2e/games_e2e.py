@@ -156,27 +156,33 @@ chk("Memory: dieselbe Karte nicht zweimal", req("POST", f"/games/{mid}/move", mo
 req("DELETE", f"/games/{mid}", a)
 
 # --- Zeichnen und Raten: Wort bleibt bei der Zeichnenden ---
-s, g = req("POST", "/games", b, {"kind": "draw"}, lang="en"); did = g["game"]["id"]
+s, g = req("POST", "/games", b, {"kind": "draw"}); did = g["game"]["id"]
+chk("Zeichnen: kein Sprachfeld, jede Person sieht das Spiel in ihrer App-Sprache", g["game"].get("lang") is None, g["game"])
 s, acc = req("POST", f"/games/{did}/accept", a)
 va = req("GET", f"/games/{did}", a)[1]; vb = req("GET", f"/games/{did}", b)[1]
 drawer, guesser = (a, b) if va["state"]["choices"] else (b, a)
 dv = req("GET", f"/games/{did}", drawer)[1]; gv = req("GET", f"/games/{did}", guesser)[1]
 chk("Zeichnen: Auswahl nur für die Zeichnende", len(dv["state"]["choices"]) == 3 and gv["state"]["choices"] is None, (dv["state"], gv["state"]))
-s, r = req("POST", f"/games/{did}/move", drawer, {"move": {"type": "pick", "i": 0}})
+s, r = req("POST", f"/games/{did}/move", drawer, {"move": {"type": "pick", "i": 0}}, lang="en")
 word = r["state"]["word"]
-chk("Zeichnen: englische Wörter nach der Sprache der Einladenden", s == 200 and word and word == word.lower(), r)
+chk("Zeichnen: das Wort in der App-Sprache der Zeichnenden (englisch)", s == 200 and word and word == word.lower(), r)
+word_de = req("GET", f"/games/{did}", drawer, lang="de")[1]["state"]["word"]
+chk("Zeichnen: dasselbe Wort auf Deutsch, wenn die Zeichnende eine deutsche App hat", word_de and word_de != word and word_de[0].isupper(), (word, word_de))
 chk("Ratende darf nicht zeichnen", req("POST", f"/games/{did}/move", guesser, {"move": {"type": "draw", "pixels": "1" * 256}})[0] in (400, 409))
 chk("leeres Bild wird abgelehnt", req("POST", f"/games/{did}/move", drawer, {"move": {"type": "draw", "pixels": "0" * 256}})[0] == 400)
 s, r = req("POST", f"/games/{did}/move", drawer, {"move": {"type": "draw", "pixels": "0" * 100 + "1" * 20 + "0" * 136}}); chk("Bild abgeschickt", s == 200 and r["state"]["phase"] == "guess", r)
 gv = req("GET", f"/games/{did}", guesser)[1]
-chk("Ratende sieht Bild, aber nicht das Wort", gv["state"]["word"] is None and gv["state"]["pixels"] and word not in json.dumps(gv["state"]), gv["state"])
-s, r = req("POST", f"/games/{did}/move", guesser, {"move": {"type": "guess", "text": word.upper()}})
-chk("Richtig geraten: Punkte und nächste Runde", s == 200 and r["state"]["round"] == 1 and r["state"]["last"]["solved"] is True and sum(r["state"]["scores"]) == 4, r)
+chk("Ratende sieht Bild, aber nicht das Wort (in keiner Sprache)", gv["state"]["word"] is None and gv["state"]["pixels"] and word not in json.dumps(gv["state"]) and word_de not in json.dumps(gv["state"]), gv["state"])
+s, r = req("POST", f"/games/{did}/move", guesser, {"move": {"type": "guess", "text": word_de.upper()}}, lang="de")
+chk("Richtig geraten (das deutsche Wort, obwohl die Zeichnende englisch sieht): Punkte und nächste Runde", s == 200 and r["state"]["round"] == 1 and r["state"]["last"]["solved"] is True and sum(r["state"]["scores"]) == 4, r)
+chk("Zeichnen: das Wort der letzten Runde in der Sprache der jeweiligen App", req("GET", f"/games/{did}", a, lang="en")[1]["state"]["last"]["word"] == word and req("GET", f"/games/{did}", b, lang="de")[1]["state"]["last"]["word"] == word_de, r["state"]["last"])
 req("DELETE", f"/games/{did}", a)
 
-# --- Wörter-Duell ---
-s, g = req("POST", "/games", a, {"kind": "wordle"}); wid = g["game"]["id"]
-req("POST", f"/games/{wid}/accept", b)
+# --- Wörter-Duell: die Sprache der Wörter wählt die einladende Person ---
+s, g = req("POST", "/games", a, {"kind": "wordle", "options": {"lang": "en"}}, lang="de"); wid = g["game"]["id"]
+chk("Wörter-Duell: gewählte Sprache steht schon in der Einladung (beide sehen sie)", g["game"]["lang"] == "en" and next(x for x in req("GET", "/games", b)[1]["games"] if x["id"] == wid)["lang"] == "en", g["game"])
+s, acc = req("POST", f"/games/{wid}/accept", b, lang="de")
+chk("Wörter-Duell: die Partie läuft in der gewählten Sprache, auch wenn die App deutsch ist", s == 200 and acc["state"]["lang"] == "en" and acc["game"]["lang"] == "en", acc)
 mover = a if req("GET", f"/games/{wid}", a)[1]["game"]["turnMine"] else b
 chk("Wörter-Duell: zu kurz abgelehnt", req("POST", f"/games/{wid}/move", mover, {"move": {"word": "abc"}})[0] == 400)
 s, r = req("POST", f"/games/{wid}/move", mover, {"move": {"word": "tisch"}})
@@ -185,14 +191,21 @@ other_tok = b if mover is a else a
 ov = req("GET", f"/games/{wid}", other_tok)[1]["state"]
 chk("Wörter-Duell: der Gegner sieht nur Farben", ov["theirs"][0]["w"] == "?????" and ov["target"] is None, ov)
 req("DELETE", f"/games/{wid}", a)
+s, g = req("POST", "/games", a, {"kind": "wordle"}, lang="en"); w2 = g["game"]["id"]
+chk("Wörter-Duell: ohne Wahl gilt die App-Sprache der einladenden Person", s == 201 and g["game"]["lang"] == "en", g)
+req("DELETE", f"/games/{w2}", a)
+s, g = req("POST", "/games", a, {"kind": "wordle", "options": {"lang": "fr"}}); w3 = g["game"]["id"]
+chk("Wörter-Duell: eine unbekannte Sprache wird ignoriert", s == 201 and g["game"]["lang"] == "de", g)
+req("DELETE", f"/games/{w3}", a)
 
 # --- Wahrheit oder Pflicht ---
 s, g = req("POST", "/games", a, {"kind": "truthdare"}); tid = g["game"]["id"]
 req("POST", f"/games/{tid}/accept", b)
 mover = a if req("GET", f"/games/{tid}", a)[1]["game"]["turnMine"] else b
 chk("Pflicht ohne Karte geht nicht", req("POST", f"/games/{tid}/move", mover, {"move": {"type": "done"}})[0] == 400)
-s, r = req("POST", f"/games/{tid}/move", mover, {"move": {"type": "choose", "pick": "dare"}})
-chk("Karte gezogen", s == 200 and r["state"]["card"]["type"] == "dare" and r["state"]["card"]["text"], r)
+s, r = req("POST", f"/games/{tid}/move", mover, {"move": {"type": "choose", "pick": "dare"}}, lang="en")
+chk("Karte gezogen (in der App-Sprache der ziehenden Person)", s == 200 and r["state"]["card"]["type"] == "dare" and r["state"]["card"]["text"] and "i" not in r["state"]["card"], r)
+card_en = r["state"]["card"]["text"]
 watcher = b if mover is a else a
 wv = req("GET", f"/games/{tid}", watcher)[1]["state"]
 chk("Wahrheit oder Pflicht: die andere Person sieht die Art der Karte, aber keinen Text", wv["card"]["type"] == "dare" and wv["card"].get("hidden") is True and "text" not in wv["card"], wv)
@@ -200,6 +213,7 @@ s, r = req("POST", f"/games/{tid}/move", mover, {"move": {"type": "done"}})
 chk("Erledigt: die andere Person ist dran", s == 200 and r["game"]["turnMine"] is False, r)
 wl = req("GET", f"/games/{tid}", watcher)[1]["state"]["last"]
 chk("Erledigt: der Text der Karte steht danach für beide in „last“", wl and wl["text"] and wl["skipped"] is False and wl.get("hidden") is None, wl)
+chk("Erledigt: jede Person liest ihn in ihrer App-Sprache", req("GET", f"/games/{tid}", mover, lang="en")[1]["state"]["last"]["text"] == card_en and req("GET", f"/games/{tid}", watcher, lang="de")[1]["state"]["last"]["text"] != card_en, wl)
 req("DELETE", f"/games/{tid}", a)
 
 # --- Wer kennt wen besser? (Raterunden: Ben antwortet zuerst, Anna rät, dann tauschen sie) ---
@@ -211,6 +225,8 @@ s, g = req("POST", "/games", a, {"kind": "knowme"}); kid = g["game"]["id"]
 s, acc = req("POST", f"/games/{kid}/accept", b)
 qs = acc["state"]["qs"]
 chk("Wer kennt wen: sechs Fragen, je Runde Auswahl, Regler und Rangfolge", s == 200 and len(qs) == 6 and {q["t"] for q in qs[:3]} == {"choice", "gauge", "rank"} and {q["t"] for q in qs[3:]} == {"choice", "gauge", "rank"}, acc["state"])
+qs_en = req("GET", f"/games/{kid}", a, lang="en")[1]["state"]["qs"]
+chk("Wer kennt wen: dieselben Fragen in der Sprache der jeweiligen App (gleiche Typen und Antworten)", [q["t"] for q in qs_en] == [q["t"] for q in qs] and [len(q.get("a", [])) for q in qs_en] == [len(q.get("a", [])) for q in qs] and qs_en[0]["q"] != qs[0]["q"], (qs_en[0], qs[0]))
 chk("Wer kennt wen: die eingeladene Person antwortet zuerst", acc["game"]["turnMine"] is True and req("GET", f"/games/{kid}", a)[1]["game"]["turnMine"] is False, acc["game"])
 chk("Anna ist noch nicht dran", req("POST", f"/games/{kid}/move", a, {"move": {"type": "answer", "values": know_values(qs[:3])}})[0] == 409)
 chk("falsche Antworten", req("POST", f"/games/{kid}/move", b, {"move": {"type": "answer", "values": [0]}})[0] == 400 and req("POST", f"/games/{kid}/move", b, {"move": {"type": "answer", "values": [9, 9, 9]}})[0] == 400)

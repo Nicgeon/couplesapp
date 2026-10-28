@@ -19,6 +19,9 @@ object WordleDuel : GameEngine {
     const val LENGTH = 5
     const val MAX_GUESSES = 6
 
+    /** Die Wörter sind in einer Sprache, die beim Einladen gewählt wird (beide Seiten raten dasselbe Wort). */
+    override val choosesLanguage = true
+
     override fun create(options: JsonObject, language: String, rng: Random): Created {
         val lang = if (language == "en") "en" else "de"
         val list = if (lang == "en") WordLists.WORDLE_EN else WordLists.WORDLE_DE

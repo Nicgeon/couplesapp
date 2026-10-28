@@ -26,6 +26,9 @@ object Couples : UUIDTable("couples") {
     // aber noch für eine Aufbewahrungsfrist stehen, bevor der CleanupScheduler
     // sie endgültig löscht (siehe COUPLE_RETENTION_DAYS dort).
     val dissolvedAt = timestamp("dissolved_at").nullable()
+    // Die Sprache, die das Paar für Spiele mit Wörtern vorgibt ("de" oder "en"; null = keine Vorgabe). Beide dürfen sie jederzeit ändern. Sie belegt nur die
+    // Wahl beim Einladen vor; Stimmung, Quiz, Fragen und Meldungen bleiben in der App-Sprache jeder Person.
+    val gameLanguage = varchar("game_language", 2).nullable()
 }
 
 /**

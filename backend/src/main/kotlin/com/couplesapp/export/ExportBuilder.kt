@@ -116,6 +116,7 @@ object ExportBuilder {
             put("paired", true)
             put("pairedSince", partner.pairedAt.toString())
             put("anniversaryDate", str(partner.anniversaryDate?.toString()))
+            put("gameLanguage", str(partner.gameLanguage))
             put("partner", buildJsonObject {
                 put("displayName", str(partnerRow[Users.displayName]))
                 put("email", partnerRow[Users.email])
@@ -474,7 +475,7 @@ object ExportBuilder {
         appendLine()
         appendLine("account.json         Dein Konto (E-Mail, Name, seit wann)")
         if (paired) {
-            appendLine("couple.json          Dein Partner (mit dem Spitznamen, den du ihm gegeben hast) und seit wann ihr verknüpft seid")
+            appendLine("couple.json          Dein Partner (mit dem Spitznamen, den du ihm gegeben hast), seit wann ihr verknüpft seid und die Sprache, die ihr für Spiele mit Wörtern vorgebt")
             appendLine("moods.json           Aktuelle Stimmung beider und der Verlauf")
             appendLine("daily-questions.json Fragen des Tages mit den Antworten (die des Partners erst, nachdem du geantwortet hast)")
             appendLine("own-questions.json   Eigene Fragen, die du für die Frage des Tages geschrieben hast (wartende und gestellte)")
@@ -504,7 +505,7 @@ object ExportBuilder {
         appendLine()
         appendLine("account.json         Your account (email, name, since when)")
         if (paired) {
-            appendLine("couple.json          Your partner (with the nickname you gave them) and since when you are connected")
+            appendLine("couple.json          Your partner (with the nickname you gave them), since when you are connected and the language you chose for word games")
             appendLine("moods.json           Both current moods and the history")
             appendLine("daily-questions.json Questions of the day with the answers (your partner's only after you answered)")
             appendLine("own-questions.json   Your own questions for the question of the day (waiting and asked)")

@@ -41,7 +41,9 @@ import kotlin.random.Random
 @Serializable
 data class GameDto(
     val id: String, val kind: String, val status: String, val seat: Int, val turnMine: Boolean, val result: String? = null,
-    val createdAt: String, val updatedAt: String
+    val createdAt: String, val updatedAt: String,
+    /** Die Sprache der Wörter („de“ oder „en“) bei Spielen, die eine für die ganze Partie haben (Wörter-Duell), sonst null: Dort sieht jede Person das Spiel in ihrer App-Sprache. */
+    val lang: String? = null
 )
 
 @Serializable
@@ -91,9 +93,13 @@ private fun ResultRow.toDto(userId: UUID): GameDto {
             "win" -> if (winner == seat) "win" else "lose"
             else -> this[Games.result]
         },
-        createdAt = this[Games.createdAt].toString(), updatedAt = this[Games.updatedAt].toString()
+        createdAt = this[Games.createdAt].toString(), updatedAt = this[Games.updatedAt].toString(),
+        lang = if (GameRegistry.engine(this[Games.kind])?.choosesLanguage == true) gameLanguageOf(this) else null
     )
 }
+
+/** Die beim Einladen gewählte Sprache der Wörter. */
+private fun gameLanguageOf(row: ResultRow): String = if (optionsOf(row).stringOr("lang", "de") == "en") "en" else "de"
 
 private fun stateOf(row: ResultRow): JsonObject = runCatching { json.parseToJsonElement(row[Games.stateJson]).jsonObject }.getOrDefault(JsonObject(emptyMap()))
 
@@ -146,7 +152,9 @@ fun Route.gameRoutes() {
             val request = call.receive<CreateGameRequest>()
             if (GameRegistry.engine(request.kind) == null) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("Unbekanntes Spiel"))
             if (request.options.toString().length > GameLimits.MAX_OPTIONS_CHARS) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("Ungültige Anfrage"))
-            val language = com.couplesapp.i18n.Localization.languageOf(call)
+            // Die Sprache der Wörter: die Wahl der App, sonst die Vorgabe des Paars, sonst die App-Sprache der einladenden Person
+            val language = request.options.stringOr("lang", "").takeIf { it in com.couplesapp.i18n.Localization.SUPPORTED }
+                ?: partner.gameLanguage ?: com.couplesapp.i18n.Localization.languageOf(call)
             val created = transaction {
                 val open = Games.select { (Games.coupleId eq partner.coupleId) and (Games.status neq "finished") }.toList()
                 when {
@@ -181,7 +189,7 @@ fun Route.gameRoutes() {
             val userId = call.currentUserId()
             val id = idParam(call) ?: return@get call.notFound()
             val row = loadGame(id, userId) ?: return@get call.notFound()
-            call.respond(detailOf(row, userId))
+            call.respond(detailOf(row, userId, com.couplesapp.i18n.Localization.languageOf(call)))
         }
 
         // Die Einladung annehmen: Jetzt entsteht der Zustand, und das Spiel läuft
@@ -225,7 +233,7 @@ fun Route.gameRoutes() {
             recordActivity(userId)
             // Wer das Spiel mit der Annahme beginnt, hat die Einladung ausgelöst: Die Einladende wird bei Spielen, die mit ihrem Zug beginnen, benachrichtigt
             if (row[Games.turnSeat] == 0 || row[Games.turnSeat] == null) PushDispatcher.notify(row[Games.creatorId], "game", "action" to "turn", "kind" to row[Games.kind], from = userId)
-            call.respond(detailOf(row, userId))
+            call.respond(detailOf(row, userId, com.couplesapp.i18n.Localization.languageOf(call)))
         }
 
         // Eine Einladung ablehnen (die eingeladene Person) oder zurückziehen (die einladende)
@@ -291,7 +299,7 @@ fun Route.gameRoutes() {
                 PushDispatcher.notify(partnerId, "game", "action" to "turn", "kind" to row[Games.kind], from = userId)
             }
             announce(row)
-            call.respond(detailOf(row, userId))
+            call.respond(detailOf(row, userId, com.couplesapp.i18n.Localization.languageOf(call)))
         }
 
         // Ein Spiel beenden oder eine abgeschlossene Runde aus der Liste nehmen: beide Personen dürfen das jederzeit
@@ -324,10 +332,11 @@ private fun optionsOf(row: ResultRow): JsonObject = runCatching { json.parseToJs
 
 private fun JsonObject.stringOr(key: String, fallback: String): String = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: fallback
 
-private fun detailOf(row: ResultRow, userId: UUID): GameDetailDto {
+/** Das Spiel mit dem Zustand, den mein Platz sehen darf, in meiner App-Sprache ([language]; die Texte mancher Spiele hängen daran). */
+private fun detailOf(row: ResultRow, userId: UUID, language: String): GameDetailDto {
     val seat = row.seatOf(userId) ?: 0
     val engine = GameRegistry.engine(row[Games.kind])
-    val state = if (row[Games.status] == "invited" || engine == null) JsonObject(emptyMap()) else engine.view(stateOf(row), seat)
+    val state = if (row[Games.status] == "invited" || engine == null) JsonObject(emptyMap()) else engine.view(stateOf(row), seat, language)
     return GameDetailDto(row.toDto(userId), state)
 }
 

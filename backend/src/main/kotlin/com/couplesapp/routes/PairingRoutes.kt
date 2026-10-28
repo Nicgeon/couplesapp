@@ -11,6 +11,7 @@ import com.couplesapp.models.StatusResponse
 import com.couplesapp.models.UpdateAnniversaryRequest
 import com.couplesapp.models.Users
 import com.couplesapp.push.PushDispatcher
+import com.couplesapp.models.SetGameLanguageRequest
 import com.couplesapp.models.SetNicknameRequest
 import com.couplesapp.security.AuthLimits
 import com.couplesapp.security.RateLimiter
@@ -59,12 +60,14 @@ private fun partnerResponseFor(viewerId: UUID, partnerInfo: PartnerInfo): Partne
         displayName = row[Users.displayName],
         pairedAt = partnerInfo.pairedAt.toString(),
         anniversaryDate = partnerInfo.anniversaryDate?.toString(),
-        nickname = nicknameFor(viewerId, partnerInfo.partnerId)
+        nickname = nicknameFor(viewerId, partnerInfo.partnerId),
+        gameLanguage = partnerInfo.gameLanguage
     )
 }
 
 /** Spitzname setzen oder entfernen: wenige Änderungen je Stunde reichen, mehr wäre Durchprobieren oder ein Fehler der App. */
 private val nicknameChanges = RateLimiter(30, java.time.Duration.ofHours(1))
+private val languageChanges = RateLimiter(30, java.time.Duration.ofHours(1))
 
 fun Route.pairingRoutes() {
     route("/pairing") {
@@ -231,6 +234,25 @@ fun Route.pairingRoutes() {
                 else -> clearNickname(userId, partnerInfo.partnerId)
             }
             call.respond(partnerResponseFor(userId, partnerInfo))
+        }
+
+        // Sprache des Paars für Spiele mit Wörtern: gilt für beide, jede Person darf sie ändern, ohne dass die andere zustimmt. Sie belegt nur die Wahl beim Einladen vor.
+        put("/language") {
+            val userId = call.currentUserId()
+            val request = call.receive<SetGameLanguageRequest>()
+            val partnerInfo = findPartner(userId)
+                ?: run {
+                    call.respond(HttpStatusCode.NotFound, ErrorResponse("Kein Partner verknüpft"))
+                    return@put
+                }
+            val language = request.language?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+            if (language != null && language !in com.couplesapp.i18n.Localization.SUPPORTED) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("Ungültige Sprache"))
+                return@put
+            }
+            languageChanges.hit(userId.toString())?.let { call.respondRateLimited(it); return@put }
+            transaction { Couples.update({ Couples.id eq partnerInfo.coupleId }) { it[gameLanguage] = language } }
+            call.respond(partnerResponseFor(userId, findPartner(userId)!!))
         }
 
         post("/unpair") {

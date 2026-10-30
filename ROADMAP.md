@@ -59,7 +59,8 @@ Die Sicherheit wird in zwei Teile geteilt, damit die persönlichen Daten von Anf
 - **Später bedenken:** Fragen des Tages („Frage des Tages“) und Minispiele (Wortlisten) brauchen pro Sprache eigene Inhalte (Minispiele: siehe „Sprache der Spiele und des Paars“).
   Künftige Sprachen: Übersetzungen als einfache Ressourcendatei, keine Codeänderung.
 
-### 2. Haustier realistischer (L, Design) – ✅ umgesetzt (Design-Feinschliff offen)
+### 2. Haustier realistischer (L, Design) – ✅ umgesetzt
+Detailseite überarbeitet (nach Entwurf „Haustier-Seite überarbeitet“): die Zimmerecke (`PetCorner`, `PetRoom.kt`) ist wie das Wohnzimmer gebaut (Fliesenboden, gesteppter Teppich, Hängelampe; Napf und Ball zeigen die Sattheit, die Stimmung steht als Chip im Bild), die Werte heißen „Sattheit“ (statt „Hunger“: der Wert steigt beim Füttern) und „Verspieltheit“ mit Symbolkachel, die Handlungen sind gleich große Kacheln mit Ring in der Wartezeit (Füttern trägt bei Hunger einen Honig-Rahmen), der Verlauf folgt dem der Punkte. Inhalt rein in `PetDetailContent.kt`, Logik in `PetDetailLogic.kt`, Render-Test `PetDetailRenderTest`.
 Umgesetzt: Aktionen schließen sich aus (FEED/PLAY 30 s, PAT 5 s, danach 10 s Abklingen, `409 PET_BUSY` mit `retryAt`), Sichtbarkeit für
 beide (live per WebSocket, „Ben füttert gerade …“, Verlauf `GET /pet/history`), Vernachlässigung (24 h hungrig, 48 h traurig, 72 h weggelaufen,
 jede Stufe einmal per Push `pet_state`), Rückkehr nur durch „Mit Stöckchen locken“ (`POST /pet/lure`): die oberste Stufe der Pflanze wird abgebrochen, der Streak fällt auf den letzten Tag der Stufe darunter (Bestwert bleibt), Ereignisprotokoll `events`
@@ -203,7 +204,7 @@ Countdown zum Jahrestag, Urlaub, Treffen oder eigenen Terminen, von beiden bearb
 
 ### 12. Mehr Widgets (M, Design) – ✅ umgesetzt
 Acht Widgets auf Glance-Basis (`widget/`), Entwurf „Widgets“ im Design-Artifact:
-- **Stimmung** (die beiden Lampen; „Du“ öffnet die Stimmungswahl), **Streak** (Pflanze und Tage in Folge, welkend honigfarben), **Haustier** (Zimmerecke mit Name und Laune, breit mit Hunger- und Verspieltheits-Balken, ruhiger Punkt bei Hunger),
+- **Stimmung** (die beiden Lampen; „Du“ öffnet die Stimmungswahl), **Streak** (Pflanze und Tage in Folge, welkend honigfarben), **Haustier** (Zimmerecke mit Name und Laune, breit mit Sattheits- und Verspieltheits-Balken, ruhiger Punkt bei Hunger),
   **Countdown** (Abreißkalender mit dem nächsten oder einem gewählten Termin, breit mit den folgenden), **Frage des Tages** (Zettel, vier Zustände; die Antworten zeigt es nie, der Fragetext lässt sich ausblenden),
   **Berührung senden** (zwei bis drei Schnelltasten: Kuss, Anstupsen und „Ich denk an dich“ senden direkt, die Umarmung öffnet die Berührungs-Auswahl; die Bestätigung steht vier Sekunden ruhig auf der Taste) und das **Wohnzimmer** (die Szene als Bild mit Tageszeit, Lampen, Pflanze, Haustier, Kalender und Jahrestag-Dekoration, jedes Möbel eine Tippfläche).
 - **Größen:** je Widget Querformat und Quadrat (4×1, 2×1, 2×2, 4×2, 4×4 bis 4×5), der Inhalt richtet sich nach der tatsächlichen Größe (`SizeMode.Exact`). **Hell/Dunkel:** pro Widget „Automatisch“ (folgt dem System), „Hell“ oder „Dunkel“.

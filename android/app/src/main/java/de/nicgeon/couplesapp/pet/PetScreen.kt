@@ -8,8 +8,9 @@ import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -17,26 +18,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
@@ -56,13 +49,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.res.painterResource
-import de.nicgeon.couplesapp.home.drawPetHatInImage
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.core.data.Resource
 import de.nicgeon.couplesapp.core.network.ApiClient
@@ -107,7 +95,7 @@ fun rememberHomePet(viewModel: AppViewModel, token: String): PetResponse? {
     return pet
 }
 
-/** Eigener Tab (Bottom-Navigation bleibt sichtbar) mit Statuswerten, Laune und den drei Pflege-Aktionen. */
+/** Eigener Tab (Bottom-Navigation bleibt sichtbar): hält Zustand und Live-Verbindung, den Inhalt zeichnet [PetDetailContent]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
@@ -156,211 +144,56 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
     var showSettings by remember { mutableStateOf(false) }
     var actionStatusText by remember { mutableStateOf("") }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck))
-            }
-            Text(
-                t(R.string.common_haustier),
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f)
+    // Jede Handlung läuft über den Server; ein Fehler (Wartezeit, beschäftigt, offline) steht unter den Kacheln
+    fun act(call: suspend () -> Result<*>) = scope.launch {
+        actionStatusText = ""
+        call().onFailure { actionStatusText = it.message ?: "" }
+    }
+
+    PetDetailContent(
+        pet = pet, loading = petResource is Resource.Loading, partnerName = partnerName, history = history, now = now,
+        lureStage = lureStage, streakDays = streak?.current, lureBusy = lureBusy, actionStatusText = actionStatusText,
+        onBack = onBack, onSettings = { showSettings = true },
+        onFeed = { act { petRepository.feed(token) } },
+        onPlay = { act { petRepository.play(token) } },
+        onPat = { act { petRepository.pat(token) } },
+        onLure = { showLureSheet = true }
+    )
+
+    if (pet != null) {
+        if (showLureSheet) {
+            LureSheet(
+                petName = pet.name,
+                days = streak?.current ?: 0,
+                onDismiss = { showLureSheet = false },
+                onConfirm = {
+                    showLureSheet = false
+                    lureBusy = true
+                    scope.launch {
+                        actionStatusText = ""
+                        petRepository.lure(token).onFailure { actionStatusText = it.message ?: "" }
+                        lureBusy = false
+                    }
+                }
             )
-            IconButton(onClick = { showSettings = true }) {
-                Icon(Icons.Filled.Settings, contentDescription = t(R.string.pet_haustier_einstellungen))
-            }
         }
-        Spacer(Modifier.height(8.dp))
 
-        if (pet == null && petResource is Resource.Loading) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
-                CircularProgressIndicator(modifier = Modifier.width(20.dp).height(20.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(12.dp))
-                Text(t(R.string.pet_lade_haustier))
-            }
-        } else if (pet == null) {
-            Text(
-                t(R.string.pet_haustier_konnte_nicht_geladen_werden),
-                modifier = Modifier.padding(8.dp)
+        if (showSettings) {
+            PetSettingsDialog(
+                initialName = pet.name,
+                initialSpecies = pet.species,
+                title = t(R.string.pet_haustier_einstellungen),
+                confirmLabel = t(R.string.common_speichern),
+                dismissLabel = t(R.string.common_abbrechen),
+                onDismiss = { showSettings = false },
+                onSave = { name, species ->
+                    scope.launch {
+                        if (species != pet.species) petRepository.updateSpecies(token, species)
+                        if (name != pet.name) petRepository.updateName(token, name)
+                    }
+                    showSettings = false
+                }
             )
-        } else {
-            val pose = displayPose(pet, now)
-            val away = pet.status == "AWAY"
-            val busyUntil = pet.busyUntil?.let { runCatching { Instant.parse(it) }.getOrNull() }?.takeIf { it.isAfter(now) }
-
-            PetScene(pet = pet, pose = pose)
-            Spacer(Modifier.height(16.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(pet.name, style = MaterialTheme.typography.headlineMedium, maxLines = 1)
-                    Text(
-                        t(R.string.pet_euer_gemeinsames_haustier),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                val tone = petTone(pet.status)
-                Surface(shape = CircleShape, color = tone?.chipBg ?: MaterialTheme.colorScheme.primaryContainer) {
-                    Text(
-                        poseLabel(pose),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = tone?.chipText ?: MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
-                }
-            }
-            activityText(pet, partnerName, now)?.let {
-                Spacer(Modifier.height(10.dp))
-                Text(it, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 4.dp))
-            }
-            petTone(pet.status)?.let { tone ->
-                Spacer(Modifier.height(12.dp))
-                NoticeCard(pet.status, pet.name, tone)
-            }
-            Spacer(Modifier.height(16.dp))
-
-            if (away) {
-                LureCard(
-                    stage = lureStage,
-                    currentDays = streak?.current,
-                    busy = lureBusy,
-                    onLure = { showLureSheet = true }
-                )
-                if (actionStatusText.isNotEmpty()) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(actionStatusText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Spacer(Modifier.height(16.dp))
-            } else {
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
-                    PetStatBar(label = t(R.string.pet_hunger), value = pet.hunger, color = CouplesTheme.extras.honey)
-                    Spacer(Modifier.height(16.dp))
-                    PetStatBar(label = t(R.string.pet_verspieltheit), value = pet.happiness, color = MaterialTheme.colorScheme.primary)
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PetActionButton(
-                    label = t(R.string.pet_fuettern),
-                    remaining = actionBlock(pet.canFeedAgainAt, busyUntil, away, now),
-                    primary = true,
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        scope.launch {
-                            actionStatusText = ""
-                            petRepository.feed(token).onFailure { actionStatusText = it.message ?: "" }
-                        }
-                    }
-                )
-                PetActionButton(
-                    label = t(R.string.pet_spielen),
-                    remaining = actionBlock(pet.canPlayAgainAt, busyUntil, away, now),
-                    primary = false,
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        scope.launch {
-                            actionStatusText = ""
-                            petRepository.play(token).onFailure { actionStatusText = it.message ?: "" }
-                        }
-                    }
-                )
-                PetActionButton(
-                    label = t(R.string.pet_streicheln),
-                    remaining = actionBlock(pet.canPetAgainAt, busyUntil, away, now),
-                    primary = false,
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        scope.launch {
-                            actionStatusText = ""
-                            petRepository.pat(token).onFailure { actionStatusText = it.message ?: "" }
-                        }
-                    }
-                )
-            }
-
-            if (actionStatusText.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
-                Text(actionStatusText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.height(16.dp))
-
-            }
-
-            if (history.isNotEmpty()) {
-                Text(t(R.string.pet_history_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 4.dp))
-                Spacer(Modifier.height(8.dp))
-                Surface(
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        history.take(8).forEach { item ->
-                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(historyText(item, partnerName, pet.name), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                                Spacer(Modifier.width(12.dp))
-                                Text(agoText(item.at, now), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-            }
-
-            if (showLureSheet) {
-                LureSheet(
-                    petName = pet.name,
-                    days = streak?.current ?: 0,
-                    onDismiss = { showLureSheet = false },
-                    onConfirm = {
-                        showLureSheet = false
-                        lureBusy = true
-                        scope.launch {
-                            actionStatusText = ""
-                            petRepository.lure(token).onFailure { actionStatusText = it.message ?: "" }
-                            lureBusy = false
-                        }
-                    }
-                )
-            }
-
-            if (showSettings) {
-                PetSettingsDialog(
-                    initialName = pet.name,
-                    initialSpecies = pet.species,
-                    title = t(R.string.pet_haustier_einstellungen),
-                    confirmLabel = t(R.string.common_speichern),
-                    dismissLabel = t(R.string.common_abbrechen),
-                    onDismiss = { showSettings = false },
-                    onSave = { name, species ->
-                        scope.launch {
-                            if (species != pet.species) petRepository.updateSpecies(token, species)
-                            if (name != pet.name) petRepository.updateName(token, name)
-                        }
-                        showSettings = false
-                    }
-                )
-            }
         }
     }
 }
@@ -390,123 +223,6 @@ private suspend fun CoroutineScope.connectPetSocketWithBackoff(
         }
         delay(backoffMillis)
         backoffMillis = (backoffMillis * 2).coerceAtMost(8000L)
-    }
-}
-
-/** Zimmerecke mit dem Haustier in der Szene der Detail-Seite. */
-@Composable
-private fun PetScene(pet: PetResponse, pose: PetPose) {
-    PetCorner(species = pet.species, description = "${pet.name}, ${poseLabel(pose)}", pose = pose)
-}
-
-/**
- * Zimmerecke mit dem Haustier: Wand, Boden und Teppich in den Farben der Wohnzimmer-Szene, das Tier sitzt im
- * Lampenlicht auf dem Teppich. Auch auf der Quiz-Warteseite genutzt.
- */
-@Composable
-internal fun PetCorner(
-    species: String,
-    description: String,
-    pose: PetPose,
-    modifier: Modifier = Modifier,
-    height: Dp = 270.dp,
-    petSize: Dp = 210.dp
-) {
-    val extras = CouplesTheme.extras
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            .clip(MaterialTheme.shapes.large)
-            .background(extras.wall)
-    ) {
-        val floorHeight = height * 0.37f
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(floorHeight).background(extras.floor))
-        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = floorHeight).fillMaxWidth().height(8.dp).background(extras.baseboard))
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .padding(start = 30.dp, end = 30.dp, bottom = 14.dp)
-                .fillMaxWidth()
-                .height(floorHeight * 0.76f)
-                .clip(CircleShape)
-                .background(extras.rug)
-        )
-        Box(
-            Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = height * 0.13f)
-                .size(petSize + 10.dp)
-                .background(Brush.radialGradient(listOf(extras.honey.copy(alpha = if (extras.isDark) 0.28f else 0.25f), Color.Transparent)))
-        )
-        // Farben stecken in den Vektorgrafiken (drawable / drawable-night), daher kein Tönen
-        Image(
-            painter = painterResource(poseDrawable(species, pose)),
-            contentDescription = description,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 14.dp)
-                .size(petSize)
-        )
-        // Am Jahrestag trägt das Tier auch hier seinen Partyhut (wie im Sessel der Wohnzimmer-Szene, nur größer)
-        if (de.nicgeon.couplesapp.countdown.LocalAnniversaryDeco.current.stage >= 3) {
-            val dark = extras.isDark
-            androidx.compose.foundation.Canvas(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp).size(petSize)) {
-                scale(size.width / de.nicgeon.couplesapp.home.PET_SIZE, pivot = androidx.compose.ui.geometry.Offset.Zero) {
-                    drawPetHatInImage(dark, species, pose)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PetActionButton(label: String, remaining: String?, primary: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        val enabled = remaining == null
-        val shape = CircleShape
-        val height = Modifier.fillMaxWidth().height(52.dp)
-        if (primary) {
-            Button(onClick = onClick, enabled = enabled, shape = shape, modifier = height) { Text(label, maxLines = 1) }
-        } else {
-            FilledTonalButton(onClick = onClick, enabled = enabled, shape = shape, modifier = height) { Text(label, maxLines = 1) }
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            remaining ?: t(R.string.pet_ready),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
-private fun PetStatBar(label: String, value: Int, color: Color) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, style = MaterialTheme.typography.titleSmall)
-            Text(
-                "$value / 100",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(10.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth(value.coerceIn(0, 100) / 100f)
-                    .height(10.dp)
-                    .clip(CircleShape)
-                    .background(color)
-            )
-        }
     }
 }
 
@@ -584,26 +300,8 @@ internal fun SpeciesCard(species: String, label: String, selected: Boolean, modi
     }
 }
 
-/** Null, sobald die Abklingzeit vorbei ist - lässt den Button wieder aktiv werden. */
-private fun remainingCooldownText(canAgainAt: String?, now: Instant): String? {
-    val target = canAgainAt?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: return null
-    val remaining = Duration.between(now, target)
-    if (remaining.isNegative || remaining.isZero) return null
-    val minutes = remaining.toMinutes()
-    val seconds = remaining.minusMinutes(minutes).seconds
-    return if (minutes > 0) t(R.string.pet_cooldown_min, minutes + 1) else t(R.string.pet_cooldown_sec, seconds)
-}
-
-
-/** Grund, warum eine Aktion gerade nicht geht (Text unter dem Knopf), sonst null. */
-private fun actionBlock(canAgainAt: String?, busyUntil: Instant?, away: Boolean, now: Instant): String? = when {
-    away -> t(R.string.pet_away_short)
-    busyUntil != null -> t(R.string.pet_busy_short)
-    else -> remainingCooldownText(canAgainAt, now)
-}
-
 /** "Ben füttert gerade …", solange die Aktion läuft. */
-private fun activityText(pet: PetResponse, partnerName: String, now: Instant): String? {
+internal fun activityText(pet: PetResponse, partnerName: String, now: Instant): String? {
     val ends = pet.activityEndsAt?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: return null
     if (!ends.isAfter(now) || pet.status == "AWAY") return null
     val mine = pet.activityBy == "me"
@@ -616,10 +314,10 @@ private fun activityText(pet: PetResponse, partnerName: String, now: Instant): S
 }
 
 /** Farben der Hinweise je Zustand (Entwurf: Haustier weggelaufen / hungrig / traurig, hell und dunkel). */
-private class PetTone(val bg: Color, val line: Color, val iconBg: Color, val iconFg: Color, val title: Color, val text: Color, val chipBg: Color, val chipText: Color)
+internal class PetTone(val bg: Color, val line: Color, val iconBg: Color, val iconFg: Color, val title: Color, val text: Color, val chipBg: Color, val chipText: Color)
 
 @Composable
-private fun petTone(status: String): PetTone? {
+internal fun petTone(status: String): PetTone? {
     val dark = CouplesTheme.extras.isDark
     return when (status) {
         "HUNGRY" -> if (dark) PetTone(Color(0xFF3A2F2A), Color(0xFF6B5338), Color(0xFFF2B75B), Color(0xFF3A2410), Color(0xFFFBE3B8), Color(0xFFE3CBA4), Color(0xFF5A4528), Color(0xFFFBE3B8))
@@ -634,7 +332,7 @@ private fun petTone(status: String): PetTone? {
 
 /** Hinweiskarte: länger niemand da (hungrig, traurig) oder das Tier ist weg. */
 @Composable
-private fun NoticeCard(status: String, petName: String, tone: PetTone) {
+internal fun NoticeCard(status: String, petName: String, tone: PetTone) {
     val (title, text) = when (status) {
         "HUNGRY" -> t(R.string.pet_notice_hungry_title, petName) to t(R.string.pet_notice_hungry, petName)
         "SAD" -> t(R.string.pet_notice_sad_title, petName) to t(R.string.pet_notice_sad, petName)
@@ -665,12 +363,12 @@ private fun NoticeCard(status: String, petName: String, tone: PetTone) {
 
 /** Das Lockmittel: Stöckchen mit der obersten Stufe der Pflanze (Entwurf: Haustier weggelaufen). */
 @Composable
-private fun LureCard(stage: Int, currentDays: Int?, busy: Boolean, onLure: () -> Unit) {
+internal fun LureCard(stage: Int, currentDays: Int?, busy: Boolean, onLure: () -> Unit) {
     val empty = stage < 1
     Surface(
-        shape = MaterialTheme.shapes.large,
+        shape = RoundedCornerShape(26.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -746,7 +444,7 @@ private fun LureSheet(petName: String, days: Int, onDismiss: () -> Unit, onConfi
     }
 }
 
-private fun historyText(item: PetHistoryItem, partnerName: String, petName: String): String {
+internal fun historyText(item: PetHistoryItem, partnerName: String, petName: String): String {
     val mine = item.by == "me"
     return when (item.kind) {
         "pet_feed" -> if (mine) t(R.string.pet_hist_feed_me) else t(R.string.pet_hist_feed_partner, partnerName)
@@ -759,7 +457,7 @@ private fun historyText(item: PetHistoryItem, partnerName: String, petName: Stri
     }
 }
 
-private fun agoText(at: String, now: Instant): String {
+internal fun agoText(at: String, now: Instant): String {
     val time = runCatching { Instant.parse(at) }.getOrNull() ?: return ""
     val minutes = Duration.between(time, now).toMinutes().coerceAtLeast(0)
     return when {

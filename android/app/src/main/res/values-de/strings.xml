@@ -37,6 +37,12 @@
     <string name="pet_busy_short">beschäftigt</string>
     <string name="pet_away_short">weg</string>
     <string name="pet_ready">bereit</string>
+    <string name="pet_feed_now">Jetzt füttern</string>
+    <string name="pet_action_cd">%1$s, %2$s</string>
+    <string name="pet_stat_state">%1$s von 100</string>
+    <string name="pet_bowl_full">Napf, gefüllt</string>
+    <string name="pet_bowl_empty">Napf, leer</string>
+    <string name="pet_ball">Ball</string>
     <string name="pet_act_feed_me">Du fütterst gerade …</string>
     <string name="pet_act_feed_partner">%1$s füttert gerade …</string>
     <string name="pet_act_play_me">Du spielst gerade …</string>
@@ -686,7 +692,7 @@
     <string name="pet_haustier_einstellungen">Haustier-Einstellungen</string>
     <string name="pet_haustier_konnte_nicht_geladen_werden">Haustier konnte nicht geladen werden. Verbinde dich zuerst mit deinem Partner.</string>
     <string name="pet_hund">Hund</string>
-    <string name="pet_hunger">Hunger</string>
+    <string name="pet_hunger">Sattheit</string>
     <string name="pet_katze">Katze</string>
     <string name="pet_lade_haustier">Lade Haustier …</string>
     <string name="pet_los_geht_s">Los geht\'s</string>

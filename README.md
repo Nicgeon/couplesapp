@@ -2,7 +2,7 @@
 
 # CouplesApp
 
-Eine kleine, ruhige App für zwei: Ihr teilt eure Stimmung, beantwortet die Frage des Tages, spielt Quizze, pflegt ein Haustier und eine Pflanze, sammelt Erinnerungen und zählt die Tage bis zum nächsten gemeinsamen Termin. Die Startseite ist ein Wohnzimmer („Dämmerlicht“) mit einer Küche nebenan; jedes Möbelstück ist eine Funktion. Deutsch und Englisch, helles und dunkles Thema, Widgets für den Startbildschirm.
+Eine kleine, ruhige App für zwei: Ihr teilt eure Stimmung, beantwortet die Frage des Tages, spielt Quizze und Minispiele, pflegt ein Haustier und eine Pflanze, sammelt Erinnerungen und zählt die Tage bis zum nächsten gemeinsamen Termin. Die Startseite ist ein Wohnzimmer („Dämmerlicht“) mit einer Küche nebenan; jedes Möbelstück ist eine Funktion. Deutsch und Englisch, helles und dunkles Thema, Widgets für den Startbildschirm.
 
 - **`android/`**: die App (Kotlin, Jetpack Compose, ab Android 8)
 - **`backend/`**: der Server (Ktor, Postgres), den ihr selbst betreibt (Docker Compose)
@@ -10,29 +10,313 @@ Eine kleine, ruhige App für zwei: Ihr teilt eure Stimmung, beantwortet die Frag
 
 Keine Werbung, keine Analyse- oder Absturzberichts-Dienste. Live-Meldungen laufen wahlweise über UnifiedPush (z. B. ntfy) oder Google (FCM), die Meldungen enthalten den Namen deines Partners (beim Google-Weg sieht Google ihn), aber nie freie Texte. Daten lassen sich jederzeit exportieren und löschen.
 
-## Installieren
+## Inhaltsverzeichnis
 
-1. Die neueste `CouplesApp-<Version>.apk` aus den [Releases](https://github.com/Nicgeon/couplesapp/releases) laden und installieren (einmalig „Aus unbekannten Quellen installieren“ erlauben). Die Prüfsumme steht in der `.sha256`-Datei daneben.
-2. In der App unter „Verbindung“ den Server wählen (Standard: der des Entwicklers) oder euren eigenen eintragen.
-3. Konto anlegen: ein kurzer Rundgang richtet Sprache, Mitteilungen, Darstellung und Widgets ein, dann verknüpft ihr euch (Code oder Link) und wählt euer Haustier. Jeder Schritt lässt sich überspringen, der Rundgang startet später unter Konto > Über erneut.
+- [Tutorial für Nutzende](#tutorial-für-nutzende)
+  1. [Was du brauchst](#1-was-du-brauchst)
+  2. [App installieren](#2-app-installieren)
+  3. [Konto anlegen und Rundgang](#3-konto-anlegen-und-rundgang)
+  4. [Euch verknüpfen](#4-euch-verknüpfen)
+  5. [Live-Meldungen einrichten](#5-live-meldungen-einrichten)
+  6. [Der Alltag in der App](#6-der-alltag-in-der-app)
+  7. [Widgets](#7-widgets)
+  8. [Eure Daten](#8-eure-daten)
+  9. [Aktualisieren](#9-aktualisieren)
+  10. [Wenn etwas nicht klappt](#10-wenn-etwas-nicht-klappt)
+- [Tutorial für Hostende](#tutorial-für-hostende)
+  1. [Was du brauchst](#1-was-du-brauchst-1)
+  2. [Server vorbereiten](#2-server-vorbereiten)
+  3. [Einstellungen eintragen](#3-einstellungen-eintragen)
+  4. [Starten und prüfen](#4-starten-und-prüfen)
+  5. [HTTPS mit einem Reverse-Proxy](#5-https-mit-einem-reverse-proxy)
+  6. [Konten anlegen, Registrierung schließen](#6-konten-anlegen-registrierung-schließen)
+  7. [E-Mail für das Zurücksetzen des Passworts](#7-e-mail-für-das-zurücksetzen-des-passworts)
+  8. [Live-Meldungen für eure Geräte](#8-live-meldungen-für-eure-geräte)
+  9. [Gutscheine (BonBon), optional](#9-gutscheine-bonbon-optional)
+  10. [Sichern](#10-sichern)
+  11. [Aktualisieren](#11-aktualisieren)
+  12. [Eine eigene App-Version bauen](#12-eine-eigene-app-version-bauen)
+  13. [Wenn etwas nicht klappt](#13-wenn-etwas-nicht-klappt)
+- [Weiterlesen und Mitwirken](#weiterlesen-und-mitwirken)
 
-Eigenen Server aufsetzen: [`backend/README.md`](backend/README.md), Updates: [`docs/SERVER.md`](docs/SERVER.md).
+---
 
-## Weiterlesen
+## Tutorial für Nutzende
 
-- [`ROADMAP.md`](ROADMAP.md): Stand, Reihenfolge und Leitlinien
-- [`docs/RELEASE.md`](docs/RELEASE.md): Veröffentlichen in zwei Schritten (Schlüssel einmal einrichten, dann ein Klick)
-- [`docs/SERVER.md`](docs/SERVER.md): Server aktualisieren und betreiben
+Für alle, die die App einfach benutzen wollen. Den Server betreibt entweder jemand, den ihr kennt (Standard: der des Entwicklers), oder ihr selbst (dann weiter bei [Tutorial für Hostende](#tutorial-für-hostende)).
+
+### 1. Was du brauchst
+
+- Ein Android-Gerät ab Android 8. Die App läuft nur zu zweit: Auch dein Partner oder deine Partnerin braucht die App und ein Konto auf demselben Server.
+- Eine E-Mail-Adresse für das Konto (sie dient nur zum Anmelden und für das Zurücksetzen des Passworts).
+- Für Live-Meldungen bei geschlossener App entweder ein Google-Gerät mit Play-Diensten oder eine UnifiedPush-App wie [ntfy](https://ntfy.sh) (siehe [Schritt 5](#5-live-meldungen-einrichten)).
+
+### 2. App installieren
+
+1. Die neueste `CouplesApp-<Version>.apk` aus den [Releases](https://github.com/Nicgeon/couplesapp/releases) laden. Daneben liegt die `.sha256`-Datei mit der Prüfsumme, falls du die Datei prüfen willst.
+2. Die Datei öffnen und installieren. Beim ersten Mal fragt Android, ob der Browser oder die Dateien-App Apps installieren darf („Aus unbekannten Quellen installieren“): einmalig erlauben.
+3. Die App starten.
+
+### 3. Konto anlegen und Rundgang
+
+1. Auf dem Anmeldebildschirm steht der **Server**. Der Standard passt, wenn ihr den des Entwicklers nutzt. Läuft euer Paar auf einem eigenen Server, tippst du auf **▸ Server-Adresse ändern** und trägst dessen Adresse ein (nur `https://…` ist erlaubt). Beide im Paar müssen denselben Server nutzen.
+2. **Konto anlegen**: Reiter **Registrieren**, E-Mail und zweimal ein Passwort. Deinen Anzeigenamen (so heißt du für deinen Partner, es sei denn, er oder sie vergibt einen Spitznamen) trägst du danach unter **Konto > Profil** ein. Wer schon ein Konto hat, nutzt den Reiter **Login**.
+3. Ein kurzer **Rundgang** richtet Sprache, Mitteilungen, Darstellung und Widgets ein und lässt dich euer Haustier wählen. Jeder Schritt lässt sich überspringen; der Rundgang startet später unter **Konto > Über** erneut.
+
+Passwort vergessen? Auf dem Anmeldebildschirm „Passwort vergessen?“: du bekommst einen Code per E-Mail (nur, wenn der Server dafür eingerichtet ist, sonst fragt den Betreiber).
+
+### 4. Euch verknüpfen
+
+Erst wenn ihr verknüpft seid, teilt ihr Stimmung, Fragen, Haustier und alles andere. Einer von euch erzeugt einen Einladungscode, der andere löst ihn ein:
+
+1. **Person A** tippt auf der Startseite („Verbinde dich mit deinem Partner“) auf **Einladungscode erzeugen** und schickt Person B den Code (6 Zeichen, gilt 15 Minuten) oder über **Einladung teilen** den Link (`couplesapp://join/<Code>`).
+2. **Person B** gibt den Code unter „Code deines Partners“ ein oder tippt den Link an.
+3. Ab jetzt seid ihr ein Paar. Unter **Konto > Paar** legt ihr das Jubiläum fest, vergebt einen Spitznamen für den anderen (ihn sieht nur, wer ihn vergeben hat) und gebt die Sprache für Spiele mit Wörtern vor.
+
+Dort lässt sich das Paar auch wieder **auflösen**; die gemeinsamen Daten werden dann nach 30 Tagen endgültig gelöscht.
+
+### 5. Live-Meldungen einrichten
+
+Damit die App dich meldet, wenn dein Partner etwas getan hat (Stimmung, Antwort, Spielzug, Berührung …), auch bei geschlossener App, wählst du einen Zustellweg. Das passiert **pro Gerät** und ist **am Anfang aus**.
+
+Öffne **Konto > Mitteilungen** (oder den Rundgangs-Schritt „Mitteilungen“) und wähle:
+
+| Weg | Wann | Was du tun musst |
+|---|---|---|
+| **Google (FCM)** | Gerät mit Google-Play-Diensten; am einfachsten | Wählen und die Android-Abfrage nach Mitteilungen erlauben. Google sieht dabei den Namen deines Partners und das Gefühl, nie freie Texte. Erscheint die Auswahl nicht, hat der Server oder die App-Version keinen Google-Weg. |
+| **UnifiedPush** | Ohne Google; die Meldung läuft Ende-zu-Ende verschlüsselt | Eine Verteil-App wie [ntfy](https://ntfy.sh) installieren (und dort einen Server wählen), dann hier **UnifiedPush** wählen und die App im Dialog auswählen. |
+| **Aus** | Wenn du nur in der offenen App Neuigkeiten sehen willst | Nichts. |
+
+Danach lässt sich pro Art von Meldung einstellen, was dich erreichen soll (Stimmung, Frage des Tages, Spiele, Berührungen …) und ob Namen auf dem Sperrbildschirm erscheinen dürfen. **Tipp zum Prüfen:** Bitte deinen Partner, eine Stimmung zu setzen, während deine App geschlossen ist. Kommt nichts an, hilft Schritt [10](#10-wenn-etwas-nicht-klappt).
+
+### 6. Der Alltag in der App
+
+Die Startseite ist ein **Wohnzimmer mit einer Küche** (durch die Tür wechseln, oder nach links und rechts wischen). Jedes antippbare Möbelstück ist eine Funktion. Wer lieber eine Liste hat: **Konto > Darstellung > Startseite > Liste** zeigt dieselben Funktionen als Zeilen.
+
+| Funktion | Was sie tut |
+|---|---|
+| **Stimmung** | Du wählst eines von 43 Gefühlen, dein Partner sieht es sofort (Lampe im Zimmer, Meldung). Der Stimmungsverlauf zeigt Wochen und Monate als Farbstreifen. |
+| **Frage des Tages** | Jeden Morgen eine neue Frage. Ihr seht die Antwort des anderen erst, wenn ihr selbst geantwortet habt. Ihr könnt auch eigene Fragen stellen. |
+| **Quiz** | Quizze, bei denen ihr einander erratet oder vergleicht; auch eigene. |
+| **Minispiele** | Tic-Tac-Toe, Vier gewinnt, Memory, Schiffe versenken, Wörter-Duell, Zeichnen, Wahrheit oder Pflicht und „Wer kennt wen besser?“; auf dem Küchentisch. Eine Einladung kommt als Meldung. |
+| **Haustier** | Füttern, spielen, streicheln. Kümmert ihr euch nicht, wird es traurig und läuft im Extremfall weg. |
+| **Streak (Pflanze)** | Sie wächst, solange ihr jeden Tag mindestens eine gemeinsame Sache tut (Stimmung, Frage, Spielzug, Berührung …). Bleibt der Tag leer, welkt sie. |
+| **Berührungen** | Der Knopf in der Navigationsleiste: Kuss, Umarmung und mehr, die beim anderen ankommen. |
+| **Listen** | Gemeinsame Listen (Einkauf, Wünsche, Filme …). |
+| **Countdowns** | Tage bis zum Jahrestag oder zu anderen Terminen; kurz vor dem Jahrestag wird das Zuhause geschmückt (abschaltbar). |
+| **Punkte und Shop** | Ihr schenkt einander Punkte, sammelt sie im Sparschwein und kauft Zubehör für das Zuhause oder eigene Angebote („Ein Abendessen“). |
+| **Erinnerungen** | Eure Fotos (aus der App oder aus Immich) als Zeitleiste mit Meilensteinen. |
+| **Rückblick** | Jeden Sonntagabend ein Rückblick auf die Woche. |
+| **Gutscheine** | Gutscheine verschenken und einlösen (über den Dienst BonBon, wenn euer Server ihn anbindet). |
+
+Unter **Konto** findest du außerdem **Darstellung** (hell/dunkel, Bewegung reduzieren, Schmuck, Vibration), **Sicherheit** und **Angemeldete Geräte**.
+
+### 7. Widgets
+
+Acht Widgets für den Startbildschirm: Stimmung, Streak, Haustier, Countdown, Frage des Tages, Berührung, Wohnzimmer und Punkte. Lange auf eine freie Stelle des Startbildschirms tippen > **Widgets** > **CouplesApp**. Einstellungen je Widget (Aussehen, Tippziel) öffnen sich beim Platzieren; **Konto > Widgets** erklärt sie. Widgets aktualisieren sich alle 30 Minuten, nach Live-Meldungen und beim Schließen der App.
+
+### 8. Eure Daten
+
+- **Exportieren:** **Konto > Daten und Speicher** lädt alles, was die App von dir zeigt, als ZIP-Datei (Passwort nötig; einmal alle 24 Stunden).
+- **Löschen:** Am selben Ort löschst du dein Konto samt deinen Daten. Löst du das Paar auf oder löschst das Konto, räumt der Server auch die gemeinsamen Daten auf.
+- **Ohne Netz:** Stimmungen und Antworten, die offline entstehen, werden später automatisch nachgesendet.
+- Was gespeichert wird und was nicht, steht in der [Datenschutzerklärung](docs/privacy.de.md) ([English](docs/privacy.en.md)).
+
+### 9. Aktualisieren
+
+Die neue APK aus den [Releases](https://github.com/Nicgeon/couplesapp/releases) **über die alte** installieren; du bleibst angemeldet. Das geht nur, solange sie mit demselben Schlüssel signiert ist (alle Releases sind es). Eine App wie [Obtainium](https://obtainium.imranr.dev) kann das Repository beobachten und Updates anbieten.
+
+### 10. Wenn etwas nicht klappt
+
+| Problem | Was du tun kannst |
+|---|---|
+| „Keine Verbindung zum Server“ | Server-Adresse prüfen (Anmeldebildschirm > ▸ Server-Adresse ändern, oder **Konto > Verbindung > Verbindung testen**); nur `https://` geht. Läuft der Server? Fragt den Betreiber. |
+| Kann mich nicht anmelden | Passwort prüfen; nach acht Fehlversuchen gilt eine kurze Pause (15 Minuten). „Passwort vergessen“ nutzen. |
+| Code ungültig oder abgelaufen | Codes gelten 15 Minuten und nur einmal. Neuen Code auf der Startseite erzeugen. Mehrere falsche Codes hintereinander sperren kurz. |
+| Keine Meldungen bei geschlossener App | In **Konto > Mitteilungen** ist ein Weg gewählt? (Standard: aus.) Android-Einstellung **Apps > CouplesApp > Mitteilungen** erlaubt? Android 13 und neuer fragen einmal nach, bei „Nicht erlauben“ dort nachholen. Bei **Google (FCM)**: Play-Dienste vorhanden, kein strenger Energiesparmodus für die App (Akku-Einstellung auf „Nicht eingeschränkt“). Bei **UnifiedPush**: Verteil-App läuft und ist nicht eingeschränkt. Nach einer Neuinstallation den Weg erneut wählen. |
+| Google (FCM) fehlt in der Auswahl | Die App-Version wurde ohne Google-Konfiguration gebaut oder der Server hat FCM nicht eingerichtet. Dann UnifiedPush nutzen oder beim Betreiber nachfragen. |
+| Widget zeigt „Nicht angemeldet“ oder alte Zahlen | App einmal öffnen; Widgets holen sich ihren Stand beim Öffnen der App neu. Erst nach der Verknüpfung zeigen sie Paardaten. |
+| App stürzt ab / Bug | Beschreibe dem Entwickler, was du getan hast und welche App-Version (**Konto > Über**) du nutzt. Schicke nie Passwörter oder Tokens. |
+
+---
+
+## Tutorial für Hostende
+
+Für alle, die den Server selbst betreiben, damit eure Daten bei euch bleiben. Du brauchst Grundkenntnisse der Kommandozeile; der Betrieb ist ein einzelner Docker-Compose-Stack (Backend + Postgres). Ausführliche Referenz (Endpunkte, Sicherheit, alle Einstellungen): [`backend/README.md`](backend/README.md).
+
+### 1. Was du brauchst
+
+- Einen Linux-Rechner oder eine VM, die dauernd läuft (ein kleiner Server mit 1 GB Arbeitsspeicher genügt), mit **Docker** und dem Compose-Plugin und **Git**.
+- Eine **Domain** (oder Subdomain) mit einem **gültigen HTTPS-Zertifikat**. Die Release-App verbindet sich **nur über `https://`** (Klartext-Adressen lehnt sie ab).
+- Einen **Reverse-Proxy** für HTTPS (Caddy, Nginx, Traefik …). Das Backend selbst spricht nur HTTP.
+- Optional: einen SMTP-Zugang (Passwort-Reset per E-Mail), ein Firebase-Projekt (Google-Weg für Meldungen), BonBon (Gutscheine).
+
+### 2. Server vorbereiten
+
+```bash
+git clone https://github.com/Nicgeon/couplesapp.git
+cd couplesapp/backend
+cp docker-compose.example.yml docker-compose.yml
+cp .env.example .env
+```
+
+`docker-compose.yml` und `.env` stehen in `.gitignore`: Ein späteres `git pull` überschreibt deine Dateien nie, und deine Geheimnisse landen nicht im Git.
+
+### 3. Einstellungen eintragen
+
+Öffne `.env` (Rechte am besten `chmod 600 .env`) und setze mindestens:
+
+| Variable | Wert |
+|---|---|
+| `JWT_SECRET` | Pflicht. Langer Zufallsstring: `openssl rand -hex 32`. **Später nie ändern**, solange Fotos liegen (siehe [Sichern](#10-sichern)). |
+| `DB_PASSWORD` | Ein eigenes Datenbankpasswort (gilt für Backend und Postgres). Der Standard `change_me` erzeugt eine Warnung. |
+| `TRUST_PROXY` | `true`, wenn ein Reverse-Proxy davor steht (Normalfall), `false` bei direktem Zugriff. |
+| `STREAK_ZONE` | Eure Zeitzone für die Tagesgrenze, z. B. `Europe/Berlin`. |
+
+Alles Weitere (`SMTP_*`, `FCM_SERVICE_ACCOUNT_FILE`, `BONBON_*`, `REGISTRATION_OPEN`, `PHOTO_QUOTA_MB` …) ist optional und in der `.env.example` Zeile für Zeile erklärt. Die Compose-Datei musst du normalerweise nicht anfassen.
+
+### 4. Starten und prüfen
+
+```bash
+docker compose up -d --build     # bauen und starten (beim ersten Mal einige Minuten)
+docker compose logs -f backend   # Start prüfen
+curl http://localhost:8080/ping  # {"status":"ok", …}
+```
+
+Im Log steht „Application started“. Fehlt `JWT_SECRET`, startet das Backend absichtlich nicht.
+
+### 5. HTTPS mit einem Reverse-Proxy
+
+Stelle nur den Proxy (Port 443) ins Internet. Postgres hat keinen Port nach außen, und den Backend-Port bindest du am besten nur lokal (`"127.0.0.1:8080:8080"` in der `docker-compose.yml`), wenn der Proxy auf demselben Rechner läuft.
+
+**Caddy** (holt das Zertifikat selbst), `Caddyfile`:
+
+```
+cp.deine-domain.de {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+**Nginx** (Zertifikat z. B. mit Certbot), im `server { … }`-Block auf 443:
+
+```nginx
+client_max_body_size 20m;                       # Fotos in den Erinnerungen
+location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_http_version 1.1;                     # WebSockets für die Live-Anzeige
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 3600s;
+}
+```
+
+Prüfe von außen: `curl https://cp.deine-domain.de/ping`. Die Live-Anzeige (Stimmung, Spiele, Listen) läuft über WebSockets (`/ws/...`); der Proxy muss `Upgrade` weiterreichen, sonst aktualisiert sich die App nur beim Öffnen.
+
+### 6. Konten anlegen, Registrierung schließen
+
+1. In der App (Release-Version von GitHub) unter **▸ Server-Adresse ändern** deine Adresse eintragen, beide Konten anlegen und [verknüpfen](#4-euch-verknüpfen).
+2. Danach in `.env` `REGISTRATION_OPEN=false` setzen und `docker compose up -d` ausführen. Nun kann sich niemand Fremdes mehr registrieren, und keine Antwort verrät mehr, ob eine Adresse ein Konto hat. Für neue Konten öffnest du die Registrierung kurz wieder.
+
+### 7. E-Mail für das Zurücksetzen des Passworts
+
+Ohne `SMTP_*` landet der Reset-Code samt Adresse im Server-Log (für einen Zwei-Personen-Betrieb in Ordnung: `docker compose logs backend`). Für echte E-Mails trägst du `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` und `SMTP_FROM` in die `.env` ein. Der Mailserver muss verschlüsseln (STARTTLS auf 587, TLS auf 465); bei Gmail braucht es ein App-Passwort. Details: [`backend/README.md`](backend/README.md#passwort-reset-per-e-mail-testen).
+
+### 8. Live-Meldungen für eure Geräte
+
+**UnifiedPush** geht ohne weitere Einrichtung: Jede Person wählt in der App ihre Verteil-App (z. B. ntfy) und deren Server. Der Server braucht nur ausgehenden HTTPS-Zugang.
+
+**Google (FCM)** ist optional und nur nötig, wenn ihr den Google-Weg wollt:
+
+1. In der [Firebase-Konsole](https://console.firebase.google.com) ein Projekt anlegen und eine **Android-App** mit dem Paketnamen `de.nicgeon.couplesapp` hinzufügen. Die dabei erzeugte `google-services.json` kommt in die App (siehe [Schritt 12](#12-eine-eigene-app-version-bauen)).
+2. Im **selben Projekt**: Projekteinstellungen > Dienstkonten > **Neuen privaten Schlüssel generieren**. Die Datei ist ein Geheimnis (nie ins Git, nie in den Chat).
+3. Auf dem Server:
+   ```bash
+   mkdir -p secrets && mv ~/fcm-schluessel.json secrets/fcm.json
+   chmod 644 secrets/fcm.json        # der Container liest als anderer Benutzer; 600 bleibt unlesbar
+   ```
+   In der `.env`: `FCM_SERVICE_ACCOUNT_FILE=/run/secrets/fcm.json`, dann `docker compose up -d`.
+4. Prüfen: Im Log steht beim Start **„FCM ist eingerichtet (Projekt …)“**, und `GET /push/status` (mit Anmeldung) liefert `"fcm": true`. Der Projektname im Log muss zu dem passen, aus dem die `google-services.json` der App stammt.
+
+Fehlgeschlagene Zustellungen stehen im Log („Push nicht zugestellt“, „FCM: Zustellung abgelehnt“; nur Weg und Ergebnis, nie Inhalt). Geräte wählen den Google-Weg unter **Konto > Mitteilungen**.
+
+### 9. Gutscheine (BonBon), optional
+
+Gutscheine liefert der getrennte Dienst BonBon (`Nicgeon/bonbon`). Mit `BONBON_BASE_URL` (z. B. `https://gift.deine-domain.de`) und einem gemeinsamen Geheimnis `BONBON_SSO_SECRET` (`openssl rand -base64 48`, nicht dasselbe wie `JWT_SECRET`; derselbe Wert steht in BonBon als `SSO_SHARED_SECRET`) stellt das Backend die Anmeldung für BonBon aus. Leer lassen = Funktion aus.
+
+### 10. Sichern
+
+Gesichert werden die Datenbank und der Ordner `photos/`. Das Skript macht beides in eine mit AES-256 verschlüsselte Datei:
+
+```bash
+openssl rand -base64 32 > secrets/backup.key && chmod 600 secrets/backup.key   # einmalig; Schlüssel getrennt aufbewahren!
+./backup.sh                                                                     # backups/couples-<Zeit>.tar.gz.enc
+```
+
+Täglich per cron (`crontab -e`): `30 3 * * * cd /pfad/zu/couplesapp/backend && ./backup.sh`. Backups älter als 14 Tage räumt das Skript auf; lege sie zusätzlich auf einem anderen Rechner ab und probiere die Wiederherstellung einmal aus (`./backup.sh restore DATEI`, Einspielen: [`backend/README.md`](backend/README.md#betrieb-und-sicherheit-checkliste)).
+
+**Schlüssel nie verlieren oder ändern:** `JWT_SECRET` (oder besser ein fest gewähltes `SECRETS_KEY`) verschlüsselt die Fotos. Ändert er sich, startet das Backend nicht mehr, solange Fotos liegen. Sichere `.env` und `secrets/` getrennt vom Backup.
+
+### 11. Aktualisieren
+
+```bash
+cd /pfad/zu/couplesapp/backend
+./backup.sh                      # vorher sichern
+git pull
+docker compose up -d --build     # NEU BAUEN, ein Neustart reicht nicht
+docker compose logs -f backend
+```
+
+- **Bauen, nicht nur neu starten:** `docker compose restart` startet das alte Image.
+- Neue Einstellungen stehen jeweils in `.env.example`; vergleiche mit `diff .env.example .env` und übernimm Neues. Deine `.env` überschreibt ein `git pull` nie.
+- Das Schema wird beim Start automatisch ergänzt (nur Tabellen und Spalten kommen hinzu).
+- **Reihenfolge mit der App:** erst den Server aktualisieren, dann eine neue App-Version freigeben. Ältere Apps laufen am neuen Server weiter.
+- Prüfen nach dem Update: `curl https://dein-server/ping`, im Log „Application started“, in der App eine Stimmung setzen.
+
+Mehr zum Betrieb (monatlich Basis-Images erneuern, wöchentlich Dependabot-Vorschläge prüfen): [`docs/SERVER.md`](docs/SERVER.md).
+
+### 12. Eine eigene App-Version bauen
+
+Die Release-App aus diesem Repository kennt jeden Server (Eingabe in der App). Du **brauchst nur dann einen eigenen Build**, wenn
+- dein Server die **Standardadresse** sein soll (`DEFAULT_SERVER_URL` in `android/app/src/main/java/de/nicgeon/couplesapp/core/session/SessionStore.kt`), oder
+- ihr den **Google-Weg (FCM) mit eurem eigenen Firebase-Projekt** wollt: Die `google-services.json` gehört in die App, und der Dienstkonto-Schlüssel des Servers muss zum **selben Projekt** gehören.
+
+Wie das geht, steht in [`docs/RELEASE.md`](docs/RELEASE.md): einmalig einen Release-Schlüssel erzeugen (`scripts/setup-release.sh`), die `google-services.json` als Secret `GOOGLE_SERVICES_JSON_BASE64` ablegen (`base64 -w0 google-services.json`, unter Windows PowerShell `[Convert]::ToBase64String([IO.File]::ReadAllBytes("google-services.json")) | Set-Clipboard`), dann auf GitHub **Actions > Release > Run workflow**. **Den Schlüssel gut sichern**: Geht er verloren, lässt sich die App nicht mehr aktualisieren. Für lokale Builds siehe [Weiterlesen und Mitwirken](#weiterlesen-und-mitwirken).
+
+### 13. Wenn etwas nicht klappt
+
+| Problem | Ursache und Abhilfe |
+|---|---|
+| Backend startet nicht, Log: „JWT_SECRET …“ | `JWT_SECRET` in `.env` fehlt oder ist zu kurz. `openssl rand -hex 32`. |
+| Backend startet nicht, Log spricht von Schlüssel und Fotos | `JWT_SECRET` oder `SECRETS_KEY` wurde geändert, obwohl Fotos liegen. Alten Wert in `SECRETS_KEY` eintragen. |
+| App meldet „Keine Verbindung“ | `curl https://dein-server/ping` von außen. Zertifikat gültig? Proxy zeigt auf den richtigen Port? Nur `https://` geht. |
+| Anmelden geht, aber nichts aktualisiert sich live | Der Proxy reicht WebSockets nicht durch (`Upgrade`/`Connection` setzen, großzügiger `proxy_read_timeout`). |
+| Fotos hochladen schlägt fehl | Der Proxy begrenzt Uploads: Nginx `client_max_body_size 20m;`. Der Ordner `photos/` muss beschreibbar sein. |
+| Zu viele Sperren (429) für alle | `TRUST_PROXY` stimmt nicht: Mit Proxy `true`, ohne `false`. Sonst zählt der Server nur die Adresse des Proxys. |
+| `GET /push/status` zeigt `"fcm": false` | `FCM_SERVICE_ACCOUNT_FILE` leer, Pfad falsch (`/run/secrets/fcm.json` im Container) oder Datei nicht lesbar (`chmod 644`). Das Startlog nennt den Grund. |
+| FCM an, aber Meldungen kommen nicht an | Projekt der `google-services.json` ≠ Projekt des Dienstkontos (Log: „FCM: Zustellung abgelehnt“); Weg am Gerät nicht gewählt (Konto > Mitteilungen); Mitteilungs-Erlaubnis oder Energiesparmodus am Gerät. |
+| Passwort-Reset kommt nicht an | `SMTP_*` leer: der Code steht im Log. Sonst Port/Verschlüsselung prüfen (587 STARTTLS oder 465 TLS). |
+| Nach `git pull` nichts Neues | Es muss **neu gebaut** werden: `docker compose up -d --build`. |
+
+---
+
+## Weiterlesen und Mitwirken
+
+- [`backend/README.md`](backend/README.md): Referenz des Servers (Endpunkte, Sicherheit, Push, alle Funktionen)
+- [`docs/SERVER.md`](docs/SERVER.md): Server aktualisieren und regelmäßig pflegen
+- [`docs/RELEASE.md`](docs/RELEASE.md): App veröffentlichen in zwei Schritten (Schlüssel einmal einrichten, dann ein Klick)
 - Datenschutz: [`docs/privacy.de.md`](docs/privacy.de.md), [`docs/privacy.en.md`](docs/privacy.en.md)
+- [`ROADMAP.md`](ROADMAP.md): Stand, Reihenfolge und Leitlinien
 - [`CLAUDE.md`](CLAUDE.md): Architektur und Arbeitsweise (auch für Mitwirkende nützlich)
 
-## Bauen
+### Bauen
 
 ```bash
 cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug     # JDK 25 für den Gradle-Daemon, siehe CLAUDE.md
 cd backend && gradle test && gradle shadowJar -x test                  # Gradle 8.x, JDK 17+
 ```
 
-Die Firebase-Konfiguration (`android/app/google-services.json`) liegt nicht im Repo; ohne sie baut die App ohne den Google-Weg.
+Die Firebase-Konfiguration (`android/app/google-services.json`) liegt nicht im Repo; ohne sie baut die App ohne den Google-Weg. Für einen Build mit Google-Weg die Datei aus der Firebase-Konsole nach `android/app/` legen.
 
 Bei jedem Push prüft die CI (`.github/workflows/ci.yml`): App-Tests, Debug- und Release-Build mit R8, Lint, Backend-Tests und die e2e-Skripte gegen Postgres.

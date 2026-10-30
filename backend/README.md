@@ -3,6 +3,9 @@
 Ktor-Backend mit Postgres-Anbindung, JWT-Auth, Partner-Pairing,
 Echtzeit-Mood-Sharing (WebSocket) und Passwort-Reset per E-Mail.
 
+Eine Schritt-für-Schritt-Anleitung zum Aufsetzen (Docker Compose, HTTPS, Backups, Push, Updates) steht im
+[Tutorial für Hostende](../README.md#tutorial-für-hostende) der Haupt-README; dieses Dokument ist die Referenz dazu.
+
 ## Setup
 
 1. Ordner auf die Debian-13-VM kopieren (z. B. per `scp`/`rsync`) in dein

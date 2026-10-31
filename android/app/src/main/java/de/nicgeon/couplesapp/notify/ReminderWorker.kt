@@ -16,6 +16,8 @@ import de.nicgeon.couplesapp.core.network.PartnerStatus
 import de.nicgeon.couplesapp.core.session.DEFAULT_SERVER_URL
 import de.nicgeon.couplesapp.core.session.SessionStore
 import de.nicgeon.couplesapp.mood.moodLabelFor
+import de.nicgeon.couplesapp.push.PushHandler
+import de.nicgeon.couplesapp.widget.WidgetTarget
 import de.nicgeon.couplesapp.voucher.BonBonApiClient
 import de.nicgeon.couplesapp.voucher.BonBonResult
 import java.time.LocalDate
@@ -55,8 +57,8 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         if (now.hour < 8 || now.hour >= 22) return Result.success()
         val silent = AppForeground.visible
         var state = store.loadState()
-        fun emit(channel: NotifChannel, id: Int, title: String, text: String) {
-            if (!silent) Notifier.post(ctx, channel, id, title, text)
+        fun emit(channel: NotifChannel, id: Int, title: String, text: String, open: NotifOpen) {
+            if (!silent) Notifier.post(ctx, channel, id, title, text, open = open)
         }
 
         val partner = (api.partnerStatus(token) as? PartnerStatus.Found)?.partner ?: return Result.success()
@@ -72,7 +74,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         if (!pushOn) (api.partnerMood(token) as? MoodStatus.Found)?.mood?.let { mood ->
             val first = state.lastPartnerMoodAt == null
             if (!first && mood.updatedAt != state.lastPartnerMoodAt && prefs.partnerMood) {
-                emit(NotifChannel.PARTNER, ID_MOOD, name, t(R.string.notify_fuehlt_sich_jetzt, moodLabelFor(mood.mood)))
+                emit(NotifChannel.PARTNER, ID_MOOD, name, t(R.string.notify_fuehlt_sich_jetzt, moodLabelFor(mood.mood)), NotifOpen.target(WidgetTarget.HOME))
             }
             state = state.copy(lastPartnerMoodAt = mood.updatedAt)
         }
@@ -81,7 +83,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         if (!pushOn) api.quizPacks(token).onSuccess { packs ->
             val total = packs.sumOf { it.answeredByPartnerCount }
             if (state.partnerQuizTotal >= 0 && total > state.partnerQuizTotal && prefs.partnerQuiz) {
-                emit(NotifChannel.PARTNER, ID_QUIZ, name, t(R.string.notify_hat_quizfragen_beantwortet_schau_ob))
+                emit(NotifChannel.PARTNER, ID_QUIZ, name, t(R.string.notify_hat_quizfragen_beantwortet_schau_ob), NotifOpen.target(WidgetTarget.QUIZ))
             }
             state = state.copy(partnerQuizTotal = total)
         }
@@ -101,9 +103,9 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 if (known != null && prefs.vouchers) {
                     result.value.vouchers.forEach { v ->
                         if (v.isRecipient && "g:${v.id}" !in known) {
-                            emit(NotifChannel.PARTNER, ID_VOUCHER, name, t(R.string.notify_hat_dir_einen_gutschein_geschenkt, v.emoji, v.title))
+                            emit(NotifChannel.PARTNER, ID_VOUCHER, name, t(R.string.notify_hat_dir_einen_gutschein_geschenkt, v.emoji, v.title), NotifOpen.action(PushHandler.ACTION_OPEN_VOUCHERS))
                         } else if (v.status == "requested" && v.can.confirm && "r:${v.id}" !in known) {
-                            emit(NotifChannel.PARTNER, ID_VOUCHER + 1, name, t(R.string.notify_moechte_einen_gutschein_einloesen, v.emoji, v.title))
+                            emit(NotifChannel.PARTNER, ID_VOUCHER + 1, name, t(R.string.notify_moechte_einen_gutschein_einloesen, v.emoji, v.title), NotifOpen.action(PushHandler.ACTION_OPEN_VOUCHERS))
                         }
                     }
                 }
@@ -122,7 +124,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                         else -> t(R.string.notify_fuer_den_streak_fehlt_heute, name)
                     }
                     val title = if (s.wilt > 0) t(R.string.notify_eure_pflanze_welkt) else t(R.string.notify_eure_pflanze_wartet)
-                    emit(NotifChannel.REMINDER, ID_STREAK, title, text)
+                    emit(NotifChannel.REMINDER, ID_STREAK, title, text, NotifOpen.target(WidgetTarget.STREAK))
                     if (!silent) state = state.copy(lastStreakReminder = today)
                 } else {
                     state = state.copy(lastStreakReminder = today)
@@ -136,7 +138,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 val needy = pet.hunger < PET_LOW || pet.happiness < PET_LOW
                 if (needy && System.currentTimeMillis() - state.lastPetReminderAt > PET_REPEAT_MS) {
                     val why = if (pet.hunger < PET_LOW) t(R.string.notify_hat_hunger) else t(R.string.notify_moechte_aufmerksamkeit)
-                    emit(NotifChannel.REMINDER, ID_PET, pet.name, t(R.string.notify_kuemmerst_du_dich, why))
+                    emit(NotifChannel.REMINDER, ID_PET, pet.name, t(R.string.notify_kuemmerst_du_dich, why), NotifOpen.target(WidgetTarget.PET))
                     if (!silent) state = state.copy(lastPetReminderAt = System.currentTimeMillis())
                 }
             }
@@ -150,7 +152,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             val d = LocalDate.now()
             val years = d.year - anniversary.year
             if (years >= 1 && d.monthValue == anniversary.monthValue && d.dayOfMonth == anniversary.dayOfMonth && state.lastAnniversaryYear != d.year) {
-                emit(NotifChannel.REMINDER, ID_ANNIVERSARY, t(R.string.notify_anniversary_title), tPlural(R.plurals.notify_anniversary_body, years))
+                emit(NotifChannel.REMINDER, ID_ANNIVERSARY, t(R.string.notify_anniversary_title), tPlural(R.plurals.notify_anniversary_body, years), NotifOpen.target(WidgetTarget.COUNTDOWN))
                 if (!silent) state = state.copy(lastAnniversaryYear = d.year)
             }
         }

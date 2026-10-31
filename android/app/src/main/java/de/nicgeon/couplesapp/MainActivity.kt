@@ -55,7 +55,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        handleIntent(intent)
+        // Nur beim echten Start: Wird die Activity neu gebaut (Drehen, Sprach- oder Themenwechsel, Wiederherstellung aus der Übersicht), liefert
+        // `intent` noch das Tippen von damals, und die App spränge erneut auf die Seite der Mitteilung, obwohl man längst woanders ist.
+        if (savedInstanceState == null) handleIntent(intent)
         // Erinnerungen laufen über WorkManager weiter; hier nur sicherstellen, dass sie eingeplant sind
         lifecycleScope.launch {
             Notifier.ensureChannels(applicationContext)

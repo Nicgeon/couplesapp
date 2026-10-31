@@ -87,7 +87,7 @@ Damit die App dich meldet, wenn dein Partner etwas getan hat (Stimmung, Antwort,
 | **UnifiedPush** | Ohne Google; die Meldung läuft Ende-zu-Ende verschlüsselt | Eine Verteil-App wie [ntfy](https://ntfy.sh) installieren (und dort einen Server wählen), dann hier **UnifiedPush** wählen und die App im Dialog auswählen. |
 | **Aus** | Wenn du nur in der offenen App Neuigkeiten sehen willst | Nichts. |
 
-Danach lässt sich pro Art von Meldung einstellen, was dich erreichen soll (Stimmung, Frage des Tages, Spiele, Berührungen …) und ob Namen auf dem Sperrbildschirm erscheinen dürfen. **Tipp zum Prüfen:** Bitte deinen Partner, eine Stimmung zu setzen, während deine App geschlossen ist. Kommt nichts an, hilft Schritt [10](#10-wenn-etwas-nicht-klappt).
+Tippst du auf eine Meldung, öffnet die App gleich die passende Seite (zum Beispiel das Haustier, die Frage des Tages, die Spiele oder die Berührungs-Auswahl) und nicht nur die Startseite. Danach lässt sich pro Art von Meldung einstellen, was dich erreichen soll (Stimmung, Frage des Tages, Spiele, Berührungen …) und ob Namen auf dem Sperrbildschirm erscheinen dürfen. **Tipp zum Prüfen:** Bitte deinen Partner, eine Stimmung zu setzen, während deine App geschlossen ist. Kommt nichts an, hilft Schritt [10](#10-wenn-etwas-nicht-klappt).
 
 ### 6. Der Alltag in der App
 

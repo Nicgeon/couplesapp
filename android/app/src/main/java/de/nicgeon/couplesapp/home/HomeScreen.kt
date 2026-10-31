@@ -95,7 +95,7 @@ fun HomeScreen(viewModel: AppViewModel) {
         if (viewModel.consumePointsOpenRequest()) selectedTab = TAB_POINTS
     }
 
-    // Tippen auf ein Widget: zur passenden Seite. Ziele, die eine Seite erst öffnen muss (Streak-Karte, Berührungs-Auswahl, Raum), legen dort eine Anfrage ab.
+    // Tippen auf ein Widget oder eine Mitteilung: zur passenden Seite. Ziele, die eine Seite erst öffnen muss (Streak-Karte, Berührungs-Auswahl, Raum), legen dort eine Anfrage ab.
     LaunchedEffect(viewModel.pendingTarget) {
         val target = viewModel.consumeTarget() ?: return@LaunchedEffect
         selectedTab = when (target) {
@@ -105,8 +105,11 @@ fun HomeScreen(viewModel: AppViewModel) {
             de.nicgeon.couplesapp.widget.WidgetTarget.QUIZ -> TAB_QUIZ
             de.nicgeon.couplesapp.widget.WidgetTarget.MEMORIES -> TAB_MEMORIES
             de.nicgeon.couplesapp.widget.WidgetTarget.POINTS -> TAB_POINTS
+            de.nicgeon.couplesapp.widget.WidgetTarget.REVIEW -> TAB_RECAP
             else -> TAB_START
         }
+        // Wie der Vogel auf dem Bilderrahmen: die Story der Woche, die gerade bereitliegt
+        if (target == de.nicgeon.couplesapp.widget.WidgetTarget.REVIEW) recapWeek = de.nicgeon.couplesapp.review.ReviewTiming.badgeWeek(java.time.LocalDateTime.now())?.toString()
         when (target) {
             de.nicgeon.couplesapp.widget.WidgetTarget.MOOD -> viewModel.requestMoodPickerOpen()
             de.nicgeon.couplesapp.widget.WidgetTarget.STREAK -> viewModel.requestStreakSheet()

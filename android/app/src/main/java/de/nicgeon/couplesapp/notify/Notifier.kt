@@ -35,6 +35,17 @@ val NotifChannel.description: String get() = t(descriptionRes)
 /** Zwei Herzschläge, dann Pause, noch zwei: deutlich, aber ohne Dauerton. */
 private val HUG_VIBRATION = longArrayOf(0, 90, 130, 90, 600, 90, 130, 90)
 
+/**
+ * Wohin Tippen auf eine Mitteilung führt: eine feste Aktion der App ([action], siehe `MainActivity.handleIntent`) oder ein Ziel der Seiten
+ * ([target], siehe `WidgetTarget`; es öffnet die Seite, auch wenn die App schon im Hintergrund läuft). Ohne Angabe öffnet die App wie gewohnt.
+ */
+data class NotifOpen(val action: String? = null, val target: String? = null) {
+    companion object {
+        fun action(action: String) = NotifOpen(action = action)
+        fun target(target: String) = NotifOpen(target = target)
+    }
+}
+
 object Notifier {
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -59,7 +70,7 @@ object Notifier {
     @android.annotation.SuppressLint("MissingPermission")
     fun post(
         context: Context, channel: NotifChannel, id: Int, title: String, text: String,
-        publicText: String? = null, openAction: String? = null, publicTitle: String = title,
+        publicText: String? = null, open: NotifOpen? = null, publicTitle: String = title,
         /** > 0: die Meldung verschwindet nach dieser Zeit von selbst (z. B. wenn die Einladung abläuft) */
         timeoutMs: Long = 0, /** Beschriftung einer Schaltfläche in der Meldung, die die App wie ein Tippen öffnet (z. B. „Mitmachen“) */ actionLabel: String? = null,
         /** Ohne [publicText]: die Meldung ausdrücklich auch im gesperrten Zustand ganz zeigen (Einstellung „Namen auf dem Sperrbildschirm“) */
@@ -67,22 +78,20 @@ object Notifier {
     ) {
         if (!canPost(context)) return
         ensureChannels(context)
-        val open = PendingIntent.getActivity(
-            context, id,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).apply { openAction?.let { action = it } },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val intent = open?.target?.let { de.nicgeon.couplesapp.widget.targetIntent(context, it) }
+            ?: Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).apply { open?.action?.let { action = it } }
+        val tap = PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, channel.id)
             .setSmallIcon(R.drawable.ic_stat_notify)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setContentIntent(open)
+            .setContentIntent(tap)
             .setAutoCancel(true)
             .apply {
                 if (channel == NotifChannel.HUG) { priority = NotificationCompat.PRIORITY_HIGH; setCategory(NotificationCompat.CATEGORY_MESSAGE) }
                 if (timeoutMs > 0) setTimeoutAfter(timeoutMs)
-                if (actionLabel != null) addAction(0, actionLabel, open)
+                if (actionLabel != null) addAction(0, actionLabel, tap)
                 // Sperrbildschirm: nur eine allgemeine Kurzfassung, Details erst nach dem Entsperren
                 if (publicText != null) {
                     setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

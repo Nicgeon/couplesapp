@@ -79,7 +79,7 @@ val PaperText = Color(0xFF3A2410)
 
 // ---------------------------------------------------------------- Tippziele
 
-/** Wohin ein Tipp auf ein Widget führt (siehe AppViewModel.requestOpen und HomeScreen). */
+/** Wohin ein Tipp auf ein Widget oder eine Mitteilung führt (siehe AppViewModel.requestTarget und HomeScreen). */
 object WidgetTarget {
     const val HOME = "home"
     const val MOOD = "mood"
@@ -92,7 +92,9 @@ object WidgetTarget {
     const val TOUCH = "touch"
     const val MEMORIES = "memories"
     const val POINTS = "points"
-    val ALL = setOf(HOME, MOOD, STREAK, PET, DAILY, COUNTDOWN, QUIZ, KITCHEN, TOUCH, MEMORIES, POINTS)
+    /** Die Story des Wochenrückblicks (Meldung „Euer Wochenrückblick ist da“) */
+    const val REVIEW = "review"
+    val ALL = setOf(HOME, MOOD, STREAK, PET, DAILY, COUNTDOWN, QUIZ, KITCHEN, TOUCH, MEMORIES, POINTS, REVIEW)
     fun isValid(target: String?): Boolean = target != null && target in ALL
 }
 

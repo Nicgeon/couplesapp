@@ -5,6 +5,8 @@ import android.content.Context
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.notify.AppForeground
 import de.nicgeon.couplesapp.notify.NotifChannel
+import de.nicgeon.couplesapp.notify.NotifOpen
+import de.nicgeon.couplesapp.widget.WidgetTarget
 import de.nicgeon.couplesapp.notify.NotifStore
 import de.nicgeon.couplesapp.notify.Notifier
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -59,6 +61,30 @@ object PushHandler {
     private const val ID_HUG = ID_PUSH + 500
     /** So lange bleibt eine Einladung offen (siehe HugStore im Backend): danach verschwindet die Meldung von selbst. */
     private const val HUG_TIMEOUT_MS = 30 * 60_000L
+
+    /**
+     * Wohin Tippen auf die Meldung führt: auf die Seite, um die es geht (Stimmung und Verknüpfung auf die Startseite, Quiz, Haustier, Frage des Tages,
+     * Streak, Wochenrückblick, Berührung, Gutscheine, Listen, Spiele, Punkte, Countdowns, Fotoquelle, Umarmung).
+     * Eine unbekannte Art von BonBon führt wie bisher zu den Gutscheinen.
+     */
+    fun openFor(event: PushEvent): NotifOpen = when {
+        event.type?.isVoucher != false -> NotifOpen.action(ACTION_OPEN_VOUCHERS)
+        event.isCountdown -> NotifOpen.action(ACTION_OPEN_COUNTDOWN)
+        event.isHug -> NotifOpen.action(ACTION_OPEN_HUG)
+        else -> when (event.type) {
+            PushEventType.POINTS -> NotifOpen.action(ACTION_OPEN_POINTS)
+            PushEventType.PARTNER_LIST -> NotifOpen.action(ACTION_OPEN_LISTS)
+            PushEventType.PHOTO_SOURCE -> NotifOpen.action(ACTION_OPEN_PHOTO_SOURCE)
+            PushEventType.GAME -> NotifOpen.action(ACTION_OPEN_GAMES)
+            PushEventType.PARTNER_QUIZ -> NotifOpen.target(WidgetTarget.QUIZ)
+            PushEventType.PARTNER_PET, PushEventType.PET_STATE -> NotifOpen.target(WidgetTarget.PET)
+            PushEventType.DAILY_NEW, PushEventType.PARTNER_DAILY -> NotifOpen.target(WidgetTarget.DAILY)
+            PushEventType.STREAK_COMPLETE, PushEventType.STREAK_STATE -> NotifOpen.target(WidgetTarget.STREAK)
+            PushEventType.WEEKLY_REVIEW -> NotifOpen.target(WidgetTarget.REVIEW)
+            PushEventType.TOUCH -> NotifOpen.target(WidgetTarget.TOUCH) // Kuss, Anstupsen, „Ich denk an dich“: die Auswahl, um zu antworten
+            else -> NotifOpen.target(WidgetTarget.HOME) // Stimmung des Partners und neue Verknüpfung: das Wohnzimmer
+        }
+    }
 
     /**
      * Eine Meldung, die nicht von BonBon stammt (z. B. die „Test-Benachrichtigung“ der ntfy-App): Sie beweist, dass der
@@ -117,7 +143,7 @@ object PushHandler {
             // Gesperrt nur die neutrale Kurzfassung, außer man hat „Namen auf dem Sperrbildschirm“ eingeschaltet
             publicText = if (prefs.lockNames) null else t(if (isVoucher) R.string.push_voucher_public else R.string.push_public),
             publicTitle = t(R.string.app_name),
-            openAction = when { isVoucher -> ACTION_OPEN_VOUCHERS; event.isCountdown -> ACTION_OPEN_COUNTDOWN; event.isHug -> ACTION_OPEN_HUG; event.type == PushEventType.POINTS -> ACTION_OPEN_POINTS; event.type == PushEventType.PARTNER_LIST -> ACTION_OPEN_LISTS; event.type == PushEventType.PHOTO_SOURCE -> ACTION_OPEN_PHOTO_SOURCE; event.type == PushEventType.GAME -> ACTION_OPEN_GAMES; else -> null },
+            open = openFor(event),
             showOnLockScreen = prefs.lockNames,
             timeoutMs = if (event.isHug) HUG_TIMEOUT_MS else 0,
             actionLabel = if (event.isHug) t(R.string.hug_join) else null

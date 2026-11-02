@@ -69,24 +69,24 @@ Was gut ist und bleiben soll: die Szene als Marken- und Wohlfühlmerkmal („jed
 Stand: Der Entwurf für die Schritte 1 bis 4 liegt im Canvas (Abschnitte „Navigation: Zuhause lesbar machen“ und „Navigation: Verteiler-Seiten, Erinnerungen und Konto“, hell und dunkel, auf den echten Szenenbildern der App). Die Ausgangsmessung (früherer Schritt 0) entfällt auf Wunsch; stattdessen gibt der Entwurf selbst die Fragen an dich vor (Notiz „Fragen an dich“ im Canvas). Umgesetzt wird erst nach Freigabe des Entwurfs. Aufwand: S (Stunden), M (ein bis zwei Tage), L (mehr).
 
 **Schritt 1: Szene lesbar machen (M).**
-- Namensschilder an allen Möbeln (Stimmung Du und Ben, Streak, Quiz, Haustier, Punkte, Erinnerungen, Rückblick, Countdown; in der Küche Frage des Tages, Listen, Spiele, Gutscheine), kleine Schilder im Stil des vorhandenen Türschilds, ohne Animation. Sie gehören zur Tippfläche des Möbels (mindestens 48 dp), eigener Bildschirmleser-Text entfällt (die Möbel haben ihn schon). Standard an, abschaltbar unter Konto > Darstellung („Schilder in den Räumen“).
+- Namensschilder an allen Möbeln (Stimmung Du und Ben, Streak, Quiz, Haustier, Punkte, Erinnerungen, Rückblick, Countdown; in der Küche Frage des Tages, Listen, Spiele, Gutscheine) **als roher Text ohne Rahmen** mit hellem (im Dunkeln dunklem) Saum für die Lesbarkeit, ohne Animation. Sie gehören zur Tippfläche des Möbels (mindestens 48 dp), eigener Bildschirmleser-Text entfällt (die Möbel haben ihn schon). **Ein Schild verschwindet einzeln und sofort (ohne Überblendung), sobald man das Möbel einmal benutzt hat**; welche schon weg sind, merkt sich das Gerät (`SessionStore`, wird beim Abmelden gelöscht). Unter Konto > Darstellung: Schalter „Schilder in den Räumen“ (Standard an) und „Schilder wieder zeigen“ (zählt, wie viele ausgeblendet sind). Der Entwurf zeigt auch den ruhigeren Stand nach ein paar Tagen.
 - Der Raumwechsler zeigt **beide Räume mit Namen** (heute ist die Küche nur ein Symbol) und einen kleinen Punkt am anderen Raum, wenn dort etwas offen ist.
 - Die Szene schrumpft oben um etwa 12 %, damit Platz für die Heute-Karte und den Raumwechsler bleibt (so schrumpft sie auf kleinen Geräten ohnehin).
-- Ein „Alles“-Knopf, wie ihn der erste Planentwurf vorsah, **entfällt**: „Zusammen“ und „Erinnerungen“ (Schritt 3) übernehmen das dauerhaft sichtbar, und es gibt nur einen Weg zum Verteiler.
+- Ein „Alles“-Knopf, wie ihn der erste Planentwurf vorsah, **entfällt**: „Ihr zwei“ und „Erinnerungen“ (Schritt 3) übernehmen das dauerhaft sichtbar, und es gibt nur einen Weg zum Verteiler.
 
 **Schritt 2: „Heute“-Karte (M).** Eine Karte unter der Begrüßung zeigt das Wichtigste, was gerade offen ist (Symbol, Titel, eine Zeile); rechts ein Feld „+2“ für die übrigen, das das Blatt „Heute offen“ öffnet (alle Einträge mit je einer Handlungstaste, mindestens 48 dp). Rangfolge: (1) Spiel: Einladung oder „du bist dran“, (2) Frage des Tages offen, (3) Haustier hungrig, traurig oder weg, (4) Streak welkt, (5) neuer Wochenrückblick, (6) Gutschein wartet auf dich, (7) Countdown heute oder morgen. Tippen führt auf dieselben Ziele wie die Meldungen (`PushHandler.openFor`, `WidgetTarget`). Ist nichts offen, steht eine ruhige Zeile („Heute ist alles erledigt“). Abschaltbar unter Darstellung („Heute-Karte“). Die Daten kennt die App bereits (`RoomState.dailyOpen`, `reviewNew`, Streak, Haustier-Status, Spiele über `/games`, Gutscheine über BonBon); ein Backend ist nicht nötig.
 
-**Schritt 3: Leiste mit fünf Plätzen und zwei Verteiler-Seiten (M bis L).** Leiste: **Zuhause** | **Zusammen** | **Berühren** (Herz-Knopf in der Mitte, jetzt mit Beschriftung) | **Erinnerungen** | **Konto**.
-- **Zusammen** gruppiert, was man gemeinsam tut: *Täglich* (Stimmung, Frage des Tages, Streak, Haustier), *Spielen* (Quiz, Minispiele), *Planen* (Listen, Countdown), *Belohnen* (Punkte und Shop, Gutscheine). Jede Zeile mit Untertitel und Kennzeichen für Offenes (Zeilen wie in `RoomList`, wiederverwendbar).
+**Schritt 3: Leiste mit fünf Plätzen und zwei Verteiler-Seiten (M bis L).** Leiste: **Zuhause** | **Ihr zwei** | **Berühren** (Herz-Knopf in der Mitte, jetzt mit Beschriftung) | **Erinnerungen** | **Konto**.
+- **Ihr zwei** gruppiert, was man gemeinsam tut: *Täglich* (Frage des Tages, Streak, Haustier; die Stimmung bleibt nur über die Lampen erreichbar), *Spielen* (Quiz, Minispiele), *Planen* (Listen, Countdown), *Belohnen* (Punkte und Shop, Gutscheine). Jede Zeile mit Untertitel und Kennzeichen für Offenes (Zeilen wie in `RoomList`, wiederverwendbar).
 - **Erinnerungen**: Fotos und Zeitleiste groß oben (mit dem Zahnrad für die Fotoquelle, das aus dem Konto hierher zieht), darunter *Rückblicke* (Wochenrückblick, Stimmungsverlauf, Spielverlauf).
 - Die Möbel bleiben Abkürzungen mit denselben Namen. Meldungen, Widgets und Möbel führen weiter auf die Seite des Ziels; „Zurück“ führt wie bisher zuerst nach „Zuhause“.
-- „Zusammen“ und „Erinnerungen“ sind Arbeitstitel (Alternativen im Canvas als Frage).
+- „Ihr zwei“ (statt „Zusammen“) und „Erinnerungen“ sind entschieden.
 
 **Schritt 4: Konto aufräumen (S bis M).** Statt zwölf gleicher Kacheln drei Gruppen: *Wir* (Profil, Paar), *App* (Darstellung, Mitteilungen, Widgets), *Konto und Daten* (Sicherheit, Daten und Speicher, Verbindung, Über). „Eigene Quizze“ zieht auf die Quiz-Seite, „Gutscheine im Web“ auf die Gutschein-Seite, die Fotoquelle zu den Erinnerungen.
 
 **Schritt 5: Tiefe und Doppelwege prüfen (S).** Alle Seiten höchstens zwei Ebenen unter der Leiste (Punkte: Shop, Angebot, Regeln und Wiedergutmachung als Reiter auf einer Seite statt vier Unterseiten, falls sie sich als zu tief erweisen). Mehrfachwege gleich benennen; Seiten-Titel passend zu den Namen der Leiste.
 
-**Schritt 6: Hinweis im Moment des Bedarfs (S).** Statt neuer Einführungsschritte eine einmalige, schließbare Hinweiskarte beim ersten Öffnen von „Zuhause“ („Tippe auf Möbel und Schilder. Alles Weitere findest du unter Zusammen und Erinnerungen.“), ohne Animation, nie wiederholt.
+**Schritt 6: Hinweis im Moment des Bedarfs (S).** Statt neuer Einführungsschritte eine einmalige, schließbare Hinweiskarte beim ersten Öffnen von „Zuhause“ („Tippe auf ein Möbel. Sein Name verschwindet, sobald du es benutzt hast. Alles Weitere findest du unter Ihr zwei und Erinnerungen.“), ohne Animation, nie wiederholt.
 
 **Schritt 7: Selbst prüfen (S).** Nach dem Bau mit der Debug-APK die Aufgaben „Finde den Spielverlauf“, „Beantworte die Frage des Tages“, „Schenke Punkte“, „Öffne den Wochenrückblick“, „Stelle die Streak-Erinnerung ein“ durchgehen; Ziel: jede Aufgabe in höchstens drei Tippern von der Leiste aus. Es gibt keine Analyse-Dienste, gemessen wird von Hand.
 
@@ -104,12 +104,11 @@ Stand: Der Entwurf für die Schritte 1 bis 4 liegt im Canvas (Abschnitte „Navi
 
 - **Charme gegen Klarheit:** Schilder können die Szene überladen. Gegenmittel: kleine Schilder, abschaltbar; Prüfung im Entwurf in hell und dunkel; bei Bedarf kleiner oder nur beim ersten Mal.
 - **Gewohnheit:** Alle Möbel bleiben an ihrem Platz und bekommen nur Schilder; neu ist nur, was dazukommt (Karte, Leiste, Verteiler).
-- **Benennung:** „Zusammen“ und „Erinnerungen“ sind Arbeitstitel. Alternativen: „Gemeinsam“, „Ihr zwei“, „Album“.
 - **Breite der Leiste:** „Erinnerungen“ ist das längste Wort in einem Fünftel der Breite (etwa 78 dp); bei großer Systemschrift muss es kürzen oder umbrechen dürfen, ohne dass das Symbol seine Beschriftung verliert (zu prüfen im Render-Prüfstand mit Schriftgrad 1,3 und 2,0).
 - **Raum oben:** Karte und Raumwechsler stehlen Höhe; auf sehr kleinen Geräten wird die Szene entsprechend kleiner. Prüfen mit dem Render-Prüfstand in 360 × 640 dp.
 - **Kein Test mit echten Personen vorab:** Die Ausgangsmessung entfällt; das Risiko tragen Entwurf und Rückmeldung nach der ersten APK.
 
-Offene Fragen stehen als Notiz „Fragen an dich“ im Canvas (Schilder, Namen, Form der Heute-Karte, Platz der Stimmung).
+Entschieden (deine Antworten): Schilder als reiner Text, die einzeln verschwinden; „Ihr zwei“ statt „Zusammen“; die Heute-Karte mit „+n“ bleibt; die Stimmung nur über die Lampen.
 
 ## 7. Quellen
 

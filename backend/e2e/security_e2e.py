@@ -178,8 +178,10 @@ import re as _re
 _alpha = _re.compile(r"^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$")
 _invite_codes = set()
 for _i in range(12):
-    _cu = register(f"iv{_i}", {"X-Forwarded-For": "10.251.0.1"})
-    _ic = js(req("POST", "/pairing/invite", _cu, headers={"X-Forwarded-For": "10.251.0.1"})[1])["code"]
+    # je vier Konten von einer Adresse: das Registrierungslimit liegt bei zehn je Adresse und Stunde (registerPerIp)
+    _ip = {"X-Forwarded-For": f"10.251.0.{_i // 4 + 1}"}
+    _cu = register(f"iv{_i}", _ip)
+    _ic = js(req("POST", "/pairing/invite", _cu, headers=_ip)[1])["code"]
     _invite_codes.add(_ic)
 check("Einladungscodes haben das erwartete Format", all(_alpha.match(x) for x in _invite_codes), _invite_codes)
 check("Einladungscodes wiederholen sich nicht", len(_invite_codes) == 12, _invite_codes)

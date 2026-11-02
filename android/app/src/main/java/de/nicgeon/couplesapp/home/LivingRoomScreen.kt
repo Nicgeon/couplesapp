@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -195,8 +196,38 @@ fun LivingRoomScreen(
         countdown = calendar,
         deco = deco,
         points = points?.balance,
-        items = points?.items?.toSet().orEmpty()
+        items = points?.items?.toSet().orEmpty(),
+        tags = visibleTags(viewModel.ui.roomLabels, viewModel.seenTags)
     )
+
+    // „Heute“: was gerade offen ist, nach Rangfolge (nur Zustände und Zahlen, nie Inhalte)
+    val openGames = rememberOpenGames(viewModel, token)
+    LaunchedEffect(token) { runCatching { viewModel.voucherRepository.restore() } }
+    val vouchersToConfirm = viewModel.voucherRepository.vouchers.collectAsState(initial = emptyList()).value.count { it.can.confirm }
+    val todayOn = viewModel.ui.todayCard
+    val nextCountdown = calendar as? CountdownCalendar.Next
+    val entries = todayEntries(
+        TodayInput(
+            partnerName = partnerName, gameInvites = openGames.invites, gameTurns = openGames.turns, gameKind = openGames.kind,
+            dailyOpen = dailyOpen, petName = pet?.name, petStatus = pet?.status ?: "OK", plantWilt = state.plantWilt, reviewNew = state.reviewNew,
+            vouchersToConfirm = vouchersToConfirm, countdownDays = nextCountdown?.days, countdownName = nextCountdown?.name,
+            countdownDismissed = viewModel.countdownBannerDismissed == bannerKey && bannerKey != null
+        )
+    )
+    var showToday by remember { mutableStateOf(false) }
+    LaunchedEffect(entries.isEmpty()) { if (entries.isEmpty()) showToday = false }
+    val openEntry: (TodayEntry) -> Unit = { entry ->
+        showToday = false
+        when (entry.kind) {
+            TodayKind.GAME -> onOpenGames()
+            TodayKind.DAILY -> onOpenDaily()
+            TodayKind.PET -> onOpenPet()
+            TodayKind.STREAK -> showStreak = true
+            TodayKind.REVIEW -> onOpenReview()
+            TodayKind.VOUCHER -> onOpenVouchers()
+            TodayKind.COUNTDOWN -> onOpenCountdown()
+        }
+    }
 
     // Frei wählbares Jubiläumsdatum (einstellbar im Konto-Tab) hat Vorrang vor dem technischen Pairing-Zeitpunkt.
     val daysTogether = remember(partner.anniversaryDate, partner.pairedAt) {
@@ -269,6 +300,8 @@ fun LivingRoomScreen(
         }
         // Zurück in der Küche führt erst ins Wohnzimmer, dann aus der App
         androidx.activity.compose.BackHandler(enabled = pagerState.currentPage == 1 && !walking) { throughDoor(0) }
+        // Oben braucht die Karte samt Raumwechsler Platz: die Szene schrumpft nur, soweit er nicht ohnehin frei ist
+        val sceneTopInset = if (todayOn) 76.dp else 16.dp
         Box(modifier = Modifier.fillMaxSize()) {
             DoorWalkLayer(walk = { walk.value }, blockTouches = walking) {
             HorizontalPager(state = pagerState, userScrollEnabled = !walking, modifier = Modifier.fillMaxSize()) { page ->
@@ -287,7 +320,9 @@ fun LivingRoomScreen(
                         onDoor = { throughDoor(1) },
                         shootingStar = milestone != null && viewModel.shotMilestone != milestone &&
                             !viewModel.ui.reduceMotion && state.timeOfDay != TimeOfDay.DAY,
-                        onShootingStarDone = { viewModel.shotMilestone = milestone ?: 0 }
+                        onShootingStarDone = { viewModel.shotMilestone = milestone ?: 0 },
+                        topInset = sceneTopInset,
+                        onTagUsed = viewModel::markTagSeen
                     )
                 } else {
                     KitchenScene(
@@ -296,7 +331,9 @@ fun LivingRoomScreen(
                         onJar = onOpenLists,
                         onTable = onOpenVouchers,
                         onGames = onOpenGames,
-                        onDoor = { throughDoor(0) }
+                        onDoor = { throughDoor(0) },
+                        topInset = sceneTopInset,
+                        onTagUsed = viewModel::markTagSeen
                     )
                 }
             }
@@ -308,12 +345,20 @@ fun LivingRoomScreen(
                     myInitial = (viewModel.displayName ?: viewModel.email)?.firstOrNull()?.uppercaseChar(),
                     partnerInitial = partnerName.firstOrNull()?.uppercaseChar(),
                     daysTogether = daysTogether,
-                    onOpenAccount = onOpenAccount
+                    onOpenAccount = onOpenAccount,
+                    showDate = false
                 )
-                RoomSwitcher(page = pagerState.currentPage, onSelect = goTo)
+                if (todayOn) {
+                    TodayCard(entries, onOpen = openEntry, onMore = { showToday = true }, modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp))
+                }
+                RoomSwitcher(
+                    page = pagerState.currentPage, onSelect = goTo,
+                    openRooms = if (todayOn) setOf(0, 1).filter { entries.hasOpenIn(it) }.toSet() else emptySet()
+                )
             }
 
-            if (showBanner) {
+            // Mit der Heute-Karte steht „Heute ist es so weit“ schon darin; ohne sie bleibt der ruhige Hinweis
+            if (showBanner && !todayOn) {
                 CountdownTodayBanner(
                     today = calendar as CountdownCalendar.Next, onOpen = onOpenCountdown, onDismiss = { viewModel.countdownBannerDismissed = bannerKey },
                     modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 14.dp).padding(top = 8.dp)
@@ -324,7 +369,7 @@ fun LivingRoomScreen(
                 visible = peek,
                 enter = fadeIn(),
                 exit = fadeOut(),
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 148.dp, end = 20.dp)
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = if (todayOn) 214.dp else 148.dp, end = 20.dp)
             ) {
                 Surface(
                     shape = CircleShape,
@@ -343,6 +388,8 @@ fun LivingRoomScreen(
 
     // Zurück schließt zuerst ein offenes Blatt (und führt dann nicht aus der App)
     androidx.activity.compose.BackHandler(enabled = showStreak) { showStreak = false }
+    androidx.activity.compose.BackHandler(enabled = showToday) { showToday = false }
+    if (showToday) TodaySheet(entries, onOpen = openEntry, onDismiss = { showToday = false })
     androidx.activity.compose.BackHandler(enabled = showPicker) { showPicker = false }
     if (showStreak) {
         StreakSheet(streak = streak, partnerName = partnerName.substringBefore('@'), onDismiss = { showStreak = false })
@@ -370,38 +417,50 @@ fun LivingRoomScreen(
     }
 }
 
-/** Raum-Leiste (Entwurf): zwei Räume, der aktuelle mit Namen auf farbigem Grund. */
+/**
+ * Raum-Leiste: beide Räume mit Namen, der aktuelle auf farbigem Grund. Ein kleiner Punkt am anderen Raum zeigt, dass dort etwas offen ist
+ * ([openRooms] nennt die Räume mit offenen Dingen aus der Heute-Karte).
+ */
 @Composable
-internal fun RoomSwitcher(page: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun RoomSwitcher(page: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, openRooms: Set<Int> = emptySet()) {
     Surface(
         shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 4.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier.semantics { contentDescription = t(R.string.room_switcher_desc) }
     ) {
-        Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            RoomChip(Icons.Outlined.Home, t(R.string.room_living), page == 0) { onSelect(0) }
-            RoomChip(Icons.Outlined.Restaurant, t(R.string.room_kitchen), page == 1) { onSelect(1) }
+        Row(Modifier.padding(2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            RoomChip(Icons.Outlined.Home, t(R.string.room_living), page == 0, 0 in openRooms && page != 0) { onSelect(0) }
+            RoomChip(Icons.Outlined.Restaurant, t(R.string.room_kitchen), page == 1, 1 in openRooms && page != 1) { onSelect(1) }
         }
     }
 }
 
 @Composable
-private fun RoomChip(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+private fun RoomChip(icon: ImageVector, label: String, selected: Boolean, open: Boolean, onClick: () -> Unit) {
     val bg = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
     val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
+    val description = if (open) t(R.string.room_open_cd, label) else label
+    Box(
         Modifier
-            .heightIn(min = 40.dp)
+            .heightIn(min = 44.dp)
             .clip(CircleShape)
             .background(bg)
             .clickable(role = Role.Tab, onClick = onClick)
-            .semantics { contentDescription = label }
-            .padding(horizontal = if (selected) 14.dp else 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp)
+            .semantics { contentDescription = description; this.selected = selected }
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
-        if (selected) Text(label, color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
+            Text(label, color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+        }
+        if (open) {
+            Box(
+                Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = 4.dp).size(10.dp)
+                    .background(MaterialTheme.colorScheme.surface, CircleShape).padding(2.dp)
+                    .background(CouplesTheme.extras.honey, CircleShape)
+            )
+        }
     }
 }
 
@@ -412,19 +471,21 @@ internal fun RoomHeader(
     partnerInitial: Char?,
     daysTogether: Long?,
     onOpenAccount: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Auf der Szene entfällt das Datum, damit oben Platz für die Heute-Karte bleibt */
+    showDate: Boolean = true
 ) {
     val extras = CouplesTheme.extras
     val date = remember { LocalDate.now().format(DateTimeFormatter.ofPattern(if (AppLocale.language() == "de") "EEEE, d. MMMM" else "EEEE, MMMM d", AppLocale.locale())) }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = 20.dp, vertical = if (showDate) 16.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(date, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (showDate) Text(date, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 t(R.string.home_hallo, name),
                 style = MaterialTheme.typography.headlineMedium,
@@ -508,6 +569,27 @@ private fun rememberDailyOpen(viewModel: AppViewModel, token: String): Boolean {
     var open by remember { mutableStateOf(false) }
     LaunchedEffect(token) {
         viewModel.apiClient.dailyQuestion(token).onSuccess { open = it.myAnswer == null }
+    }
+    return open
+}
+
+/** Offene Spiele für die Heute-Karte: Einladungen an mich und Partien, in denen ich dran bin; [kind] nur, wenn es genau eine solche Partie gibt. */
+private class OpenGames(val invites: Int = 0, val turns: Int = 0, val kind: String? = null)
+
+/** Holt die offenen Spiele beim Betreten der Startseite und bei jeder Spiele-Meldung neu. */
+@androidx.compose.runtime.Composable
+private fun rememberOpenGames(viewModel: AppViewModel, token: String): OpenGames {
+    var open by remember { mutableStateOf(OpenGames()) }
+    LaunchedEffect(token) {
+        suspend fun load() {
+            viewModel.apiClient.games(token).onSuccess { r ->
+                val invited = r.games.filter { it.invitesMe }
+                val myTurn = r.games.filter { it.isActive && it.turnMine }
+                open = OpenGames(invited.size, myTurn.size, (invited + myTurn).singleOrNull()?.kind)
+            }
+        }
+        load()
+        de.nicgeon.couplesapp.push.PushBus.events.collect { if (it.type == de.nicgeon.couplesapp.push.PushEventType.GAME) load() }
     }
     return open
 }

@@ -1998,4 +1998,68 @@
     <string name="onboarding_lang_set_sub">Ändere es, wenn es nicht passt. %1$s muss nicht zustimmen.</string>
     <string name="onboarding_lang_shared">Die Wahl gilt für euch beide und lässt sich jederzeit unter Konto > Paar ändern.</string>
     <string name="onboarding_lang_scope">Sie betrifft nur Spiele mit Wörtern, etwa das Wörter-Duell. Stimmung, Quiz, Fragen und Meldungen bleiben in der Sprache deiner App.</string>
+
+    <!-- Startseite: Namensschilder, Heute-Karte (Navigation Schritt 1 und 2) -->
+    <string name="tag_mood_me">Stimmung · Du</string>
+    <string name="tag_mood_partner">Stimmung · %1$s</string>
+    <string name="tag_streak">Streak</string>
+    <string name="tag_quiz">Quiz</string>
+    <string name="tag_pet">Haustier</string>
+    <string name="tag_points">Punkte</string>
+    <string name="tag_memories">Erinnerungen</string>
+    <string name="tag_review">Rückblick</string>
+    <string name="tag_countdown">Countdown</string>
+    <string name="tag_daily">Frage des Tages</string>
+    <string name="tag_lists">Listen</string>
+    <string name="tag_games">Spiele</string>
+    <string name="tag_vouchers">Gutscheine</string>
+    <string name="room_open_cd">%1$s, etwas ist offen</string>
+    <string name="today_game_invite">%1$s lädt dich zu einem Spiel ein</string>
+    <string name="today_game_turn">%1$s wartet auf dich</string>
+    <plurals name="today_games_open">
+        <item quantity="one">%1$d Spiel wartet</item>
+        <item quantity="other">%1$d Spiele warten</item>
+    </plurals>
+    <string name="today_daily_title">Frage des Tages</string>
+    <string name="today_daily_sub">Noch nicht beantwortet</string>
+    <string name="today_pet_hungry_sub">Zeit zum Füttern</string>
+    <string name="today_pet_sad_sub">Schaut kurz vorbei</string>
+    <string name="today_pet_away_sub">Mit dem Stöckchen zurücklocken</string>
+    <string name="today_streak_title">Eure Pflanze welkt</string>
+    <string name="today_streak_sub">Tut heute etwas zusammen</string>
+    <string name="today_review_title">Euer Wochenrückblick ist da</string>
+    <string name="today_review_sub">Schaut auf die Woche zurück</string>
+    <string name="today_voucher_title">%1$s möchte einen Gutschein einlösen</string>
+    <string name="today_voucher_sub">Bestätigen oder ablehnen</string>
+    <plurals name="today_vouchers_open">
+        <item quantity="one">%1$d Gutschein wartet</item>
+        <item quantity="other">%1$d Gutscheine warten</item>
+    </plurals>
+    <string name="today_countdown_today">Heute ist es so weit</string>
+    <string name="today_countdown_tomorrow">Morgen ist es so weit</string>
+    <string name="today_calm_title">Heute ist alles erledigt</string>
+    <string name="today_calm_sub">Nichts wartet auf euch.</string>
+    <plurals name="today_more_cd">
+        <item quantity="one">Einen weiteren Eintrag anzeigen</item>
+        <item quantity="other">%1$d weitere Einträge anzeigen</item>
+    </plurals>
+    <string name="today_sheet_title">Heute offen</string>
+    <plurals name="today_sheet_count">
+        <item quantity="one">Eine Sache wartet auf euch.</item>
+        <item quantity="other">%1$d Dinge warten auf euch.</item>
+    </plurals>
+    <string name="today_action_play">Spielen</string>
+    <string name="today_action_answer">Antworten</string>
+    <string name="today_action_open">Öffnen</string>
+    <string name="account_tags_title">Schilder in den Räumen</string>
+    <string name="account_tags_hint">Ein Schild verschwindet, sobald du das Möbel einmal benutzt hast.</string>
+    <string name="account_tags_again_title">Schilder wieder zeigen</string>
+    <string name="account_tags_none">Alle Schilder sind zu sehen.</string>
+    <plurals name="account_tags_hidden">
+        <item quantity="one">%1$d Schild ist ausgeblendet.</item>
+        <item quantity="other">%1$d Schilder sind ausgeblendet.</item>
+    </plurals>
+    <string name="account_tags_again_button">Zeigen</string>
+    <string name="account_today_title">Heute-Karte</string>
+    <string name="account_today_hint">Zeigt oben, was gerade offen ist.</string>
 </resources>

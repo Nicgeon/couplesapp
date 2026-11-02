@@ -78,6 +78,25 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { sessionStore.saveRecentMoods(saved) }
     }
 
+    /**
+     * Namensschilder in den Räumen, die schon weggetippt sind (Kennungen siehe `ROOM_TAGS`): Ein Schild verschwindet, sobald man das Möbel
+     * einmal benutzt hat. Nur auf diesem Gerät, beim Abmelden gelöscht; „Schilder wieder zeigen“ in Konto > Darstellung leert die Menge.
+     */
+    var seenTags by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    fun markTagSeen(id: String) {
+        if (id in seenTags) return
+        seenTags = seenTags + id
+        val saved = seenTags
+        viewModelScope.launch { sessionStore.saveSeenTags(saved) }
+    }
+
+    fun showAllTags() {
+        seenTags = emptySet()
+        viewModelScope.launch { sessionStore.saveSeenTags(emptySet()) }
+    }
+
     // Darstellung (Konto > Darstellung): gilt fürs Gerät, nicht fürs Konto
     var ui by mutableStateOf(UiPrefs())
         private set
@@ -381,6 +400,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
             ui = persisted.ui
             recentMoods = persisted.recentMoods
+            seenTags = persisted.seenTags
             isRestoringSession = false
             // Ältere Installationen haben nur ein langes Token: auf eine Sitzung mit Refresh-Token umstellen
             if (persisted.token != null && persisted.refreshToken == null) {
@@ -590,6 +610,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         countdownCache = null
         pointsSummary = null
         recentMoods = emptyList()
+        seenTags = emptySet()
         onboardingMode = OnboardingMode.DONE
         onboardingStep = OnboardingStep.WELCOME
         export.clear()

@@ -45,6 +45,10 @@ private object Keys {
     val RECENT_MOODS = stringPreferencesKey("recent_moods")
     val ANNIVERSARY_DECO = booleanPreferencesKey("anniversary_deco")
     val GAME_HAPTICS = booleanPreferencesKey("game_haptics")
+    val ROOM_LABELS = booleanPreferencesKey("room_labels")
+    val TODAY_CARD = booleanPreferencesKey("today_card")
+    // Welche Namensschilder in den Räumen schon weggetippt sind (Kennungen, durch Komma getrennt); gehört zur Sitzung und wird beim Abmelden gelöscht
+    val SEEN_TAGS = stringPreferencesKey("seen_tags")
 
     // BonBon-Sitzung (Gutscheine): Bearer-Token + Zuordnung, siehe BonBonSession.
     val BB_BASE_URL = stringPreferencesKey("bonbon_base_url")
@@ -72,6 +76,8 @@ data class PersistedSession(
     val petOnboardingShown: Boolean?,
     val ui: UiPrefs = UiPrefs(),
     val recentMoods: List<String> = emptyList(),
+    /** Namensschilder in den Räumen, die man schon benutzt hat und die deshalb weg bleiben */
+    val seenTags: Set<String> = emptySet(),
     /** Laufender Durchgang der Einrichtung ([de.nicgeon.couplesapp.onboarding.OnboardingMode.wire]); null = keiner, bereits eingerichtet */
     val onboardingMode: String? = null,
     val onboardingStep: String? = null,
@@ -92,6 +98,10 @@ data class UiPrefs(
     val anniversaryDeco: Boolean = true,
     /** Kurzes Vibrieren in den Minispielen (wenn man dran ist, bei Treffern, am Ende einer Partie). */
     val gameHaptics: Boolean = true,
+    /** Namensschilder an den Möbeln der Räume; jedes verschwindet, sobald man das Möbel einmal benutzt hat. */
+    val roomLabels: Boolean = true,
+    /** Die „Heute“-Karte oben auf der Startseite: zeigt, was gerade offen ist. */
+    val todayCard: Boolean = true,
     /** Verhindert Screenshots und blendet die App in der Übersicht der letzten Apps aus (FLAG_SECURE). */
     val screenshotProtection: Boolean = false,
     /** Montag der Woche, deren Rückblick zuletzt geöffnet wurde (ISO-Datum); steuert den Aufkleber am Wandkalender. */
@@ -178,10 +188,13 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
                 reduceMotion = prefs[Keys.REDUCE_MOTION] ?: false,
                 anniversaryDeco = prefs[Keys.ANNIVERSARY_DECO] ?: true,
                 gameHaptics = prefs[Keys.GAME_HAPTICS] ?: true,
+                roomLabels = prefs[Keys.ROOM_LABELS] ?: true,
+                todayCard = prefs[Keys.TODAY_CARD] ?: true,
                 screenshotProtection = prefs[Keys.SCREENSHOT_PROTECTION] ?: false,
                 reviewSeenWeek = prefs[Keys.REVIEW_SEEN] ?: ""
             ),
             recentMoods = de.nicgeon.couplesapp.mood.MoodRecents.decode(prefs[Keys.RECENT_MOODS]),
+            seenTags = (prefs[Keys.SEEN_TAGS] ?: "").split(',').filter { it.isNotEmpty() }.toSet(),
             onboardingMode = prefs[Keys.ONBOARDING_MODE],
             onboardingStep = prefs[Keys.ONBOARDING_STEP],
             onboardedAccounts = (prefs[Keys.ONBOARDED] ?: "").split(',').filter { it.isNotEmpty() }
@@ -197,9 +210,15 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
             prefs[Keys.REDUCE_MOTION] = ui.reduceMotion
             prefs[Keys.ANNIVERSARY_DECO] = ui.anniversaryDeco
             prefs[Keys.GAME_HAPTICS] = ui.gameHaptics
+            prefs[Keys.ROOM_LABELS] = ui.roomLabels
+            prefs[Keys.TODAY_CARD] = ui.todayCard
             prefs[Keys.SCREENSHOT_PROTECTION] = ui.screenshotProtection
             prefs[Keys.REVIEW_SEEN] = ui.reviewSeenWeek
         }
+    }
+
+    suspend fun saveSeenTags(ids: Set<String>) {
+        context.sessionDataStore.edit { it[Keys.SEEN_TAGS] = ids.sorted().joinToString(",") }
     }
 
     suspend fun saveRecentMoods(ids: List<String>) {
@@ -267,6 +286,7 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
             prefs.remove(Keys.DISPLAY_NAME)
             prefs.remove(Keys.NOTIFICATIONS_ENABLED)
             prefs.remove(Keys.RECENT_MOODS)
+            prefs.remove(Keys.SEEN_TAGS)
             prefs.remove(Keys.ONBOARDING_MODE)
             prefs.remove(Keys.ONBOARDING_STEP)
             Keys.BONBON_KEYS.forEach { prefs.remove(it) }

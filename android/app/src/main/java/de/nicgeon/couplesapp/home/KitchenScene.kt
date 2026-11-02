@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.i18n.tPlural
@@ -46,6 +47,10 @@ fun KitchenScene(
     onTable: () -> Unit,
     onGames: () -> Unit = {},
     onDoor: () -> Unit,
+    /** Platz oben für Karte und Raumwechsler: die Szene schrumpft nur, soweit er nicht ohnehin frei ist */
+    topInset: androidx.compose.ui.unit.Dp = 0.dp,
+    /** Ein Möbel wurde benutzt: sein Namensschild muss nicht mehr stehen */
+    onTagUsed: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val extras = CouplesTheme.extras
@@ -61,9 +66,10 @@ fun KitchenScene(
         val density = LocalDensity.current
         val widthPx = with(density) { maxWidth.toPx() }
         val heightPx = with(density) { maxHeight.toPx() }
-        val s = min(widthPx / DESIGN_W, heightPx / DESIGN_H)
+        val s = min(widthPx / DESIGN_W, (heightPx - with(density) { topInset.toPx() }) / DESIGN_H)
         val originX = (widthPx - DESIGN_W * s) / 2f
         val originY = heightPx - DESIGN_H * s
+        val use: (String, () -> Unit) -> (() -> Unit) = { id, action -> { onTagUsed(id); action() } }
 
         Box(
             Modifier.fillMaxSize().drawBehind { drawKitchen(extras, s, originX, originY, state.timeOfDay, livingLabel, signFont, state.deco) }
@@ -83,13 +89,13 @@ fun KitchenScene(
         } else 0f
         RoomObject(
             12f, 268f, 108f, 312f, s, originX, originY,
-            description = if (state.dailyOpen) t(R.string.daily_note_open) else t(R.string.kitchen_fridge_desc), onClick = onFridge
+            description = if (state.dailyOpen) t(R.string.daily_note_open) else t(R.string.kitchen_fridge_desc), onClick = use("fridge", onFridge)
         ) { withTransform({ translate(-12f, -268f) }) { drawFridge(extras, state.dailyOpen, notePulse) } }
 
         // Ideenglas auf der Arbeitsplatte: gemeinsame Listen
         RoomObject(
             328f, 408f, 62f, 64f, s, originX, originY,
-            description = t(R.string.lists_home_desc), onClick = onJar
+            description = t(R.string.lists_home_desc), onClick = use("jar", onJar)
         ) {
             withTransform({ translate(-328f, -408f) }) {
                 withTransform({ translate(306f, 404f); scale(0.86f, 0.86f, pivot = Offset.Zero) }) { drawIdeaJar(extras, caveat, jarLabel) }
@@ -99,13 +105,13 @@ fun KitchenScene(
         // Küchentisch mit zwei Stühlen und dem Geschenk: Gutscheine
         RoomObject(
             40f, 576f, 310f, 172f, s, originX, originY,
-            description = t(R.string.kitchen_table_desc), onClick = onTable
+            description = t(R.string.kitchen_table_desc), onClick = use("table", onTable)
         ) { withTransform({ translate(-40f, -576f) }) { drawKitchenTable(extras.isDark, cake = state.deco.stage >= 3) } }
 
         // Spielbrett auf dem Küchentisch, links neben dem Geschenk: Minispiele (kommt nach dem Tisch, damit ein Tippen hier das Brett trifft)
         RoomObject(
             98f, 596f, 66f, 62f, s, originX, originY,
-            description = t(R.string.games_board_desc), onClick = onGames
+            description = t(R.string.games_board_desc), onClick = use("games", onGames)
         ) { withTransform({ translate(-98f, -596f) }) { drawGameBoard(extras.isDark) } }
 
         // Am Jahrestag selbst: Schild „n Jahre“ über der Tür und Konfetti mit Herzen (feststehend); der Kuchen steht auf dem Tisch
@@ -118,6 +124,14 @@ fun KitchenScene(
                 }
             }
         }
+
+        // Namensschilder (roher Text) über den Möbeln
+        RoomTags(
+            room = 1, visible = state.tags, partnerName = state.partnerName, s = s, originX = originX, originY = originY,
+            actions = mapOf(
+                "fridge" to use("fridge", onFridge), "jar" to use("jar", onJar), "games" to use("games", onGames), "table" to use("table", onTable)
+            )
+        )
     }
 }
 

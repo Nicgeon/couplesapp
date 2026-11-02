@@ -1998,4 +1998,68 @@
     <string name="onboarding_lang_set_sub">Change it if it doesn\'t suit you. %1$s doesn\'t have to agree.</string>
     <string name="onboarding_lang_shared">The choice applies to both of you and can be changed any time in Account > Couple.</string>
     <string name="onboarding_lang_scope">It only affects word games like Word duel. Mood, quiz, questions and notifications stay in your app\'s language.</string>
+
+    <!-- Home: labels, today card (navigation steps 1 and 2) -->
+    <string name="tag_mood_me">Mood · You</string>
+    <string name="tag_mood_partner">Mood · %1$s</string>
+    <string name="tag_streak">Streak</string>
+    <string name="tag_quiz">Quiz</string>
+    <string name="tag_pet">Pet</string>
+    <string name="tag_points">Points</string>
+    <string name="tag_memories">Memories</string>
+    <string name="tag_review">Recap</string>
+    <string name="tag_countdown">Countdown</string>
+    <string name="tag_daily">Daily question</string>
+    <string name="tag_lists">Lists</string>
+    <string name="tag_games">Games</string>
+    <string name="tag_vouchers">Vouchers</string>
+    <string name="room_open_cd">%1$s, something is open</string>
+    <string name="today_game_invite">%1$s invites you to a game</string>
+    <string name="today_game_turn">%1$s is waiting for you</string>
+    <plurals name="today_games_open">
+        <item quantity="one">%1$d game waiting</item>
+        <item quantity="other">%1$d games waiting</item>
+    </plurals>
+    <string name="today_daily_title">Daily question</string>
+    <string name="today_daily_sub">Not answered yet</string>
+    <string name="today_pet_hungry_sub">Time to feed</string>
+    <string name="today_pet_sad_sub">Stop by for a moment</string>
+    <string name="today_pet_away_sub">Lure back with the stick</string>
+    <string name="today_streak_title">Your plant is wilting</string>
+    <string name="today_streak_sub">Do something together today</string>
+    <string name="today_review_title">Your weekly recap is ready</string>
+    <string name="today_review_sub">Look back on the week</string>
+    <string name="today_voucher_title">%1$s wants to redeem a voucher</string>
+    <string name="today_voucher_sub">Confirm or decline</string>
+    <plurals name="today_vouchers_open">
+        <item quantity="one">%1$d voucher waiting</item>
+        <item quantity="other">%1$d vouchers waiting</item>
+    </plurals>
+    <string name="today_countdown_today">The day is here</string>
+    <string name="today_countdown_tomorrow">Tomorrow is the day</string>
+    <string name="today_calm_title">Everything is done for today</string>
+    <string name="today_calm_sub">Nothing is waiting for you.</string>
+    <plurals name="today_more_cd">
+        <item quantity="one">Show one more entry</item>
+        <item quantity="other">Show %1$d more entries</item>
+    </plurals>
+    <string name="today_sheet_title">Open today</string>
+    <plurals name="today_sheet_count">
+        <item quantity="one">One thing is waiting for you.</item>
+        <item quantity="other">%1$d things are waiting for you.</item>
+    </plurals>
+    <string name="today_action_play">Play</string>
+    <string name="today_action_answer">Answer</string>
+    <string name="today_action_open">Open</string>
+    <string name="account_tags_title">Labels in the rooms</string>
+    <string name="account_tags_hint">A label disappears once you have used that piece of furniture.</string>
+    <string name="account_tags_again_title">Show labels again</string>
+    <string name="account_tags_none">All labels are showing.</string>
+    <plurals name="account_tags_hidden">
+        <item quantity="one">%1$d label is hidden.</item>
+        <item quantity="other">%1$d labels are hidden.</item>
+    </plurals>
+    <string name="account_tags_again_button">Show</string>
+    <string name="account_today_title">Today card</string>
+    <string name="account_today_hint">Shows at the top what is open right now.</string>
 </resources>

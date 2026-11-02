@@ -663,6 +663,23 @@ internal fun AppearancePage(viewModel: AppViewModel, onBack: () -> Unit) {
     SettingsPage(t(R.string.account_darstellung), onBack) {
         LanguageCard()
         AppearanceBody(viewModel.ui) { viewModel.updateUi(it) }
+        // Ein Schild verschwindet, sobald man das Möbel benutzt hat; hier holt man alle zurück
+        val hidden = de.nicgeon.couplesapp.home.hiddenTagCount(viewModel.seenTags)
+        SettingsCard {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(t(R.string.account_tags_again_title), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (hidden == 0) t(R.string.account_tags_none) else tPlural(R.plurals.account_tags_hidden, hidden),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(Modifier.width(14.dp))
+                FilledTonalButton(onClick = { viewModel.showAllTags() }, enabled = hidden > 0, shape = CircleShape, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(t(R.string.account_tags_again_button))
+                }
+            }
+        }
     }
 }
 
@@ -737,6 +754,12 @@ internal fun AppearanceBody(ui: UiPrefs, update: ((UiPrefs) -> UiPrefs) -> Unit)
         }
         SwitchRow(t(R.string.account_deco_title), t(R.string.account_deco_hint), ui.anniversaryDeco) { on ->
             update { it.copy(anniversaryDeco = on) }
+        }
+        SwitchRow(t(R.string.account_tags_title), t(R.string.account_tags_hint), ui.roomLabels) { on ->
+            update { it.copy(roomLabels = on) }
+        }
+        SwitchRow(t(R.string.account_today_title), t(R.string.account_today_hint), ui.todayCard) { on ->
+            update { it.copy(todayCard = on) }
         }
         SwitchRow(t(R.string.account_game_haptics_title), t(R.string.account_game_haptics_hint), ui.gameHaptics) { on ->
             update { it.copy(gameHaptics = on) }

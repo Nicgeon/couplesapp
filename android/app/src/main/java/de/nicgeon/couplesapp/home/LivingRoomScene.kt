@@ -60,6 +60,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.core.theme.CouplesExtras
@@ -122,7 +123,9 @@ data class RoomState(
     val deco: AnniversaryDeco = AnniversaryDeco(),
     // Punktestand für das Sparschwein auf dem Teppich (null = noch nicht geladen) und gekauftes Zubehör, das im Zimmer erscheint
     val points: Int? = null,
-    val items: Set<String> = emptySet()
+    val items: Set<String> = emptySet(),
+    // Namensschilder an den Möbeln, die gerade zu sehen sind (Kennungen siehe ROOM_TAGS); leer = keine
+    val tags: Set<String> = emptySet()
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
@@ -172,6 +175,10 @@ fun LivingRoomScene(
     onDoor: () -> Unit = {},
     shootingStar: Boolean = false,
     onShootingStarDone: () -> Unit = {},
+    /** Platz oben für Karte und Raumwechsler: die Szene schrumpft nur, soweit er nicht ohnehin frei ist */
+    topInset: Dp = 0.dp,
+    /** Ein Möbel wurde benutzt: sein Namensschild muss nicht mehr stehen */
+    onTagUsed: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     overlay: @Composable () -> Unit = {}
 ) {
@@ -192,9 +199,10 @@ fun LivingRoomScene(
         val widthPx = with(density) { maxWidth.toPx() }
         val heightPx = with(density) { maxHeight.toPx() }
         // Gleichmäßig skalieren; ist der Bildschirm höher als der Entwurf, wächst die Wand nach oben, die Möbel bleiben am Boden.
-        val s = min(widthPx / DESIGN_W, heightPx / DESIGN_H)
+        val s = min(widthPx / DESIGN_W, (heightPx - with(density) { topInset.toPx() }) / DESIGN_H)
         val originX = (widthPx - DESIGN_W * s) / 2f
         val originY = heightPx - DESIGN_H * s
+        val use: (String, () -> Unit) -> (() -> Unit) = { id, action -> { onTagUsed(id); action() } }
 
         val myLamp = rememberLamp(state.myMoodId, extras)
         val partnerLamp = rememberLamp(state.partnerMoodId, extras)
@@ -210,11 +218,11 @@ fun LivingRoomScene(
         // Pendelleuchten: links du, rechts der Partner
         RoomObject(6f, 104f, 112f, 110f, s, originX, originY,
             description = t(R.string.home_stimmung_du_fuehlst_dich_tippen, state.myMoodLabel),
-            onClick = onMyLamp, pulseKey = state.myMoodId, lift = false
+            onClick = use("lamp_me", onMyLamp), pulseKey = state.myMoodId, lift = false
         ) { drawLamp(extras, myLamp.shade, myLamp.on) }
         RoomObject(272f, 104f, 112f, 110f, s, originX, originY,
             description = t(R.string.home_stimmung_von, state.partnerName, state.partnerMoodLabel),
-            onClick = onPartnerLamp, pulseKey = state.partnerMoodId, lift = false
+            onClick = use("lamp_partner", onPartnerLamp), pulseKey = state.partnerMoodId, lift = false
         ) { drawLamp(extras, partnerLamp.shade, partnerLamp.on) }
 
         // Tür in der Mitte der Rückwand: führt in die Küche (gezeichnet im Hintergrund, hier nur die Tippfläche samt Schild)
@@ -224,10 +232,10 @@ fun LivingRoomScene(
         ) { }
 
         // Regal (Quiz) und Sessel mit Haustier
-        RoomObject(14f, 380f, 112f, 210f, s, originX, originY, description = t(R.string.common_quiz), onClick = onShelf) { drawShelf(extras) }
+        RoomObject(14f, 380f, 112f, 210f, s, originX, originY, description = t(R.string.common_quiz), onClick = use("shelf", onShelf)) { drawShelf(extras) }
         RoomObject(CHAIR_X, 430f, 140f, 200f, s, originX, originY,
             description = state.petName?.let { t(R.string.home_haustier, it, petMoodWord(state.petPose)) } ?: t(R.string.common_haustier),
-            onClick = onChair
+            onClick = use("chair", onChair)
         ) { drawChair(extras) }
         // Kissen fürs Tier (Zubehör aus dem Shop) liegt unter dem Haustier
         RoomCushionLayer(state.items, extras, s, originX, originY)
@@ -241,14 +249,14 @@ fun LivingRoomScene(
         RoomObject(
             windowX(128f), WINDOW_SILL_Y + 1f - PLANT_BASE_Y * plantScale, PLANT_W * plantScale, PLANT_H * plantScale, s, originX, originY,
             description = t(R.string.home_streak_tage_in_folge_tippen, state.streakDays, plantDescription(state.streakDays, state.plantWilt)),
-            onClick = onPlant
+            onClick = use("plant", onPlant)
         ) { scale(plantScale, plantScale, pivot = Offset.Zero) { drawPlant(plantStage, extras.isDark, state.plantWilt) } }
 
         // Gekauftes Zubehör (Lichterkette, Monstera, Kerzen, Rahmen, Kaktus, Ball) und das Sparschwein auf dem Teppich
         RoomAccessoriesLayer(state.items, extras, s, originX, originY)
         RoomObject(
             PIGGY_X, PIGGY_Y, PIGGY_OBJ_W, PIGGY_OBJ_H, s, originX, originY,
-            description = t(R.string.points_piggy_cd, state.points ?: 0), onClick = onPoints, pulseKey = state.points
+            description = t(R.string.points_piggy_cd, state.points ?: 0), onClick = use("piggy", onPoints), pulseKey = state.points
         ) { drawPiggyWithTag(extras, state.points, calendarKit) }
 
         // Bilderrahmen an der Wand rechts: nimmt das Format des Fotos an (16:9 oder 1:1), Tippen öffnet die Erinnerungen.
@@ -309,7 +317,7 @@ fun LivingRoomScene(
         }
         RoomObject(
             276f, 224f, 108f, 104f, s, originX, originY,
-            description = t(R.string.memories_frame_description), onClick = onFrame
+            description = t(R.string.memories_frame_description), onClick = use("frame", onFrame)
         ) {
             // Mittelpunkt bleibt gleich, nur Breite und Höhe wechseln; der ganze Rahmen dreht sich um den Nagel
             withTransform({ rotate(tilt.value, pivot = Offset(nailX, nailY)) }) {
@@ -336,7 +344,7 @@ fun LivingRoomScene(
             facingRight = facingRight, awake = awake, hasLetter = state.reviewNew, partyHat = state.deco.stage >= 3,
             s = s, originX = originX, originY = originY,
             description = if (state.reviewNew) t(R.string.review_note_new) else t(R.string.review_title),
-            onClick = onReview
+            onClick = use("bird", onReview)
         )
 
         // Abreißkalender mit dem nächsten Countdown: rechts an der Wand unter dem Bilderrahmen. Der Jahrestag aus Konto > Paar ist immer dabei, sobald es ein Datum gibt.
@@ -348,7 +356,7 @@ fun LivingRoomScene(
                 countdown.days == 1 -> t(R.string.countdown_cal_desc_tomorrow, countdown.name)
                 else -> tPlural(R.plurals.countdown_cal_desc_in, countdown.days, countdown.name)
             }
-            RoomObject(CAL_X, CAL_Y, CAL_W, CAL_H, s, originX, originY, description = calendarDescription, onClick = onCountdown) { drawCountdownCalendar(extras, countdown, calendarKit) }
+            RoomObject(CAL_X, CAL_Y, CAL_W, CAL_H, s, originX, originY, description = calendarDescription, onClick = use("calendar", onCountdown)) { drawCountdownCalendar(extras, countdown, calendarKit) }
         }
         // Am Jahrestag selbst: Schild „n Jahre“ über der Tür, Konfetti mit Herzen und der Partyhut des Haustiers (der Vogel trägt seinen selbst)
         val plaqueText = remember(state.deco.years) { if (state.deco.years >= 1) tPlural(R.plurals.countdown_deco_years, state.deco.years) else "" }
@@ -366,6 +374,17 @@ fun LivingRoomScene(
                 withTransform({ translate(originX, originY); scale(s, s, pivot = Offset.Zero) }) { drawRoomConfetti(extras.isDark) }
             }
         }
+
+        // Namensschilder (roher Text): ganz oben über den Möbeln, unter Sternschnuppe und Overlay
+        RoomTags(
+            room = 0, visible = state.tags, partnerName = state.partnerName, s = s, originX = originX, originY = originY,
+            actions = mapOf(
+                "lamp_me" to use("lamp_me", onMyLamp), "lamp_partner" to use("lamp_partner", onPartnerLamp), "plant" to use("plant", onPlant),
+                "shelf" to use("shelf", onShelf), "chair" to use("chair", onChair), "piggy" to use("piggy", onPoints), "frame" to use("frame", onFrame),
+                "bird" to use("bird", onReview), "calendar" to use("calendar", onCountdown)
+            ),
+            ids = if (state.countdown is CountdownCalendar.Hidden) ROOM_TAG_IDS - "calendar" else ROOM_TAG_IDS
+        )
 
         if (shootingStar) ShootingStar(s, originX, originY, onShootingStarDone)
 

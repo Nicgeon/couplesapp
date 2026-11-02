@@ -5,7 +5,6 @@ import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.i18n.AppLocale
 import de.nicgeon.couplesapp.core.i18n.t
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -103,7 +102,7 @@ fun PointEntry.subtitle(partnerName: String, now: Instant = Instant.now(), zone:
 fun pointsWhen(iso: String, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): String {
     val at = runCatching { Instant.parse(iso).atZone(zone) }.getOrNull() ?: return ""
     val clock = at.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(AppLocale.locale()))
-    val today = LocalDate.ofInstant(now, zone)
+    val today = now.atZone(zone).toLocalDate()
     return when (at.toLocalDate()) {
         today -> t(R.string.points_when_today, clock)
         today.minusDays(1) -> t(R.string.points_when_yesterday, clock)

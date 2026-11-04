@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -302,6 +303,8 @@ fun LivingRoomScreen(
         androidx.activity.compose.BackHandler(enabled = pagerState.currentPage == 1 && !walking) { throughDoor(0) }
         // Oben braucht die Karte samt Raumwechsler Platz: die Szene schrumpft nur, soweit er nicht ohnehin frei ist
         val sceneTopInset = if (todayOn) 76.dp else 16.dp
+        // Wie hoch Kopf, Karte und Raumwechsler wirklich sind (hängt von der Schriftgröße ab): darunter beginnt die freie Wand
+        var topCoverPx by remember { mutableStateOf(0) }
         Box(modifier = Modifier.fillMaxSize()) {
             DoorWalkLayer(walk = { walk.value }, blockTouches = walking) {
             HorizontalPager(state = pagerState, userScrollEnabled = !walking, modifier = Modifier.fillMaxSize()) { page ->
@@ -322,7 +325,8 @@ fun LivingRoomScreen(
                             !viewModel.ui.reduceMotion && state.timeOfDay != TimeOfDay.DAY,
                         onShootingStarDone = { viewModel.shotMilestone = milestone ?: 0 },
                         topInset = sceneTopInset,
-                        onTagUsed = viewModel::markTagSeen
+                        onTagUsed = viewModel::markTagSeen,
+                        topCoverPx = topCoverPx.toFloat()
                     )
                 } else {
                     KitchenScene(
@@ -339,7 +343,10 @@ fun LivingRoomScreen(
             }
             }
 
-            Column(Modifier.align(Alignment.TopCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier.align(Alignment.TopCenter).onSizeChanged { if (it.height != topCoverPx) topCoverPx = it.height },
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 RoomHeader(
                     name = displayName,
                     myInitial = (viewModel.displayName ?: viewModel.email)?.firstOrNull()?.uppercaseChar(),

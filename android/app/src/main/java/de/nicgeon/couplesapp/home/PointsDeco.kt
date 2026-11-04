@@ -68,7 +68,7 @@ internal fun RoomCushionLayer(items: Set<String>, extras: CouplesExtras, s: Floa
     }
 }
 
-/** Alles andere Zubehör: Lichterkette an der Decke, Kerzen auf dem Regal, Rahmen an der Wand, Kaktus auf dem Fensterbrett, Monstera und Ball am Boden. */
+/** Alles andere Zubehör (die Lichterkette hängt als Wandschmuck hinter den Möbeln, siehe `drawRoom`): Kerzen auf dem Regal, Rahmen an der Wand, Kaktus auf dem Fensterbrett, Monstera und Ball am Boden. */
 @Composable
 internal fun RoomAccessoriesLayer(items: Set<String>, extras: CouplesExtras, s: Float, originX: Float, originY: Float) {
     if (items.isEmpty()) return
@@ -78,7 +78,6 @@ internal fun RoomAccessoriesLayer(items: Set<String>, extras: CouplesExtras, s: 
             fun place(key: String, x: Float, y: Float, k: Float) {
                 if (key in items) withTransform({ translate(x, y); scale(k, k, pivot = Offset.Zero) }) { drawAccessory(key, dark, extras.rose) }
             }
-            if ("lights" in items) drawRoomLights(dark)
             place("frames", 195f - 61f * 0.9f, 162f - 20f * 0.9f, 0.9f)
             // Kerzen auf der Oberkante des Regals (x 14..126, y 380), der Kaktus auf dem Fensterbrett neben der Streak-Pflanze
             place("candles", 70f - 60f * 0.55f, 384f - 74f * 0.55f, 0.55f)
@@ -90,7 +89,7 @@ internal fun RoomAccessoriesLayer(items: Set<String>, extras: CouplesExtras, s: 
 }
 
 /** Eine Lichterkette quer unter der Decke: ein durchhängender Faden mit bunten Glühbirnen. */
-private fun DrawScope.drawRoomLights(dark: Boolean) {
+internal fun DrawScope.drawRoomLights(dark: Boolean) {
     val wire = if (dark) Color(0xFF8E83AB) else Color(0xFF7C709A)
     val path = androidx.compose.ui.graphics.Path().apply { moveTo(-4f, 10f); quadraticTo(195f, 40f, 394f, 10f) }
     drawPath(path, wire, alpha = 0.7f, style = androidx.compose.ui.graphics.drawscope.Stroke(1.4f))

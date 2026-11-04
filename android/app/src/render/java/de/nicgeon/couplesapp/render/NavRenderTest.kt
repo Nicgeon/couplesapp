@@ -15,8 +15,13 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.home.KitchenScene
@@ -51,15 +56,17 @@ private val BUSY = TodayInput(
 class NavRenderTest : RenderTestBase() {
 
     @Composable
-    private fun Home(dark: Boolean, room: Int, input: TodayInput, tags: Set<String>, todayOn: Boolean, w: Dp, h: Dp) {
+    private fun Home(dark: Boolean, room: Int, input: TodayInput, tags: Set<String>, todayOn: Boolean, w: Dp, h: Dp, items: Set<String>) {
         val entries = todayEntries(input)
-        val state = sampleState(dark).copy(tags = tags)
+        val state = sampleState(dark).copy(tags = tags, items = items)
+        // wie in der App: die Höhe von Kopf, Karte und Raumwechsler sagt der Szene, wo die freie Wand beginnt
+        var topCoverPx by remember { mutableStateOf(0) }
         val inset = if (todayOn) 76.dp else 16.dp
         Column(Modifier.size(w, h)) {
             Box(Modifier.weight(1f)) {
-                if (room == 0) LivingRoomScene(state = state, onMyLamp = {}, onPartnerLamp = {}, onShelf = {}, onChair = {}, topInset = inset)
+                if (room == 0) LivingRoomScene(state = state, onMyLamp = {}, onPartnerLamp = {}, onShelf = {}, onChair = {}, topInset = inset, topCoverPx = topCoverPx.toFloat())
                 else KitchenScene(state = state, onFridge = {}, onJar = {}, onTable = {}, onDoor = {}, topInset = inset)
-                Column(Modifier.align(Alignment.TopCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.align(Alignment.TopCenter).onSizeChanged { if (it.height != topCoverPx) topCoverPx = it.height }, horizontalAlignment = Alignment.CenterHorizontally) {
                     RoomHeader(name = "Anna", myInitial = 'A', partnerInitial = 'B', daysTogether = 968, onOpenAccount = {}, showDate = false)
                     if (todayOn) TodayCard(entries, onOpen = {}, onMore = {}, modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp))
                     RoomSwitcher(page = room, onSelect = {}, openRooms = if (todayOn) setOf(0, 1).filter { entries.hasOpenIn(it) }.toSet() else emptySet())
@@ -75,9 +82,9 @@ class NavRenderTest : RenderTestBase() {
 
     private fun shot(
         name: String, dark: Boolean, room: Int, input: TodayInput = BUSY, tags: Boolean = true, todayOn: Boolean = true,
-        w: Int = 390, h: Int = 844, lang: String = "de"
+        w: Int = 390, h: Int = 844, lang: String = "de", items: Set<String> = emptySet()
     ) = render(name, dark, w, h, frames = 12, lang = lang) {
-        Home(dark, room, input, visibleTags(tags, emptySet()), todayOn, w.dp, h.dp)
+        Home(dark, room, input, visibleTags(tags, emptySet()), todayOn, w.dp, h.dp, items)
     }
 
     @Test fun navLivingLight() = shot("nav_living_light", false, 0)
@@ -95,6 +102,14 @@ class NavRenderTest : RenderTestBase() {
     /** Kleines Telefon: die Szene schrumpft unter der Karte, die Schilder bleiben an den Möbeln */
     @Test fun navSmallPhone() = shot("nav_small_light", false, 0, w = 360, h = 640)
     @Test fun navSmallKitchen() = shot("nav_small_kitchen_dark", true, 1, w = 360, h = 640)
+
+    /** Zubehör aus dem Shop: die Lichterkette hängt unter der Karte (nicht dahinter), auf hohem und auf kleinem Telefon, mit und ohne Karte */
+    private val ALL_ITEMS = setOf("lights", "frames", "candles", "monstera", "cactus", "ball", "rug", "cushion")
+    @Test fun navLightsLight() = shot("nav_lights_light", false, 0, tags = false, items = ALL_ITEMS)
+    @Test fun navLightsDark() = shot("nav_lights_dark", true, 0, tags = false, items = ALL_ITEMS)
+    @Test fun navLightsSmall() = shot("nav_lights_small", true, 0, tags = false, w = 360, h = 640, items = ALL_ITEMS)
+    @Test fun navLightsNoCard() = shot("nav_lights_nocard", false, 0, tags = false, todayOn = false, items = ALL_ITEMS)
+    @Test fun navLightsTall() = shot("nav_lights_tall", true, 0, tags = false, w = 390, h = 900, items = setOf("lights"))
 
     @Test fun todaySheetLight() = render("nav_sheet_light", false, 390, 560, frames = 4) {
         Surface(Modifier.fillMaxWidth()) { TodaySheetContent(todayEntries(BUSY.copy(vouchersToConfirm = 2, countdownDays = 1, countdownName = "Urlaub")), onOpen = {}) }

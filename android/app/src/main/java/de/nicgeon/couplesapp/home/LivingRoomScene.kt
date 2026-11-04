@@ -179,6 +179,8 @@ fun LivingRoomScene(
     topInset: Dp = 0.dp,
     /** Ein Möbel wurde benutzt: sein Namensschild muss nicht mehr stehen */
     onTagUsed: (String) -> Unit = {},
+    /** Höhe in Pixeln, die Kopf, Heute-Karte und Raumwechsler von oben überdecken: Wandschmuck an der Decke (Lichterkette) hängt darunter */
+    topCoverPx: Float = 0f,
     modifier: Modifier = Modifier,
     overlay: @Composable () -> Unit = {}
 ) {
@@ -202,6 +204,8 @@ fun LivingRoomScene(
         val s = min(widthPx / DESIGN_W, (heightPx - with(density) { topInset.toPx() }) / DESIGN_H)
         val originX = (widthPx - DESIGN_W * s) / 2f
         val originY = heightPx - DESIGN_H * s
+        // Entwurfshöhe, ab der die Wand frei ist: auf hohen Telefonen 0, wenn die Szene Platz nach oben hat; sonst liegt die Decke hinter der Karte
+        val freeWallTop = ((topCoverPx - originY) / s).coerceAtLeast(0f)
         val use: (String, () -> Unit) -> (() -> Unit) = { id, action -> { onTagUsed(id); action() } }
 
         val myLamp = rememberLamp(state.myMoodId, extras)
@@ -211,7 +215,7 @@ fun LivingRoomScene(
             modifier = Modifier
                 .fillMaxSize()
                 .drawBehind {
-                    drawRoom(extras, s, originX, originY, myLamp.glow, partnerLamp.glow, state.timeOfDay, state.streakDays, kitchenLabel, signFont, state.deco, rosyRug = "rug" in state.items)
+                    drawRoom(extras, s, originX, originY, myLamp.glow, partnerLamp.glow, state.timeOfDay, state.streakDays, kitchenLabel, signFont, state.deco, rosyRug = "rug" in state.items, lightsTop = if ("lights" in state.items) freeWallTop else null)
                 }
         )
 
@@ -552,7 +556,9 @@ private fun DrawScope.glow(color: Color, alpha: Float, cx: Float, cy: Float, rx:
 private fun DrawScope.drawRoom(
     e: CouplesExtras, s: Float, ox: Float, oy: Float,
     du: Pair<Color, Float>, ben: Pair<Color, Float>, tod: TimeOfDay, streakDays: Int,
-    kitchenLabel: String, signFont: android.graphics.Typeface?, deco: AnniversaryDeco, rosyRug: Boolean = false
+    kitchenLabel: String, signFont: android.graphics.Typeface?, deco: AnniversaryDeco, rosyRug: Boolean = false,
+    /** Die Lichterkette hängt, wenn sie gekauft ist, ab dieser Entwurfshöhe (unter der Karte) quer über die Rückwand; null = keine */
+    lightsTop: Float? = null
 ) {
     // Wand und Boden reichen bis an die Ränder, auch wenn der Bildschirm höher/breiter ist als der Entwurf
     val floorTop = oy + FLOOR_Y * s
@@ -586,6 +592,8 @@ private fun DrawScope.drawRoom(
         // Dekoration zum Jahrestag: Wimpelkette und Ballons hängen an der Wand, hinter Lampen und Möbeln; am Tag selbst hängt das Schild in der Mitte
         if (deco.stage >= 1) drawBunting(e.isDark, skipCenter = deco.stage >= 3 && deco.years >= 1)
         if (deco.stage >= 2) drawBalloons(e.isDark)
+        // Lichterkette (Zubehör aus dem Shop): hinter den Lampen, direkt unter dem Streifen, den die Karte oben überdeckt
+        if (lightsTop != null) withTransform({ translate(0f, lightsTop) }) { drawRoomLights(e.isDark) }
     }
 }
 

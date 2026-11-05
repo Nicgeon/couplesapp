@@ -2062,4 +2062,32 @@
     <string name="account_tags_again_button">Zeigen</string>
     <string name="account_today_title">Heute-Karte</string>
     <string name="account_today_hint">Zeigt oben, was gerade offen ist.</string>
+
+    <!-- Navigation: Leiste mit fünf Plätzen und die Verteiler-Seiten (hub_) -->
+    <string name="nav_together">Ihr zwei</string>
+    <string name="nav_touch">Berühren</string>
+    <string name="hub_together_sub">Was ihr gemeinsam tut</string>
+    <string name="hub_memories_sub">Was ihr zusammen erlebt habt</string>
+    <string name="hub_group_daily">Täglich</string>
+    <string name="hub_group_play">Spielen</string>
+    <string name="hub_group_plan">Planen</string>
+    <string name="hub_group_reward">Belohnen</string>
+    <string name="hub_group_looks">Rückblicke</string>
+    <string name="hub_chip_open">Offen</string>
+    <string name="hub_chip_wilting">Welkt</string>
+    <string name="hub_chip_hungry">Hunger</string>
+    <string name="hub_chip_sad">Traurig</string>
+    <string name="hub_chip_away">Weg</string>
+    <string name="hub_chip_turn">Dran</string>
+    <string name="hub_chip_invite">Einladung</string>
+    <string name="hub_chip_today">Heute</string>
+    <string name="hub_chip_tomorrow">Morgen</string>
+    <string name="hub_chip_new">Neu</string>
+    <string name="hub_daily_open">Noch nicht beantwortet</string>
+    <string name="hub_pet_ok">%1$s geht es gut</string>
+    <string name="hub_games_history">Spielverlauf</string>
+    <string name="hub_games_history_sub">Siege und Ergebnisse</string>
+    <string name="hub_photos_title">Fotos und Zeitleiste</string>
+    <string name="hub_photos_sub">Eure Momente, Fragen und Meilensteine</string>
+    <string name="hub_photos_open">Öffnen</string>
 </resources>

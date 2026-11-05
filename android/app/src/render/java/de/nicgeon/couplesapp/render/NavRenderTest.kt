@@ -6,12 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +18,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import de.nicgeon.couplesapp.core.network.ApiClient
+import de.nicgeon.couplesapp.home.HomeNavBar
 import de.nicgeon.couplesapp.home.KitchenScene
+import de.nicgeon.couplesapp.home.NavSlot
+import de.nicgeon.couplesapp.home.RaisedTouchFab
+import de.nicgeon.couplesapp.touch.LocalTouchController
+import de.nicgeon.couplesapp.touch.TouchController
+import androidx.compose.runtime.CompositionLocalProvider
 import de.nicgeon.couplesapp.home.LivingRoomScene
 import de.nicgeon.couplesapp.home.RoomHeader
 import de.nicgeon.couplesapp.home.RoomState
@@ -62,6 +63,7 @@ class NavRenderTest : RenderTestBase() {
         // wie in der App: die Höhe von Kopf, Karte und Raumwechsler sagt der Szene, wo die freie Wand beginnt
         var topCoverPx by remember { mutableStateOf(0) }
         val inset = if (todayOn) 76.dp else 16.dp
+        Box(Modifier.size(w, h)) {
         Column(Modifier.size(w, h)) {
             Box(Modifier.weight(1f)) {
                 if (room == 0) LivingRoomScene(state = state, onMyLamp = {}, onPartnerLamp = {}, onShelf = {}, onChair = {}, topInset = inset, topCoverPx = topCoverPx.toFloat())
@@ -72,11 +74,11 @@ class NavRenderTest : RenderTestBase() {
                     RoomSwitcher(page = room, onSelect = {}, openRooms = if (todayOn) setOf(0, 1).filter { entries.hasOpenIn(it) }.toSet() else emptySet())
                 }
             }
-            NavigationBar {
-                NavigationBarItem(selected = true, onClick = {}, icon = { Icon(Icons.Outlined.Home, null) }, label = { Text("Start") })
-                Box(Modifier.weight(1f).height(64.dp))
-                NavigationBarItem(selected = false, onClick = {}, icon = { Icon(Icons.Outlined.Person, null) }, label = { Text("Konto") })
+            CompositionLocalProvider(LocalTouchController provides TouchController(ApiClient("http://localhost"), "token")) {
+                HomeNavBar(selected = NavSlot.HOME, onSelect = {})
             }
+        }
+        CompositionLocalProvider(LocalTouchController provides TouchController(ApiClient("http://localhost"), "token")) { RaisedTouchFab() }
         }
     }
 

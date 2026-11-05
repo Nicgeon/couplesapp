@@ -1,0 +1,105 @@
+package de.nicgeon.couplesapp.home
+
+import de.nicgeon.couplesapp.R
+import de.nicgeon.couplesapp.TestStrings
+import de.nicgeon.couplesapp.core.i18n.t
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/** Die Verteiler-Seiten: Gruppen, Zeilen, Stand und Kennzeichen. */
+class HubLogicTest {
+    @Before fun strings() = TestStrings.install()
+
+    private val ben = HubFacts(partnerName = "Ben", petName = "Mimi")
+    private fun rows(f: HubFacts) = togetherGroups(f).flatMap { it.rows }.associateBy { it.target }
+
+    @Test fun `Ihr zwei hat vier Gruppen in fester Reihenfolge`() {
+        val groups = togetherGroups(ben)
+        assertEquals(listOf(t(R.string.hub_group_daily), t(R.string.hub_group_play), t(R.string.hub_group_plan), t(R.string.hub_group_reward)), groups.map { it.label })
+        assertEquals(
+            listOf(
+                listOf(HubTarget.DAILY, HubTarget.STREAK, HubTarget.PET),
+                listOf(HubTarget.QUIZ, HubTarget.GAMES),
+                listOf(HubTarget.LISTS, HubTarget.COUNTDOWN),
+                listOf(HubTarget.POINTS, HubTarget.VOUCHERS)
+            ),
+            groups.map { g -> g.rows.map { it.target } }
+        )
+    }
+
+    @Test fun `Nichts ist offen, also tragen die Zeilen kein Kennzeichen`() {
+        assertTrue(rows(ben.copy(streakDays = 3)).values.all { it.chip == null })
+    }
+
+    @Test fun `die Frage des Tages zeigt Offen, solange sie auf Antwort wartet`() {
+        assertEquals(t(R.string.hub_chip_open), rows(ben.copy(dailyOpen = true)).getValue(HubTarget.DAILY).chip)
+        assertEquals(t(R.string.hub_daily_open), rows(ben.copy(dailyOpen = true)).getValue(HubTarget.DAILY).sub)
+        assertNull(rows(ben).getValue(HubTarget.DAILY).chip)
+    }
+
+    @Test fun `der Streak nennt die Tage, und nur eine welkende Pflanze bekommt ein Kennzeichen`() {
+        assertNull(rows(ben.copy(streakDays = 12, plantWilt = 0)).getValue(HubTarget.STREAK).chip)
+        assertEquals(t(R.string.hub_chip_wilting), rows(ben.copy(streakDays = 12, plantWilt = 1)).getValue(HubTarget.STREAK).chip)
+        assertEquals(t(R.string.hub_chip_wilting), rows(ben.copy(streakDays = 12, plantWilt = 2)).getValue(HubTarget.STREAK).chip)
+        // zerfallen: nichts mehr zu retten, der Text sagt es, ein Kennzeichen braucht es nicht
+        val crumbled = rows(ben.copy(plantWilt = 3)).getValue(HubTarget.STREAK)
+        assertNull(crumbled.chip)
+        assertEquals(t(R.string.streak_zerfallen_short), crumbled.sub)
+    }
+
+    @Test fun `das Haustier meldet Hunger, Traurigkeit und Weglaufen`() {
+        assertEquals(t(R.string.hub_chip_hungry), rows(ben.copy(petStatus = "HUNGRY")).getValue(HubTarget.PET).chip)
+        assertEquals(t(R.string.hub_chip_sad), rows(ben.copy(petStatus = "SAD")).getValue(HubTarget.PET).chip)
+        assertEquals(t(R.string.hub_chip_away), rows(ben.copy(petStatus = "AWAY")).getValue(HubTarget.PET).chip)
+        val ok = rows(ben).getValue(HubTarget.PET)
+        assertNull(ok.chip)
+        assertEquals(t(R.string.hub_pet_ok, "Mimi"), ok.sub)
+    }
+
+    @Test fun `Spiele - Einladung vor Zug, sonst ruhig`() {
+        assertEquals(t(R.string.hub_chip_invite), rows(ben.copy(gameInvites = 1, gameTurns = 1)).getValue(HubTarget.GAMES).chip)
+        assertEquals(t(R.string.hub_chip_turn), rows(ben.copy(gameTurns = 2)).getValue(HubTarget.GAMES).chip)
+        val quiet = rows(ben).getValue(HubTarget.GAMES)
+        assertNull(quiet.chip)
+        assertEquals(t(R.string.games_list_subtitle), quiet.sub)
+    }
+
+    @Test fun `ein Termin heute oder morgen bekommt ein Kennzeichen, spaeter nur die Zeile`() {
+        val today = rows(ben.copy(countdownName = "Urlaub", countdownDays = 0)).getValue(HubTarget.COUNTDOWN)
+        assertEquals(t(R.string.hub_chip_today), today.chip)
+        assertTrue(today.sub.startsWith("Urlaub"))
+        assertEquals(t(R.string.hub_chip_tomorrow), rows(ben.copy(countdownName = "Urlaub", countdownDays = 1)).getValue(HubTarget.COUNTDOWN).chip)
+        assertNull(rows(ben.copy(countdownName = "Urlaub", countdownDays = 17)).getValue(HubTarget.COUNTDOWN).chip)
+        assertEquals(t(R.string.countdown_list_subtitle), rows(ben).getValue(HubTarget.COUNTDOWN).sub)
+    }
+
+    @Test fun `Gutscheine zum Bestaetigen sind neu, Punkte nennen den Stand`() {
+        assertEquals(t(R.string.hub_chip_new), rows(ben.copy(vouchersToConfirm = 1)).getValue(HubTarget.VOUCHERS).chip)
+        assertEquals(t(R.string.today_voucher_sub), rows(ben.copy(vouchersToConfirm = 1)).getValue(HubTarget.VOUCHERS).sub)
+        assertNull(rows(ben).getValue(HubTarget.VOUCHERS).chip)
+        assertEquals(t(R.string.points_list_sub, 27), rows(ben.copy(points = 27)).getValue(HubTarget.POINTS).sub)
+        assertEquals(t(R.string.points_shop), rows(ben).getValue(HubTarget.POINTS).sub)
+    }
+
+    @Test fun `ohne Namen des Partners steht Partner statt einer leeren Stelle`() {
+        val sub = rows(HubFacts(gameInvites = 1)).getValue(HubTarget.GAMES).sub
+        assertTrue(sub, sub.contains(t(R.string.common_partner)))
+    }
+
+    @Test fun `der Satz fuer den Bildschirmleser nennt Titel, Stand und Kennzeichen`() {
+        val row = HubRow(HubTarget.DAILY, "Frage des Tages", "Noch nicht beantwortet", "Offen")
+        assertEquals("Frage des Tages, Noch nicht beantwortet, Offen", row.description)
+        assertEquals("Quiz", HubRow(HubTarget.QUIZ, "Quiz", "").description)
+    }
+
+    @Test fun `Erinnerungen - drei Rueckblicke, der Wochenrueckblick ist neu, wenn er bereitliegt`() {
+        val g = memoryLooks(ben)
+        assertEquals(t(R.string.hub_group_looks), g.label)
+        assertEquals(listOf(HubTarget.REVIEW, HubTarget.MOOD_HISTORY, HubTarget.GAMES_HISTORY), g.rows.map { it.target })
+        assertTrue(g.rows.all { it.chip == null })
+        assertEquals(t(R.string.hub_chip_new), memoryLooks(ben.copy(reviewNew = true)).rows.first().chip)
+    }
+}

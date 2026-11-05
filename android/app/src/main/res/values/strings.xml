@@ -2062,4 +2062,32 @@
     <string name="account_tags_again_button">Show</string>
     <string name="account_today_title">Today card</string>
     <string name="account_today_hint">Shows at the top what is open right now.</string>
+
+    <!-- Navigation: five-slot bar and the hub pages (hub_) -->
+    <string name="nav_together">You two</string>
+    <string name="nav_touch">Touch</string>
+    <string name="hub_together_sub">What you do together</string>
+    <string name="hub_memories_sub">What you have shared</string>
+    <string name="hub_group_daily">Daily</string>
+    <string name="hub_group_play">Play</string>
+    <string name="hub_group_plan">Plan</string>
+    <string name="hub_group_reward">Rewards</string>
+    <string name="hub_group_looks">Looking back</string>
+    <string name="hub_chip_open">Open</string>
+    <string name="hub_chip_wilting">Wilting</string>
+    <string name="hub_chip_hungry">Hungry</string>
+    <string name="hub_chip_sad">Sad</string>
+    <string name="hub_chip_away">Away</string>
+    <string name="hub_chip_turn">Your turn</string>
+    <string name="hub_chip_invite">Invite</string>
+    <string name="hub_chip_today">Today</string>
+    <string name="hub_chip_tomorrow">Tomorrow</string>
+    <string name="hub_chip_new">New</string>
+    <string name="hub_daily_open">Not answered yet</string>
+    <string name="hub_pet_ok">%1$s is doing fine</string>
+    <string name="hub_games_history">Game history</string>
+    <string name="hub_games_history_sub">Wins and results</string>
+    <string name="hub_photos_title">Photos and timeline</string>
+    <string name="hub_photos_sub">Your moments, questions and milestones</string>
+    <string name="hub_photos_open">Open</string>
 </resources>

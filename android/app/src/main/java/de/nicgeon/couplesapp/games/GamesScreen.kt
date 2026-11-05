@@ -95,6 +95,8 @@ fun GamesScreen(viewModel: AppViewModel, token: String, partnerName: String, cou
     var tick by remember { mutableIntStateOf(0) }
     var history by remember { mutableStateOf<GameHistoryResponse?>(null) }
     var showHistory by rememberSaveable { mutableStateOf(false) }
+    // „Spielverlauf“ im Verteiler „Erinnerungen“ öffnet gleich den Verlauf
+    LaunchedEffect(viewModel.pendingGamesHistory) { if (viewModel.consumeGamesHistoryRequest()) showHistory = true }
     // Spiele mit Wörtern (Wörter-Duell) fragen beim Einladen nach der Sprache der Wörter; die Vorgabe kommt aus Konto > Paar
     var languageFor by remember { mutableStateOf<GameKind?>(null) }
     var chosenLang by remember { mutableStateOf(GameLang.EN) }

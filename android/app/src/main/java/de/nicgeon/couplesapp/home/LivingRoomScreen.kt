@@ -572,7 +572,7 @@ private fun rememberFramePhoto(viewModel: AppViewModel, token: String): androidx
 
 /** Ob die heutige Frage des Tages noch auf meine Antwort wartet (bei jedem Betreten der Startseite neu geprüft). */
 @androidx.compose.runtime.Composable
-private fun rememberDailyOpen(viewModel: AppViewModel, token: String): Boolean {
+internal fun rememberDailyOpen(viewModel: AppViewModel, token: String): Boolean {
     var open by remember { mutableStateOf(false) }
     LaunchedEffect(token) {
         viewModel.apiClient.dailyQuestion(token).onSuccess { open = it.myAnswer == null }
@@ -581,11 +581,11 @@ private fun rememberDailyOpen(viewModel: AppViewModel, token: String): Boolean {
 }
 
 /** Offene Spiele für die Heute-Karte: Einladungen an mich und Partien, in denen ich dran bin; [kind] nur, wenn es genau eine solche Partie gibt. */
-private class OpenGames(val invites: Int = 0, val turns: Int = 0, val kind: String? = null)
+internal class OpenGames(val invites: Int = 0, val turns: Int = 0, val kind: String? = null)
 
 /** Holt die offenen Spiele beim Betreten der Startseite und bei jeder Spiele-Meldung neu. */
 @androidx.compose.runtime.Composable
-private fun rememberOpenGames(viewModel: AppViewModel, token: String): OpenGames {
+internal fun rememberOpenGames(viewModel: AppViewModel, token: String): OpenGames {
     var open by remember { mutableStateOf(OpenGames()) }
     LaunchedEffect(token) {
         suspend fun load() {

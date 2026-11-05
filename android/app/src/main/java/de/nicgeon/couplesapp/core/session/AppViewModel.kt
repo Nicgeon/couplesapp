@@ -317,6 +317,33 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return requested
     }
 
+    // Vom Verteiler „Erinnerungen“: das Zahnrad öffnet die Fotoquelle, die Zeile „Spielverlauf“ den Verlauf der Minispiele; die Seite löst die Anfrage ein
+    var pendingMemorySettings by mutableStateOf(false)
+        private set
+
+    fun requestMemorySettings() {
+        pendingMemorySettings = true
+    }
+
+    fun consumeMemorySettingsRequest(): Boolean {
+        val requested = pendingMemorySettings
+        pendingMemorySettings = false
+        return requested
+    }
+
+    var pendingGamesHistory by mutableStateOf(false)
+        private set
+
+    fun requestGamesHistory() {
+        pendingGamesHistory = true
+    }
+
+    fun consumeGamesHistoryRequest(): Boolean {
+        val requested = pendingGamesHistory
+        pendingGamesHistory = false
+        return requested
+    }
+
     var pendingTouchSheet by mutableStateOf(false)
         private set
 

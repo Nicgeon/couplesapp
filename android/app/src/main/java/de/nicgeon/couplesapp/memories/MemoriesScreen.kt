@@ -129,6 +129,8 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
     var uploadTotal by remember { mutableIntStateOf(0) }
     var viewerId by remember { mutableStateOf<String?>(null) }
     var showSettings by remember { mutableStateOf(false) }
+    // Das Zahnrad im Verteiler „Erinnerungen“ führt gleich zur Fotoquelle
+    LaunchedEffect(viewModel.pendingMemorySettings) { if (viewModel.consumeMemorySettingsRequest()) showSettings = true }
     var showPrivacy by remember { mutableStateOf(false) }
     var pendingPick by remember { mutableStateOf(false) }
 

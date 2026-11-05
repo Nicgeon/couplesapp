@@ -58,7 +58,7 @@ import de.nicgeon.couplesapp.core.i18n.tPlural
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
 
 /** Symbol und Farbe je Art: dieselben Töne wie die Möbel (Violett Spiele, Honig Frage, Rosé Haustier und Gutscheine, Salbei Pflanze, Dämmerblau Termine). */
-private class TodayLook(val icon: ImageVector, val bg: Color, val fg: Color)
+internal class TodayLook(val icon: ImageVector, val bg: Color, val fg: Color)
 
 @Composable
 private fun todayLook(kind: TodayKind): TodayLook {
@@ -76,7 +76,7 @@ private fun todayLook(kind: TodayKind): TodayLook {
 }
 
 @Composable
-private fun TodayTile(look: TodayLook, size: androidx.compose.ui.unit.Dp, radius: androidx.compose.ui.unit.Dp, iconSize: androidx.compose.ui.unit.Dp) {
+internal fun TodayTile(look: TodayLook, size: androidx.compose.ui.unit.Dp, radius: androidx.compose.ui.unit.Dp, iconSize: androidx.compose.ui.unit.Dp) {
     Box(Modifier.size(size).clip(RoundedCornerShape(radius)).background(look.bg), contentAlignment = Alignment.Center) {
         Icon(look.icon, contentDescription = null, tint = look.fg, modifier = Modifier.size(iconSize))
     }

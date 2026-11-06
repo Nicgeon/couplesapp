@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -120,6 +121,7 @@ private fun VoucherHome(viewModel: AppViewModel, partner: PartnerResponse) {
 
     var filter by rememberSaveable { mutableStateOf(VoucherFilter.FOR_ME) }
     var showCreate by rememberSaveable { mutableStateOf(false) }
+    var showWeb by rememberSaveable { mutableStateOf(false) }
     var busyId by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var redeemTarget by remember { mutableStateOf<Voucher?>(null) }
@@ -307,6 +309,25 @@ private fun VoucherHome(viewModel: AppViewModel, partner: PartnerResponse) {
                     )
                     Spacer(Modifier.height(14.dp))
                 }
+            }
+        }
+        // Das Konto bei BonBon im Web (Gutscheine auch am Rechner sehen): früher unter Konto, jetzt dort, wo die Gutscheine sind
+        if (!sync.notConfigured) {
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { showWeb = true }, shape = CircleShape, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(t(R.string.account_gutscheine_im_web))
+            }
+        }
+    }
+
+    if (showWeb) {
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { showWeb = false },
+            sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(t(R.string.account_gutscheine_im_web), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+                WebAccountSection(viewModel = viewModel, partner = partner)
             }
         }
     }

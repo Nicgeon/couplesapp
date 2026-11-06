@@ -63,12 +63,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.core.network.PartnerResponse
 import de.nicgeon.couplesapp.core.network.PartnerStatus
-import de.nicgeon.couplesapp.core.network.QuizPackResponse
 import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.core.session.UiPrefs
 import de.nicgeon.couplesapp.pairing.partnerLabel
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
-import de.nicgeon.couplesapp.voucher.WebAccountSection
 import de.nicgeon.couplesapp.notify.NotifChannel
 import de.nicgeon.couplesapp.notify.NotifPrefs
 import de.nicgeon.couplesapp.notify.NotifStore
@@ -956,72 +954,6 @@ internal fun PasswordField(label: String, value: String, onChange: (String) -> U
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth()
     )
-}
-
-// --- Eigene Quizzes ---
-
-@Composable
-internal fun QuizzesPage(viewModel: AppViewModel, onCreate: () -> Unit, onBack: () -> Unit) {
-    val token = viewModel.token ?: return
-    val scope = rememberCoroutineScope()
-    var packs by remember { mutableStateOf<List<QuizPackResponse>>(emptyList()) }
-    var reload by remember { mutableStateOf(0) }
-    var status by remember { mutableStateOf("") }
-    var deleteTarget by remember { mutableStateOf<QuizPackResponse?>(null) }
-    LaunchedEffect(reload) {
-        viewModel.apiClient.quizPacks(token).onSuccess { all -> packs = all.filter { it.isCustom } }
-    }
-    SettingsPage(t(R.string.account_eigene_quizzes), onBack) {
-        SettingsCard {
-            if (packs.isEmpty()) {
-                Text(t(R.string.account_noch_keine_eigenen_quizzes), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                packs.forEach { pack ->
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(pack.title, style = MaterialTheme.typography.titleMedium)
-                            Text(t(R.string.account_fragen, pack.questionCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        IconButton(onClick = { deleteTarget = pack }) {
-                            Icon(Icons.Filled.Delete, contentDescription = t(R.string.account_loeschen, pack.title))
-                        }
-                    }
-                }
-            }
-            PillButton(t(R.string.account_neues_quiz_erstellen), onClick = onCreate)
-            StatusText(status)
-        }
-    }
-    deleteTarget?.let { pack ->
-        AlertDialog(
-            onDismissRequest = { deleteTarget = null },
-            title = { Text(t(R.string.account_loeschen_2, pack.title)) },
-            text = { Text(t(R.string.account_das_quiz_und_alle_antworten)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    deleteTarget = null
-                    scope.launch {
-                        viewModel.apiClient.deleteQuizPack(token, pack.id)
-                            .onSuccess { reload++ }
-                            .onFailure { status = t(R.string.common_fehler, it.userMessage()) }
-                    }
-                }) { Text(t(R.string.account_loeschen_3)) }
-            },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text(t(R.string.common_abbrechen)) } }
-        )
-    }
-}
-
-// --- Gutscheine im Web ---
-
-@Composable
-internal fun WebVouchersPage(viewModel: AppViewModel, partner: PartnerResponse?, onBack: () -> Unit) {
-    SettingsPage(t(R.string.account_gutscheine_im_web), onBack) {
-        SettingsCard {
-            if (partner == null) Text(t(R.string.account_dafuer_brauchst_du_einen_verbundenen))
-            else WebAccountSection(viewModel = viewModel, partner = partner)
-        }
-    }
 }
 
 // --- Daten und Speicher ---

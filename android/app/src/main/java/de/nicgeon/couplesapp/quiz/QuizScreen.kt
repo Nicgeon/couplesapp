@@ -219,6 +219,7 @@ private fun QuizPackListScreen(
         }
 
         CreateQuizCard(onClick = onCreateQuiz)
+        OwnQuizzesSection(viewModel, token, packs, onDeleted = { refreshTrigger++ })
 
         if (resetStatusText.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))

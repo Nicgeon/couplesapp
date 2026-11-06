@@ -43,6 +43,13 @@ internal fun navSlotOf(tab: Int): NavSlot = when (tab) {
     else -> NavSlot.HOME
 }
 
+/**
+ * Welcher Platz der Leiste leuchtet: Hat man die Seite über einen Verteiler geöffnet ([returnTo]), leuchtet dessen Platz (so bleibt „Erinnerungen“ an, wenn
+ * „Spielverlauf“ die Minispiele öffnet); sonst der Platz, zu dem der Inhalt der Seite gehört.
+ */
+internal fun effectiveNavSlot(tab: Int, returnTo: Int): NavSlot =
+    if (tab != TAB_START && !isHub(tab) && isHub(returnTo)) navSlotOf(returnTo) else navSlotOf(tab)
+
 /** Die Seite, auf die ein Platz der Leiste führt. */
 internal fun tabOf(slot: NavSlot): Int = when (slot) {
     NavSlot.HOME -> TAB_START
@@ -66,3 +73,20 @@ internal fun backTarget(tab: Int, returnTo: Int): Int = when {
 
 /** Wohin „Zurück“ von einer Seite führt, wenn man sie von [from] aus öffnet: nur ein Verteiler wird gemerkt, sonst die Startseite. */
 internal fun returnToFor(from: Int): Int = if (isHub(from)) from else TAB_START
+
+/** Die Seite, die eine Zeile der Verteiler öffnet (null für die Zeilen des Kontos, die das Konto selbst öffnet). Die Streak-Karte liegt auf der Startseite. */
+internal fun hubTab(target: HubTarget): Int? = when (target) {
+    HubTarget.DAILY -> TAB_DAILY
+    HubTarget.STREAK -> TAB_START
+    HubTarget.PET -> TAB_PET
+    HubTarget.QUIZ -> TAB_QUIZ
+    HubTarget.GAMES, HubTarget.GAMES_HISTORY -> TAB_GAMES
+    HubTarget.LISTS -> TAB_LISTS
+    HubTarget.COUNTDOWN -> TAB_COUNTDOWN
+    HubTarget.POINTS -> TAB_POINTS
+    HubTarget.VOUCHERS -> TAB_VOUCHERS
+    HubTarget.MEMORIES, HubTarget.MEMORY_SETTINGS -> TAB_MEMORIES
+    HubTarget.REVIEW -> TAB_REVIEW
+    HubTarget.MOOD_HISTORY -> TAB_MOOD_HISTORY
+    else -> null
+}

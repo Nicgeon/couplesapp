@@ -30,6 +30,15 @@ import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.QuestionAnswer
+import androidx.compose.material.icons.outlined.Wifi
+import androidx.compose.material.icons.outlined.Widgets
+import androidx.compose.material.icons.outlined.Sd
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.HorizontalDivider
@@ -91,6 +100,15 @@ private fun hubLook(target: HubTarget): TodayLook {
         HubTarget.REVIEW -> TodayLook(Icons.Outlined.MailOutline, e.rose, onStrong)
         HubTarget.MOOD_HISTORY -> TodayLook(Icons.Outlined.BarChart, e.dusk, onStrong)
         HubTarget.MEMORIES, HubTarget.MEMORY_SETTINGS -> TodayLook(Icons.Outlined.PhotoLibrary, e.rose, onStrong)
+        HubTarget.ACCOUNT_PROFILE -> TodayLook(Icons.Outlined.Person, e.violet, e.onViolet)
+        HubTarget.ACCOUNT_COUPLE -> TodayLook(Icons.Outlined.Favorite, e.rose, onStrong)
+        HubTarget.ACCOUNT_APPEARANCE -> TodayLook(Icons.Outlined.Brush, e.violet, e.onViolet)
+        HubTarget.ACCOUNT_NOTIFICATIONS -> TodayLook(Icons.Outlined.Notifications, e.honey, honeyInk)
+        HubTarget.ACCOUNT_WIDGETS -> TodayLook(Icons.Outlined.Widgets, e.dusk, onStrong)
+        HubTarget.ACCOUNT_SECURITY -> TodayLook(Icons.Outlined.Lock, e.dusk, onStrong)
+        HubTarget.ACCOUNT_DATA -> TodayLook(Icons.Outlined.Sd, e.honey, honeyInk)
+        HubTarget.ACCOUNT_CONNECTION -> TodayLook(Icons.Outlined.Wifi, e.sage, onStrong)
+        HubTarget.ACCOUNT_ABOUT -> TodayLook(Icons.Outlined.Info, e.dusk, onStrong)
     }
 }
 
@@ -131,7 +149,7 @@ private fun HubRowView(row: HubRow, first: Boolean, onOpen: (HubTarget) -> Unit)
 
 /** Eine Gruppe: kleine Überschrift, darunter eine Karte mit den Zeilen. */
 @Composable
-private fun HubGroupCard(group: HubGroup, onOpen: (HubTarget) -> Unit) {
+internal fun HubGroupCard(group: HubGroup, onOpen: (HubTarget) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Column {
         Text(
@@ -148,7 +166,7 @@ private fun HubGroupCard(group: HubGroup, onOpen: (HubTarget) -> Unit) {
 
 /** Gemeinsamer Rahmen: große Überschrift mit Zeile darunter, rechts optional eine Taste, darunter die Inhalte. */
 @Composable
-private fun HubPage(title: String, sub: String, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
+internal fun HubPage(title: String, sub: String, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
     Column(
         modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)

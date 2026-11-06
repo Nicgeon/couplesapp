@@ -138,7 +138,9 @@ class MainActivity : ComponentActivity() {
             viewModel.requestGamesOpen()
         }
         if (intent.action == PushHandler.ACTION_OPEN_PHOTO_SOURCE) {
-            viewModel.requestAccountPage(de.nicgeon.couplesapp.account.ACCOUNT_PAGE_MEMORIES)
+            // Die Fotoquelle wohnt bei den Erinnerungen (Zahnrad): die Seite öffnen und gleich die Quelle zeigen
+            viewModel.requestMemorySettings()
+            viewModel.requestTarget(de.nicgeon.couplesapp.widget.WidgetTarget.MEMORIES)
         }
         if (intent.action == PushHandler.ACTION_OPEN_POINTS) {
             viewModel.requestPointsOpen()

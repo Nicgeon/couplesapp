@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.core.network.ApiClient
 import de.nicgeon.couplesapp.home.HomeNavBar
+import de.nicgeon.couplesapp.home.NavHintCard
 import de.nicgeon.couplesapp.home.KitchenScene
 import de.nicgeon.couplesapp.home.NavSlot
 import de.nicgeon.couplesapp.home.RaisedTouchFab
@@ -57,7 +58,7 @@ private val BUSY = TodayInput(
 class NavRenderTest : RenderTestBase() {
 
     @Composable
-    private fun Home(dark: Boolean, room: Int, input: TodayInput, tags: Set<String>, todayOn: Boolean, w: Dp, h: Dp, items: Set<String>) {
+    private fun Home(dark: Boolean, room: Int, input: TodayInput, tags: Set<String>, todayOn: Boolean, w: Dp, h: Dp, items: Set<String>, hint: Boolean = false) {
         val entries = todayEntries(input)
         val state = sampleState(dark).copy(tags = tags, items = items)
         // wie in der App: die Höhe von Kopf, Karte und Raumwechsler sagt der Szene, wo die freie Wand beginnt
@@ -73,6 +74,7 @@ class NavRenderTest : RenderTestBase() {
                     if (todayOn) TodayCard(entries, onOpen = {}, onMore = {}, modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp))
                     RoomSwitcher(page = room, onSelect = {}, openRooms = if (todayOn) setOf(0, 1).filter { entries.hasOpenIn(it) }.toSet() else emptySet())
                 }
+                if (hint) NavHintCard(onDismiss = {}, modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp).padding(bottom = 16.dp))
             }
             CompositionLocalProvider(LocalTouchController provides TouchController(ApiClient("http://localhost"), "token")) {
                 HomeNavBar(selected = NavSlot.HOME, onSelect = {})
@@ -84,10 +86,16 @@ class NavRenderTest : RenderTestBase() {
 
     private fun shot(
         name: String, dark: Boolean, room: Int, input: TodayInput = BUSY, tags: Boolean = true, todayOn: Boolean = true,
-        w: Int = 390, h: Int = 844, lang: String = "de", items: Set<String> = emptySet()
+        w: Int = 390, h: Int = 844, lang: String = "de", items: Set<String> = emptySet(), hint: Boolean = false
     ) = render(name, dark, w, h, frames = 12, lang = lang) {
-        Home(dark, room, input, visibleTags(tags, emptySet()), todayOn, w.dp, h.dp, items)
+        Home(dark, room, input, visibleTags(tags, emptySet()), todayOn, w.dp, h.dp, items, hint)
     }
+
+    /** Die einmalige Hinweiskarte beim ersten Öffnen: hell, dunkel, englisch, kleines Telefon */
+    @Test fun navHintLight() = shot("nav_hint_light", false, 0, hint = true)
+    @Test fun navHintDark() = shot("nav_hint_dark", true, 0, hint = true)
+    @Test fun navHintEnglish() = shot("nav_hint_en", false, 0, lang = "en", hint = true)
+    @Test fun navHintSmall() = shot("nav_hint_small", true, 0, w = 360, h = 640, hint = true)
 
     @Test fun navLivingLight() = shot("nav_living_light", false, 0)
     @Test fun navLivingDark() = shot("nav_living_dark", true, 0)

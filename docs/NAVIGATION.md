@@ -68,7 +68,7 @@ Was gut ist und bleiben soll: die Szene als Marken- und Wohlfühlmerkmal („jed
 
 Stand: Der Entwurf für die Schritte 1 bis 4 liegt im Canvas (Abschnitte „Navigation: Zuhause lesbar machen“ und „Navigation: Verteiler-Seiten, Erinnerungen und Konto“, hell und dunkel, auf den echten Szenenbildern der App). Die Ausgangsmessung (früherer Schritt 0) entfällt auf Wunsch; stattdessen gibt der Entwurf selbst die Fragen an dich vor (Notiz „Fragen an dich“ im Canvas). Umgesetzt wird erst nach Freigabe des Entwurfs. Aufwand: S (Stunden), M (ein bis zwei Tage), L (mehr).
 
-**Umsetzungsstand:** Schritt 1 und 2 sind gebaut (APK 21), Schritt 3 auch (APK 23), 4 bis 7 stehen aus. Zu Schritt 3: „Zurück“ führt von einer Seite, die man über einen Verteiler geöffnet hat, zum Verteiler (nicht mehr immer zur Startseite); jede Seite leuchtet den Platz der Leiste an, zu dem ihr Inhalt gehört. Die Zeile „Streak“ im Verteiler öffnet die Streak-Karte auf der Startseite (es gibt keine eigene Streak-Seite), „Spielverlauf“ öffnet den Verlauf der Minispiele, das Zahnrad die Fotoquelle in den Erinnerungen (dort lag sie schon; der Umzug aus Konto folgt in Schritt 4). Auf Englisch heißt der Platz „You two“. Die Beschriftungen der Leiste schrumpfen bei großer Systemschrift, damit „Erinnerungen“ nicht abgeschnitten wird. Abweichungen vom Plan: Die Szene schrumpft nicht pauschal um 12 %, sondern gibt nur so viel Höhe her, wie die Heute-Karte braucht (`topInset`: 76 dp mit Karte, 16 dp ohne; auf hohen Telefonen schrumpft nichts). In der Szene entfällt die Datumszeile der Begrüßung. Die Heute-Karte erscheint nur auf der Szene, nicht in der Listenansicht der Startseite.
+**Umsetzungsstand:** Schritt 1 und 2 sind gebaut (APK 21), Schritt 3 (APK 23) und 4 bis 7 (APK 24); der Plan ist umgesetzt, offen bleibt nur die Rückmeldung nach der Benutzung. Abweichungen und Ergänzungen: Die Szene schrumpft nicht pauschal um 12 %, sondern gibt nur so viel Höhe her, wie die Heute-Karte braucht (`topInset`: 76 dp mit Karte, 16 dp ohne). In der Szene entfällt die Datumszeile der Begrüßung. Die Heute-Karte erscheint nur auf der Szene. „Zurück“ führt von einer Seite, die man über einen Verteiler geöffnet hat, zum Verteiler, und die Leiste leuchtet dann den Verteiler an (sonst den Platz, zu dem der Inhalt gehört). Die Zeile „Streak“ öffnet die Streak-Karte auf der Startseite (es gibt keine eigene Streak-Seite). Auf Englisch heißt der Platz „You two“. Die Beschriftungen der Leiste schrumpfen bei großer Systemschrift, damit „Erinnerungen“ nicht abgeschnitten wird. Konto: drei Gruppen mit denselben Zeilen wie die Verteiler (`AccountGroups`), „Eigene Quizze“ stehen unter den Paketen auf der Quiz-Seite, „Gutscheine im Web“ ist ein Blatt auf der Gutschein-Seite, die Fotoquelle erreicht man nur noch über das Zahnrad bei den Erinnerungen (die Meldung „Fotoquelle“ öffnet sie dort).
 
 **Schritt 1: Szene lesbar machen (M).**
 - Namensschilder an allen Möbeln (Stimmung Du und Ben, Streak, Quiz, Haustier, Punkte, Erinnerungen, Rückblick, Countdown; in der Küche Frage des Tages, Listen, Spiele, Gutscheine) **als roher Text ohne Rahmen** mit hellem (im Dunkeln dunklem) Saum für die Lesbarkeit, ohne Animation. Sie gehören zur Tippfläche des Möbels (mindestens 48 dp), eigener Bildschirmleser-Text entfällt (die Möbel haben ihn schon). **Ein Schild verschwindet einzeln und sofort (ohne Überblendung), sobald man das Möbel einmal benutzt hat**; welche schon weg sind, merkt sich das Gerät (`SessionStore`, wird beim Abmelden gelöscht). Unter Konto > Darstellung: Schalter „Schilder in den Räumen“ (Standard an) und „Schilder wieder zeigen“ (zählt, wie viele ausgeblendet sind). Der Entwurf zeigt auch den ruhigeren Stand nach ein paar Tagen.
@@ -102,11 +102,44 @@ Stand: Der Entwurf für die Schritte 1 bis 4 liegt im Canvas (Abschnitte „Navi
 | Konto | 12 gleiche Kacheln | 3 Gruppen, fachliche Einstellungen beim Feature |
 | Seiten-Tiefe unter der Leiste | je Bereich verschieden (Schritt 5 zählt) | höchstens 2 |
 
+### Ergebnis von Schritt 5 bis 7 (Prüfung am Bau, ohne Nutzungszähler)
+
+**Tiefe unter der Leiste** (Leiste = Ebene 0, Verteiler und Konto = 1, Seiten = 2, Einzelansicht = 3):
+
+| Bereich | Ebene 2 | Ebene 3 |
+|---|---|---|
+| Ihr zwei | Frage des Tages, Haustier, Quiz, Minispiele, Listen, Countdown, Punkte, Gutscheine | Quiz-Paket, Spiel, Liste, Gutschein erstellen (Einzelansichten); Punkte: Shop, Wiedergutmachung, Regeln |
+| Erinnerungen | Fotos und Zeitleiste, Wochenrückblick, Stimmungsverlauf, Spielverlauf (öffnet den Verlauf der Minispiele) | Foto, Fotoquelle (Zahnrad), Story |
+| Konto | Profil, Paar, Darstellung, Mitteilungen, Widgets, Sicherheit, Daten und Speicher, Verbindung, Über | Blätter (Spitzname, Sprache) |
+
+Nur Punkte hat Seiten unter der Seite (Shop, Wiedergutmachung, Regeln); das Angebot erreicht man außerdem über das Menü der Punkte-Seite und liegt damit ebenfalls auf Ebene 3 (über den Shop wäre es Ebene 4). Das bleibt bewusst so: Die Punkte-Seite ist der Verteiler für ihre vier Unterseiten und jede ist einen Tipp entfernt; sie als Reiter auf einer Seite zu bauen, ändert die Ebenen nicht, sondern verlagert sie, und riskiert den ganzen Punkte-Ablauf ohne Gerät zum Prüfen.
+
+**Namen:** Seitentitel und Zeilen der Verteiler sind gleich (Frage des Tages, Quiz, Minispiele, Listen, Countdown, Punkte, Gutscheine, Wochenrückblick, Stimmungsverlauf). Angeglichen wurde der Titel „Verlauf“ der Spielverlauf-Seite zu „Spielverlauf“. Mehrfachwege (Möbel, Verteiler, Meldung, Widget) führen auf dieselbe Seite mit demselben Namen; das Möbel trägt dazu sein Schild.
+
+**Aufgaben von der Leiste aus** (gezählt: Tipper bis die Aufgabe beginnen kann, ein weiterer für die Handlung selbst):
+
+| Aufgabe | Weg | Tipper |
+|---|---|---|
+| Spielverlauf finden | Erinnerungen > Spielverlauf | 2 |
+| Frage des Tages beantworten | Ihr zwei > Frage des Tages | 2 |
+| Punkte schenken | Ihr zwei > Punkte > Geben | 3 |
+| Wochenrückblick öffnen | Erinnerungen > Wochenrückblick | 2 |
+| Streak-Erinnerung einstellen | Konto > Mitteilungen | 2 |
+| Eigenes Quiz löschen | Ihr zwei > Quiz > (Eigene Quizze) Löschen | 3 |
+| Fotoquelle ändern | Erinnerungen > Zahnrad | 2 |
+| Gutscheine im Web einrichten | Ihr zwei > Gutscheine > Gutscheine im Web | 3 |
+| Stimmung setzen | Zuhause > Lampe | 1 bis 2 |
+| Berührung senden | Berühren | 1 |
+
+Alle Aufgaben liegen bei höchstens drei Tippern. Gemessen ist nicht mit Personen, sondern am Aufbau (Test `HomeTabsTest` prüft, dass jede Zeile der Verteiler auf eine Seite des richtigen Platzes führt). Die Rückmeldung nach der Benutzung der APK ist der eigentliche Test.
+
+**Hinweiskarte (Schritt 6):** Beim ersten Öffnen der Startseite steht einmal eine Karte „Tippe auf ein Möbel …“ über der Leiste, ohne Bewegung; „Verstanden“ oder das Benutzen eines Möbels schließt sie für immer (`AppViewModel.navHintSeen`, nur auf dem Gerät, beim Abmelden zurückgesetzt).
+
 ## 6. Risiken und offene Entscheidungen
 
 - **Charme gegen Klarheit:** Schilder können die Szene überladen. Gegenmittel: kleine Schilder, abschaltbar; Prüfung im Entwurf in hell und dunkel; bei Bedarf kleiner oder nur beim ersten Mal.
 - **Gewohnheit:** Alle Möbel bleiben an ihrem Platz und bekommen nur Schilder; neu ist nur, was dazukommt (Karte, Leiste, Verteiler).
-- **Breite der Leiste:** „Erinnerungen“ ist das längste Wort in einem Fünftel der Breite (etwa 78 dp); bei großer Systemschrift muss es kürzen oder umbrechen dürfen, ohne dass das Symbol seine Beschriftung verliert (zu prüfen im Render-Prüfstand mit Schriftgrad 1,3 und 2,0).
+- **Breite der Leiste:** „Erinnerungen“ ist das längste Wort in einem Fünftel der Breite (etwa 78 dp). Gelöst: Die Beschriftungen teilen sich eine Größe, folgen der Systemschrift bis 1,3-fach und schrumpfen darüber (nie unter 8); geprüft im Render-Prüfstand mit Schriftgrad 1,3 und 2,0 (`NavHubRenderTest`).
 - **Raum oben:** Karte und Raumwechsler stehlen Höhe; auf sehr kleinen Geräten wird die Szene entsprechend kleiner. Prüfen mit dem Render-Prüfstand in 360 × 640 dp.
 - **Kein Test mit echten Personen vorab:** Die Ausgangsmessung entfällt; das Risiko tragen Entwurf und Rückmeldung nach der ersten APK.
 

@@ -42,27 +42,20 @@ fun HomeScreen(viewModel: AppViewModel) {
     var recapWeek by remember { mutableStateOf<String?>(null) }
     // Eine Seite, die man über einen Verteiler („Ihr zwei“, „Erinnerungen“) geöffnet hat, führt mit „Zurück“ wieder dorthin; sonst auf die Startseite
     var returnTo by remember { mutableIntStateOf(TAB_START) }
-    val open: (Int, Int) -> Unit = { tab, from -> returnTo = returnToFor(from); selectedTab = tab }
+    val open: (Int, Int) -> Unit = { tab, from -> returnTo = if (tab == TAB_START) TAB_START else returnToFor(from); selectedTab = tab }
     val go: (Int) -> Unit = { tab -> open(tab, TAB_START) }
     val back: () -> Unit = { selectedTab = backTarget(selectedTab, returnTo); returnTo = TAB_START }
     // Eine Zeile eines Verteilers: dieselben Seiten wie die Möbel, mit dem Verteiler als Rückweg. Die Streak-Karte liegt auf der Startseite.
     val openFromHub: (Int, HubTarget) -> Unit = { hub, target ->
+        // Was die Seite beim Öffnen einlösen soll (Streak-Karte, Fotoquelle, Verlauf) oder vergessen soll (die Woche der letzten Story)
         when (target) {
-            HubTarget.DAILY -> open(TAB_DAILY, hub)
-            HubTarget.STREAK -> { viewModel.requestStreakSheet(); open(TAB_START, hub) }
-            HubTarget.PET -> open(TAB_PET, hub)
-            HubTarget.QUIZ -> open(TAB_QUIZ, hub)
-            HubTarget.GAMES -> open(TAB_GAMES, hub)
-            HubTarget.LISTS -> open(TAB_LISTS, hub)
-            HubTarget.COUNTDOWN -> open(TAB_COUNTDOWN, hub)
-            HubTarget.POINTS -> open(TAB_POINTS, hub)
-            HubTarget.VOUCHERS -> open(TAB_VOUCHERS, hub)
-            HubTarget.MEMORIES -> open(TAB_MEMORIES, hub)
-            HubTarget.MEMORY_SETTINGS -> { viewModel.requestMemorySettings(); open(TAB_MEMORIES, hub) }
-            HubTarget.REVIEW -> { recapWeek = null; open(TAB_REVIEW, hub) }
-            HubTarget.MOOD_HISTORY -> open(TAB_MOOD_HISTORY, hub)
-            HubTarget.GAMES_HISTORY -> { viewModel.requestGamesHistory(); open(TAB_GAMES, hub) }
+            HubTarget.STREAK -> viewModel.requestStreakSheet()
+            HubTarget.MEMORY_SETTINGS -> viewModel.requestMemorySettings()
+            HubTarget.GAMES_HISTORY -> viewModel.requestGamesHistory()
+            HubTarget.REVIEW -> recapWeek = null
+            else -> Unit
         }
+        hubTab(target)?.let { open(it, hub) }
     }
     val isOnline by viewModel.networkMonitor.isOnline.collectAsState()
 
@@ -173,7 +166,7 @@ fun HomeScreen(viewModel: AppViewModel) {
         // Fünf Plätze: Zuhause, Ihr zwei, in der Mitte der Berühren-Knopf, Erinnerungen, Konto. Jede Seite leuchtet den Platz an, zu dem sie gehört.
         bottomBar = {
             // Beim Zeichnen im Fokus-Modus bleibt der Platz für das Blatt: keine Leiste
-            if (!viewModel.gameFocus) HomeNavBar(selected = navSlotOf(selectedTab), onSelect = { slot -> go(tabOf(slot)) })
+            if (!viewModel.gameFocus) HomeNavBar(selected = effectiveNavSlot(selectedTab, returnTo), onSelect = { slot -> go(tabOf(slot)) })
         }
     ) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding)) {

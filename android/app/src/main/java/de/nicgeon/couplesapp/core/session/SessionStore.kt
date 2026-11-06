@@ -49,6 +49,7 @@ private object Keys {
     val TODAY_CARD = booleanPreferencesKey("today_card")
     // Welche Namensschilder in den Räumen schon weggetippt sind (Kennungen, durch Komma getrennt); gehört zur Sitzung und wird beim Abmelden gelöscht
     val SEEN_TAGS = stringPreferencesKey("seen_tags")
+    val NAV_HINT_SEEN = booleanPreferencesKey("nav_hint_seen")
 
     // BonBon-Sitzung (Gutscheine): Bearer-Token + Zuordnung, siehe BonBonSession.
     val BB_BASE_URL = stringPreferencesKey("bonbon_base_url")
@@ -78,6 +79,8 @@ data class PersistedSession(
     val recentMoods: List<String> = emptyList(),
     /** Namensschilder in den Räumen, die man schon benutzt hat und die deshalb weg bleiben */
     val seenTags: Set<String> = emptySet(),
+    /** Die einmalige Hinweiskarte auf der Startseite ist gezeigt und geschlossen (nur auf diesem Gerät, beim Abmelden gelöscht) */
+    val navHintSeen: Boolean = false,
     /** Laufender Durchgang der Einrichtung ([de.nicgeon.couplesapp.onboarding.OnboardingMode.wire]); null = keiner, bereits eingerichtet */
     val onboardingMode: String? = null,
     val onboardingStep: String? = null,
@@ -195,6 +198,7 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
             ),
             recentMoods = de.nicgeon.couplesapp.mood.MoodRecents.decode(prefs[Keys.RECENT_MOODS]),
             seenTags = (prefs[Keys.SEEN_TAGS] ?: "").split(',').filter { it.isNotEmpty() }.toSet(),
+            navHintSeen = prefs[Keys.NAV_HINT_SEEN] ?: false,
             onboardingMode = prefs[Keys.ONBOARDING_MODE],
             onboardingStep = prefs[Keys.ONBOARDING_STEP],
             onboardedAccounts = (prefs[Keys.ONBOARDED] ?: "").split(',').filter { it.isNotEmpty() }
@@ -215,6 +219,10 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
             prefs[Keys.SCREENSHOT_PROTECTION] = ui.screenshotProtection
             prefs[Keys.REVIEW_SEEN] = ui.reviewSeenWeek
         }
+    }
+
+    suspend fun saveNavHintSeen(seen: Boolean) {
+        context.sessionDataStore.edit { it[Keys.NAV_HINT_SEEN] = seen }
     }
 
     suspend fun saveSeenTags(ids: Set<String>) {
@@ -287,6 +295,7 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
             prefs.remove(Keys.NOTIFICATIONS_ENABLED)
             prefs.remove(Keys.RECENT_MOODS)
             prefs.remove(Keys.SEEN_TAGS)
+            prefs.remove(Keys.NAV_HINT_SEEN)
             prefs.remove(Keys.ONBOARDING_MODE)
             prefs.remove(Keys.ONBOARDING_STEP)
             Keys.BONBON_KEYS.forEach { prefs.remove(it) }

@@ -79,7 +79,7 @@ internal fun GamesHistoryContent(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck)) }
-            Text(t(R.string.games_section_history), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f).semantics { heading() })
+            Text(t(R.string.hub_games_history), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f).semantics { heading() })
             Spacer(Modifier.width(48.dp))
         }
         if (error.isNotEmpty()) {

@@ -8,7 +8,10 @@ import de.nicgeon.couplesapp.countdown.relativeDays
 /** Wohin eine Zeile der Verteiler-Seiten führt. */
 internal enum class HubTarget {
     DAILY, STREAK, PET, QUIZ, GAMES, LISTS, COUNTDOWN, POINTS, VOUCHERS,
-    MEMORIES, MEMORY_SETTINGS, REVIEW, MOOD_HISTORY, GAMES_HISTORY
+    MEMORIES, MEMORY_SETTINGS, REVIEW, MOOD_HISTORY, GAMES_HISTORY,
+
+    // Die Zeilen des Kontos nutzen dieselben Zeilen wie die Verteiler (siehe `AccountScreen`); `HomeScreen.openFromHub` bekommt sie nie zu sehen
+    ACCOUNT_PROFILE, ACCOUNT_COUPLE, ACCOUNT_APPEARANCE, ACCOUNT_NOTIFICATIONS, ACCOUNT_WIDGETS, ACCOUNT_SECURITY, ACCOUNT_DATA, ACCOUNT_CONNECTION, ACCOUNT_ABOUT
 }
 
 /**

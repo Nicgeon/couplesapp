@@ -85,7 +85,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var seenTags by mutableStateOf<Set<String>>(emptySet())
         private set
 
+    /**
+     * Die einmalige Hinweiskarte auf der Startseite („Tippe auf ein Möbel …“): bis die Einstellungen geladen sind gilt sie als gesehen, damit sie nicht
+     * kurz aufblitzt. Schließen oder ein Möbel benutzen genügt, danach kommt sie nie wieder; beim Abmelden wird sie wieder scharf.
+     */
+    var navHintSeen by mutableStateOf(true)
+        private set
+
+    fun dismissNavHint() {
+        if (navHintSeen) return
+        navHintSeen = true
+        viewModelScope.launch { sessionStore.saveNavHintSeen(true) }
+    }
+
     fun markTagSeen(id: String) {
+        dismissNavHint()
         if (id in seenTags) return
         seenTags = seenTags + id
         val saved = seenTags
@@ -428,6 +442,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             ui = persisted.ui
             recentMoods = persisted.recentMoods
             seenTags = persisted.seenTags
+            navHintSeen = persisted.navHintSeen
             isRestoringSession = false
             // Ältere Installationen haben nur ein langes Token: auf eine Sitzung mit Refresh-Token umstellen
             if (persisted.token != null && persisted.refreshToken == null) {
@@ -638,6 +653,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         pointsSummary = null
         recentMoods = emptyList()
         seenTags = emptySet()
+        // Wer sich neu anmeldet, sieht die Hinweiskarte wieder (sie kommt nur in der Startseite, nie auf dem Anmeldebildschirm)
+        navHintSeen = false
         onboardingMode = OnboardingMode.DONE
         onboardingStep = OnboardingStep.WELCOME
         export.clear()

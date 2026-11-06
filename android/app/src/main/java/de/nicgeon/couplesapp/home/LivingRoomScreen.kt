@@ -364,6 +364,11 @@ fun LivingRoomScreen(
                 )
             }
 
+            // Beim ersten Mal ein Satz, wie die Szene funktioniert und wo der Rest wohnt (einmalig, ohne Bewegung)
+            if (!viewModel.navHintSeen && !walking) {
+                NavHintCard(onDismiss = viewModel::dismissNavHint, modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp).padding(bottom = 16.dp))
+            }
+
             // Mit der Heute-Karte steht „Heute ist es so weit“ schon darin; ohne sie bleibt der ruhige Hinweis
             if (showBanner && !todayOn) {
                 CountdownTodayBanner(

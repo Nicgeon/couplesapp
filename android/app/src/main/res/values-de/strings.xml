@@ -1668,7 +1668,7 @@
     <string name="memories_proposal_change">Anders einrichten</string>
     <string name="memories_proposal_decline">Ablehnen</string>
     <string name="memories_proposal_mine_title">Dein Vorschlag wartet auf %1$s</string>
-    <string name="memories_proposal_mine_hint">Bis dahin bleibt alles wie bisher. %1$s sieht ihn unter Konto > Erinnerungen und in einer Meldung.</string>
+    <string name="memories_proposal_mine_hint">Bis dahin bleibt alles wie bisher. %1$s sieht ihn bei den Erinnerungen (Zahnrad) und in einer Meldung.</string>
     <string name="memories_proposal_withdraw">Zurückziehen</string>
     <string name="memories_proposal_sent">Vorschlag gesendet. %1$s muss ihn noch annehmen.</string>
     <string name="memories_proposal_view">Ansehen</string>
@@ -2090,4 +2090,15 @@
     <string name="hub_photos_title">Fotos und Zeitleiste</string>
     <string name="hub_photos_sub">Eure Momente, Fragen und Meilensteine</string>
     <string name="hub_photos_open">Öffnen</string>
+
+    <!-- Konto in drei Gruppen -->
+    <string name="account_group_we">Wir</string>
+    <string name="account_group_app">App</string>
+    <string name="account_group_data">Konto und Daten</string>
+    <string name="account_overview_sub">Du, euer Paar und die App</string>
+
+    <!-- Hinweiskarte beim ersten Öffnen der Startseite -->
+    <string name="nav_hint_title">Tippe auf ein Möbel</string>
+    <string name="nav_hint_text">Sein Name verschwindet, sobald du es benutzt hast. Alles Weitere findest du unter „Ihr zwei“ und „Erinnerungen“.</string>
+    <string name="nav_hint_ok">Verstanden</string>
 </resources>

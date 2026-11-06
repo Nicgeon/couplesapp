@@ -1668,7 +1668,7 @@
     <string name="memories_proposal_change">Set up differently</string>
     <string name="memories_proposal_decline">Decline</string>
     <string name="memories_proposal_mine_title">Your suggestion is waiting for %1$s</string>
-    <string name="memories_proposal_mine_hint">Nothing changes until then. %1$s sees it under Account > Memories and in a notification.</string>
+    <string name="memories_proposal_mine_hint">Nothing changes until then. %1$s sees it under Memories (gear) and in a notification.</string>
     <string name="memories_proposal_withdraw">Withdraw</string>
     <string name="memories_proposal_sent">Suggestion sent. %1$s still has to accept it.</string>
     <string name="memories_proposal_view">View</string>
@@ -2090,4 +2090,15 @@
     <string name="hub_photos_title">Photos and timeline</string>
     <string name="hub_photos_sub">Your moments, questions and milestones</string>
     <string name="hub_photos_open">Open</string>
+
+    <!-- Account in three groups -->
+    <string name="account_group_we">Us</string>
+    <string name="account_group_app">App</string>
+    <string name="account_group_data">Account and data</string>
+    <string name="account_overview_sub">You, your couple and the app</string>
+
+    <!-- One-time hint card when the home page opens for the first time -->
+    <string name="nav_hint_title">Tap a piece of furniture</string>
+    <string name="nav_hint_text">Its name disappears once you have used it. Everything else is under “You two” and “Memories”.</string>
+    <string name="nav_hint_ok">Got it</string>
 </resources>

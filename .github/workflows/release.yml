@@ -1,5 +1,7 @@
 # Veröffentlichung: auf GitHub unter Actions > Release > „Run workflow“ die Version eintragen (oder einen Tag `v1.2.3` pushen) ->
+# zuerst die vollständige Prüfung (ci.yml: App-Tests, Lint, Backend-Tests, e2e), nur wenn sie grün ist:
 # signierte APK, SHA-256-Summe und mapping.txt als GitHub-Release (Anleitung: docs/RELEASE.md).
+# Das ist der einzige automatische Start der Prüfung; bei normalen Pushes läuft nichts.
 name: Release
 
 on:
@@ -16,7 +18,14 @@ permissions:
   contents: write
 
 jobs:
+  # Die ganze Prüfung vor dem Release (dieselbe Datei, die man auch von Hand starten kann)
+  check:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
   app:
+    needs: check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -41,13 +50,14 @@ jobs:
           echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           # Ohne google-services.json entsteht eine App ohne Google-Weg (nur UnifiedPush); mit ihr ist FCM dabei
           if [ -n "$GOOGLE_SERVICES_BASE64" ]; then echo "$GOOGLE_SERVICES_BASE64" | base64 -d > android/app/google-services.json; else echo "::warning::Ohne GOOGLE_SERVICES_JSON_BASE64 baut die App ohne den Google-Weg (FCM)"; fi
-      - name: Tests und signierter Release-Build
+      # Die Tests liefen schon im Schritt „check“ (ci.yml): hier nur noch der signierte Build
+      - name: Signierter Release-Build
         working-directory: android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew :app:testDebugUnitTest :app:assembleRelease -PversionName="$VERSION"
+        run: ./gradlew :app:assembleRelease -PversionName="$VERSION"
       - name: Dateien zusammenstellen
         run: |
           mkdir -p dist

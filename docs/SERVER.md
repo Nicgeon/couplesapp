@@ -31,5 +31,5 @@ Erst den Server aktualisieren, dann die neue App-Version freigeben (`docs/RELEAS
 ## Regelmäßig
 
 - **Täglich:** `./backup.sh` per cron; Backups auch extern ablegen. Einmal im Quartal eine Probe-Wiederherstellung.
-- **Wöchentlich:** Dependabot-Vorschläge (Pull-Requests) prüfen: CI muss grün sein.
+- **Wöchentlich:** Dependabot-Vorschläge (Pull-Requests) prüfen: Die CI läuft nicht von selbst, sie für den Zweig des Vorschlags unter Actions > CI > „Run workflow“ starten (grün, dann mergen).
 - **Monatlich:** Basis-Images neu ziehen (`docker compose pull && docker compose up -d --build`) und den Host aktualisieren.

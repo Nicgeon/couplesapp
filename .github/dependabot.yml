@@ -1,5 +1,5 @@
 # Dependabot hält Bibliotheken, Docker-Images und Build-Werkzeuge aktuell (Sicherheitsupdates kommen auch ohne diese Datei als Hinweis).
-# Die Pull-Requests wöchentlich prüfen, bauen lassen und mit den Tests (backend: gradle test, e2e/security_e2e.py) mergen.
+# Die Pull-Requests wöchentlich prüfen, die CI dafür von Hand starten (Actions > CI > Run workflow, Zweig des Vorschlags wählen) und mit den Tests (backend: gradle test, e2e/security_e2e.py) mergen.
 version: 2
 updates:
   - package-ecosystem: gradle

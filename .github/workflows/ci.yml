@@ -1,10 +1,13 @@
-# Baut und prüft bei jedem Push und Pull-Request: App (Tests, Debug- und Release-Build mit R8, Lint) und Backend (Tests, e2e gegen Postgres).
+# Prüft App (Tests, Debug- und Release-Build mit R8, Lint) und Backend (Tests, e2e gegen Postgres).
+# Läuft NICHT mehr bei jedem Push oder Pull-Request (das verbrauchte die Actions-Minuten), sondern nur
+#  - als erster Schritt jedes Releases (release.yml ruft diese Datei auf) und
+#  - von Hand: auf GitHub unter Actions > CI > „Run workflow“ (Zweig wählbar, z. B. der eines Dependabot-Vorschlags).
+# Vor einem Push also lokal prüfen (siehe CLAUDE.md, Abschnitt Befehle).
 name: CI
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read

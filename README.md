@@ -319,4 +319,4 @@ cd backend && gradle test && gradle shadowJar -x test                  # Gradle 
 
 Die Firebase-Konfiguration (`android/app/google-services.json`) liegt nicht im Repo; ohne sie baut die App ohne den Google-Weg. Für einen Build mit Google-Weg die Datei aus der Firebase-Konsole nach `android/app/` legen.
 
-Bei jedem Push prüft die CI (`.github/workflows/ci.yml`): App-Tests, Debug- und Release-Build mit R8, Lint, Backend-Tests und die e2e-Skripte gegen Postgres.
+Die Prüfung (`.github/workflows/ci.yml`: App-Tests, Debug- und Release-Build mit R8, Lint, Backend-Tests und die e2e-Skripte gegen Postgres) läuft nicht bei jedem Push, sondern nur als erster Schritt eines Releases (`release.yml`) und von Hand (GitHub > Actions > CI > „Run workflow“). Vor einem Push also lokal prüfen (Befehle in `CLAUDE.md`).

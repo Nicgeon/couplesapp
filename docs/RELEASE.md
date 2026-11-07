@@ -50,7 +50,7 @@ Die Versionsnummer muss bei jeder Veröffentlichung **steigen** (1.0.0, 1.0.1, 1
 
 - [ ] Schlüssel eingerichtet und gesichert (oben).
 - [ ] `docs/privacy.de.md` und `privacy.en.md`: Platzhalter in eckigen Klammern ausfüllen (verantwortliche Person, Kontakt, Log-Dauer des Reverse-Proxys) und lesen.
-- [ ] Einen Lizenztext für den Quellcode wählen (`LICENSE`); ohne Lizenz gilt „alle Rechte vorbehalten“, auch im öffentlichen Repo.
+- [x] Lizenz: MIT (`LICENSE`), Drittanbieter-Hinweise in `THIRD_PARTY_NOTICES.md`, Meldeweg für Sicherheitslücken in `SECURITY.md`.
 - [ ] Der Server läuft mit dem neuesten Stand (`docs/SERVER.md`).
 - [ ] Probelauf: die Release-Test-APK (`./gradlew :app:assembleReleaseTest`, mit Debug-Schlüssel signiert, installiert sich über die Debug-App) auf dem Gerät: Start, Anmelden, Wohnzimmer und Küche, Stimmung, Meldung bei geschlossener App, Widgets, Export.
 - [x] Die CI (`ci.yml`) ist grün: App-Tests, Release-Build mit R8, Lint, Backend-Tests und e2e. Sie läuft nicht mehr bei jedem Push, sondern automatisch als erster Schritt des Release-Workflows (schlägt sie fehl, entsteht kein Release) und von Hand unter Actions > CI > „Run workflow“; wer vorab wissen will, ob sie grün wird, startet sie dort selbst oder prüft lokal (`CLAUDE.md`, Abschnitt Befehle).

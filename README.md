@@ -310,6 +310,11 @@ Wie das geht, steht in [`docs/RELEASE.md`](docs/RELEASE.md): einmalig einen Rele
 - [`ROADMAP.md`](ROADMAP.md): Stand, Reihenfolge und Leitlinien
 - [`CLAUDE.md`](CLAUDE.md): Architektur und Arbeitsweise (auch für Mitwirkende nützlich)
 
+### Lizenz und Sicherheit
+
+- Der Quellcode steht unter der [MIT-Lizenz](LICENSE). Mitgelieferte Schriften und genutzte Bibliotheken haben eigene Lizenzen: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+- Sicherheitslücken bitte nicht öffentlich melden, sondern über das private Melden von GitHub: [`SECURITY.md`](SECURITY.md).
+
 ### Bauen
 
 ```bash

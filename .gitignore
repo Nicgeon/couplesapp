@@ -28,6 +28,12 @@ backend/.env
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# IDE-Dateien (enthalten Pfade, Geräte- und Benutzerangaben): nicht ins Repository, jede Person richtet ihre IDE selbst ein
+.idea/
+.vscode/
+.fleet/
+*.iml
 backend/docker-compose.yml
 backend/secrets/
 backend/photos/
@@ -37,3 +43,27 @@ backend/restore-tmp/
 # Python
 __pycache__/
 *.pyc
+
+# Geheimnisse und Zugangsdaten: nie committen (die Vorlage `.env.example` bleibt)
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+*.p8
+google-services.json
+GoogleService-Info.plist
+keystore.properties
+zugangsdaten*.txt
+*-firebase-adminsdk-*.json
+service-account*.json
+
+# Ausgaben von Builds, Tests und Laufzeit
+*.log
+*.hprof
+*.apk
+*.aab
+*.pid
+/dist/

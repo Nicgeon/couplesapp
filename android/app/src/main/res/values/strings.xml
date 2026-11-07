@@ -371,16 +371,18 @@
     <string name="lists_home_subtitle">Wishes, date ideas, bucket list</string>
 
     <string name="about_entwickelt_von_nicgeon">Developed by Nicgeon</string>
-    <string name="about_icons_und_illustrationen_von_flatico">Icons and illustrations from Flaticon.com, free to use with attribution.</string>
     <string name="about_lizenzen">Licenses</string>
     <string name="about_schrift_text">Font (text)</string>
+    <string name="about_schrift_zettel">Font (notes)</string>
     <string name="about_schrift_titel">Font (title)</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_datenschutz">Privacy policy</string>
     <string name="about_quellcode">Source code</string>
     <string name="about_datenschutz_url">https://github.com/Nicgeon/couplesapp/blob/main/docs/privacy.en.md</string>
     <string name="about_quellcode_url">https://github.com/Nicgeon/couplesapp</string>
-    <string name="about_von_flaticon_com">\"%1$s\" by %2$s – Flaticon.com</string>
+    <string name="about_von_autor">%1$s by %2$s</string>
+    <string name="about_hinweise">Third-party notices</string>
+    <string name="about_hinweise_url">https://github.com/Nicgeon/couplesapp/blob/main/THIRD_PARTY_NOTICES.md</string>
     <string name="account_ab_00_uhr">from %1$s:00</string>
     <string name="account_abends_wenn_euer_tag_noch">In the evening, if your day isn\'t complete yet.</string>
     <string name="account_abmelden">Sign out</string>

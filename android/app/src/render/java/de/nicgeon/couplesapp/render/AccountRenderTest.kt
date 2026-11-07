@@ -72,3 +72,18 @@ class NicknameRenderTest : RenderTestBase() {
     @Test fun sheetEmptyEnglish() = sheet("nick_sheet_empty_en", false, "en", null)
     @Test fun sheetError() = sheet("nick_sheet_error_de", false, "de", null, error = "Der Spitzname konnte nicht gespeichert werden: keine Verbindung")
 }
+
+/** Über-Seite: Version, Links (auch Drittanbieter-Hinweise) und die Lizenzen der drei Schriften. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w390dp-h844dp-xhdpi")
+class AboutRenderTest : RenderTestBase() {
+    private fun about(name: String, dark: Boolean, lang: String, h: Int = 1100) = render(name, dark, 390, h, frames = 4, lang = lang) {
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+            de.nicgeon.couplesapp.about.AboutScreen(onBack = { })
+        }
+    }
+
+    @Test fun german() = about("about_de", false, "de")
+    @Test fun englishDark() = about("about_en_dark", true, "en")
+}

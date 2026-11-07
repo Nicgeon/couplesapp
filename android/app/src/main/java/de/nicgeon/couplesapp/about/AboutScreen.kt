@@ -36,7 +36,8 @@ private data class LicenseEntry(@androidx.annotation.StringRes val assetRes: Int
 
 private val licenses = listOf(
     LicenseEntry(R.string.about_schrift_titel, "Bricolage Grotesque (SIL OFL 1.1)", "Mathieu Triay", "https://fonts.google.com/specimen/Bricolage+Grotesque"),
-    LicenseEntry(R.string.about_schrift_text, "Figtree (SIL OFL 1.1)", "The Figtree Project Authors", "https://fonts.google.com/specimen/Figtree")
+    LicenseEntry(R.string.about_schrift_text, "Figtree (SIL OFL 1.1)", "The Figtree Project Authors", "https://fonts.google.com/specimen/Figtree"),
+    LicenseEntry(R.string.about_schrift_zettel, "Caveat (SIL OFL 1.1)", "The Caveat Project Authors", "https://fonts.google.com/specimen/Caveat")
 )
 
 @Composable
@@ -98,6 +99,7 @@ fun AboutScreen(onBack: () -> Unit, onRestartTour: () -> Unit = {}) {
                 }
                 AboutLink(t(R.string.about_datenschutz), t(R.string.about_datenschutz_url)) { uriHandler.openUri(it) }
                 AboutLink(t(R.string.about_quellcode), t(R.string.about_quellcode_url)) { uriHandler.openUri(it) }
+                AboutLink(t(R.string.about_hinweise), t(R.string.about_hinweise_url)) { uriHandler.openUri(it) }
             }
         }
 
@@ -111,12 +113,6 @@ fun AboutScreen(onBack: () -> Unit, onRestartTour: () -> Unit = {}) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(t(R.string.about_lizenzen), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
-                Text(
-                    t(R.string.about_icons_und_illustrationen_von_flatico),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(8.dp))
                 Text(t(R.string.about_fonts), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(16.dp))
 
@@ -124,7 +120,7 @@ fun AboutScreen(onBack: () -> Unit, onRestartTour: () -> Unit = {}) {
                     Text(entry.asset, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        t(R.string.about_von_flaticon_com, entry.pack, entry.author),
+                        t(R.string.about_von_autor, entry.pack, entry.author),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

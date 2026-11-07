@@ -12,12 +12,12 @@ Projektsprache ist Deutsch (UI-Texte, Kommentare, Commits, Doku, Gespräch mit d
 
 - Direkt auf `main` committen und pushen, keine Branches oder PRs. Am Ende einer Aufgabe ist alles committet und gepusht (die Cloud-Umgebung prüft das per Stop-Hook). Commit-Titel deutsch im Stil `Bereich: Änderung`.
 - `ROADMAP.md` wird von oben nach unten abgearbeitet, große Punkte zuerst; den nächsten Punkt gibt der Nutzer vor („weiter mit Schritt N“). Nach einem Punkt Status in Roadmap und README nachtragen.
-- Sichtbare Neuerungen: erst Entwurf mit Claude Design (hell und dunkel), nach Freigabe umsetzen. Artifact: `https://claude.ai/artifact/JHdeyLAmjX5JhBqRAJhCdq`. Vor dem Veröffentlichen `project/canvas.json` live lesen, damit Notizen und Kommentare des Nutzers (stehen als `notes` im Canvas) erhalten bleiben und eingearbeitet werden. Die Generatorskripte der Entwürfe liegen nicht im Repo.
+- Sichtbare Neuerungen: erst Entwurf mit Claude Design (hell und dunkel), nach Freigabe umsetzen. Das Artifact des Entwurfs steht beim Nutzer in der Artifact-Liste (`Artifact` mit `action: "list"`); seine Adresse steht bewusst nicht im Repo. Vor dem Veröffentlichen `project/canvas.json` live lesen, damit Notizen und Kommentare des Nutzers (stehen als `notes` im Canvas) erhalten bleiben und eingearbeitet werden. Die Generatorskripte der Entwürfe liegen nicht im Repo.
 - Für jedes Feature (Leitlinien in der Roadmap): Texte in de und en, Daten exportierbar und von Konto- und Paarlöschung erfasst, Eingaben begrenzen, Rate-Limits, keine Inhalte in Push oder Logs, Tests.
 - Der Nutzer testet nur die Debug-APK. Nach App-Änderungen `assembleDebug` bauen und die APK (über 30 MB) als Zip per SendUserFile schicken. Bei Backend-Änderungen dazusagen, dass neu gebaut werden muss (`git pull && docker compose up -d --build`; ein Neustart reicht nicht).
 - Barrierefreiheit: nichts Blinkendes, keine Überblendungen oder Aufheller (Epilepsie, Blendung im Dunkeln); „Bewegung reduzieren“ (`LocalCouplesUi.reduceMotion`) beachten; Tippflächen mindestens 48 dp; jedes Objekt mit Bildschirmleser-Text.
 - Bewusst nicht gewünscht: App-Sperre/Biometrie, Zertifikats-Pinning. Geheimnisse (Firebase-Dienstkonto, `.env`, Passwörter) nie in Chat oder Git.
-- **Claude hat ein eigenes Konto auf der Live-Version (`https://cp-be.g3on.de`):** den Testpartner, der mit dem Konto des Nutzers gepaart ist. Damit darf Claude gegen den echten Server testen (per API als Partner), ohne jedes Mal nachzufragen; Vorsicht: Meldungen, Stimmung und Streak landen auf dem echten Gerät des Nutzers. Die Zugangsdaten stehen als Umgebungsvariablen `PARTNER_EMAIL` und `PARTNER_PASSWORD` in der Cloud-Umgebung (Einstellungen der Umgebung; nie im Chat, in Dateien oder im Git, auch die Adresse des Kontos nicht eintragen). Fehlen sie in einer Sitzung, beim Nutzer nachfragen, dass er sie dort einträgt. Gehandelt wird nur als dieses Konto: das Konto des Nutzers selbst nicht verändern.
+- **Tests gegen den echten Server:** Claude hat ein eigenes Testkonto, das mit dem Konto des Nutzers gepaart ist, und darf damit (per API als dieses Konto) gegen den Live-Server testen, ohne jedes Mal nachzufragen; Vorsicht: Meldungen, Stimmung und Streak landen auf dem echten Gerät des Nutzers. Die Zugangsdaten stehen als Umgebungsvariablen `PARTNER_EMAIL` und `PARTNER_PASSWORD` in der Cloud-Umgebung (nie im Chat, in Dateien oder im Git; auch die Adresse des Kontos nirgends eintragen). Fehlen sie, beim Nutzer nachfragen. Gehandelt wird nur als dieses Konto: das Konto des Nutzers selbst nicht verändern.
 - Das Repo ist öffentlich oder soll es werden: nichts Persönliches oder Geheimes committen (Zugangsdaten, Seriennummern, lokale Pfade, Server-IPs, Testkonten) und IDE-Dateien mit Geräte- oder Pfadangaben nicht tracken.
 
 ## Befehle
@@ -63,7 +63,7 @@ Die e2e-Skripte (nur Standardbibliothek) legen Wegwerf-Konten an und brauchen ei
 
   Postgres 16 liegt unter `/usr/lib/postgresql/16/bin` (als Benutzer `postgres` starten) für die e2e-Skripte.
 - Es gibt keinen Emulator (kein KVM): UI mit dem Render-Prüfstand prüfen (siehe Android-Befehle). Dort ist `ROBOLECTRIC_REPO_URL=https://maven-central.storage-download.googleapis.com/maven2` zu setzen, weil Maven Central für Robolectric gesperrt sein kann.
-- WebSockets gegen den echten Server gehen nur über den Agent-Proxy (HTTP CONNECT, dann TLS mit `/root/.ccr/ca-bundle.crt`).
+- WebSockets gegen den echten Server gehen nur über den Agent-Proxy (HTTP CONNECT, dann TLS mit dem CA-Bündel des Proxys; Pfad und Hinweise stehen in der Dokumentation der Umgebung).
 
 ## Architektur
 

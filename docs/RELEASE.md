@@ -78,4 +78,4 @@ Dann `cd android && ./gradlew :app:assembleRelease [-PversionName=1.0.0]` und `a
 
 - Zweite Variante ohne Firebase-Bibliotheken (Product Flavor `foss`) für F-Droid.
 - Google Play: Entwicklerkonto, Store-Eintrag (Texte und Bilder aus `branding/`), Datenschutzerklärung als Webseite, Formular „Datensicherheit“.
-- Lizenzliste der Bibliotheken in der Über-Seite (Apache-2.0-Hinweise).
+- Lizenzliste der Bibliotheken in der Über-Seite selbst (bisher nur Schriften und der Link auf `THIRD_PARTY_NOTICES.md`).

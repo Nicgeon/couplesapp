@@ -41,7 +41,7 @@ Ohne weiteres Zutun baut die Release-App **ohne** den Google-Weg (nur UnifiedPus
 ## Eine Version veröffentlichen
 
 1. Auf GitHub: **Actions > Release > Run workflow**, Version eintragen (z. B. `1.0.0`), starten.
-2. Nach etwa zehn Minuten steht unter **Releases**: `CouplesApp-1.0.0.apk`, die Prüfsumme `….apk.sha256` und `mapping-1.0.0.txt` (übersetzt Absturzberichte zurück; aufbewahren).
+2. Nach etwa zehn Minuten steht unter **Releases**: `CouplesApp-1.0.0.apk` und die Prüfsumme `….apk.sha256`. Die `mapping.txt` von R8 (übersetzt Absturzberichte zurück) wird bewusst **nicht** veröffentlicht; wer Absturzberichte lesen will, baut dieselbe Version lokal (`./gradlew :app:assembleRelease -PversionName=1.0.0`) und nimmt `app/build/outputs/mapping/release/mapping.txt`.
 3. Die APK auf dem Gerät installieren und kurz prüfen (Anmelden, Stimmung, Meldung, Widget).
 
 Die Versionsnummer muss bei jeder Veröffentlichung **steigen** (1.0.0, 1.0.1, 1.1.0 …), sonst lässt sich die App nicht über die alte installieren. War eine Version fehlerhaft: das Release und den Tag `v1.0.0` auf GitHub löschen, den Fehler beheben und mit einer **neuen** Nummer wiederholen. (Alternativ löst auch ein gepushter Tag `v1.0.0` den Ablauf aus.)

@@ -376,13 +376,7 @@
     <string name="about_schrift_zettel">Schrift (Zettel)</string>
     <string name="about_schrift_titel">Schrift (Titel)</string>
     <string name="about_version">Version %1$s</string>
-    <string name="about_datenschutz">Datenschutzerklärung</string>
-    <string name="about_quellcode">Quellcode</string>
-    <string name="about_datenschutz_url">https://github.com/Nicgeon/couplesapp/blob/main/docs/privacy.de.md</string>
-    <string name="about_quellcode_url">https://github.com/Nicgeon/couplesapp</string>
     <string name="about_von_autor">%1$s von %2$s</string>
-    <string name="about_hinweise">Drittanbieter-Hinweise</string>
-    <string name="about_hinweise_url">https://github.com/Nicgeon/couplesapp/blob/main/THIRD_PARTY_NOTICES.md</string>
     <string name="account_ab_00_uhr">ab %1$s:00 Uhr</string>
     <string name="account_abends_wenn_euer_tag_noch">Abends, wenn euer Tag noch nicht erfüllt ist.</string>
     <string name="account_abmelden">Abmelden</string>

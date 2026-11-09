@@ -73,7 +73,7 @@ class NicknameRenderTest : RenderTestBase() {
     @Test fun sheetError() = sheet("nick_sheet_error_de", false, "de", null, error = "Der Spitzname konnte nicht gespeichert werden: keine Verbindung")
 }
 
-/** Über-Seite: Version, Links (auch Drittanbieter-Hinweise) und die Lizenzen der drei Schriften. */
+/** Über-Seite: Version, Rundgang und die Lizenzen der drei Schriften. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w390dp-h844dp-xhdpi")

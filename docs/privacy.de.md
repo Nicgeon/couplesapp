@@ -28,7 +28,7 @@ Zweck ist allein der Betrieb der App für dich und deinen Partner bzw. deine Par
 | Zustelladresse für Meldungen (UnifiedPush-Adresse oder Google-Token), Gerätekennung | Live-Meldungen | der Server und der gewählte Zustelldienst (Abschnitt 3) |
 | Ereignisprotokoll (Art und Zeit von Aktionen, ohne Texte) | Haustier-Verlauf, Wochenrückblick | ihr beide, als Auswertung |
 
-Die Server-Software schreibt keine Inhalte (Texte, Fotos, Stimmungen, Zustelladressen) in ihr Protokoll. Ein vorgeschalteter Reverse-Proxy (z. B. Webserver) kann technisch bedingt IP-Adressen und Zeitpunkte von Anfragen protokollieren; das liegt beim Betreiber ([LOG-DAUER ANGEBEN]). Ohne eingerichteten E-Mail-Versand (SMTP) landet der Code für das Zurücksetzen des Passworts samt Adresse im Server-Protokoll.
+Die Server-Software schreibt keine Inhalte (Texte, Fotos, Stimmungen, Zustelladressen) in ihr Protokoll. Ein vorgeschalteter Reverse-Proxy (z. B. Webserver) kann technisch bedingt IP-Adressen und Zeitpunkte von Anfragen protokollieren; das liegt beim Betreiber (beim vorgegebenen Server: 7 Tage). Ohne eingerichteten E-Mail-Versand (SMTP) landet der Code für das Zurücksetzen des Passworts samt Adresse im Server-Protokoll.
 
 ## 3. Weitergabe an Dritte
 

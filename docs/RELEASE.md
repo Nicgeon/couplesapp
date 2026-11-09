@@ -49,7 +49,7 @@ Die Versionsnummer muss bei jeder Veröffentlichung **steigen** (1.0.0, 1.0.1, 1
 ## Vorher einmal erledigen
 
 - [ ] Schlüssel eingerichtet und gesichert (oben).
-- [ ] `docs/privacy.de.md` und `privacy.en.md`: Verantwortliche Person und Kontakt stehen drin (die Anschrift ist bewusst nicht angegeben); offen ist nur die Log-Dauer des Reverse-Proxys (`[LOG-DAUER ANGEBEN]` bzw. `[STATE LOG RETENTION]`).
+- [ ] `docs/privacy.de.md` und `privacy.en.md`: Verantwortliche Person, Kontakt und Log-Dauer (7 Tage) stehen drin, die Anschrift ist bewusst nicht angegeben. Das Repo ist privat; die Über-Seite verlinkt die Texte nicht mehr.
 - [x] Lizenz: MIT (`LICENSE`), Drittanbieter-Hinweise in `THIRD_PARTY_NOTICES.md`, Meldeweg für Sicherheitslücken in `SECURITY.md`.
 - [ ] Der Server läuft mit dem neuesten Stand (`docs/SERVER.md`).
 - [ ] Probelauf: die Release-Test-APK (`./gradlew :app:assembleReleaseTest`, mit Debug-Schlüssel signiert, installiert sich über die Debug-App) auf dem Gerät: Start, Anmelden, Wohnzimmer und Küche, Stimmung, Meldung bei geschlossener App, Widgets, Export.
@@ -78,4 +78,4 @@ Dann `cd android && ./gradlew :app:assembleRelease [-PversionName=1.0.0]` und `a
 
 - Zweite Variante ohne Firebase-Bibliotheken (Product Flavor `foss`) für F-Droid.
 - Google Play: Entwicklerkonto, Store-Eintrag (Texte und Bilder aus `branding/`), Datenschutzerklärung als Webseite, Formular „Datensicherheit“.
-- Lizenzliste der Bibliotheken in der Über-Seite selbst (bisher nur Schriften und der Link auf `THIRD_PARTY_NOTICES.md`).
+- Lizenzliste der Bibliotheken in der Über-Seite (bisher nur die Schriften; Bibliotheken stehen in `THIRD_PARTY_NOTICES.md`).

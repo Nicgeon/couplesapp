@@ -97,9 +97,6 @@ fun AboutScreen(onBack: () -> Unit, onRestartTour: () -> Unit = {}) {
                     Text(t(R.string.onboarding_restart), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
                     Text(t(R.string.onboarding_restart_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                AboutLink(t(R.string.about_datenschutz), t(R.string.about_datenschutz_url)) { uriHandler.openUri(it) }
-                AboutLink(t(R.string.about_quellcode), t(R.string.about_quellcode_url)) { uriHandler.openUri(it) }
-                AboutLink(t(R.string.about_hinweise), t(R.string.about_hinweise_url)) { uriHandler.openUri(it) }
             }
         }
 
@@ -135,17 +132,5 @@ fun AboutScreen(onBack: () -> Unit, onRestartTour: () -> Unit = {}) {
                 }
             }
         }
-    }
-}
-
-/** Zeile mit Link: Tippfläche mindestens 48 dp, für den Bildschirmleser als Link gekennzeichnet. */
-@Composable
-private fun AboutLink(title: String, url: String, open: (String) -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = title) { open(url) }
-    ) {
-        Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
     }
 }

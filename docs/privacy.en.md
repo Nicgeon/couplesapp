@@ -27,7 +27,7 @@ The only purpose is running the app for you and your partner (Art. 6(1)(b) GDPR,
 | Delivery address for notifications (UnifiedPush address or Google token), device ID | Live notifications | the server and the delivery service you chose (section 3) |
 | Event log (kind and time of actions, no texts) | Pet history, weekly review | both of you, as an evaluation |
 
-The server software writes no content (texts, photos, moods, delivery addresses) to its log. A reverse proxy in front of it (e.g. a web server) may log IP addresses and request times; that is up to the operator ([STATE LOG RETENTION]). Without a configured mail service (SMTP), the password-reset code and address end up in the server log.
+The server software writes no content (texts, photos, moods, delivery addresses) to its log. A reverse proxy in front of it (e.g. a web server) may log IP addresses and request times; that is up to the operator (on the default server: 7 days). Without a configured mail service (SMTP), the password-reset code and address end up in the server log.
 
 ## 3. Disclosure to third parties
 

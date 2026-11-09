@@ -1,13 +1,13 @@
 # CouplesApp privacy policy
 
-_Last updated: [DATE]. Draft with placeholders in square brackets: fill in and review before publishing (not legal advice)._
+_Last updated: 9 November 2026._
 
 ## 1. Who is responsible?
 
 CouplesApp consists of the Android app and a server (backend) that anyone can run themselves. The app shows which server it talks to under Account > Connection.
 
 - **The default server** (`https://cp-be.g3on.de`) is operated by:
-  [NAME], [ADDRESS], [EMAIL]. This person is the controller under the GDPR.
+  Nicgeon, reachable by email at info@nicgeon.de. This person is the controller under the GDPR.
 - **If you connect the app to another server,** its operator is the controller. This policy then describes what the app and the server software do, not what that operator adds.
 
 The app contains no advertising, no analytics and no crash-reporting services, and sends nothing to the developer.
@@ -52,7 +52,7 @@ You can request access, rectification, erasure, restriction, portability and obj
 - **Rectification:** display name, email and password under Account.
 - **Erasure:** Account > Data and storage > Delete account.
 
-For anything else: [EMAIL].
+For anything else: info@nicgeon.de.
 
 ## 6. On your device
 

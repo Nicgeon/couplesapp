@@ -49,7 +49,7 @@ Die Versionsnummer muss bei jeder Veröffentlichung **steigen** (1.0.0, 1.0.1, 1
 ## Vorher einmal erledigen
 
 - [ ] Schlüssel eingerichtet und gesichert (oben).
-- [ ] `docs/privacy.de.md` und `privacy.en.md`: Platzhalter in eckigen Klammern ausfüllen (verantwortliche Person, Kontakt, Log-Dauer des Reverse-Proxys) und lesen.
+- [ ] `docs/privacy.de.md` und `privacy.en.md`: Verantwortliche Person und Kontakt stehen drin (die Anschrift ist bewusst nicht angegeben); offen ist nur die Log-Dauer des Reverse-Proxys (`[LOG-DAUER ANGEBEN]` bzw. `[STATE LOG RETENTION]`).
 - [x] Lizenz: MIT (`LICENSE`), Drittanbieter-Hinweise in `THIRD_PARTY_NOTICES.md`, Meldeweg für Sicherheitslücken in `SECURITY.md`.
 - [ ] Der Server läuft mit dem neuesten Stand (`docs/SERVER.md`).
 - [ ] Probelauf: die Release-Test-APK (`./gradlew :app:assembleReleaseTest`, mit Debug-Schlüssel signiert, installiert sich über die Debug-App) auf dem Gerät: Start, Anmelden, Wohnzimmer und Küche, Stimmung, Meldung bei geschlossener App, Widgets, Export.

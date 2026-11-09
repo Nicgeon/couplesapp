@@ -1,13 +1,13 @@
 # Datenschutzerklärung der CouplesApp
 
-_Stand: [DATUM]. Entwurf mit Platzhaltern in eckigen Klammern; vor der Veröffentlichung ausfüllen und prüfen (keine Rechtsberatung)._
+_Stand: 09.11.2026._
 
 ## 1. Wer ist verantwortlich?
 
 CouplesApp besteht aus der Android-App und einem Server (Backend), den jeder selbst betreiben kann. In der App steht unter Konto > Verbindung, mit welchem Server sie spricht.
 
 - **Der vorgegebene Server** (`https://cp-be.g3on.de`) wird betrieben von:
-  [NAME], [ANSCHRIFT], [E-MAIL]. Diese Person ist Verantwortliche im Sinne der DSGVO.
+  Nicgeon, erreichbar per E-Mail unter info@nicgeon.de. Diese Person ist Verantwortliche im Sinne der DSGVO.
 - **Verbindest du die App mit einem anderen Server,** ist dessen Betreiber verantwortlich; diese Erklärung beschreibt dann, was die App und die Server-Software tun, nicht was der Betreiber zusätzlich einrichtet.
 
 Die App selbst enthält keine Werbung, keine Analyse- und keine Absturzberichts-Dienste und sendet nichts an den Entwickler.
@@ -53,7 +53,7 @@ Du kannst Auskunft, Berichtigung, Löschung, Einschränkung, Übertragbarkeit un
 - **Berichtigung:** Anzeigename, E-Mail und Passwort unter Konto.
 - **Löschung:** Konto > Daten und Speicher > Konto löschen.
 
-Für alles andere: [E-MAIL].
+Für alles andere: info@nicgeon.de.
 
 ## 6. Auf deinem Gerät
 

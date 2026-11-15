@@ -313,6 +313,8 @@ Die Startseite hat zwei Räume, zwischen denen man wischt, über die Tür in der
 
 _Zurzeit keine offenen Probleme._
 
+**Behoben:** Rückmeldungen nach dem Test auf dem Gerät (2026-11-15). (1) Das Berühren-Blatt (Kuss, Umarmung, Anstupsen, Gedanke) fuhr nur halbhoch aus und schnitt die untere Zeile ab: Es öffnet jetzt voll (`skipPartiallyExpanded`) und scrollt bei wenig Platz. (2) Der Verlauf der Haustier-Seite nannte das Tier nicht („Du hast gefüttert“): Jetzt steht sein Name im Satz („Du hast Mimi gefüttert“, „Ben hat mit Mimi gespielt“, en: „You fed Mimi“).
+
 **Behoben:** Zweite Sicherheitsdurchsicht (2026-10-28): Backend-Routen (Auth, Sitzungen, Zugriff, Punkte/Shop-Wettläufe, Fotos, Push-Ziele, BonBon, Löschung) erneut durchgegangen. Ein konkreter Befund: Einladungscodes wurden mit dem vorhersehbaren `kotlin.random.Random` erzeugt; jetzt `SecureRandom` (wie Reset-Codes und Sitzungs-Geheimnisse). Der Code verbindet zwei Konten zu einem Paar (voller Datenaustausch), also muss er unvorhersehbar sein. Format und Variation prüft `security_e2e.py`. Alles Übrige war sauber oder steht schon als Restrisiko unten.
 
 **Behoben:** App-Check (2026-10-27): Backend und App auf Sicherheitslücken, Fehler und Unstimmigkeiten durchgesehen.

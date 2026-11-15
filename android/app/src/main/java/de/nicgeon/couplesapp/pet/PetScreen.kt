@@ -447,9 +447,9 @@ private fun LureSheet(petName: String, days: Int, onDismiss: () -> Unit, onConfi
 internal fun historyText(item: PetHistoryItem, partnerName: String, petName: String): String {
     val mine = item.by == "me"
     return when (item.kind) {
-        "pet_feed" -> if (mine) t(R.string.pet_hist_feed_me) else t(R.string.pet_hist_feed_partner, partnerName)
-        "pet_play" -> if (mine) t(R.string.pet_hist_play_me) else t(R.string.pet_hist_play_partner, partnerName)
-        "pet_pat" -> if (mine) t(R.string.pet_hist_pat_me) else t(R.string.pet_hist_pat_partner, partnerName)
+        "pet_feed" -> if (mine) t(R.string.pet_hist_feed_me, petName) else t(R.string.pet_hist_feed_partner, partnerName, petName)
+        "pet_play" -> if (mine) t(R.string.pet_hist_play_me, petName) else t(R.string.pet_hist_play_partner, partnerName, petName)
+        "pet_pat" -> if (mine) t(R.string.pet_hist_pat_me, petName) else t(R.string.pet_hist_pat_partner, partnerName, petName)
         "pet_lure" -> if (mine) t(R.string.pet_hist_lure_me, petName) else t(R.string.pet_hist_lure_partner, partnerName, petName)
         "pet_away" -> t(R.string.pet_hist_away, petName)
         "pet_returned" -> t(R.string.pet_hist_returned, petName)

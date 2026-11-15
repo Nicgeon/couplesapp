@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -245,8 +246,12 @@ private fun send(viewModel: AppViewModel, token: String, controller: TouchContro
 private fun TouchSheet(c: TouchController, viewModel: AppViewModel, token: String, partnerName: String) {
     val dark = CouplesTheme.extras.isDark
     var error by remember { mutableStateOf("") }
-    ModalBottomSheet(onDismissRequest = { c.sheetOpen = false }) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    // Voll ausfahren statt nur halbhoch (sonst ist die vierte Zeile abgeschnitten); der Inhalt scrollt, wenn der Platz nicht reicht (kleines Telefon, große Schrift)
+    ModalBottomSheet(onDismissRequest = { c.sheetOpen = false }, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Text(t(R.string.touch_sheet_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
             Text(t(R.string.touch_sheet_sub, partnerName), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             if (c.hug.state == "invited") {

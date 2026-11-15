@@ -76,7 +76,7 @@ fun rememberStreak(apiClient: ApiClient, token: String, refreshKey: Any? = null)
 @Composable
 fun StreakSheet(streak: StreakResponse?, partnerName: String, onDismiss: () -> Unit) {
     val extras = CouplesTheme.extras
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState()) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         if (streak == null) {
             // Noch nicht geladen oder nicht erreichbar (z. B. offline, oder das Backend kennt /streak noch nicht)
             Column(

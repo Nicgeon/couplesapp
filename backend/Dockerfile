@@ -20,6 +20,8 @@ LABEL org.opencontainers.image.source="https://github.com/Nicgeon/couplesapp" \
 WORKDIR /data/photos
 WORKDIR /app
 COPY --from=build /app/app.jar app.jar
+# Debug-Werkzeug als Befehl `debug` (wirkt nur mit DEBUG_TOOLS=true)
+COPY --chmod=755 debug.sh /usr/local/bin/debug
 VOLUME /data/photos
 EXPOSE 8080
 ENTRYPOINT ["java", "-Djava.awt.headless=true", "-jar", "app.jar"]

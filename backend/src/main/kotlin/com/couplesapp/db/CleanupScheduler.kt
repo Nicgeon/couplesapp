@@ -30,22 +30,29 @@ object CleanupScheduler {
         Thread(runnable, "cleanup-expired-codes").apply { isDaemon = true }
     }
 
+    /** Eine stündliche Arbeit: Kurzname (für `debug tick --only …`), Name fürs Log und was sie tut. */
+    internal class Job(val key: String, val name: String, val block: () -> Unit)
+
+    /** Alle stündlichen Arbeiten in ihrer Reihenfolge; dieselbe Liste nutzt das Debug-Werkzeug (`debug tick`). */
+    internal val JOBS: List<Job> = listOf(
+        Job("codes", "Codes und getrennte Paare aufräumen") { cleanupExpiredCodes() },
+        Job("events", "Alte Ereignisse kürzen") { com.couplesapp.routes.pruneEvents() },
+        Job("decay", "Haustier-Werte senken") { decayPetStats() },
+        Job("sessions", "Sitzungen aufräumen") { com.couplesapp.security.SessionService.cleanup() },
+        Job("limits", "Begrenzungen aufräumen") { com.couplesapp.security.AuthLimits.sweep() },
+        Job("pets", "Haustier und Streak melden") { tickPets() },
+        Job("daily", "Frage des Tages") { com.couplesapp.routes.dailyTickAll() },
+        Job("review", "Wochenrückblick") { com.couplesapp.routes.weeklyReviewTickAll() },
+        Job("countdowns", "Countdowns") { com.couplesapp.routes.countdownTickAll() },
+        Job("games", "Alte Spiele aufräumen") { com.couplesapp.routes.deleteStaleGames() }
+    )
+
+    /** Führt die Arbeiten einmal aus ([keys] null = alle); gibt die Namen der ausgeführten zurück. */
+    internal fun runOnce(keys: Set<String>? = null): List<String> =
+        JOBS.filter { keys == null || it.key in keys }.map { job(it.name, it.block); it.name }
+
     fun start() {
-        executor.scheduleWithFixedDelay(
-            {
-                job("Codes und getrennte Paare aufräumen") { cleanupExpiredCodes() }
-                job("Alte Ereignisse kürzen") { com.couplesapp.routes.pruneEvents() }
-                job("Haustier-Werte senken") { decayPetStats() }
-                job("Sitzungen aufräumen") { com.couplesapp.security.SessionService.cleanup() }
-                job("Begrenzungen aufräumen") { com.couplesapp.security.AuthLimits.sweep() }
-                job("Haustier und Streak melden") { tickPets() }
-                job("Frage des Tages") { com.couplesapp.routes.dailyTickAll() }
-                job("Wochenrückblick") { com.couplesapp.routes.weeklyReviewTickAll() }
-                job("Countdowns") { com.couplesapp.routes.countdownTickAll() }
-                job("Alte Spiele aufräumen") { com.couplesapp.routes.deleteStaleGames() }
-            },
-            1, 1, TimeUnit.HOURS
-        )
+        executor.scheduleWithFixedDelay({ runOnce() }, 1, 1, TimeUnit.HOURS)
     }
 
     fun stop() {

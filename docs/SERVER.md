@@ -25,6 +25,10 @@ docker compose up -d
 - **Datenbank:** Das Schema wird beim Start automatisch ergänzt (nur Tabellen und Spalten kommen hinzu, nichts wird entfernt oder umgebaut). Ein Zurückspielen eines alten Standes ist deshalb ohne Backup nicht vorgesehen: `./backup.sh` vorher macht es möglich.
 - **Schlüssel nie ändern:** `JWT_SECRET` und `SECRETS_KEY` sichern Fotos und Zugangsdaten. Ändert sich der Schlüssel, startet das Backend nicht mehr, solange Fotos liegen (siehe README, „Datenschutz“).
 
+## Zustände zum Testen (Debug-Werkzeug)
+
+Mit `DEBUG_TOOLS=true` in `.env` (danach `docker compose up -d`) lassen sich Haustier und Streak eines Paares setzen und die stündlichen Arbeiten sofort auslösen: `docker compose exec backend debug help`. Beschreibung in `backend/README.md` („Debug-Werkzeug“). Achtung: `debug streak` schreibt die Streak-Tage des Paares neu.
+
 ## Prüfen nach dem Update
 
 1. `curl https://dein-server/ping` antwortet.

@@ -417,6 +417,25 @@ curl -X POST http://localhost:8080/integrations/bonbon/assertion \
 Antwort: `{"assertion":"<JWT>","baseUrl":"https://gift.g3on.de","partnerId":"<UUID>","pairedAt":"<Zeitstempel>"}`.
 Ohne verknüpften Partner `400`.
 
+## Debug-Werkzeug (Zustände zum Testen)
+
+Setzt Haustier und Streak eines Paares in bestimmte Zustände und führt die stündlichen Arbeiten sofort aus, damit sich Anzeigen und Meldungen in der App ohne Warten prüfen lassen. Es ist eine Kommandozeile im Container, kein HTTP-Weg: Wer es benutzen will, braucht Zugang zum Server. Es läuft nur mit `DEBUG_TOOLS=true` in `.env` (danach `docker compose up -d`), sonst bricht es ab, ehe es die Datenbank anfasst. Code: `debug/DebugCli.kt`, Prüfung: `DebugCliTest` und `e2e/debug_e2e.py`.
+
+```bash
+docker compose exec backend debug help
+docker compose exec backend debug status --couple du@example.org
+docker compose exec backend debug pet    --couple du@example.org --status hungry --hunger 15   # ok | hungry | sad | away, --ready hebt Abklingzeiten auf
+docker compose exec backend debug streak --couple du@example.org --days 29 --state open        # ok | open | wilt1 | wilt2 | crumbled, --today <mail>
+docker compose exec backend debug tick   --only pets                                          # Meldungen zu Haustier und Streak jetzt
+docker compose exec backend debug tick   --skip decay                                         # alle stündlichen Arbeiten außer dem Absinken der Werte
+```
+
+- Das Paar wird über die E-Mail einer der beiden Personen gewählt.
+- `pet --status` setzt die letzte Zuwendung so weit zurück, dass das Tier den Zustand hat; die Meldung dazu kommt mit `tick --only pets` (einmal je Stufe).
+- `streak` **schreibt die Aktivitätstage beider neu**, die bisherigen gehen verloren (auch der Bestwert der alten Serie). `--days 0` löscht sie.
+- Die App zeigt den neuen Stand beim nächsten Laden (Startseite neu öffnen); die Live-Verbindung bekommt Änderungen des Werkzeugs nicht mit, weil es ein eigener Prozess ist.
+- Lokal ohne Docker: `DEBUG_TOOLS=true DB_URL=… DB_USER=… DB_PASSWORD=… java -jar build/libs/*-all.jar debug …`.
+
 ## Projektstruktur
 
 ```

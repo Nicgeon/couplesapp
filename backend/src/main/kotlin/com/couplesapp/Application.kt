@@ -51,7 +51,9 @@ import io.ktor.server.routing.*
 import io.ktor.server.websocket.*
 import java.time.Duration
 
-fun main() {
+fun main(args: Array<String>) {
+    // `java -jar app.jar debug …`: das Debug-Werkzeug statt des Servers (nur mit DEBUG_TOOLS=true, siehe debug/DebugCli.kt)
+    if (args.firstOrNull() == "debug") kotlin.system.exitProcess(com.couplesapp.debug.DebugCli.run(args.drop(1)))
     // 0.0.0.0 ist wichtig, damit der Server im Docker-Container von
     // außerhalb des Containers erreichbar ist (nicht nur "localhost" intern)
     embeddedServer(Netty, port = 8080, host = "0.0.0.0", module = Application::module)

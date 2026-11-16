@@ -57,6 +57,13 @@ object PushDispatcher {
         }
     }
 
+    /** Wartet, bis alle laufenden Zustellungen fertig sind (höchstens [timeoutMs]); für kurze Prozesse wie das Debug-Werkzeug, die sonst vorher enden. */
+    fun awaitPending(timeoutMs: Long = 20_000) {
+        kotlinx.coroutines.runBlocking {
+            kotlinx.coroutines.withTimeoutOrNull(timeoutMs) { scope.coroutineContext[kotlinx.coroutines.Job]?.children?.toList()?.forEach { it.join() } }
+        }
+    }
+
     /** Fügt [personal] zur Nutzlast, aber nur für Ziele, die es sicher bekommen (nie loggen). */
     internal fun withPersonal(payload: String, personal: Map<String, String>): String =
         if (personal.isEmpty()) payload

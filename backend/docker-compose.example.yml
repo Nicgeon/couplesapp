@@ -41,6 +41,8 @@ services:
       IMMICH_ALLOW_HTTP: "${IMMICH_ALLOW_HTTP:-}"
       IMMICH_ALLOW_PRIVATE: "${IMMICH_ALLOW_PRIVATE:-}"
       SECRETS_KEY: "${SECRETS_KEY:-}"
+      # Debug-Werkzeug (docker compose exec backend debug help): nur zum Testen einschalten
+      DEBUG_TOOLS: "${DEBUG_TOOLS:-}"
     volumes:
       - ./secrets:/run/secrets:ro
       - ./photos:/data/photos

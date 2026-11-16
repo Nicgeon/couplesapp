@@ -1,4 +1,4 @@
-# Veröffentlichung: auf GitHub unter Actions > Release > „Run workflow“ die Version eintragen (oder einen Tag `v1.2.3` pushen) ->
+# Veröffentlichung: auf GitHub unter Actions > Release > „Run workflow“ die Version eintragen (Haken „prerelease“ für ein Pre-Release; oder einen Tag `v1.2.3` pushen) ->
 # zuerst die vollständige Prüfung (ci.yml: App-Tests, Lint, Backend-Tests, e2e), nur wenn sie grün ist:
 # signierte APK und SHA-256-Summe als GitHub-Release (Anleitung: docs/RELEASE.md). Die mapping.txt von R8 wird bewusst nicht veröffentlicht.
 # Das ist der einzige automatische Start der Prüfung; bei normalen Pushes läuft nichts.
@@ -13,6 +13,11 @@ on:
         description: "Version, z. B. 1.0.0 (wird als Tag v1.0.0 angelegt)"
         required: true
         type: string
+      prerelease:
+        description: "Als Pre-Release veröffentlichen (auf GitHub als „Pre-release“ gekennzeichnet, nicht als neueste Version)"
+        required: false
+        default: false
+        type: boolean
   push:
     tags: ["v*.*.*"]
 
@@ -77,4 +82,5 @@ jobs:
           target_commitish: ${{ github.sha }}
           files: dist/*
           generate_release_notes: true
+          prerelease: ${{ inputs.prerelease == true }}
           fail_on_unmatched_files: true

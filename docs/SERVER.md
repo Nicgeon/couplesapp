@@ -12,6 +12,14 @@ docker compose up -d --build    # bauen und neu starten
 docker compose logs -f backend  # Start prüfen
 ```
 
+**Oder ohne Bauen, mit dem fertigen Image** aus der GitHub Container Registry (entsteht bei jedem Release, für amd64 und arm64): `BACKEND_TAG` in `.env` wählt `latest` (Release), `beta` (Pre-Release) oder eine feste Version wie `0.3.0`. In einer älteren `docker-compose.yml` fehlt die Zeile `image:` des Dienstes `backend`, sie steht in der Vorlage.
+
+```bash
+docker login ghcr.io -u Nicgeon   # einmalig; Passwort = Token mit dem Recht read:packages (das Repo ist privat, das Image deshalb auch)
+docker compose pull backend
+docker compose up -d
+```
+
 - **Neu bauen, nicht nur neu starten:** Ein Neustart (`restart`) startet das alte Image. Weder `down` noch `--no-cache` sind nötig; der Gradle-Cache bleibt erhalten, ein Build dauert 1 bis 2 Minuten.
 - **Neue Einstellungen:** Jede neue Variable steht in `.env.example` und `docker-compose.example.yml`. Nach dem Pull die Vorlagen mit deinen Dateien vergleichen (`diff .env.example .env`) und Neues übernehmen; `.env` und `docker-compose.yml` überschreibt ein `git pull` nie.
 - **Datenbank:** Das Schema wird beim Start automatisch ergänzt (nur Tabellen und Spalten kommen hinzu, nichts wird entfernt oder umgebaut). Ein Zurückspielen eines alten Standes ist deshalb ohne Backup nicht vorgesehen: `./backup.sh` vorher macht es möglich.

@@ -1,5 +1,6 @@
 # --- Build-Stage: baut nur das fertige JAR ---
-FROM gradle:8.8-jdk17 AS build
+# Läuft immer auf der Plattform des bauenden Rechners: das JAR ist plattformunabhängig, so entstehen Images für amd64 und arm64 ohne Emulation
+FROM --platform=$BUILDPLATFORM gradle:8.8-jdk17 AS build
 WORKDIR /app
 # Gradle-Cache (Bibliotheken, Plugins) liegt in einem BuildKit-Cache und bleibt zwischen Builds erhalten
 ENV GRADLE_USER_HOME=/gradle-cache
@@ -11,10 +12,14 @@ RUN --mount=type=cache,target=/gradle-cache \
     && cp build/libs/*-all.jar /app/app.jar
 
 # --- Run-Stage: nur das fertige JAR, kein Gradle/JDK-Ballast ---
+# Ohne RUN, damit die Stage für andere Plattformen keine Emulation braucht (WORKDIR legt das Foto-Verzeichnis an)
 FROM eclipse-temurin:17-jre-jammy
+LABEL org.opencontainers.image.source="https://github.com/Nicgeon/couplesapp" \
+      org.opencontainers.image.description="Couples-App Backend" \
+      org.opencontainers.image.licenses="MIT"
+WORKDIR /data/photos
 WORKDIR /app
 COPY --from=build /app/app.jar app.jar
-RUN mkdir -p /data/photos
 VOLUME /data/photos
 EXPOSE 8080
 ENTRYPOINT ["java", "-Djava.awt.headless=true", "-jar", "app.jar"]

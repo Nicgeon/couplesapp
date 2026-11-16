@@ -1537,6 +1537,7 @@
     <string name="points_room_owned">Im Besitz</string>
     <string name="points_room_default">Standard</string>
     <string name="points_room_apply">Anwenden</string>
+    <string name="points_room_buy">Kaufen · %1$d</string>
     <string name="points_room_active_info">Das steht gerade bei euch im Zimmer. Wechseln ist jederzeit kostenlos.</string>
     <string name="points_room_apply_info">Gehört euch beiden. %1$s sieht es sofort.</string>
     <string name="points_room_buy_info">Gehört euch beiden, bezahlt wird mit deinen eigenen Punkten.</string>

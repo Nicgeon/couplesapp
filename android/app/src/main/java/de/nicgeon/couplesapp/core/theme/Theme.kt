@@ -117,9 +117,10 @@ internal val FigtreeFamily = FontFamily(
 /** Handschrift für den Zettel der Frage des Tages und den Kalender (Caveat, OFL). */
 internal val CaveatFamily = FontFamily(Font(R.font.caveat_bold, FontWeight.Bold))
 
-private fun TextStyle.display() = copy(fontFamily = BricolageFamily, fontWeight = FontWeight.ExtraBold)
-private fun TextStyle.heading() = copy(fontFamily = BricolageFamily, fontWeight = FontWeight.Bold)
-private fun TextStyle.body() = copy(fontFamily = FigtreeFamily)
+// Silbentrennung überall: Passt ein langes Wort („Wiedergutmachung“) bei großer Schrift nicht in die Zeile, trennt es mit Bindestrich statt mitten im Wort
+private fun TextStyle.display() = copy(fontFamily = BricolageFamily, fontWeight = FontWeight.ExtraBold, hyphens = androidx.compose.ui.text.style.Hyphens.Auto)
+private fun TextStyle.heading() = copy(fontFamily = BricolageFamily, fontWeight = FontWeight.Bold, hyphens = androidx.compose.ui.text.style.Hyphens.Auto)
+private fun TextStyle.body() = copy(fontFamily = FigtreeFamily, hyphens = androidx.compose.ui.text.style.Hyphens.Auto)
 
 private val BaseTypography = Typography()
 

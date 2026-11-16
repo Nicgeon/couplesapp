@@ -5,6 +5,10 @@
 # Alle Einstellungen kommen aus .env; hier sollte normalerweise nichts geändert werden müssen.
 services:
   backend:
+    # Fertiges Image aus der GitHub Container Registry (Release = latest, Pre-Release = beta, oder eine feste Version wie 0.3.0):
+    #   docker compose pull backend && docker compose up -d
+    # Ohne Registry baut `docker compose up -d --build` wie bisher aus dem Quelltext (das Ergebnis trägt dann denselben Namen).
+    image: "ghcr.io/nicgeon/couplesapp-backend:${BACKEND_TAG:-latest}"
     build: .
     container_name: couples-backend
     ports:

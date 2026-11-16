@@ -133,9 +133,10 @@ internal fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChec
 
 @Composable
 internal fun PillButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, tonal: Boolean = false, onClick: () -> Unit) {
-    val m = modifier.fillMaxWidth().height(52.dp)
-    if (tonal) FilledTonalButton(onClick = onClick, enabled = enabled, shape = CircleShape, modifier = m) { Text(label) }
-    else Button(onClick = onClick, enabled = enabled, shape = CircleShape, modifier = m) { Text(label) }
+    // Mindesthöhe statt fester Höhe: bei großer Systemschrift bricht der Text um und der Knopf wächst mit, statt ihn abzuschneiden
+    val m = modifier.fillMaxWidth().heightIn(min = 52.dp)
+    if (tonal) FilledTonalButton(onClick = onClick, enabled = enabled, shape = CircleShape, modifier = m) { Text(label, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+    else Button(onClick = onClick, enabled = enabled, shape = CircleShape, modifier = m) { Text(label, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
 }
 
 @Composable

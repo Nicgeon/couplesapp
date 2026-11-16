@@ -130,9 +130,11 @@ internal fun PointsSegments(labels: List<String>, selected: Int, onSelect: (Int)
                         .semantics { this.selected = on }
                         .clickable(role = Role.Tab) { onSelect(i) }
                 ) {
-                    Text(
-                        label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp), maxLines = 1,
-                        color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                    // Bei großer Schrift darf der Name in zwei Zeilen stehen („Von / Claudi“), statt abgeschnitten zu werden
+                    de.nicgeon.couplesapp.core.ui.WordFitText(
+                        label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp), maxLines = 2, textAlign = TextAlign.Center,
+                        color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -220,7 +222,7 @@ internal fun TonalPill(label: String, modifier: Modifier = Modifier, enabled: Bo
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     ) {
         Box(Modifier.heightIn(min = 52.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-            Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = fontSize), maxLines = 1, textAlign = TextAlign.Center)
+            de.nicgeon.couplesapp.core.ui.WordFitText(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = fontSize), textAlign = TextAlign.Center)
         }
     }
 }

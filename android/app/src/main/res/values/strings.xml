@@ -1537,6 +1537,7 @@
     <string name="points_room_owned">Owned</string>
     <string name="points_room_default">Standard</string>
     <string name="points_room_apply">Apply</string>
+    <string name="points_room_buy">Buy · %1$d</string>
     <string name="points_room_active_info">This is in your room right now. Switching back is always free.</string>
     <string name="points_room_apply_info">Belongs to both of you. %1$s sees it right away.</string>
     <string name="points_room_buy_info">Belongs to both of you. You pay with your own points.</string>

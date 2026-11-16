@@ -167,7 +167,7 @@ private fun SlotShelf(slot: ShopSlots.Slot, shop: ShopOverview, partnerName: Str
                     TileState.BUY -> {
                         val price = selItem?.price ?: 0
                         val missing = missingPoints(shop.balance, price)
-                        PillButton(t(R.string.points_buy_btn, price), enabled = missing == 0 && !busy && selItem != null) { selItem?.let { actions.onBuyItem(it) } }
+                        PillButton(t(R.string.points_room_buy, price), enabled = missing == 0 && !busy && selItem != null) { selItem?.let { actions.onBuyItem(it) } }
                         Text(
                             if (missing > 0) t(R.string.points_shop_missing, missing) else t(R.string.points_room_buy_info),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
@@ -181,11 +181,15 @@ private fun SlotShelf(slot: ShopSlots.Slot, shop: ShopOverview, partnerName: Str
     roomGroups(slot).forEach { (title, ids) ->
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (title != null) Text(t(title), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 4.dp))
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ids.forEach { id ->
-                    val itemState = tileState(slot, id, active, owned)
-                    val price = shop.items.firstOrNull { it.key == ShopSlots.itemKey(slot.key, id) }?.price ?: 0
-                    ShopTile(slot.key, id, itemState, price, selected = id == sel, look = current, species = species) { picked = id }
+            // Drei Kacheln je Zeile, die sich die Breite teilen: auf breiten Telefonen und bei großer Schrift haben lange Namen so mehr Platz
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val tileWidth = ((maxWidth - 20.dp) / 3).coerceIn(84.dp, 128.dp)
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ids.forEach { id ->
+                        val itemState = tileState(slot, id, active, owned)
+                        val price = shop.items.firstOrNull { it.key == ShopSlots.itemKey(slot.key, id) }?.price ?: 0
+                        ShopTile(slot.key, id, itemState, price, selected = id == sel, look = current, species = species, width = tileWidth) { picked = id }
+                    }
                 }
             }
         }
@@ -194,7 +198,9 @@ private fun SlotShelf(slot: ShopSlots.Slot, shop: ShopOverview, partnerName: Str
 
 /** Eine Kachel: kleines Bild des Stücks im Zimmer, Name und Zustand. Antippen stellt es in die Vorschau. */
 @Composable
-private fun ShopTile(slot: String, id: String, state: TileState, price: Int, selected: Boolean, look: ShopLook, species: String, onClick: () -> Unit) {
+private fun ShopTile(
+    slot: String, id: String, state: TileState, price: Int, selected: Boolean, look: ShopLook, species: String, width: androidx.compose.ui.unit.Dp = 92.dp, onClick: () -> Unit
+) {
     val scheme = MaterialTheme.colorScheme
     val extras = CouplesTheme.extras
     val name = t(slotItemNameRes(slot, id))
@@ -205,27 +211,27 @@ private fun ShopTile(slot: String, id: String, state: TileState, price: Int, sel
         TileState.BUY -> t(R.string.points_tile_cd_buy, name, price)
     }
     Column(
-        Modifier.width(92.dp).selectable(selected = selected, role = Role.RadioButton, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = description },
+        Modifier.width(width).selectable(selected = selected, role = Role.RadioButton, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Box(
-            Modifier.size(92.dp).clip(RoundedCornerShape(17.dp)).border(3.dp, if (selected) scheme.primary else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(17.dp)).padding(3.dp)
+            Modifier.size(width).clip(RoundedCornerShape(17.dp)).border(3.dp, if (selected) scheme.primary else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(17.dp)).padding(3.dp)
                 .clip(RoundedCornerShape(14.dp)).background(scheme.primaryContainer)
         ) {
             val tileLook = look.with(slot, id)
             if (slot == ShopSlots.COAT || slot == ShopSlots.OUTFIT) {
                 // Das Tier groß auf ruhigem Grund: im Zimmer wäre es zu klein, um die Farbe zu sehen
-                PetImage(species, PetPose.IDLE, Modifier.size(86.dp), look = tileLook)
+                PetImage(species, PetPose.IDLE, Modifier.size(width - 6.dp), look = tileLook)
             } else if (slot == ShopSlots.WALL) {
-                WallTile(id, Modifier.size(86.dp))
-            } else RoomPreview(tileLook, species, ShopCrops.tile(slot), Modifier.size(86.dp))
+                WallTile(id, Modifier.size(width - 6.dp))
+            } else RoomPreview(tileLook, species, ShopCrops.tile(slot), Modifier.size(width - 6.dp))
             if (state == TileState.ACTIVE) {
                 Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(22.dp).background(extras.sage, CircleShape), contentAlignment = Alignment.Center) {
                     Icon(Icons.Outlined.Check, contentDescription = null, tint = scheme.surface, modifier = Modifier.size(14.dp))
                 }
             }
         }
-        Text(name, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), maxLines = 2)
+        de.nicgeon.couplesapp.core.ui.WordFitText(name, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), maxLines = 2)
         when (state) {
             TileState.ACTIVE -> Text(t(R.string.points_room_active), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = extras.sage)
             TileState.OWNED -> Text(t(R.string.points_room_owned), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = scheme.onSurfaceVariant)
@@ -268,7 +274,7 @@ private fun AccessoryGrid(shop: ShopOverview, partnerName: String, actions: Shop
                     Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(if (item.owned) soft(extras.sage) else MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
                         AccessoryArt(item.key, Modifier.fillMaxWidth(0.9f))
                     }
-                    Text(name, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(top = 8.dp))
+                    de.nicgeon.couplesapp.core.ui.WordFitText(name, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(top = 8.dp))
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         if (item.owned) {
                             Row(Modifier.heightIn(min = 48.dp).semantics(mergeDescendants = true) {

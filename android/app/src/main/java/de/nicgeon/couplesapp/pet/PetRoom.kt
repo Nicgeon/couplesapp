@@ -69,12 +69,8 @@ internal fun PetCorner(
             .clip(MaterialTheme.shapes.large)
     ) {
         Canvas(Modifier.matchParentSize()) { drawPetRoom(e, size.height / ROOM_DESIGN_H) }
-        // Farben stecken in den Vektorgrafiken (drawable / drawable-night), daher kein Tönen
-        Image(
-            painter = painterResource(poseDrawable(species, pose)),
-            contentDescription = description,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).size(petSize)
-        )
+        // Fellfarbe und Outfit des Paars (Shop) kommen über LocalShopLook; ohne Wahl bleiben die Farben der Grafik
+        PetImage(species, pose, Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).size(petSize), contentDescription = description)
         // Am Jahrestag trägt das Tier auch hier seinen Partyhut (wie im Sessel der Wohnzimmer-Szene, nur größer)
         if (de.nicgeon.couplesapp.countdown.LocalAnniversaryDeco.current.stage >= 3) {
             Canvas(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).size(petSize)) {

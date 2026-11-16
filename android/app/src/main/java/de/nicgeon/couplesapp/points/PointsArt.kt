@@ -88,7 +88,7 @@ fun CoinIcon(modifier: Modifier = Modifier) {
 }
 
 /** Alle Zubehörteile in der Reihenfolge des Shops (müssen zu `PointRules.ITEMS` im Backend passen). */
-val ACCESSORY_KEYS = listOf("monstera", "lights", "candles", "rug", "frames", "cushion", "ball", "cactus")
+val ACCESSORY_KEYS = listOf("monstera", "lights", "candles", "frames", "cushion", "ball", "cactus")
 
 private fun greens(dark: Boolean) = if (dark) Color(0xFF8CC4A0) to Color(0xFF6BA886) else Color(0xFF4F8A66) to Color(0xFF3C6E50)
 private fun potColor(dark: Boolean) = if (dark) Color(0xFFD88A5E) else Color(0xFFC0673C)
@@ -121,10 +121,6 @@ internal fun DrawScope.drawAccessory(key: String, dark: Boolean, accent: Color) 
                 drawPath(Path().apply { moveTo(x, y); cubicTo(x - 4f, y - 5f, x - 1f, y - 10f, x, y - 13f); cubicTo(x + 1f, y - 10f, x + 5f, y - 5f, x, y); close() }, Color(0xFFF2B75B))
             }
         }
-        "rug" -> {
-            oval(accent, 60f, 52f, 48f, 22f, alpha = 0.85f)
-            drawOval(Color.White, Offset(24f, 37f), Size(72f, 30f), alpha = 0.8f, style = Stroke(width = 2f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4f, 4f))))
-        }
         "frames" -> {
             rrect(Color(0xFFB8895A), 22f, 20f, 44f, 34f, 3f); rrect(Color(0xFFEADFF7), 26f, 24f, 36f, 26f, 0f)
             drawPath(Path().apply { moveTo(26f, 46f); lineTo(36f, 36f); lineTo(44f, 43f); lineTo(51f, 35f); lineTo(62f, 46f); lineTo(62f, 50f); lineTo(26f, 50f); close() }, Color(0xFFB79CFF))
@@ -154,6 +150,6 @@ internal fun DrawScope.drawAccessory(key: String, dark: Boolean, accent: Color) 
 @Composable
 fun AccessoryArt(key: String, modifier: Modifier = Modifier) {
     val dark = CouplesTheme.extras.isDark
-    val accent = if (key == "rug") (if (dark) Color(0xFFF28BA8) else Color(0xFFD9547E)) else androidx.compose.material3.MaterialTheme.colorScheme.primary
+    val accent = androidx.compose.material3.MaterialTheme.colorScheme.primary
     Canvas(modifier.aspectRatio(ITEM_W / ITEM_H)) { scale(size.width / ITEM_W, size.width / ITEM_W, pivot = Offset.Zero) { drawAccessory(key, dark, accent) } }
 }

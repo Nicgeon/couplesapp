@@ -69,6 +69,9 @@ import de.nicgeon.couplesapp.countdown.toCalendar
 import de.nicgeon.couplesapp.countdown.toViews
 import de.nicgeon.couplesapp.mood.MoodLiveEffect
 import de.nicgeon.couplesapp.mood.MoodPickerSheet
+import de.nicgeon.couplesapp.points.GiftSheet
+import de.nicgeon.couplesapp.points.ShopGift
+import de.nicgeon.couplesapp.points.ShopLook
 import de.nicgeon.couplesapp.mood.moodLabelFor
 import de.nicgeon.couplesapp.pet.PetPose
 import de.nicgeon.couplesapp.pet.basePose
@@ -131,12 +134,6 @@ fun LivingRoomScreen(
     val pet = rememberHomePet(viewModel, token)
     // Stand und Zubehör für Sparschwein und Zimmer: beim Öffnen der Startseite und nach einer Punkte-Meldung neu holen
     val points = viewModel.pointsSummary
-    LaunchedEffect(token) { viewModel.apiClient.pointsSummary(token).onSuccess { viewModel.pointsSummary = it } }
-    LaunchedEffect(token) {
-        de.nicgeon.couplesapp.push.PushBus.events.collect {
-            if (it.type == de.nicgeon.couplesapp.push.PushEventType.POINTS) viewModel.apiClient.pointsSummary(token).onSuccess { s -> viewModel.pointsSummary = s }
-        }
-    }
     val streak = rememberStreak(viewModel.apiClient, token, moodStamps)
     val frameImage = rememberFramePhoto(viewModel, token)
     val dailyOpen = rememberDailyOpen(viewModel, token)
@@ -156,6 +153,8 @@ fun LivingRoomScreen(
     val milestone = streak?.current?.takeIf { it in STREAK_MILESTONES }
 
     var showPicker by remember { mutableStateOf(false) }
+    // Ein Paket auf dem Teppich wurde angetippt: auspacken (wenn es für mich ist) oder ansehen und zurücknehmen
+    var giftSheet by remember { mutableStateOf<ShopGift?>(null) }
     var moodError by remember { mutableStateOf("") }
     // Tap auf die "Du"-Kachel im Homescreen-Widget hat die App geöffnet und genau dafür diese Anfrage
     // hinterlegt - Auswahl direkt aufklappen.
@@ -198,6 +197,8 @@ fun LivingRoomScreen(
         deco = deco,
         points = points?.balance,
         items = points?.items?.toSet().orEmpty(),
+        look = points?.shopLook ?: ShopLook.Default,
+        gifts = points?.gifts.orEmpty(),
         tags = visibleTags(viewModel.ui.roomLabels, viewModel.seenTags)
     )
 
@@ -272,6 +273,7 @@ fun LivingRoomScreen(
                 onCountdown = onOpenCountdown,
                 onPoints = onOpenPoints,
                 onGames = onOpenGames,
+                onGift = { giftSheet = it },
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
             Spacer(Modifier.height(16.dp))
@@ -320,6 +322,7 @@ fun LivingRoomScreen(
                         onReview = onOpenReview,
                         onCountdown = onOpenCountdown,
                         onPoints = onOpenPoints,
+                        onGift = { giftSheet = it },
                         onDoor = { throughDoor(1) },
                         shootingStar = milestone != null && viewModel.shotMilestone != milestone &&
                             !viewModel.ui.reduceMotion && state.timeOfDay != TimeOfDay.DAY,
@@ -405,6 +408,15 @@ fun LivingRoomScreen(
     androidx.activity.compose.BackHandler(enabled = showPicker) { showPicker = false }
     if (showStreak) {
         StreakSheet(streak = streak, partnerName = partnerName.substringBefore('@'), onDismiss = { showStreak = false })
+    }
+
+    androidx.activity.compose.BackHandler(enabled = giftSheet != null) { giftSheet = null }
+    giftSheet?.let { gift ->
+        GiftSheet(
+            gift = gift, partnerName = partnerName.substringBefore('@'), api = viewModel.apiClient, token = token, look = points?.shopLook ?: ShopLook.Default,
+            onDone = { summary -> summary?.let { viewModel.pointsSummary = it }; giftSheet = null },
+            onDismiss = { giftSheet = null }
+        )
     }
 
     if (showPicker) {

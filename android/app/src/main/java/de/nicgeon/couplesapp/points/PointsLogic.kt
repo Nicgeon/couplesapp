@@ -10,7 +10,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /** Woher eine Buchung kommt; bestimmt Text und Symbol im Verlauf. */
-enum class EntrySource { STREAK, DAILY, QUIZ, PET, HUG, GIFT, DEDUCT, BOUGHT, ITEM, REFUND, AMENDS, RESET, OTHER }
+enum class EntrySource { STREAK, DAILY, QUIZ, PET, HUG, GIFT, DEDUCT, BOUGHT, ITEM, SURPRISE, REFUND, SURPRISE_BACK, AMENDS, RESET, OTHER }
 
 fun PointEntry.source(): EntrySource {
     val prefix = ref?.substringBefore(':')
@@ -25,8 +25,8 @@ fun PointEntry.source(): EntrySource {
         }
         "gift" -> EntrySource.GIFT
         "deduct" -> EntrySource.DEDUCT
-        "purchase" -> if (prefix == "item") EntrySource.ITEM else EntrySource.BOUGHT
-        "refund" -> EntrySource.REFUND
+        "purchase" -> when (prefix) { "item" -> EntrySource.ITEM; "gift" -> EntrySource.SURPRISE; else -> EntrySource.BOUGHT }
+        "refund" -> if (prefix == "giftrefund") EntrySource.SURPRISE_BACK else EntrySource.REFUND
         "amends" -> EntrySource.AMENDS
         "reset" -> EntrySource.RESET
         else -> EntrySource.OTHER
@@ -60,12 +60,14 @@ fun itemNameRes(key: String): Int = when (key) {
     "monstera" -> R.string.points_item_monstera
     "lights" -> R.string.points_item_lights
     "candles" -> R.string.points_item_candles
+    // der frühere Zubehör-Teppich: kommt nur noch in alten Buchungen des Verlaufs vor
     "rug" -> R.string.points_item_rug
     "frames" -> R.string.points_item_frames
     "cushion" -> R.string.points_item_cushion
     "ball" -> R.string.points_item_ball
     "cactus" -> R.string.points_item_cactus
-    else -> 0
+    // Einträge der Rubriken (`wall:sage`)
+    else -> key.substringBefore(':', "").let { slot -> if (slot.isEmpty()) 0 else slotItemNameRes(slot, key.substringAfter(':')) }
 }
 
 /** Name eines Zubehörs; ein unbekannter Schlüssel (neuere Server-Version) zeigt sich selbst. */
@@ -82,6 +84,8 @@ fun PointEntry.title(): String = when (source()) {
     EntrySource.DEDUCT -> reason.ifBlank { t(R.string.points_h_deduct) }
     EntrySource.BOUGHT -> t(R.string.points_h_bought, reason)
     EntrySource.ITEM -> t(R.string.points_h_item, itemName(itemKey().orEmpty()))
+    EntrySource.SURPRISE -> t(R.string.points_h_surprise)
+    EntrySource.SURPRISE_BACK -> t(R.string.points_h_surprise_back)
     EntrySource.REFUND -> t(R.string.points_h_refund, reason)
     EntrySource.AMENDS -> t(R.string.points_h_amends, amendsLabel(amendsKind().orEmpty(), reason))
     EntrySource.RESET -> t(R.string.points_h_reset)

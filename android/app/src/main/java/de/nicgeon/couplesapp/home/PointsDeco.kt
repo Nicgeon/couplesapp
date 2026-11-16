@@ -48,12 +48,6 @@ internal fun DrawScope.drawPiggyWithTag(extras: CouplesExtras, points: Int?, kit
     drawText(layout, topLeft = Offset(x + 14f + 12f, 13f - layout.size.height / 2f))
 }
 
-private val ROSY_RUG_LIGHT = Color(0xFFF1B3C8) to Color(0xFFD9547E)
-private val ROSY_RUG_DARK = Color(0xFF6E3550) to Color(0xFFF28BA8)
-
-/** Farben des rosa Teppichs (Füllung und Ring) im jeweiligen Thema. */
-internal fun rosyRugColors(dark: Boolean): Pair<Color, Color> = if (dark) ROSY_RUG_DARK else ROSY_RUG_LIGHT
-
 /** Das Kissen fürs Tier liegt hinter dem Haustier im Sessel. */
 @Composable
 internal fun RoomCushionLayer(items: Set<String>, extras: CouplesExtras, s: Float, originX: Float, originY: Float) {

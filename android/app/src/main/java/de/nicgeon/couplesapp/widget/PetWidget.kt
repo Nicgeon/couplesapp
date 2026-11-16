@@ -29,6 +29,7 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
 import de.nicgeon.couplesapp.R
+import de.nicgeon.couplesapp.points.ShopLook
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.network.PetResponse
 import de.nicgeon.couplesapp.pet.poseLabel
@@ -61,14 +62,15 @@ internal fun PetContent(input: WidgetInput, settings: WidgetSettings) {
         val mood = petMoodText(pet, pose)
         val attention = petNeedsAttention(pet)
         val hat = anniversaryDecoFor(input).stage >= 3 && pet.status != "AWAY"
+        val look = ShopLook(input.snap.look)
         val description = t(R.string.home_haustier, pet.name, mood)
         val wide = size.isWide()
         val wDp = size.width.value
         val hDp = size.height.value
         val name = remember(pet.name, c.text, wide) { numberArt(context, pet.name, if (wide) 22f else 19f, c.text, if (wide) wDp - 208f else wDp - 40f) }
         if (!wide) {
-            val corner = remember(pet.species, pose, dark, wDp, hDp, hat) {
-                art(context, WidgetArt.petCorner(context, pet.species, pose, dark, wDp, hDp, minOf(hDp * 0.58f, wDp * 0.62f), hat))
+            val corner = remember(pet.species, pose, dark, wDp, hDp, hat, look) {
+                art(context, WidgetArt.petCorner(context, pet.species, pose, dark, wDp, hDp, minOf(hDp * 0.58f, wDp * 0.62f), hat, look = look))
             }
             WidgetRoot(c, openTarget(context, WidgetTarget.PET), description, background = Color.Transparent, padding = 0.dp) {
                 FullBleedImage(corner, null)
@@ -83,8 +85,8 @@ internal fun PetContent(input: WidgetInput, settings: WidgetSettings) {
             }
         } else {
             val leftW = 176f
-            val corner = remember(pet.species, pose, dark, wDp, hDp, hat) {
-                art(context, WidgetArt.petCorner(context, pet.species, pose, dark, wDp, hDp, hDp * 0.62f, hat, artWidthDp = leftW, rightFill = c.surface))
+            val corner = remember(pet.species, pose, dark, wDp, hDp, hat, look) {
+                art(context, WidgetArt.petCorner(context, pet.species, pose, dark, wDp, hDp, hDp * 0.62f, hat, artWidthDp = leftW, rightFill = c.surface, look = look))
             }
             val barWidth = wDp - leftW - 32f
             WidgetRoot(c, openTarget(context, WidgetTarget.PET), description, background = Color.Transparent, padding = 0.dp) {

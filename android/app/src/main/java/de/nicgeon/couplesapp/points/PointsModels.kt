@@ -26,12 +26,22 @@ data class ResetPreview(val current: Int, val after: Int, val entries: List<Poin
 @Serializable
 data class PointsOverview(
     val balance: Int, val partnerBalance: Int, val history: List<PointEntry> = emptyList(), val amends: List<Amends> = emptyList(),
-    val resetPreview: ResetPreview? = null, val rules: PointRules = PointRules(), val items: List<String> = emptyList()
+    val resetPreview: ResetPreview? = null, val rules: PointRules = PointRules(), val items: List<String> = emptyList(),
+    val look: Map<String, String> = emptyMap(), val gifts: List<ShopGift> = emptyList()
 )
 
-/** Stand und gekauftes Zubehör, genug für die Startseite. */
+/** Eine ungeöffnete Überraschung: [fromMe] habe ich sie gekauft (sonst ist sie für mich). Was drin ist, steht in [key]; die Szene zeigt nur das Paket. */
 @Serializable
-data class PointsSummary(val balance: Int, val items: List<String> = emptyList())
+data class ShopGift(val id: String, val key: String, val fromMe: Boolean, val message: String = "", val createdAt: String = "")
+
+/** Stand, gekauftes Zubehör und Einträge, der gewählte Look je Rubrik (der Standard fehlt) und die Pakete im Zimmer: genug für die Startseite. */
+@Serializable
+data class PointsSummary(
+    val balance: Int, val items: List<String> = emptyList(), val look: Map<String, String> = emptyMap(), val gifts: List<ShopGift> = emptyList()
+) {
+    /** Der Look der Szenen; ein Server vor der Erweiterung kennt nur den alten Teppich `rug` (Rosé), der damals sofort sichtbar war. */
+    val shopLook: ShopLook get() = ShopLook.of(look, items)
+}
 
 @Serializable
 data class AmendsRequest(val kind: String, val title: String = "", val points: Int)
@@ -52,11 +62,23 @@ data class ShopItem(val key: String, val price: Int, val owned: Boolean = false,
 @Serializable
 data class ShopOverview(
     val balance: Int, val partnerOffers: List<Offer> = emptyList(), val myOffers: List<Offer> = emptyList(), val purchases: List<Purchase> = emptyList(),
-    val items: List<ShopItem> = emptyList(), val rules: PointRules = PointRules()
-)
+    val items: List<ShopItem> = emptyList(), val rules: PointRules = PointRules(),
+    val look: Map<String, String> = emptyMap(), val gifts: List<ShopGift> = emptyList()
+) {
+    /** Der Look der Szenen; ein Server vor der Erweiterung kennt nur den alten Teppich (siehe [ShopLook.of]). */
+    val shopLook: ShopLook get() = ShopLook.of(look, items.filter { it.owned }.map { it.key })
+}
 
 @Serializable
 data class OfferRequest(val title: String, val price: Int, val voucher: Boolean? = null)
 
 @Serializable
 data class BuyRequest(val offerId: String)
+
+/** Wählt den Eintrag einer Rubrik; [item] leer = der Standard der Rubrik. */
+@Serializable
+data class LookRequest(val slot: String, val item: String = "")
+
+/** Kauf eines Zubehörs oder Eintrags; mit [gift] als Überraschung für die andere Person, [message] ist der kurze Gruß dazu. */
+@Serializable
+data class ItemBuyRequest(val gift: Boolean = false, val message: String = "")

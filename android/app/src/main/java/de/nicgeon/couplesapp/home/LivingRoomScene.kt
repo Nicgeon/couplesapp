@@ -69,6 +69,8 @@ import de.nicgeon.couplesapp.core.theme.LocalCouplesUi
 import de.nicgeon.couplesapp.core.theme.moodColorOf
 import de.nicgeon.couplesapp.core.theme.moodEdge
 import de.nicgeon.couplesapp.pet.PetPose
+import de.nicgeon.couplesapp.points.ShopGift
+import de.nicgeon.couplesapp.points.ShopLook
 import de.nicgeon.couplesapp.pet.poseDrawable
 import de.nicgeon.couplesapp.streak.PLANT_BASE_Y
 import de.nicgeon.couplesapp.streak.PLANT_H
@@ -124,6 +126,9 @@ data class RoomState(
     // Punktestand für das Sparschwein auf dem Teppich (null = noch nicht geladen) und gekauftes Zubehör, das im Zimmer erscheint
     val points: Int? = null,
     val items: Set<String> = emptySet(),
+    // Der Look aus dem Shop (Wand, Boden, Teppich, Fensterblick, Lampenschirm, Rahmen, Sessel, Fellfarbe, Outfit) und die ungeöffneten Überraschungen auf dem Teppich
+    val look: ShopLook = ShopLook.Default,
+    val gifts: List<ShopGift> = emptyList(),
     // Namensschilder an den Möbeln, die gerade zu sehen sind (Kennungen siehe ROOM_TAGS); leer = keine
     val tags: Set<String> = emptySet()
 )
@@ -172,6 +177,8 @@ fun LivingRoomScene(
     onReview: () -> Unit = {},
     onCountdown: () -> Unit = {},
     onPoints: () -> Unit = {},
+    /** Ein Paket auf dem Teppich wurde angetippt */
+    onGift: (ShopGift) -> Unit = {},
     onDoor: () -> Unit = {},
     shootingStar: Boolean = false,
     onShootingStarDone: () -> Unit = {},
@@ -184,7 +191,9 @@ fun LivingRoomScene(
     modifier: Modifier = Modifier,
     overlay: @Composable () -> Unit = {}
 ) {
-    val extras = CouplesTheme.extras
+    val themeExtras = CouplesTheme.extras
+    // Wand, Boden und Teppich nach dem gewählten Look; der Standard ergibt genau die bisherigen Farben
+    val extras = remember(themeExtras, state.look) { themeExtras.withLook(state.look) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val signFont = remember(context) { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.figtree) }
     val kitchenLabel = t(R.string.room_kitchen)
@@ -215,7 +224,7 @@ fun LivingRoomScene(
             modifier = Modifier
                 .fillMaxSize()
                 .drawBehind {
-                    drawRoom(extras, s, originX, originY, myLamp.glow, partnerLamp.glow, state.timeOfDay, state.streakDays, kitchenLabel, signFont, state.deco, rosyRug = "rug" in state.items, lightsTop = if ("lights" in state.items) freeWallTop else null)
+                    drawRoom(extras, s, originX, originY, myLamp.glow, partnerLamp.glow, state.timeOfDay, state.streakDays, kitchenLabel, signFont, state.deco, state.look, lightsTop = if ("lights" in state.items) freeWallTop else null, topY = -originY / s)
                 }
         )
 
@@ -223,11 +232,11 @@ fun LivingRoomScene(
         RoomObject(6f, 104f, 112f, 110f, s, originX, originY,
             description = t(R.string.home_stimmung_du_fuehlst_dich_tippen, state.myMoodLabel),
             onClick = use("lamp_me", onMyLamp), pulseKey = state.myMoodId, lift = false
-        ) { drawLamp(extras, myLamp.shade, myLamp.on) }
+        ) { drawLamp(extras, myLamp.shade, myLamp.on, state.look.lamp) }
         RoomObject(272f, 104f, 112f, 110f, s, originX, originY,
             description = t(R.string.home_stimmung_von, state.partnerName, state.partnerMoodLabel),
             onClick = use("lamp_partner", onPartnerLamp), pulseKey = state.partnerMoodId, lift = false
-        ) { drawLamp(extras, partnerLamp.shade, partnerLamp.on) }
+        ) { drawLamp(extras, partnerLamp.shade, partnerLamp.on, state.look.lamp) }
 
         // Tür in der Mitte der Rückwand: führt in die Küche (gezeichnet im Hintergrund, hier nur die Tippfläche samt Schild)
         RoomObject(
@@ -240,7 +249,7 @@ fun LivingRoomScene(
         RoomObject(CHAIR_X, 430f, 140f, 200f, s, originX, originY,
             description = state.petName?.let { t(R.string.home_haustier, it, petMoodWord(state.petPose)) } ?: t(R.string.common_haustier),
             onClick = use("chair", onChair)
-        ) { drawChair(extras) }
+        ) { drawChairModel(state.look.chair, extras) }
         // Kissen fürs Tier (Zubehör aus dem Shop) liegt unter dem Haustier
         RoomCushionLayer(state.items, extras, s, originX, originY)
         if (state.petSpecies != null) {
@@ -262,6 +271,15 @@ fun LivingRoomScene(
             PIGGY_X, PIGGY_Y, PIGGY_OBJ_W, PIGGY_OBJ_H, s, originX, originY,
             description = t(R.string.points_piggy_cd, state.points ?: 0), onClick = use("piggy", onPoints), pulseKey = state.points
         ) { drawPiggyWithTag(extras, state.points, calendarKit) }
+        // Überraschungen für das Paar liegen als Pakete auf dem Teppich (höchstens drei); wer sie angetippt hat, packt aus oder nimmt zurück
+        state.gifts.take(GIFT_SPOTS.size).forEachIndexed { i, gift ->
+            val spot = GIFT_SPOTS[i]
+            RoomObject(
+                spot.x, spot.y, GIFT_W, GIFT_H, s, originX, originY,
+                description = if (gift.fromMe) t(R.string.points_gift_cd_mine) else t(R.string.points_gift_cd_theirs, state.partnerName),
+                onClick = { onGift(gift) }
+            ) { drawGiftBox(extras.isDark) }
+        }
 
         // Bilderrahmen an der Wand rechts: nimmt das Format des Fotos an (16:9 oder 1:1), Tippen öffnet die Erinnerungen.
         // Oben auf dem Rahmen sitzt der Vogel des Wochenrückblicks und zieht ihn schief; nach 20 Sekunden Ruhe hüpft er hin und her.
@@ -325,8 +343,8 @@ fun LivingRoomScene(
         ) {
             // Mittelpunkt bleibt gleich, nur Breite und Höhe wechseln; der ganze Rahmen dreht sich um den Nagel
             withTransform({ rotate(tilt.value, pivot = Offset(nailX, nailY)) }) {
-                if (frameWide) drawPhotoFrame(extras, 0f, 18f, 108f, 66f, state.frameImage, wide = true)
-                else drawPhotoFrame(extras, 12f, 9f, 84f, 84f, state.frameImage, wide = false)
+                if (frameWide) drawPhotoFrame(extras, 0f, 18f, 108f, 66f, state.frameImage, wide = true, style = frameStyle(state.look.frame, extras.isDark))
+                else drawPhotoFrame(extras, 12f, 9f, 84f, 84f, state.frameImage, wide = false, style = frameStyle(state.look.frame, extras.isDark))
             }
         }
         // Der Vogel: sitzt mit den Füßen auf der Oberkante und dreht sich mit dem Rahmen mit
@@ -369,7 +387,7 @@ fun LivingRoomScene(
                 withTransform({ translate(originX, originY); scale(s, s, pivot = Offset.Zero) }) {
                     if (plaqueText.isNotEmpty()) drawPlaque(extras.isDark, plaqueText, calendarKit)
                     drawFestiveConfetti(extras.isDark, CONFETTI_LIVING)
-                    state.petSpecies?.let { drawPetHat(extras.isDark, it, state.petPose) }
+                    state.petSpecies?.let { drawPetHat(extras.isDark, it, state.petPose, chairPetDy(state.look.chair)) }
                 }
             }
         } else if (countdown is CountdownCalendar.Next && countdown.days == 0) {
@@ -409,13 +427,11 @@ private fun PetOnChair(state: RoomState, extras: CouplesExtras, s: Float, origin
     val sizeDp = with(density) { (PET_SIZE * s).toDp() }
     // Chair-Ursprung (CHAIR_X|430); die Figur sitzt mittig auf dem Kissen, die Pfoten auf Höhe der Sitzfläche.
     val x = originX + PET_X * s
-    val y = originY + PET_Y * s
-    Image(
-        painter = painterResource(poseDrawable(state.petSpecies ?: "cat", state.petPose)),
-        contentDescription = null,
-        modifier = Modifier
-            .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
-            .size(sizeDp)
+    val y = originY + (PET_Y + chairPetDy(state.look.chair)) * s
+    de.nicgeon.couplesapp.pet.PetImage(
+        state.petSpecies ?: "cat", state.petPose,
+        Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }.size(sizeDp),
+        look = state.look
     )
 }
 
@@ -449,13 +465,16 @@ internal fun DrawScope.drawLivingRoomStill(
 ) {
     val du = lampLook(state.myMoodId, e)
     val ben = lampLook(state.partnerMoodId, e)
-    drawRoom(e, 1f, 0f, 0f, du.glow, ben.glow, state.timeOfDay, state.streakDays, kitchenLabel, signFont, state.deco)
-    withTransform({ translate(6f, 104f) }) { drawLamp(e, du.shade, du.on) }
-    withTransform({ translate(272f, 104f) }) { drawLamp(e, ben.shade, ben.on) }
+    // Wand und Boden weit über den Entwurf hinaus: das Standbild richtet sich nach dem Maßstab, nicht nach der Fenstergröße
+    rr(e.wall, -600f, -600f, 1590f, 600f + FLOOR_Y)
+    rr(e.floor, -600f, FLOOR_Y, 1590f, 900f)
+    drawRoom(e, 1f, 0f, 0f, du.glow, ben.glow, state.timeOfDay, state.streakDays, kitchenLabel, signFont, state.deco, state.look, topY = -300f)
+    withTransform({ translate(6f, 104f) }) { drawLamp(e, du.shade, du.on, state.look.lamp) }
+    withTransform({ translate(272f, 104f) }) { drawLamp(e, ben.shade, ben.on, state.look.lamp) }
     withTransform({ translate(14f, 380f) }) { drawShelf(e) }
-    withTransform({ translate(CHAIR_X, 430f) }) { drawChair(e) }
+    withTransform({ translate(CHAIR_X, 430f) }) { drawChairModel(state.look.chair, e) }
     petImage?.let {
-        drawImage(it, dstOffset = IntOffset(PET_X.roundToInt(), PET_Y.roundToInt()), dstSize = androidx.compose.ui.unit.IntSize(PET_SIZE.roundToInt(), PET_SIZE.roundToInt()))
+        drawImage(it, dstOffset = IntOffset(PET_X.roundToInt(), (PET_Y + chairPetDy(state.look.chair)).roundToInt()), dstSize = androidx.compose.ui.unit.IntSize(PET_SIZE.roundToInt(), PET_SIZE.roundToInt()))
     }
     val plantScale = 0.62f * WINDOW_SCALE
     withTransform({ translate(windowX(128f), WINDOW_SILL_Y + 1f - PLANT_BASE_Y * plantScale); scale(plantScale, plantScale, pivot = Offset.Zero) }) {
@@ -464,7 +483,7 @@ internal fun DrawScope.drawLivingRoomStill(
     // Rahmen am Nagel und der Vogel auf der Oberkante: die Grundstellung der Szene (leicht schief, Vogel rechts, schlafend)
     val tilt = 3f
     val nailX = 54f; val nailY = 7f; val edgeY = 18f; val feetX = 82f
-    withTransform({ translate(276f, 224f); rotate(tilt, pivot = Offset(nailX, nailY)) }) { drawPhotoFrame(e, 0f, 18f, 108f, 66f, null, wide = true) }
+    withTransform({ translate(276f, 224f); rotate(tilt, pivot = Offset(nailX, nailY)) }) { drawPhotoFrame(e, 0f, 18f, 108f, 66f, null, wide = true, style = frameStyle(state.look.frame, e.isDark)) }
     val rad = Math.toRadians(tilt.toDouble())
     val dx = feetX - nailX; val dy = edgeY - nailY
     val birdX = 276f + nailX + (dx * kotlin.math.cos(rad) - dy * kotlin.math.sin(rad)).toFloat()
@@ -475,7 +494,7 @@ internal fun DrawScope.drawLivingRoomStill(
     if (state.deco.stage >= 3) {
         if (plaque.isNotEmpty()) drawPlaque(e.isDark, plaque, kit)
         drawFestiveConfetti(e.isDark, CONFETTI_LIVING)
-        state.petSpecies?.let { drawPetHat(e.isDark, it, state.petPose) }
+        state.petSpecies?.let { drawPetHat(e.isDark, it, state.petPose, chairPetDy(state.look.chair)) }
     } else if (countdown is CountdownCalendar.Next && countdown.days == 0) {
         drawRoomConfetti(e.isDark)
     }
@@ -556,36 +575,29 @@ private fun DrawScope.glow(color: Color, alpha: Float, cx: Float, cy: Float, rx:
 private fun DrawScope.drawRoom(
     e: CouplesExtras, s: Float, ox: Float, oy: Float,
     du: Pair<Color, Float>, ben: Pair<Color, Float>, tod: TimeOfDay, streakDays: Int,
-    kitchenLabel: String, signFont: android.graphics.Typeface?, deco: AnniversaryDeco, rosyRug: Boolean = false,
+    kitchenLabel: String, signFont: android.graphics.Typeface?, deco: AnniversaryDeco, look: ShopLook = ShopLook.Default,
     /** Die Lichterkette hängt, wenn sie gekauft ist, ab dieser Entwurfshöhe (unter der Karte) quer über die Rückwand; null = keine */
-    lightsTop: Float? = null
+    lightsTop: Float? = null,
+    /** Oberste sichtbare Entwurfshöhe: auf hohen Telefonen reicht die Wand über den Entwurf hinaus nach oben, das Muster der Tapete auch */
+    topY: Float = 0f
 ) {
     // Wand und Boden reichen bis an die Ränder, auch wenn der Bildschirm höher/breiter ist als der Entwurf
     val floorTop = oy + FLOOR_Y * s
     drawRect(e.wall, Offset.Zero, Size(size.width, floorTop))
     drawRect(e.floor, Offset(0f, floorTop), Size(size.width, size.height - floorTop))
     withTransform({ translate(ox, oy); scale(s, s, pivot = Offset.Zero) }) {
+        // Tapete (Streifen oder Pünktchen) liegt auf der Wandfarbe, unter allem anderen
+        drawWallPattern(look.wall, wallPalette(look.wall, e.isDark), topY)
         rr(e.wallLow, -200f, 470f, 790f, 96f)
         rr(e.baseboard, -200f, 466f, 790f, 5f, alpha = 0.5f)
         glow(du.first, du.second, 62f, 262f, 140f, 170f)
         glow(ben.first, ben.second, 328f, 262f, 140f, 170f)
-        withWindow { drawWindow(e, tod, streakDays) }
+        withWindow { drawWindow(e, tod, streakDays, look.window) }
         rr(e.baseboard, -200f, 560f, 790f, 10f)
-        // Dielen
-        val line = e.floorLine.copy(alpha = 0.7f)
-        listOf(604f, 646f, 700f, 764f, 832f).forEach { drawLine(line, Offset(-200f, it), Offset(590f, it), 2f) }
-        listOf(
-            Triple(570f, 604f, listOf(70f, 250f)), Triple(604f, 646f, listOf(150f, 320f)),
-            Triple(646f, 700f, listOf(40f, 210f)), Triple(700f, 764f, listOf(100f, 280f)),
-            Triple(764f, 832f, listOf(180f))
-        ).forEach { (top, bottom, xs) -> xs.forEach { x -> drawLine(line, Offset(x, top), Offset(x, bottom), 2f) } }
+        // Boden: Dielen, Eiche, Fischgrät, Schachbrett, Terrakotta oder Schiefer
+        drawFloorPattern(look.floor, floorPalette(look.floor, e.isDark))
         // Teppich
-        val (rugFill, rugEdge) = if (rosyRug) rosyRugColors(e.isDark) else e.rug to e.rugRing
-        ellipse(rugFill, 195f, 704f, 178f, 58f)
-        drawOval(
-            rugEdge, Offset(195f - 150f, 704f - 44f), Size(300f, 88f),
-            style = Stroke(3f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 9f)))
-        )
+        drawRug(look.rug, rugPalette(look.rug, e.isDark))
         // Tür in der Mitte der Rückwand (Blick in die Küche) mit Schild
         drawDoorway(e.isDark, DoorHint.KITCHEN)
         drawDoorSign(e.isDark, kitchenLabel, signFont)
@@ -597,7 +609,9 @@ private fun DrawScope.drawRoom(
     }
 }
 
-private fun DrawScope.drawWindow(e: CouplesExtras, tod: TimeOfDay, streakDays: Int) {
+private fun DrawScope.drawWindow(e: CouplesExtras, tod: TimeOfDay, streakDays: Int, view: String = "sky") {
+    // Mit einem Fensterblick aus dem Shop kommen Mond und Sterne erst nach der abgedunkelten Szenerie, sonst schluckt sie die Nacht
+    val scenery = view != "sky"
     val (top, bottom) = when (tod) {
         TimeOfDay.DAY -> Color(0xFFBBD6F4) to Color(0xFFF8E6CC)
         TimeOfDay.EVENING -> Color(0xFF6C5CA8) to Color(0xFFF2A98A)
@@ -609,7 +623,7 @@ private fun DrawScope.drawWindow(e: CouplesExtras, tod: TimeOfDay, streakDays: I
         Offset(139f, 154f), Size(112f, 142f), CornerRadius(6f)
     )
     when (tod) {
-        TimeOfDay.NIGHT -> {
+        TimeOfDay.NIGHT -> if (!scenery) {
             val star = Color(0xFFF1ECFF)
             listOf(152f to 170f, 176f to 196f, 160f to 250f, 232f to 168f, 238f to 240f, 186f to 272f)
                 .forEachIndexed { i, (x, y) -> drawCircle(star, if (i % 2 == 0) 1.6f else 1.2f, Offset(x, y)) }
@@ -631,24 +645,18 @@ private fun DrawScope.drawWindow(e: CouplesExtras, tod: TimeOfDay, streakDays: I
             ellipse(Color.White, 184f, 244f, 16f, 9f)
         }
     }
+    if (scenery) {
+        drawWindowScenery(view, tod)
+        if (tod == TimeOfDay.NIGHT) drawNightSkyOverScenery(EXTRA_STARS.take(streakDays.coerceIn(0, EXTRA_STARS.size)))
+    }
     rr(e.windowFrame, 192f, 154f, 6f, 142f)
     rr(e.windowFrame, 139f, 222f, 112f, 6f)
     rr(e.windowFrame, 125f, 300f, 140f, 9f, 3f)
 }
 
-internal fun DrawScope.drawLamp(e: CouplesExtras, shade: Color, on: Boolean) {
+internal fun DrawScope.drawLamp(e: CouplesExtras, shade: Color, on: Boolean, shape: String = "dome") {
     drawLine(e.cord, Offset(56f, -104f), Offset(56f, 38f), 3f)
-    val dome = Path().apply {
-        moveTo(18f, 78f)
-        quadraticTo(18f, 38f, 56f, 36f)
-        quadraticTo(94f, 38f, 94f, 78f)
-        close()
-    }
-    drawPath(dome, shade)
-    // Im hellen Thema bekommt eine leuchtende Lampe eine feine dunklere Kante, sonst verschwinden helle Töne auf der hellen Wand
-    if (on && !e.isDark) drawPath(dome, moodEdge(shade), style = Stroke(2.4f, join = StrokeJoin.Round))
-    val shine = Path().apply { moveTo(30f, 70f); quadraticTo(32f, 48f, 52f, 42f) }
-    drawPath(shine, Color.White.copy(alpha = 0.35f), style = Stroke(3f, cap = StrokeCap.Round))
+    drawLampShade(shape, shade, if (on && !e.isDark) moodEdge(shade) else null)
     val bulb = if (on) e.bulb else e.bulb.copy(alpha = 0.35f)
     ellipse(bulb, 56f, 78f, 38f, 5f, alpha = 0.95f)
     if (on) drawCircle(e.bulb, 16f, Offset(56f, 86f), alpha = 0.22f)
@@ -680,17 +688,6 @@ private fun DrawScope.drawShelf(e: CouplesExtras) {
     rr(e.rose, 48f, 146f, 12f, 44f); rr(e.dusk, 61f, 154f, 9f, 36f); rr(e.honey, 76f, 162f, 20f, 28f, 3f)
 }
 
-private fun DrawScope.drawChair(e: CouplesExtras) {
-    ellipse(Color.Black, 70f, 196f, 62f, 7f, alpha = e.shadowAlpha)
-    rr(e.chairDark, 16f, 30f, 108f, 120f, 30f)
-    rr(e.chair, 4f, 84f, 28f, 84f, 14f)
-    rr(e.chair, 108f, 84f, 28f, 84f, 14f)
-    rr(e.chairLight, 24f, 112f, 92f, 36f, 14f)
-    rr(e.chair, 20f, 142f, 100f, 26f, 10f)
-    rr(e.woodDark, 26f, 166f, 9f, 28f, 3f)
-    rr(e.woodDark, 105f, 166f, 9f, 28f, 3f)
-}
-
 /** Sternschnuppe quer durch die rechte Fensterscheibe, einmalig an Meilenstein-Tagen. */
 @Composable
 private fun ShootingStar(s: Float, originX: Float, originY: Float, onDone: () -> Unit) {
@@ -718,19 +715,24 @@ private fun ShootingStar(s: Float, originX: Float, originY: Float, onDone: () ->
  * Bilderrahmen mit Aufhängung (Entwurf: Bilderrahmen 16:9 und 1:1). Das Foto wird mittig auf das Format des Rahmens zugeschnitten
  * (16:9 oder 1:1), nie gestaucht; ohne Foto steht eine kleine Zeichnung im Rahmen.
  */
-private fun DrawScope.drawPhotoFrame(e: CouplesExtras, x: Float, y: Float, w: Float, h: Float, image: androidx.compose.ui.graphics.ImageBitmap?, wide: Boolean) {
-    val wood = if (e.isDark) Color(0xFF8A5C3C) else Color(0xFFB07A4E)
-    val woodDark = if (e.isDark) Color(0xFF4A2F22) else Color(0xFF7E5233)
-    val mat = if (e.isDark) Color(0xFF251C42) else Color(0xFFFFFFFF)
+private fun DrawScope.drawPhotoFrame(
+    e: CouplesExtras, x: Float, y: Float, w: Float, h: Float, image: androidx.compose.ui.graphics.ImageBitmap?, wide: Boolean, style: FrameStyle = frameStyle("wood", e.isDark)
+) {
+    val wood = style.outer
+    val woodDark = style.inner
+    val mat = style.mat
     val shadow = Color.Black.copy(alpha = if (e.isDark) 0.35f else 0.18f)
     // Aufhängung: zwei Fäden zu einem Nagel
     val nailX = x + w / 2
     val nailY = y - if (wide) 11f else 8f
     val wireTop = if (wide) y + 0f else y + 0f
-    drawPath(Path().apply {
-        moveTo(x + w * 0.28f, wireTop); lineTo(nailX, nailY); lineTo(x + w * 0.72f, wireTop)
-    }, woodDark.copy(alpha = 0.8f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.1f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-    drawCircle(woodDark, 1.8f, Offset(nailX, nailY))
+    // Der Polaroid klebt mit Tape an der Wand, ohne Faden
+    if (!style.tape) {
+        drawPath(Path().apply {
+            moveTo(x + w * 0.28f, wireTop); lineTo(nailX, nailY); lineTo(x + w * 0.72f, wireTop)
+        }, woodDark.copy(alpha = 0.8f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.1f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        drawCircle(woodDark, 1.8f, Offset(nailX, nailY))
+    }
     drawRoundRect(shadow, Offset(x + 2f, y + 4f), Size(w, h), CornerRadius(3f))
     drawRoundRect(wood, Offset(x, y), Size(w, h), CornerRadius(3f))
     drawRoundRect(woodDark, Offset(x + 3f, y + 3f), Size(w - 6f, h - 6f), CornerRadius(1.5f))
@@ -771,6 +773,7 @@ private fun DrawScope.drawPhotoFrame(e: CouplesExtras, x: Float, y: Float, w: Fl
     }
     // Glasreflex
     drawPath(Path().apply { moveTo(ix, iy); lineTo(ix + iw * 0.32f, iy); lineTo(ix + iw * 0.1f, iy + ih); lineTo(ix, iy + ih); close() }, Color.White.copy(alpha = 0.1f))
+    if (style.tape) drawFrameTape(nailX, y + 1f)
 }
 
 

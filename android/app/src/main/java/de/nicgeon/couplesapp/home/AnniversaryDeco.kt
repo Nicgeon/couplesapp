@@ -133,7 +133,9 @@ internal fun DrawScope.drawPartyHat(x: Float, y: Float, col: Color, k: Float = 1
 }
 
 /** Wo der Hut auf der Pose sitzt, im 200er Raster der Haustier-Grafik: Fußpunkt (x, y), Neigung und Größe. */
-private class HatSpot(val x: Float, val y: Float, val rot: Float, val k: Float)
+internal class HatSpot(val x: Float, val y: Float, val rot: Float, val k: Float)
+
+internal fun hatSpotFor(species: String, pose: PetPose): HatSpot? = hatSpot(species, pose)
 
 private fun hatSpot(species: String, pose: PetPose): HatSpot? = when {
     pose == PetPose.AWAY -> null // der Sessel ist leer
@@ -161,8 +163,8 @@ internal fun DrawScope.drawPetHatInImage(dark: Boolean, species: String, pose: P
 }
 
 /** Der Partyhut des Haustiers im Sessel der Wohnzimmer-Szene. */
-internal fun DrawScope.drawPetHat(dark: Boolean, species: String, pose: PetPose) {
-    withTransform({ translate(PET_X, PET_Y) }) { drawPetHatInImage(dark, species, pose) }
+internal fun DrawScope.drawPetHat(dark: Boolean, species: String, pose: PetPose, seatDy: Float = 0f) {
+    withTransform({ translate(PET_X, PET_Y + seatDy) }) { drawPetHatInImage(dark, species, pose) }
 }
 
 // ---------------------------------------------------------------------------------------------

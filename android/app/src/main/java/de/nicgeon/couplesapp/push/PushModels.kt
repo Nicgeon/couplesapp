@@ -108,6 +108,8 @@ data class PushEvent(
             "purchase" -> t(R.string.push_points_purchase, n)
             "purchase_done" -> t(R.string.push_points_purchase_done, n)
             "purchase_returned" -> t(R.string.push_points_purchase_returned, n)
+            "surprise" -> t(R.string.push_points_surprise, n)
+            "surprise_opened" -> t(R.string.push_points_surprise_opened, n)
             "amends_new" -> t(R.string.push_points_amends_new, n)
             "amends_reported" -> t(R.string.push_points_amends_reported, n)
             "amends_confirmed" -> t(R.string.push_points_amends_confirmed, n)

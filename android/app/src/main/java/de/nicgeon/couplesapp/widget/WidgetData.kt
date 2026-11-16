@@ -48,6 +48,8 @@ data class WidgetSnapshot(
     val countdowns: List<CountdownItem>? = null,
     val daily: WidgetDaily? = null,
     val points: WidgetPoints? = null,
+    /** Der Look des Paars aus dem Shop (Rubrik zu Kennung); leer = Standard. Wand, Boden, Teppich, Fenster, Sessel, Fell und Outfit der Widgets folgen ihm. */
+    val look: Map<String, String> = emptyMap(),
     /** Wann zuletzt etwas geladen werden konnte (Millisekunden); 0 = noch nie. */
     val updatedAt: Long = 0L,
     /** Der letzte Versuch ist gescheitert (kein Netz): die Widgets zeigen dann „Stand 14:02“. */
@@ -115,6 +117,6 @@ fun mergeSnapshot(prev: WidgetSnapshot, fetch: WidgetFetch, now: Long): WidgetSn
     fetch.pet?.getOrNull()?.let { next = next.copy(pet = it) }
     fetch.countdowns?.getOrNull()?.let { next = next.copy(countdowns = it.countdowns) }
     fetch.daily?.getOrNull()?.let { next = next.copy(daily = WidgetDaily(it.day, it.text, mine = it.myAnswer != null, partner = it.partnerAnswered)) }
-    fetch.points?.getOrNull()?.let { next = next.copy(points = WidgetPoints(it.balance)) }
+    fetch.points?.getOrNull()?.let { next = next.copy(points = WidgetPoints(it.balance), look = it.shopLook.picks) }
     return next.copy(updatedAt = if (any) now else prev.updatedAt, offline = !any)
 }

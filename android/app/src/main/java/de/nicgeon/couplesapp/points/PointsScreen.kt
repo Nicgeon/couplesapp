@@ -62,11 +62,15 @@ fun PointsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
     var showReset by remember { mutableStateOf(false) }
     var buyOffer by remember { mutableStateOf<Offer?>(null) }
     var buyItem by remember { mutableStateOf<ShopItem?>(null) }
+    // Das Haustier in den Vorschauen des Zimmers: Katze oder Hund, wie es bei euch sitzt
+    val petFlow = remember(viewModel.petRepository, token) { viewModel.petRepository.observePet(token) }
+    val petResource by petFlow.collectAsState(initial = Resource.Loading(null))
+    val petSpecies = petResource.data?.species ?: "cat"
     // Käufe, zu denen der Gutschein schon ausgestellt ist (nur die Bestätigung des Kaufs fehlt noch): sonst entstünde beim zweiten Tippen ein zweiter
     var issued by remember { mutableStateOf(setOf<String>()) }
 
     suspend fun reload() {
-        api.points(token).onSuccess { o -> overview = o; loadError = ""; viewModel.pointsSummary = PointsSummary(o.balance, o.items) }.onFailure { loadError = it.userMessage() }
+        api.points(token).onSuccess { o -> overview = o; loadError = ""; viewModel.pointsSummary = PointsSummary(o.balance, o.items, o.look, o.gifts) }.onFailure { loadError = it.userMessage() }
         api.shop(token).onSuccess { shop = it }
     }
     LaunchedEffect(token) { reload() }
@@ -130,9 +134,10 @@ fun PointsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
                         onBack = { go(PAGE_MAIN) }, onTab = { tab = it; error = "" }, onBuyOffer = { error = ""; buyOffer = it }, onBuyItem = { error = ""; buyItem = it },
                         onOffers = { go(PAGE_OFFERS) },
                         onPurchase = { id, action -> act({ api.purchaseAction(token, id, action) }, onOk = { issued = issued - id }) },
-                        onIssueVoucher = ::issueVoucher
+                        onIssueVoucher = ::issueVoucher,
+                        onApplyLook = { slot, id -> act({ api.setLook(token, slot, id) }) }
                     ),
-                    issued
+                    issued, petSpecies
                 )
             }
             PAGE_OFFERS -> {
@@ -174,6 +179,17 @@ fun PointsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
         BuySheet(offer, shop?.balance ?: o.balance, partnerName, busy, error, onBuy = { act({ api.buyOffer(token, offer.id) }, onOk = { buyOffer = null }) }, onDismiss = { buyOffer = null })
     }
     buyItem?.let { item ->
-        ItemBuyDialog(item, shop?.balance ?: o.balance, busy, error, onBuy = { act({ api.buyItem(token, item.key) }, onOk = { buyItem = null }) }, onDismiss = { buyItem = null })
+        ItemBuySheet(
+            item, shop?.balance ?: o.balance, partnerName, shop?.shopLook ?: ShopLook.Default, petSpecies, o.rules.reasonMax, shop?.gifts?.size ?: o.gifts.size, busy, error,
+            onBuy = { gift, message ->
+                act({
+                    val bought = api.buyItem(token, item.key, gift, message)
+                    // Ein gekauftes Stück der Rubriken steht gleich im Zimmer (eine Überraschung erst nach dem Auspacken)
+                    if (bought.isSuccess && !gift) splitItemKey(item.key)?.let { (slot, id) -> api.setLook(token, slot, id) }
+                    bought
+                }, onOk = { buyItem = null })
+            },
+            onDismiss = { buyItem = null }
+        )
     }
 }

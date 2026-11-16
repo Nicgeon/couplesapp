@@ -58,7 +58,8 @@ import java.util.UUID
 
 @Serializable data class PointsOverview(
     val balance: Int, val partnerBalance: Int, val history: List<PointEntryDto>, val amends: List<AmendsDto>,
-    val resetPreview: ResetPreviewDto?, val rules: PointRulesDto, val items: List<String>
+    val resetPreview: ResetPreviewDto?, val rules: PointRulesDto, val items: List<String>,
+    val look: Map<String, String> = emptyMap(), val gifts: List<GiftDto> = emptyList()
 )
 
 /** Eine ungeöffnete Überraschung: [fromMe] habe ich sie gekauft (sonst ist sie für mich); [key] sieht nur, wer sie auspackt oder zurücknimmt, die Szene zeigt nur das Paket. */
@@ -189,7 +190,10 @@ private fun overviewOf(userId: UUID, access: PointsAccess): PointsOverview = tra
     val amends = Amends.select {
         (Amends.coupleId eq access.coupleId) and (Amends.status inList listOf("open", "reported")) and ((Amends.debtorId eq me) or (Amends.proposerId eq me))
     }.orderBy(Amends.createdAt, SortOrder.DESC).map { amendsDto(it, me) }
-    PointsOverview(balance, partnerBalance, history, amends, resetPreviewIn(access, me, partnerBalance), rulesDto(), ownedItemsIn(access.coupleId))
+    PointsOverview(
+        balance, partnerBalance, history, amends, resetPreviewIn(access, me, partnerBalance), rulesDto(), ownedItemsIn(access.coupleId),
+        lookIn(access.coupleId), giftsIn(access.coupleId, me)
+    )
 }
 
 private fun ownedItemsIn(coupleId: UUID): List<String> = CoupleItems.select { CoupleItems.coupleId eq coupleId }.map { it[CoupleItems.itemKey] }

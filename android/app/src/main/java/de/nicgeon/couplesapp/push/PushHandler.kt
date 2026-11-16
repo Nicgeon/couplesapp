@@ -72,7 +72,8 @@ object PushHandler {
         event.isCountdown -> NotifOpen.action(ACTION_OPEN_COUNTDOWN)
         event.isHug -> NotifOpen.action(ACTION_OPEN_HUG)
         else -> when (event.type) {
-            PushEventType.POINTS -> NotifOpen.action(ACTION_OPEN_POINTS)
+            // Eine Überraschung liegt im Wohnzimmer, auch die ausgepackte zeigt sich dort; alles andere führt zu den Punkten
+            PushEventType.POINTS -> if (event.action == "surprise" || event.action == "surprise_opened") NotifOpen.target(WidgetTarget.HOME) else NotifOpen.action(ACTION_OPEN_POINTS)
             PushEventType.PARTNER_LIST -> NotifOpen.action(ACTION_OPEN_LISTS)
             PushEventType.PHOTO_SOURCE -> NotifOpen.action(ACTION_OPEN_PHOTO_SOURCE)
             PushEventType.GAME -> NotifOpen.action(ACTION_OPEN_GAMES)
@@ -114,7 +115,8 @@ object PushHandler {
             PushEventType.DAILY_NEW, PushEventType.PARTNER_DAILY -> prefs.daily
             PushEventType.WEEKLY_REVIEW -> prefs.review
             PushEventType.TOUCH -> prefs.touch
-            PushEventType.POINTS -> prefs.points
+            // „look“ (die andere Person hat im Zimmer etwas umgestellt) ist still: die App lädt nach, eine Mitteilung gibt es nicht
+            PushEventType.POINTS -> prefs.points && event.action != "look"
             PushEventType.PARTNER_LIST -> prefs.lists
             PushEventType.PHOTO_SOURCE -> prefs.memories
             PushEventType.GAME -> prefs.games

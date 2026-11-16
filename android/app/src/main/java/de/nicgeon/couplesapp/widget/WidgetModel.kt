@@ -22,6 +22,7 @@ import de.nicgeon.couplesapp.mood.moodLabelFor
 import de.nicgeon.couplesapp.pet.PetPose
 import de.nicgeon.couplesapp.pet.displayPose
 import de.nicgeon.couplesapp.pet.poseLabel
+import de.nicgeon.couplesapp.points.ShopLook
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -195,6 +196,7 @@ fun roomStateFor(input: WidgetInput, dark: Boolean): RoomState {
         petSpecies = pet?.species, petName = pet?.name, petPose = pet?.let { petPoseNow(it) } ?: PetPose.IDLE,
         timeOfDay = if (input.windowTime) TimeOfDay.forHour(input.now.hour) else if (dark) TimeOfDay.NIGHT else TimeOfDay.DAY,
         streakDays = snap.streak?.current ?: 0, plantWilt = snap.streak?.wilt ?: 0,
-        countdown = if (snap.countdowns == null) CountdownCalendar.Hidden else pick.face, deco = deco
+        countdown = if (snap.countdowns == null) CountdownCalendar.Hidden else pick.face, deco = deco,
+        look = ShopLook(snap.look)
     )
 }

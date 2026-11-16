@@ -4,6 +4,7 @@ import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.QuestionAnswer
@@ -74,6 +75,8 @@ fun RoomList(
     onCountdown: () -> Unit = {},
     onPoints: () -> Unit = {},
     onGames: () -> Unit = {},
+    /** Ein Paket im Zimmer: auspacken oder ansehen (in der Szene liegt es auf dem Teppich) */
+    onGift: (de.nicgeon.couplesapp.points.ShopGift) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val extras = CouplesTheme.extras
@@ -102,7 +105,7 @@ fun RoomList(
                 contentAlignment = Alignment.Center
             ) {
                 state.petSpecies?.let {
-                    Image(painter = painterResource(poseDrawable(it, state.petPose)), contentDescription = null, modifier = Modifier.size(76.dp))
+                    de.nicgeon.couplesapp.pet.PetImage(it, state.petPose, Modifier.size(76.dp), look = state.look)
                 } ?: Icon(Icons.Outlined.Pets, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
             }
             Spacer(Modifier.width(16.dp))
@@ -168,6 +171,17 @@ fun RoomList(
             dark = extras.isDark,
             onClick = onCountdown
         )
+        // Überraschungen im Zimmer: eine Zeile je Paket, gleich über den Punkten
+        state.gifts.forEach { gift ->
+            ListLink(
+                title = if (gift.fromMe) t(R.string.points_gift_cd_mine) else t(R.string.points_gift_title_theirs, state.partnerName),
+                subtitle = if (gift.fromMe) t(R.string.points_gift_take_back_info) else t(R.string.points_gift_sub_theirs),
+                icon = Icons.Outlined.CardGiftcard,
+                family = MoodFamily.JOY,
+                dark = extras.isDark,
+                onClick = { onGift(gift) }
+            )
+        }
         ListLink(
             title = t(R.string.points_title),
             subtitle = state.points?.let { t(R.string.points_list_sub, it) } ?: t(R.string.points_shop),

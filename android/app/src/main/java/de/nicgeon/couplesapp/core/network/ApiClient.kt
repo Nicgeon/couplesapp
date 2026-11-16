@@ -2,6 +2,8 @@ package de.nicgeon.couplesapp.core.network
 
 import de.nicgeon.couplesapp.points.BuyRequest
 import de.nicgeon.couplesapp.points.GiveRequest
+import de.nicgeon.couplesapp.points.ItemBuyRequest
+import de.nicgeon.couplesapp.points.LookRequest
 import de.nicgeon.couplesapp.points.OfferRequest
 import de.nicgeon.couplesapp.points.PointsOverview
 import de.nicgeon.couplesapp.points.PointsSummary
@@ -1003,8 +1005,22 @@ class ApiClient(
         client.post("$baseUrl/points/shop/purchases/$id/$action") { auth(token) }.body()
     }
 
-    suspend fun buyItem(token: String, key: String): Result<ShopOverview> = runCatching {
-        client.post("$baseUrl/points/shop/items/$key/buy") { auth(token) }.body()
+    /** Zubehör oder ein Stück einer Rubrik kaufen (`wall:sage`); mit [gift] als Überraschung für die andere Person, [message] ist der kurze Gruß dazu. */
+    suspend fun buyItem(token: String, key: String, gift: Boolean = false, message: String = ""): Result<ShopOverview> = runCatching {
+        client.post("$baseUrl/points/shop/items/$key/buy") {
+            auth(token)
+            if (gift) { contentType(ContentType.Application.Json); setBody(ItemBuyRequest(gift = true, message = message)) }
+        }.body()
+    }
+
+    /** Wählt den Eintrag einer Rubrik für das Paar; [item] leer = der Standard. Antwort ist der Look je Rubrik. */
+    suspend fun setLook(token: String, slot: String, item: String): Result<Map<String, String>> = runCatching {
+        client.put("$baseUrl/points/look") { auth(token); contentType(ContentType.Application.Json); setBody(LookRequest(slot, item)) }.body()
+    }
+
+    /** Eine Überraschung auspacken (nur die beschenkte Person) oder zurücknehmen (nur die schenkende Person); [action]: open oder cancel. */
+    suspend fun giftAction(token: String, id: String, action: String): Result<ShopOverview> = runCatching {
+        client.post("$baseUrl/points/shop/gifts/$id/$action") { auth(token) }.body()
     }
 
     suspend fun sendTouch(token: String, kind: String): Result<TouchSendResult> = runCatching {

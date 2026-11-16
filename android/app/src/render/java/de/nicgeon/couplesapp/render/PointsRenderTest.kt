@@ -63,7 +63,7 @@ class PointsRenderTest : RenderTestBase() {
         if (debt) -30 else balance, 85, history, amends, preview, rules, listOf("lights", "ball")
     )
     private val offers = listOf(Offer("o1", "Du suchst den Film aus", 20), Offer("o2", "Frühstück ans Bett", 40), Offer("o3", "Massage", 50), Offer("o4", "Date-Abend nach Wahl", 150))
-    private val items = listOf("monstera" to 60, "lights" to 40, "candles" to 25, "rug" to 30, "frames" to 35, "cushion" to 30, "ball" to 15, "cactus" to 20)
+    private val items = listOf("monstera" to 60, "lights" to 40, "candles" to 25, "frames" to 35, "cushion" to 30, "ball" to 15, "cactus" to 20)
         .map { (k, p) -> ShopItem(k, p, owned = k in setOf("candles", "ball"), boughtByMe = k == "ball") }
     private val shop = ShopOverview(120, offers, offers.take(3).map { it.copy(id = "m" + it.id) }, emptyList(), items, rules)
     // Gutschein-Angebote und gekaufte Gutscheine: Ben bietet „Kinoabend“ an, Anna hat „Date-Abend“ als Gutschein gekauft (Ben stellt ihn aus) und Ben einen von ihr
@@ -114,7 +114,7 @@ class PointsRenderTest : RenderTestBase() {
     private fun room(name: String, dark: Boolean, points: Int?, items: Set<String>, lang: String = "de") = render(name, dark, 390, 768, lang = lang) {
         LivingRoomScene(state = sampleState(dark).copy(points = points, items = items), onMyLamp = {}, onPartnerLamp = {}, onShelf = {}, onChair = {})
     }
-    private val allItems = setOf("monstera", "lights", "candles", "rug", "frames", "cushion", "ball", "cactus")
+    private val allItems = setOf("monstera", "lights", "candles", "frames", "cushion", "ball", "cactus")
     @Test fun roomPiggyLight() = room("points_room_piggy_light", false, 120, emptySet())
     @Test fun roomPiggyDark() = room("points_room_piggy_dark", true, 120, emptySet())
     @Test fun roomPiggyDebt() = room("points_room_piggy_debt", false, -30, emptySet())

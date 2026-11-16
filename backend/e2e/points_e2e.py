@@ -270,6 +270,7 @@ s, lk = req("PUT", "/points/look", dd1, {"slot": "wall", "item": "sage"})
 chk("beide dürfen wählen, es gilt für das Paar", s == 200 and lk == {"wall": "sage"} and req("GET", "/points/summary", dd2)[1].get("look") == {"wall": "sage"}, (s, lk))
 chk("ein Fell lässt sich nicht als Wand wählen 409", req("PUT", "/points/look", dd1, {"slot": "wall", "item": "silver"})[0] == 409)
 chk("anderes Paar sieht den Look nicht", req("GET", "/points/summary", cc2)[1].get("look", {}) == {})
+chk("GET /points trägt Look und Pakete mit (die Punkte-Seite überschreibt den Look der App nicht)", req("GET", "/points", dd2)[1].get("look") == {"wall": "sage"} and isinstance(req("GET", "/points", dd2)[1].get("gifts"), list))
 chk("Fehlertext englisch", "own" in (req("PUT", "/points/look", dd1, {"slot": "chair", "item": "wing"}, lang="en")[1] or {}).get("error", ""))
 
 b0 = bal(dd2)

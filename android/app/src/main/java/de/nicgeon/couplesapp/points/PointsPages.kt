@@ -160,12 +160,16 @@ internal fun Hint(text: String) {
 
 internal class ShopActions(
     val onBack: () -> Unit, val onTab: (Int) -> Unit, val onBuyOffer: (Offer) -> Unit, val onBuyItem: (ShopItem) -> Unit, val onOffers: () -> Unit,
-    val onPurchase: (id: String, action: String) -> Unit, val onIssueVoucher: (Purchase) -> Unit = {}
+    val onPurchase: (id: String, action: String) -> Unit, val onIssueVoucher: (Purchase) -> Unit = {},
+    /** Ein Stück der Rubrik [slot] für das Paar wählen (es gehört ihm schon oder ist der Standard) */
+    val onApplyLook: (slot: String, id: String) -> Unit = { _, _ -> }
 )
 
 /** Der Shop mit den Reitern „Von Ben“, „Zimmer“ und „Gutscheine“. */
 @Composable
-internal fun ShopPage(shop: ShopOverview, partnerName: String, tab: Int, busy: Boolean, error: String, actions: ShopActions, issued: Set<String> = emptySet()) {
+internal fun ShopPage(
+    shop: ShopOverview, partnerName: String, tab: Int, busy: Boolean, error: String, actions: ShopActions, issued: Set<String> = emptySet(), petSpecies: String = "cat", roomCat: String = CAT_ACC
+) {
     PointsPage(title = t(R.string.points_shop_title), onBack = actions.onBack) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(t(R.string.points_your_balance), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
@@ -176,7 +180,7 @@ internal fun ShopPage(shop: ShopOverview, partnerName: String, tab: Int, busy: B
         Spacer(Modifier.height(6.dp))
         when (tab) {
             0 -> OffersTab(shop, partnerName, busy, actions, issued)
-            1 -> RoomTab(shop, partnerName, actions)
+            1 -> RoomTab(shop, partnerName, petSpecies, busy, actions, roomCat)
             else -> VouchersTab(shop, partnerName, busy, actions, issued)
         }
         ErrorLine(error)
@@ -267,7 +271,7 @@ private fun MyOffersRow(shop: ShopOverview, partnerName: String, actions: ShopAc
 
 /** Die Preis-Pille; zu teuer = grau und nicht antippbar. */
 @Composable
-private fun PricePill(price: Int, enabled: Boolean, description: String, onClick: () -> Unit) {
+internal fun PricePill(price: Int, enabled: Boolean, description: String, onClick: () -> Unit) {
     Surface(
         shape = CircleShape, color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
         contentColor = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -277,41 +281,6 @@ private fun PricePill(price: Int, enabled: Boolean, description: String, onClick
             Text(price.toString(), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
         }
     }
-}
-
-@Composable
-private fun RoomTab(shop: ShopOverview, partnerName: String, actions: ShopActions) {
-    val extras = CouplesTheme.extras
-    val items = ACCESSORY_KEYS.mapNotNull { key -> shop.items.firstOrNull { it.key == key } }
-    items.chunked(2).forEach { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            row.forEach { item ->
-                val name = itemName(item.key)
-                val missing = missingPoints(shop.balance, item.price)
-                PointsCard(modifier = Modifier.weight(1f), padding = 10) {
-                    Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(if (item.owned) soft(extras.sage) else MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                        AccessoryArt(item.key, Modifier.fillMaxWidth(0.9f))
-                    }
-                    Text(name, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(top = 8.dp))
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        if (item.owned) {
-                            Row(Modifier.heightIn(min = 48.dp).semantics(mergeDescendants = true) {
-                                contentDescription = name + ", " + (if (item.boughtByMe) t(R.string.points_item_owned) else t(R.string.points_item_owned_by, partnerName))
-                            }, verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.Check, contentDescription = null, tint = extras.sage, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text(t(R.string.points_item_owned), style = MaterialTheme.typography.labelLarge, color = extras.sage)
-                            }
-                        } else {
-                            PricePill(item.price, enabled = missing == 0, description = t(R.string.points_buy_title, name)) { actions.onBuyItem(item) }
-                        }
-                    }
-                }
-            }
-            if (row.size == 1) Spacer(Modifier.weight(1f))
-        }
-    }
-    Hint(t(R.string.points_room_info))
 }
 
 /** Gutscheine für Punkte: Angebote, die der Partner als Gutschein ausstellt (sie landen bei BonBon, die Punkte verwaltet die Couples-App). */
@@ -381,25 +350,6 @@ internal fun BuySheetContent(offer: Offer, balance: Int, partnerName: String, bu
         PillButton(t(R.string.points_buy_btn, offer.price), enabled = !busy) { onBuy() }
         TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t(R.string.common_abbrechen)) }
     }
-}
-
-/** Zubehör kaufen: eine kurze Rückfrage mit Stand danach. */
-@Composable
-internal fun ItemBuyDialog(item: ShopItem, balance: Int, busy: Boolean, error: String, onBuy: () -> Unit, onDismiss: () -> Unit) {
-    val name = itemName(item.key)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(t(R.string.points_buy_title, name)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                AccessoryArt(item.key, Modifier.fillMaxWidth(0.6f).align(Alignment.CenterHorizontally))
-                Text(t(R.string.points_buy_after) + ": " + t(R.string.points_amount_cd, balance - item.price), style = MaterialTheme.typography.bodyMedium)
-                ErrorLine(error)
-            }
-        },
-        confirmButton = { TextButton(onClick = onBuy, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(t(R.string.points_buy_btn, item.price)) } },
-        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(t(R.string.common_abbrechen)) } }
-    )
 }
 
 // ---------------------------------------------------------------------------------------------------------------- Mein Angebot

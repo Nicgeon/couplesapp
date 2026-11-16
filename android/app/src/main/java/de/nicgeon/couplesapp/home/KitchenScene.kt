@@ -33,6 +33,7 @@ import de.nicgeon.couplesapp.countdown.AnniversaryDeco
 import de.nicgeon.couplesapp.core.theme.CouplesExtras
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import de.nicgeon.couplesapp.core.theme.LocalCouplesUi
+import de.nicgeon.couplesapp.points.ShopLook
 import kotlin.math.min
 
 /**
@@ -53,7 +54,9 @@ fun KitchenScene(
     onTagUsed: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val extras = CouplesTheme.extras
+    val themeExtras = CouplesTheme.extras
+    // Wand und Boden der Küche folgen dem Look aus dem Shop wie das Wohnzimmer
+    val extras = remember(themeExtras, state.look) { themeExtras.withLook(state.look) }
     val context = LocalContext.current
     val signFont = remember(context) { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.figtree) }
     val caveat = remember(context) { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.caveat_bold) }
@@ -72,7 +75,7 @@ fun KitchenScene(
         val use: (String, () -> Unit) -> (() -> Unit) = { id, action -> { onTagUsed(id); action() } }
 
         Box(
-            Modifier.fillMaxSize().drawBehind { drawKitchen(extras, s, originX, originY, state.timeOfDay, livingLabel, signFont, state.deco) }
+            Modifier.fillMaxSize().drawBehind { drawKitchen(extras, s, originX, originY, state.timeOfDay, livingLabel, signFont, state.deco, state.look, -originY / s) }
         )
 
         // Tür in der Mitte der Rückwand: zurück ins Wohnzimmer
@@ -183,7 +186,8 @@ private class KitchenColors(dark: Boolean) {
 }
 
 private fun DrawScope.drawKitchen(
-    e: CouplesExtras, s: Float, ox: Float, oy: Float, tod: TimeOfDay, livingLabel: String, signFont: android.graphics.Typeface?, deco: AnniversaryDeco
+    e: CouplesExtras, s: Float, ox: Float, oy: Float, tod: TimeOfDay, livingLabel: String, signFont: android.graphics.Typeface?, deco: AnniversaryDeco,
+    look: ShopLook = ShopLook.Default, topY: Float = 0f
 ) {
     val dark = e.isDark
     val k = KitchenColors(dark)
@@ -192,14 +196,20 @@ private fun DrawScope.drawKitchen(
     drawRect(e.wall, Offset.Zero, Size(size.width, floorTop))
     drawRect(e.floor, Offset(0f, floorTop), Size(size.width, size.height - floorTop))
     withTransform({ translate(ox, oy); scale(s, s, pivot = Offset.Zero) }) {
+        // Tapete über dem Fliesenspiegel
+        drawWallPattern(look.wall, wallPalette(look.wall, dark), topY, bottomY = 330f)
         // Fliesenspiegel
         for (i in -8..21) for (j in 0 until 5) {
             rr(if (Math.floorMod(i + 11 + j, 2) == 0) k.tile1 else k.tile2, i * 30f, 330f + j * 30f, 30f, 30f, alpha = 0.7f)
         }
         rr(k.woodDark, -250f, 560f, 890f, 10f, alpha = 0.25f)
-        // Dielen
-        var x = -288f
-        while (x < 640f) { rr(k.floorB, x, KITCHEN_FLOOR_Y, 48f, 300f); x += 96f }
+        // Boden: Fischgrät und Schachbrett wie im Wohnzimmer, sonst wechselnde Dielen (in der Standardfarbe wie immer)
+        if (look.floor == "herring" || look.floor == "checker") drawFloorPattern(look.floor, floorPalette(look.floor, dark))
+        else {
+            val plank = if (look.floor == "planks") k.floorB else e.floorLine.copy(alpha = 0.5f)
+            var x = -288f
+            while (x < 640f) { rr(plank, x, KITCHEN_FLOOR_Y, 48f, 300f); x += 96f }
+        }
 
         drawKitchenWindow(k, tod, dark)
         drawKitchenShelfAndClock(k)

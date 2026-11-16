@@ -250,6 +250,60 @@ chk("Export: points.json mit Stand, Verlauf und Zubehör", z is not None and pj.
 chk("Export: Grund bei Annas eigenem Verlauf nur auf ihrem Stand (Ben-Buchungen stehen nicht dabei)", all(e["by"] in ("partner", "system", "me") for e in pj.get("history", [])))
 chk("Export: README nennt points.json", z is not None and b"points.json" in z.read("README.txt"))
 
+# --- Look: Rubriken, Auswahl und Überraschungen ---
+dd1, dd2 = pair("d", "Dora", "Dirk")
+for _ in range(4): give(dd1, "gift", 100, "x")   # Dirk: 400
+for _ in range(2): give(dd2, "gift", 100, "x")   # Dora: 200
+sh = req("GET", "/points/shop", dd2)[1]
+keys = {i["key"] for i in sh["items"]}
+chk("Shop: Zubehör und Einträge der Rubriken, der alte Teppich heißt jetzt rug:rosy", "monstera" in keys and "wall:sage" in keys and "coat:lavender" in keys and "rug:rosy" in keys and "rug" not in keys, sorted(keys))
+chk("Shop: Look leer, keine Pakete", sh.get("look", {}) == {} and sh.get("gifts", []) == [], sh)
+chk("unbekannte Rubrik 404", req("PUT", "/points/look", dd2, {"slot": "shoes", "item": "x"})[0] == 404)
+chk("Ungekauftes wählen 409", req("PUT", "/points/look", dd2, {"slot": "wall", "item": "sage"})[0] == 409)
+chk("der Standard ist immer wählbar", req("PUT", "/points/look", dd2, {"slot": "wall", "item": ""})[0] == 200)
+chk("der Standard ist nicht kaufbar 404", req("POST", "/points/shop/items/wall:lilac/buy", dd2)[0] == 404)
+chk("unbekannter Eintrag 404", req("POST", "/points/shop/items/wall:neon/buy", dd2)[0] == 404)
+s, o = req("POST", "/points/shop/items/wall:sage/buy", dd2)
+chk("Eintrag kaufen: gehört dem Paar, bezahlt von Dirk", s == 200 and any(i["key"] == "wall:sage" and i["owned"] and i["boughtByMe"] for i in o["items"]), o)
+chk("zweimal kaufen 409", req("POST", "/points/shop/items/wall:sage/buy", dd1)[0] == 409)
+s, lk = req("PUT", "/points/look", dd1, {"slot": "wall", "item": "sage"})
+chk("beide dürfen wählen, es gilt für das Paar", s == 200 and lk == {"wall": "sage"} and req("GET", "/points/summary", dd2)[1].get("look") == {"wall": "sage"}, (s, lk))
+chk("ein Fell lässt sich nicht als Wand wählen 409", req("PUT", "/points/look", dd1, {"slot": "wall", "item": "silver"})[0] == 409)
+chk("anderes Paar sieht den Look nicht", req("GET", "/points/summary", cc2)[1].get("look", {}) == {})
+chk("Fehlertext englisch", "own" in (req("PUT", "/points/look", dd1, {"slot": "chair", "item": "wing"}, lang="en")[1] or {}).get("error", ""))
+
+b0 = bal(dd2)
+chk("Gruß mit 61 Zeichen 400", req("POST", "/points/shop/items/chair:wing/buy", dd2, {"gift": True, "message": "x" * 61})[0] == 400)
+s, o = req("POST", "/points/shop/items/chair:wing/buy", dd2, {"gift": True, "message": "Für dich"})
+chk("Überraschung kaufen: Punkte weg, das Stück gehört dem Paar noch nicht", s == 200 and bal(dd2) == b0 - 90 and not any(i["key"] == "chair:wing" and i["owned"] for i in o["items"]) and len(o["gifts"]) == 1 and o["gifts"][0]["fromMe"] is True, o)
+gid = o["gifts"][0]["id"]
+g1 = req("GET", "/points/summary", dd1)[1]["gifts"]
+chk("Dora sieht ein Paket mit dem Gruß, nicht von sich", len(g1) == 1 and g1[0]["fromMe"] is False and g1[0]["message"] == "Für dich", g1)
+chk("dasselbe zweimal verpacken 409", req("POST", "/points/shop/items/chair:wing/buy", dd1, {"gift": True})[0] == 409)
+chk("auch kaufen geht nicht, solange das Paket liegt 409", req("POST", "/points/shop/items/chair:wing/buy", dd1)[0] == 409)
+chk("nur wer es bekommt, packt aus", req("POST", f"/points/shop/gifts/{gid}/open", dd2)[0] == 409)
+chk("nur wer es gekauft hat, nimmt zurück", req("POST", f"/points/shop/gifts/{gid}/cancel", dd1)[0] == 409)
+chk("kaputte Paket-ID 404", req("POST", f"/points/shop/gifts/{uuid.uuid4()}/open", dd1)[0] == 404)
+chk("anderes Paar kann nicht auspacken 404", req("POST", f"/points/shop/gifts/{gid}/open", cc1)[0] == 404)
+s, o = req("POST", f"/points/shop/gifts/{gid}/open", dd1)
+chk("Auspacken: das Stück gehört jetzt dem Paar, gekauft von Dirk, das Paket ist weg", s == 200 and any(i["key"] == "chair:wing" and i["owned"] and not i["boughtByMe"] for i in o["items"]) and o["gifts"] == [], o)
+chk("zweites Auspacken 409", req("POST", f"/points/shop/gifts/{gid}/open", dd1)[0] == 409)
+chk("danach wählbar", req("PUT", "/points/look", dd1, {"slot": "chair", "item": "wing"})[0] == 200)
+
+req("POST", "/points/shop/items/coat:night/buy", dd2, {"gift": True, "message": ""})
+b1 = bal(dd2)
+night = req("GET", "/points/summary", dd2)[1]["gifts"][0]["id"]
+s, o = req("POST", f"/points/shop/gifts/{night}/cancel", dd2)
+chk("Zurücknehmen: die Punkte kommen zurück, das Paket ist weg", s == 200 and bal(dd2) == b1 + 60 and o["gifts"] == [], (s, o))
+chk("zweites Zurücknehmen 409", req("POST", f"/points/shop/gifts/{night}/cancel", dd2)[0] == 409)
+for k in ("window:winter", "window:sea", "lamp:globe"): req("POST", f"/points/shop/items/{k}/buy", dd2, {"gift": True})
+chk("höchstens drei Pakete im Zimmer", req("POST", "/points/shop/items/lamp:bell/buy", dd2, {"gift": True})[0] == 409 and len(req("GET", "/points/summary", dd2)[1]["gifts"]) == 3)
+s, body = req("POST", "/account/export", dd1, {"password": PW, "photos": False}, raw=True)
+z = zipfile.ZipFile(io.BytesIO(body)) if s == 200 else None
+pj2 = json.loads(z.read("points.json")) if z and "points.json" in z.namelist() else {}
+open_for_me = [g for g in pj2.get("gifts", []) if g["status"] == "open"]
+chk("Export: Look und Überraschungen, ungeöffnete ohne das Stück", pj2.get("look", {}).get("chair") == "wing" and len(open_for_me) == 3 and all("item" not in g for g in open_for_me) and any(g.get("item") == "chair:wing" for g in pj2.get("gifts", [])), pj2.get("gifts"))
+
 # --- Meldungen: ohne Schlüsselsatz (Klartext) nie ein Name, nur Typ, Art und Zahl ---
 got = []
 class H(BaseHTTPRequestHandler):

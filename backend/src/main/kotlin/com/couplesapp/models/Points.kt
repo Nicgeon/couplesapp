@@ -68,6 +68,39 @@ object CoupleItems : UUIDTable("couple_items") {
 }
 
 /**
+ * Der Look von Zimmer und Tier: je Rubrik ([slot], z. B. `wall`, `chair`, `coat`) der gewählte Eintrag [pick] (die Kennung ohne Rubrik, z. B. `sage`).
+ * Ohne Zeile gilt der Standard der Rubrik. Beide Personen dürfen wählen (ohne Freigabe, die letzte Wahl gilt), gewählt werden kann nur, was dem Paar gehört.
+ */
+object CoupleLook : UUIDTable("couple_look") {
+    val coupleId = uuid("couple_id").index()
+    val slot = varchar("slot", 12)
+    val pick = varchar("pick", 16)
+    val updatedBy = uuid("updated_by").nullable()
+    val updatedAt = timestamp("updated_at").clientDefault { Instant.now() }
+
+    init {
+        uniqueIndex(coupleId, slot)
+    }
+}
+
+/**
+ * Eine Überraschung: [giverId] kauft [itemKey] für das Paar, aber das Stück erscheint erst, wenn [receiverId] das Paket auspackt. Bis dahin sind
+ * die Punkte abgebucht, und das Paket steht als Geschenk im Zimmer. [status]: `open`, `opened` (ausgepackt, das Stück gehört jetzt dem Paar) und
+ * `cancelled` (der Schenkende hat es zurückgenommen, die Punkte kommen zurück). Der Gruß [message] steht nie in einer Push-Meldung.
+ */
+object ShopGifts : UUIDTable("shop_gifts") {
+    val coupleId = uuid("couple_id").index()
+    val giverId = uuid("giver_id")
+    val receiverId = uuid("receiver_id")
+    val itemKey = varchar("item_key", 24)
+    val price = integer("price")
+    val message = varchar("message", 60).default("")
+    val status = varchar("status", 12).default("open")
+    val createdAt = timestamp("created_at").clientDefault { Instant.now() }
+    val resolvedAt = timestamp("resolved_at").nullable()
+}
+
+/**
  * Eine Wiedergutmachung: [proposerId] schlägt [debtorId] etwas Gutes vor (z. B. beim Abziehen). [kind] ist ein Eintrag des Katalogs
  * (`date`, `breakfast` …) oder `custom` mit eigenem [title]. [status]: `open`, `reported` (erledigt gemeldet), `confirmed`, `cancelled`.
  * Bei der Bestätigung bekommt [debtorId] die [points] gutgeschrieben.

@@ -336,6 +336,7 @@ _Zurzeit keine offenen Probleme._
 ## Zukünftig
 
 ### Wohnzimmer personalisieren – ✅ Teil von Punkt 17 (acht Zubehörteile, weitere folgen über `PointRules.ITEMS`)
+**Erweiterung (Shop-Rubriken, in Arbeit):** Neben dem Zubehör gibt es neun Rubriken mit je einem aktiven Stück (`ShopCatalog`, Schlüssel `<rubrik>:<kennung>`): Wandfarben und Tapeten (`wall`), Böden (`floor`), Teppiche (`rug`), Fensterblick (`window`), Lampenschirme (`lamp`), Bilderrahmen (`frame`), Sessel (`chair`), Fellfarben (`coat`) und Haustier-Outfits (`outfit`). Der Standard jeder Rubrik kostet nichts, gekaufte Stücke gehören dem Paar und lassen sich jederzeit wechseln (`PUT /points/look`, beide ohne Zustimmung, die letzte Wahl gilt). Dazu die **Überraschung**: jedes Stück lässt sich als Paket für die andere Person kaufen (sofort bezahlt, erscheint erst nach dem Auspacken im Besitz; höchstens drei offene Pakete, zurücknehmbar). Entwurf im Canvas „Shop-Erweiterung“ (freigegeben, der Fensterblick bei Nacht muss dunkel sein). **Stand:** Backend fertig (Tabellen `couple_look`, `shop_gifts`, Migration des alten Teppichs `rug` zu `rug:rosy`, Export, Löschung, Tests, `points_e2e.py`); App folgt in Schritten (Szenen, Haustier, Shop-Oberfläche).
 Dekoration, Pflanzenarten und Tierzubehör kauft man im Shop des Punktesystems (Punkt 17), mit denselben Punkten, die man auch vom Partner bekommt. Setzt Haustier und Streak-Reset voraus.
 **Jetzt bedenken:** Aktivitäten im Ereignisprotokoll mit einem Punktewert versehen können, und die Szene so bauen, dass Gegenstände austauschbar sind.
 

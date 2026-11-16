@@ -33,11 +33,17 @@ object PointRules {
     /** Katalog der Wiedergutmachungen (Bezeichner; die App zeigt den Namen in ihrer Sprache). `custom` hat einen eigenen Titel. */
     val AMENDS_KINDS = setOf("date", "breakfast", "dishes", "flowers", "movie", "custom")
 
-    /** Zubehör fürs Wohnzimmer: Bezeichner und Preis. Neue Dinge hier ergänzen und in der App zeichnen. */
+    /**
+     * Zubehör fürs Wohnzimmer, das einfach dazukommt: Bezeichner und Preis. Neue Dinge hier ergänzen und in der App zeichnen. Alles, wovon immer nur
+     * eines aktiv ist (Wand, Boden, Sessel, Fell …), steht in [ShopCatalog]. Der frühere Zubehör-Teppich `rug` ist dort der Teppich `rosy`.
+     */
     val ITEMS: Map<String, Int> = linkedMapOf(
-        "monstera" to 60, "lights" to 40, "candles" to 25, "rug" to 30,
+        "monstera" to 60, "lights" to 40, "candles" to 25,
         "frames" to 35, "cushion" to 30, "ball" to 15, "cactus" to 20
     )
+
+    /** Höchstens so viele ungeöffnete Überraschungen liegen zugleich im Zimmer. */
+    const val GIFTS_OPEN_MAX = 3
 }
 
 /** Wie viel von [points] noch gutgeschrieben wird, wenn heute schon [alreadyToday] Aktivitätspunkte gebucht sind. */

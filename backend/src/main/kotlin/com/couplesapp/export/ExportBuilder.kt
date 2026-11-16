@@ -3,7 +3,9 @@ package com.couplesapp.export
 import com.couplesapp.models.Amends
 import com.couplesapp.models.CoupleDailyQuestions
 import com.couplesapp.models.CoupleItems
+import com.couplesapp.models.CoupleLook
 import com.couplesapp.models.PointEntries
+import com.couplesapp.models.ShopGifts
 import com.couplesapp.models.ShopOffers
 import com.couplesapp.models.ShopPurchases
 import com.couplesapp.routes.PointsEngine
@@ -355,6 +357,8 @@ object ExportBuilder {
         }
         val amends = transaction { Amends.select { Amends.coupleId eq coupleId }.orderBy(Amends.createdAt, SortOrder.ASC).toList() }
         val items = transaction { CoupleItems.select { CoupleItems.coupleId eq coupleId }.orderBy(CoupleItems.createdAt, SortOrder.ASC).toList() }
+        val look = transaction { CoupleLook.select { CoupleLook.coupleId eq coupleId }.orderBy(CoupleLook.slot, SortOrder.ASC).toList() }
+        val gifts = transaction { ShopGifts.select { ShopGifts.coupleId eq coupleId }.orderBy(ShopGifts.createdAt, SortOrder.ASC).toList() }
         return buildJsonObject {
             put("balance", PointsEngine.balance(coupleId, me))
             put("partnerBalance", PointsEngine.balance(coupleId, partnerId))
@@ -388,6 +392,19 @@ object ExportBuilder {
             }
             putJsonArray("items") {
                 items.forEach { i -> add(buildJsonObject { put("item", i[CoupleItems.itemKey]); put("boughtBy", who(i[CoupleItems.buyerId], me)); put("price", i[CoupleItems.price]); put("at", i[CoupleItems.createdAt].toString()) }) }
+            }
+            // Der Look von Zimmer und Tier (nur Rubriken mit einer Wahl, sonst gilt der Standard) und die Überraschungen
+            put("look", buildJsonObject { look.forEach { l -> put(l[CoupleLook.slot], l[CoupleLook.pick]) } })
+            putJsonArray("gifts") {
+                gifts.forEach { g ->
+                    // Wer ein Paket noch nicht aufgemacht hat, sieht nur den Gruß, nicht das Stück (wie in der App)
+                    val hidden = g[ShopGifts.status] == "open" && g[ShopGifts.receiverId] == me
+                    add(buildJsonObject {
+                        put("at", g[ShopGifts.createdAt].toString()); put("from", who(g[ShopGifts.giverId], me)); put("price", g[ShopGifts.price])
+                        put("message", g[ShopGifts.message]); put("status", g[ShopGifts.status])
+                        if (!hidden) put("item", g[ShopGifts.itemKey])
+                    })
+                }
             }
         }
     }

@@ -309,12 +309,12 @@ Zeitgesteuerte Erinnerungen (Streak am Abend, Haustier) laufen weiter lokal auf 
 
 ## Punkte und Shop
 
-Eine Währung, **Punkte**, mit **persönlichem Stand** je Person (er darf negativ werden). Tabellen: `point_entries` (nur anhängen, Stand = Summe; `reverted` markiert, was ein Zurücksetzen zurückgenommen hat), `shop_offers`, `shop_purchases`, `couple_items` (Zubehör fürs Wohnzimmer, gehört dem Paar) und `amends` (Wiedergutmachungen). Alle Werte stehen in `routes/PointsMath.kt` (`PointRules`) und kommen mit `GET /points` zur App.
+Eine Währung, **Punkte**, mit **persönlichem Stand** je Person (er darf negativ werden). Tabellen: `point_entries` (nur anhängen, Stand = Summe; `reverted` markiert, was ein Zurücksetzen zurückgenommen hat), `shop_offers`, `shop_purchases`, `couple_items` (Zubehör und gekaufte Stücke der Rubriken, gehört dem Paar), `couple_look` (welches Stück je Rubrik gerade gilt), `shop_gifts` (Überraschungen) und `amends` (Wiedergutmachungen). Alle Werte stehen in `routes/PointsMath.kt` (`PointRules`) und kommen mit `GET /points` zur App.
 
 | Aufruf | Zweck |
 |---|---|
 | `GET /points` | Stand, Stand des Partners, Verlauf (60), offene Wiedergutmachungen, Vorschau fürs Zurücksetzen, Regeln, Zubehör |
-| `GET /points/summary` | Stand und Zubehör (Startseite) |
+| `GET /points/summary` | Stand, Zubehör, `look` (Rubrik zu Kennung) und offene Überraschungen `gifts` (Startseite) |
 | `POST /points/give` `{"kind":"gift"\|"deduct","amount":1-100,"reason":"≤60","joke":bool,"amends":{"kind":"date\|breakfast\|dishes\|flowers\|movie\|custom","title":"≤40","points":1-100}?}` | Geschenk oder Abzug für den Partner; Wiedergutmachung nur beim Abziehen; Spaß-Marke nur bei Abzügen; höchstens 500 Punkte manuell je Person und Tag, 5 offene Wiedergutmachungen |
 | `GET /points/reset-preview`, `POST /points/reset` | **Nur die andere Person** setzt den Stand zurück: nimmt ihre **eigenen** Geschenke, Abzüge und bestätigten Wiedergutmachungen der letzten 24 Stunden zurück (Aktivitäten und Käufe bleiben), als Gegenbuchung `reset` sichtbar im Verlauf |
 | `POST /points/amends/{id}/report\|confirm\|decline\|cancel` | melden (schuldende Person), bestätigen (zahlt die Punkte), „noch nicht“ (zurück auf offen), zurückziehen (nur offene) |
@@ -322,9 +322,11 @@ Eine Währung, **Punkte**, mit **persönlichem Stand** je Person (er darf negati
 | `POST/PUT/DELETE /points/shop/offers[/{id}]` | eigene Angebote (Titel ≤40, Preis 5 bis 500, höchstens 12); `voucher: true` kennzeichnet ein Angebot, das beim Kauf als Gutschein bei BonBon ausgestellt wird (die App des Anbietenden stellt ihn aus und bestätigt dann den Kauf, der Server speichert nur das Kennzeichen; beim Ändern ohne Angabe bleibt es) |
 | `POST /points/shop/buy` `{"offerId"}` | Angebot des Partners kaufen: sofort abgebucht (Stand muss reichen), der Anbietende bestätigt |
 | `POST /points/shop/purchases/{id}/fulfill\|return` | Anbietender löst ein oder gibt zurück (Punkte kommen zurück) |
-| `POST /points/shop/items/{key}/buy` | Zubehör kaufen (`monstera`, `lights`, `candles`, `rug`, `frames`, `cushion`, `ball`, `cactus`) |
+| `POST /points/shop/items/{key}/buy` `{"gift":bool?,"message":"≤60"?}` | Zubehör (`monstera`, `lights`, `candles`, `frames`, `cushion`, `ball`, `cactus`) oder ein Stück einer Rubrik kaufen (`<rubrik>:<kennung>`, z. B. `wall:sage`; Rubriken und Preise in `routes/ShopCatalog.kt`: `wall`, `floor`, `rug`, `window`, `lamp`, `frame`, `chair`, `coat`, `outfit`). Mit `gift: true` wird es zur **Überraschung**: sofort bezahlt, gehört dem Paar aber erst, wenn die andere Person das Paket öffnet |
+| `PUT /points/look` `{"slot","item"}` | Stück einer Rubrik für das Paar wählen (beide dürfen, ohne Zustimmung, die letzte Wahl gilt); nur der Standard der Rubrik oder ein gekauftes Stück, `item` leer = Standard; Meldung `look` ohne Hinweis |
+| `POST /points/shop/gifts/{id}/open\|cancel` | Überraschung auspacken (nur die beschenkte Person; das Stück gehört dann dem Paar) oder zurücknehmen (nur die schenkende Person, Punkte kommen zurück); höchstens drei offene Pakete |
 
-**Aktivitäten** buchen automatisch (`PointsEngine.award`, gleiche Ursache nur einmal über `ref`, zusammen höchstens 20 Punkte am Tag): gemeinsamer Tag +5 (beide), Frage des Tages +3, Quiz fertig +5, Haustier pflegen +1 (höchstens 3 am Tag), gemeinsame Umarmung +2 (beide). **Meldungen** (`points`, Aktion `gift`, `deduct`, `reset`, `purchase`, `purchase_done`, `purchase_returned`, `amends_new`, `amends_reported`, `amends_confirmed`, `amends_declined`; Zahl als `amount`) tragen nie den Grund oder Namen von Angeboten, Namen nur wie bei den anderen Meldungen. Der Verlauf zeigt nur Buchungen auf dem **eigenen** Stand. Export: `points.json`. Löschen: `deletePointsData(coupleId)` bei Konto- und Paarlöschung. Prüfen: `e2e/points_e2e.py`.
+**Aktivitäten** buchen automatisch (`PointsEngine.award`, gleiche Ursache nur einmal über `ref`, zusammen höchstens 20 Punkte am Tag): gemeinsamer Tag +5 (beide), Frage des Tages +3, Quiz fertig +5, Haustier pflegen +1 (höchstens 3 am Tag), gemeinsame Umarmung +2 (beide). **Meldungen** (`points`, Aktion `gift`, `deduct`, `reset`, `purchase`, `purchase_done`, `purchase_returned`, `surprise`, `surprise_opened`, `look`, `amends_new`, `amends_reported`, `amends_confirmed`, `amends_declined`; Zahl als `amount`) tragen nie den Grund oder Namen von Angeboten, Namen nur wie bei den anderen Meldungen. Der Verlauf zeigt nur Buchungen auf dem **eigenen** Stand. Export: `points.json`. Löschen: `deletePointsData(coupleId)` bei Konto- und Paarlöschung. Prüfen: `e2e/points_e2e.py`.
 
 ## Sprache der Spiele
 

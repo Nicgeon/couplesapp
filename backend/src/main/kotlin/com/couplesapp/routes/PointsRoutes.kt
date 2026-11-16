@@ -2,8 +2,10 @@ package com.couplesapp.routes
 
 import com.couplesapp.models.Amends
 import com.couplesapp.models.CoupleItems
+import com.couplesapp.models.CoupleLook
 import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.PointEntries
+import com.couplesapp.models.ShopGifts
 import com.couplesapp.models.ShopOffers
 import com.couplesapp.models.ShopPurchases
 import com.couplesapp.models.Users
@@ -59,7 +61,11 @@ import java.util.UUID
     val resetPreview: ResetPreviewDto?, val rules: PointRulesDto, val items: List<String>
 )
 
-@Serializable data class PointsSummary(val balance: Int, val items: List<String>)
+/** Eine ungeöffnete Überraschung: [fromMe] habe ich sie gekauft (sonst ist sie für mich); [key] sieht nur, wer sie auspackt oder zurücknimmt, die Szene zeigt nur das Paket. */
+@Serializable data class GiftDto(val id: String, val key: String, val fromMe: Boolean, val message: String, val createdAt: String)
+
+/** Stand, gekauftes Zubehör und Einträge, der gewählte Look je Rubrik (Standard fehlt) und die Pakete im Zimmer: genug für die Startseite. */
+@Serializable data class PointsSummary(val balance: Int, val items: List<String>, val look: Map<String, String> = emptyMap(), val gifts: List<GiftDto> = emptyList())
 
 @Serializable data class AmendsRequest(val kind: String, val title: String = "", val points: Int)
 @Serializable data class GiveRequest(val kind: String, val amount: Int, val reason: String = "", val joke: Boolean = false, val amends: AmendsRequest? = null)
@@ -69,10 +75,13 @@ import java.util.UUID
 @Serializable data class ShopItemDto(val key: String, val price: Int, val owned: Boolean, val boughtByMe: Boolean)
 @Serializable data class ShopOverview(
     val balance: Int, val partnerOffers: List<OfferDto>, val myOffers: List<OfferDto>, val purchases: List<PurchaseDto>,
-    val items: List<ShopItemDto>, val rules: PointRulesDto
+    val items: List<ShopItemDto>, val rules: PointRulesDto, val look: Map<String, String> = emptyMap(), val gifts: List<GiftDto> = emptyList()
 )
 @Serializable data class OfferRequest(val title: String, val price: Int, val voucher: Boolean? = null)
 @Serializable data class BuyRequest(val offerId: String)
+@Serializable data class LookRequest(val slot: String, val item: String = "")
+/** Zubehör oder Eintrag kaufen: ohne Angaben für das Paar, mit [gift] als Überraschung für die andere Person (mit einem Gruß von höchstens 60 Zeichen). */
+@Serializable data class ItemBuyRequest(val gift: Boolean = false, val message: String = "")
 
 // ---------------------------------------------------------------------------------------------------------------- Zugriff und Rechnen
 
@@ -109,6 +118,16 @@ private fun balanceIn(coupleId: UUID, userId: UUID): Int =
 private fun ownedItems(coupleId: UUID): List<String> = transaction {
     CoupleItems.select { CoupleItems.coupleId eq coupleId }.map { it[CoupleItems.itemKey] }
 }
+
+/** Der gewählte Look des Paars: Rubrik zu Eintrag; Rubriken ohne Zeile gelten als Standard und fehlen. Läuft in einer Transaktion. */
+private fun lookIn(coupleId: UUID): Map<String, String> =
+    CoupleLook.select { CoupleLook.coupleId eq coupleId }.associate { it[CoupleLook.slot] to it[CoupleLook.pick] }
+
+/** Die ungeöffneten Überraschungen des Paars, die älteste zuerst. Läuft in einer Transaktion. */
+private fun giftsIn(coupleId: UUID, me: UUID): List<GiftDto> =
+    ShopGifts.select { (ShopGifts.coupleId eq coupleId) and (ShopGifts.status eq "open") }.orderBy(ShopGifts.createdAt, SortOrder.ASC).map {
+        GiftDto(it[ShopGifts.id].value.toString(), it[ShopGifts.itemKey], it[ShopGifts.giverId] == me, it[ShopGifts.message], it[ShopGifts.createdAt].toString())
+    }
 
 /** Wirft eine Zeile für die Person, damit gleichzeitige Käufe den Stand nicht doppelt ausgeben. */
 private fun lockUser(userId: UUID) { Users.select { Users.id eq userId }.forUpdate().single() }
@@ -152,6 +171,8 @@ fun deletePointsData(couple: UUID) {
         ShopOffers.deleteWhere { it.run { ShopOffers.coupleId eq couple } }
         ShopPurchases.deleteWhere { it.run { ShopPurchases.coupleId eq couple } }
         CoupleItems.deleteWhere { it.run { CoupleItems.coupleId eq couple } }
+        CoupleLook.deleteWhere { it.run { CoupleLook.coupleId eq couple } }
+        ShopGifts.deleteWhere { it.run { ShopGifts.coupleId eq couple } }
         Amends.deleteWhere { it.run { Amends.coupleId eq couple } }
     }
 }
@@ -197,7 +218,8 @@ private fun shopOf(userId: UUID, access: PointsAccess): ShopOverview = transacti
     val owned = CoupleItems.select { CoupleItems.coupleId eq access.coupleId }.associate { it[CoupleItems.itemKey] to it[CoupleItems.buyerId] }
     ShopOverview(
         balance, offers.filter { it[ShopOffers.ownerId] == access.partnerId }.map(::offerDto), offers.filter { it[ShopOffers.ownerId] == userId }.map(::offerDto), purchases,
-        PointRules.ITEMS.map { (key, price) -> ShopItemDto(key, price, key in owned, owned[key] == userId) }, rulesDto()
+        (PointRules.ITEMS + ShopCatalog.PRICES).map { (key, price) -> ShopItemDto(key, price, key in owned, owned[key] == userId) }, rulesDto(),
+        lookIn(access.coupleId), giftsIn(access.coupleId, userId)
     )
 }
 
@@ -240,7 +262,45 @@ fun Route.pointsRoutes() {
         // Kurzfassung für die Startseite: Stand und gekauftes Zubehör
         get("/summary") {
             val (userId, access) = call.pointsAccess() ?: return@get
-            call.respond(PointsSummary(PointsEngine.balance(access.coupleId, userId), ownedItems(access.coupleId)))
+            val (look, gifts) = transaction { lookIn(access.coupleId) to giftsIn(access.coupleId, userId) }
+            call.respond(PointsSummary(PointsEngine.balance(access.coupleId, userId), ownedItems(access.coupleId), look, gifts))
+        }
+
+        // Den Look wählen: je Rubrik ein Eintrag, den das Paar besitzt (oder der Standard, mit leerem [LookRequest.item]). Beide dürfen, die letzte Wahl gilt.
+        put("/look") {
+            val (userId, access) = call.pointsAccess() ?: return@put
+            val request = call.receive<LookRequest>()
+            val slotKey = request.slot
+            val slot = ShopCatalog.slot(slotKey) ?: return@put call.bad("Diese Rubrik gibt es nicht", HttpStatusCode.NotFound)
+            val chosen = request.item.ifEmpty { slot.default }
+            if (!call.writeAllowed(userId)) return@put
+            val outcome = transaction {
+                val owned = ownedItemsIn(access.coupleId).toSet()
+                if (!ShopCatalog.pickable(slotKey, chosen, owned)) return@transaction "unavailable"
+                val couple = access.coupleId
+                val existing = CoupleLook.select { (CoupleLook.coupleId eq couple) and (CoupleLook.slot eq slotKey) }.count() > 0
+                // Der Standard ist die Abwesenheit einer Zeile, so bleibt die Tabelle klein und neue Rubriken brauchen nichts
+                if (chosen == slot.default) {
+                    if (existing) CoupleLook.deleteWhere { it.run { (CoupleLook.coupleId eq couple) and (CoupleLook.slot eq slotKey) } }
+                } else if (existing) {
+                    CoupleLook.update({ (CoupleLook.coupleId eq couple) and (CoupleLook.slot eq slotKey) }) {
+                        it[CoupleLook.pick] = chosen
+                        it[updatedBy] = userId
+                        it[updatedAt] = Instant.now()
+                    }
+                } else {
+                    CoupleLook.insert {
+                        it[coupleId] = couple
+                        it[CoupleLook.slot] = slotKey
+                        it[CoupleLook.pick] = chosen
+                        it[updatedBy] = userId
+                    }
+                }
+                "ok"
+            }
+            if (outcome != "ok") return@put call.bad("Das gehört euch noch nicht", HttpStatusCode.Conflict)
+            notifyPartner(access, userId, "look")
+            call.respond(transaction { lookIn(access.coupleId) })
         }
 
         // Geschenk oder Abzug für den Partner, bei Abzügen mit einer Wiedergutmachung zum Vorschlagen
@@ -518,16 +578,44 @@ fun Route.pointsRoutes() {
                 }
             }
 
-            // Zubehör fürs Wohnzimmer: gehört dem Paar, bezahlt wird vom eigenen Stand
+            // Zubehör oder einen Eintrag der Rubriken kaufen: gehört dem Paar, bezahlt wird vom eigenen Stand. Mit gift = true als Überraschung (siehe unten).
             post("/items/{key}/buy") {
                 val (userId, access) = call.pointsAccess() ?: return@post
                 val key = call.parameters["key"].orEmpty()
-                val price = PointRules.ITEMS[key] ?: return@post call.bad("Dieses Zubehör gibt es nicht", HttpStatusCode.NotFound)
+                val price = ShopCatalog.price(key) ?: return@post call.bad("Dieses Zubehör gibt es nicht", HttpStatusCode.NotFound)
+                // Ältere Apps schicken keinen Text mit: dann ein ganz normaler Kauf
+                val request = runCatching { call.receive<ItemBuyRequest>() }.getOrNull() ?: ItemBuyRequest()
+                val message = when (val m = sanitizeText(request.message, PointRules.REASON_MAX)) {
+                    is TextInput.Ok -> m.value
+                    TextInput.Empty -> ""
+                    TextInput.TooLong -> return@post call.bad("Der Gruß darf höchstens ${PointRules.REASON_MAX} Zeichen haben")
+                }
                 if (!call.writeAllowed(userId)) return@post
                 val outcome = transaction {
                     lockUser(userId)
                     if (CoupleItems.select { (CoupleItems.coupleId eq access.coupleId) and (CoupleItems.itemKey eq key) }.count() > 0) return@transaction "owned"
+                    val pending = ShopGifts.select { (ShopGifts.coupleId eq access.coupleId) and (ShopGifts.status eq "open") }.map { it[ShopGifts.itemKey] }
+                    if (key in pending) return@transaction "pending"
+                    if (request.gift && pending.size >= PointRules.GIFTS_OPEN_MAX) return@transaction "full"
                     if (balanceIn(access.coupleId, userId) < price) return@transaction "poor"
+                    if (request.gift) {
+                        val id = ShopGifts.insert {
+                            it[coupleId] = access.coupleId
+                            it[giverId] = userId
+                            it[receiverId] = access.partnerId
+                            it[itemKey] = key
+                            it[ShopGifts.price] = price
+                            it[ShopGifts.message] = message
+                        }[ShopGifts.id].value
+                        PointEntries.insert {
+                            it[coupleId] = access.coupleId
+                            it[PointEntries.userId] = userId
+                            it[kind] = "purchase"
+                            it[amount] = -price
+                            it[ref] = "gift:$id"
+                        }
+                        return@transaction "gift"
+                    }
                     CoupleItems.insert {
                         it[coupleId] = access.coupleId
                         it[itemKey] = key
@@ -545,9 +633,83 @@ fun Route.pointsRoutes() {
                 }
                 when (outcome) {
                     "owned" -> return@post call.bad("Dieses Zubehör habt ihr schon", HttpStatusCode.Conflict)
+                    "pending" -> return@post call.bad("Dafür liegt schon eine Überraschung im Zimmer", HttpStatusCode.Conflict)
+                    "full" -> return@post call.bad("Es liegen schon zu viele Überraschungen im Zimmer", HttpStatusCode.Conflict)
                     "poor" -> return@post call.bad("Zu wenig Punkte", HttpStatusCode.Conflict)
                 }
-                recordEvent(access.coupleId, userId, "shop_item", "item" to key)
+                if (outcome == "gift") {
+                    recordEvent(access.coupleId, userId, "shop_gift")
+                    // Neutral: der Gruß und das Stück stehen nie in der Meldung
+                    notifyPartner(access, userId, "surprise")
+                } else {
+                    recordEvent(access.coupleId, userId, "shop_item", "item" to key)
+                }
+                call.respond(shopOf(userId, access))
+            }
+
+            // Eine Überraschung auspacken (nur wer sie bekommt): das Stück gehört jetzt dem Paar, die andere Person erfährt es
+            post("/gifts/{id}/open") {
+                val (userId, access) = call.pointsAccess() ?: return@post
+                val id = call.idParam() ?: return@post
+                if (!call.writeAllowed(userId)) return@post
+                var opened: String? = null
+                val outcome = transaction {
+                    val row = ShopGifts.select { (ShopGifts.id eq id) and (ShopGifts.coupleId eq access.coupleId) }.forUpdate().singleOrNull() ?: return@transaction "missing"
+                    if (row[ShopGifts.receiverId] != userId || row[ShopGifts.status] != "open") return@transaction "state"
+                    val key = row[ShopGifts.itemKey]
+                    val giver = row[ShopGifts.giverId]
+                    val have = CoupleItems.select { (CoupleItems.coupleId eq access.coupleId) and (CoupleItems.itemKey eq key) }.count() > 0
+                    if (!have) {
+                        val paid = row[ShopGifts.price]
+                        CoupleItems.insert {
+                            it[coupleId] = access.coupleId
+                            it[itemKey] = key
+                            it[buyerId] = giver
+                            it[CoupleItems.price] = paid
+                        }
+                    }
+                    ShopGifts.update({ ShopGifts.id eq id }) {
+                        it[status] = "opened"
+                        it[resolvedAt] = Instant.now()
+                    }
+                    opened = key
+                    "ok"
+                }
+                when (outcome) {
+                    "missing" -> return@post call.bad("Überraschung nicht gefunden", HttpStatusCode.NotFound)
+                    "state" -> return@post call.bad("Das ist gerade nicht möglich", HttpStatusCode.Conflict)
+                }
+                recordEvent(access.coupleId, userId, "shop_item", "item" to opened.orEmpty())
+                notifyPartner(access, userId, "surprise_opened")
+                call.respond(shopOf(userId, access))
+            }
+
+            // Eine Überraschung zurücknehmen (nur wer sie gekauft hat, solange sie zu ist): die Punkte kommen zurück
+            post("/gifts/{id}/cancel") {
+                val (userId, access) = call.pointsAccess() ?: return@post
+                val id = call.idParam() ?: return@post
+                if (!call.writeAllowed(userId)) return@post
+                val outcome = transaction {
+                    val row = ShopGifts.select { (ShopGifts.id eq id) and (ShopGifts.coupleId eq access.coupleId) }.forUpdate().singleOrNull() ?: return@transaction "missing"
+                    if (row[ShopGifts.giverId] != userId || row[ShopGifts.status] != "open") return@transaction "state"
+                    val paid = row[ShopGifts.price]
+                    ShopGifts.update({ ShopGifts.id eq id }) {
+                        it[status] = "cancelled"
+                        it[resolvedAt] = Instant.now()
+                    }
+                    PointEntries.insert {
+                        it[coupleId] = access.coupleId
+                        it[PointEntries.userId] = userId
+                        it[kind] = "refund"
+                        it[amount] = paid
+                        it[ref] = "giftrefund:$id"
+                    }
+                    "ok"
+                }
+                when (outcome) {
+                    "missing" -> return@post call.bad("Überraschung nicht gefunden", HttpStatusCode.NotFound)
+                    "state" -> return@post call.bad("Das ist gerade nicht möglich", HttpStatusCode.Conflict)
+                }
                 call.respond(shopOf(userId, access))
             }
         }

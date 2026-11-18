@@ -35,6 +35,8 @@ Thumbs.db
 .fleet/
 *.iml
 backend/docker-compose.yml
+backend/docker-compose.override.yml
+backend/docker-compose.yml.bak-*
 backend/secrets/
 backend/photos/
 backend/backups/

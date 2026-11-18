@@ -21,7 +21,10 @@ docker compose up -d
 ```
 
 - **Neu bauen, nicht nur neu starten:** Ein Neustart (`restart`) startet das alte Image. Weder `down` noch `--no-cache` sind nötig; der Gradle-Cache bleibt erhalten, ein Build dauert 1 bis 2 Minuten.
-- **Neue Einstellungen:** Jede neue Variable steht in `.env.example` und `docker-compose.example.yml`. Nach dem Pull die Vorlagen mit deinen Dateien vergleichen (`diff .env.example .env`) und Neues übernehmen; `.env` und `docker-compose.yml` überschreibt ein `git pull` nie.
+- **Neue Einstellungen:** Jede neue Variable steht in `.env.example` und `docker-compose.example.yml`; `.env` und `docker-compose.yml` überschreibt ein `git pull` nie. Nach dem Pull übernimmt `./update-config.sh` sie:
+  - **`.env`:** Fehlende Variablen werden mit dem Wert und Kommentar der Vorlage ans Ende angehängt, deine Werte bleiben unberührt (Sicherung `.env.bak-<zeit>`). Danach die neuen Zeilen am Ende kurz prüfen.
+  - **`docker-compose.yml`:** Das Skript zeigt die Unterschiede; `./update-config.sh --compose` ersetzt die Datei durch die Vorlage (Sicherung `docker-compose.yml.bak-<zeit>`). Die Vorlage nimmt alle Einstellungen aus `.env`, eigene Änderungen (andere Ports, Netze, zusätzliche Volumes) gehören deshalb in eine `docker-compose.override.yml` daneben: Compose liest sie automatisch mit, und kein Update überschreibt sie.
+  - Zum Schluss prüft es mit `docker compose config`, ob alles zusammenpasst.
 - **Datenbank:** Das Schema wird beim Start automatisch ergänzt (nur Tabellen und Spalten kommen hinzu, nichts wird entfernt oder umgebaut). Ein Zurückspielen eines alten Standes ist deshalb ohne Backup nicht vorgesehen: `./backup.sh` vorher macht es möglich.
 - **Schlüssel nie ändern:** `JWT_SECRET` und `SECRETS_KEY` sichern Fotos und Zugangsdaten. Ändert sich der Schlüssel, startet das Backend nicht mehr, solange Fotos liegen (siehe README, „Datenschutz“).
 

@@ -11,7 +11,7 @@ import kotlin.random.Random
 
 /**
  * Schiffe versenken: 10 × 10, Flotte 5, 4, 3, 3, 2. Erst legt jede Person ihre Flotte fest (gleichzeitig, `{"type":"ready","ships":[{"x","y","len","h"}]}`),
- * dann wird abwechselnd geschossen (`{"type":"fire","x","y"}`). Wer alle Schiffe des anderen versenkt hat, gewinnt. Die Flotte des anderen bleibt geheim,
+ * dann wird abwechselnd geschossen (`{"type":"fire","x","y"}`); wer trifft, schießt gleich noch einmal. Wer alle Schiffe des anderen versenkt hat, gewinnt. Die Flotte des anderen bleibt geheim,
  * bis ein Schiff versenkt ist (dann liegt es offen) oder das Spiel zu Ende ist.
  */
 object Battleship : GameEngine {
@@ -86,7 +86,9 @@ object Battleship : GameEngine {
         val shotsJson = (0..1).map { if (it == seat) intArray(shots) else intArray(shotsOf(state, it)) }
         val all = sunk(enemy, shots).size == enemy.size
         val next = JsonObject(state + mapOf("shots" to JsonArray(shotsJson), "last" to JsonPrimitive(cell)) + if (all) mapOf("winner" to JsonPrimitive(seat), "phase" to JsonPrimitive("over")) else emptyMap())
-        return if (all) Outcome.Applied(next, null, GameResult(winner = seat)) else Outcome.Applied(next, other(seat))
+        // Ein Treffer gibt einen weiteren Schuss; erst Wasser gibt den Zug ab
+        val hit = enemy.any { cell in it.cells }
+        return if (all) Outcome.Applied(next, null, GameResult(winner = seat)) else Outcome.Applied(next, if (hit) seat else other(seat))
     }
 
     override fun view(state: JsonObject, seat: Int): JsonObject {

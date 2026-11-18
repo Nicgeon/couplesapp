@@ -47,8 +47,12 @@ private fun battleshipBeats(before: JsonObject, now: JsonObject): List<GameBeat>
     return beats
 }
 
-/** Vibrationen für die Spiele über das System (es beachtet die eigene Einstellung für Berührungsfeedback); aus, wenn der Schalter in Konto > Darstellung aus ist. */
-class GameHaptics(private val feedback: HapticFeedback?) {
+/**
+ * Vibrationen für die Spiele über das System (es beachtet die eigene Einstellung für Berührungsfeedback); aus, wenn der Schalter in Konto > Darstellung aus ist.
+ * Ein versenktes Schiff (eigenes oder fremdes) braucht mehr als die kurzen Systemimpulse: dafür spielt [buzz] ein kräftiges Muster über den Vibrationsmotor
+ * (ohne Motor bleibt es bei den Systemimpulsen).
+ */
+class GameHaptics(private val feedback: HapticFeedback?, private val buzz: ((Buzz) -> Boolean)? = null) {
     /** Ein leichtes Ticken, wenn ich etwas antippe oder ziehe. */
     fun tick() { feedback?.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
 
@@ -62,9 +66,9 @@ class GameHaptics(private val feedback: HapticFeedback?) {
         when (beat) {
             GameBeat.YOUR_TURN -> { f.performHapticFeedback(HapticFeedbackType.Confirm); delay(PAUSE_MS); f.performHapticFeedback(HapticFeedbackType.Confirm) }
             GameBeat.HIT -> f.performHapticFeedback(HapticFeedbackType.LongPress)
-            GameBeat.SUNK -> { f.performHapticFeedback(HapticFeedbackType.LongPress); delay(PAUSE_MS); f.performHapticFeedback(HapticFeedbackType.LongPress) }
+            GameBeat.SUNK -> if (buzz?.invoke(Buzz.SUNK) != true) { f.performHapticFeedback(HapticFeedbackType.LongPress); delay(PAUSE_MS); f.performHapticFeedback(HapticFeedbackType.LongPress) }
             GameBeat.INCOMING_HIT -> f.performHapticFeedback(HapticFeedbackType.Reject)
-            GameBeat.SHIP_LOST -> { repeat(2) { f.performHapticFeedback(HapticFeedbackType.Reject); delay(PAUSE_MS) }; f.performHapticFeedback(HapticFeedbackType.LongPress) }
+            GameBeat.SHIP_LOST -> if (buzz?.invoke(Buzz.SHIP_LOST) != true) { repeat(2) { f.performHapticFeedback(HapticFeedbackType.Reject); delay(PAUSE_MS) }; f.performHapticFeedback(HapticFeedbackType.LongPress) }
             GameBeat.WON -> { repeat(3) { f.performHapticFeedback(HapticFeedbackType.Confirm); delay(PAUSE_MS) } }
             GameBeat.LOST -> f.performHapticFeedback(HapticFeedbackType.Reject)
             GameBeat.DRAW -> f.performHapticFeedback(HapticFeedbackType.ContextClick)
@@ -78,8 +82,30 @@ class GameHaptics(private val feedback: HapticFeedback?) {
     }
 }
 
+/**
+ * Kräftige Muster für den Vibrationsmotor: [timings] abwechselnd Pause und Vibration in Millisekunden, [amplitudes] die Stärke dazu (0 bis 255).
+ * Versenken: zwei kurze Schläge und ein langer, voller; ein eigenes Schiff verlieren: ein langer Schlag und zwei Nachbeben.
+ */
+enum class Buzz(val timings: LongArray, val amplitudes: IntArray) {
+    SUNK(longArrayOf(0, 70, 60, 70, 90, 320), intArrayOf(0, 200, 0, 200, 0, 255)),
+    SHIP_LOST(longArrayOf(0, 380, 110, 120, 90, 120), intArrayOf(0, 255, 0, 170, 0, 120))
+}
+
 @Composable
 fun rememberGameHaptics(enabled: Boolean): GameHaptics {
     val feedback = LocalHapticFeedback.current
-    return remember(enabled, feedback) { if (enabled) GameHaptics(feedback) else GameHaptics.None }
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    return remember(enabled, feedback, context) { if (enabled) GameHaptics(feedback) { b -> vibrate(context, b) } else GameHaptics.None }
 }
+
+/** Spielt ein Muster über den Vibrationsmotor; false, wenn es keinen gibt oder das System ablehnt (dann übernehmen die Systemimpulse). */
+@Suppress("DEPRECATION")
+private fun vibrate(context: android.content.Context, buzz: Buzz): Boolean = runCatching {
+    val vibrator = if (android.os.Build.VERSION.SDK_INT >= 31) (context.getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE) as? android.os.VibratorManager)?.defaultVibrator
+    else context.getSystemService(android.content.Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+    if (vibrator == null || !vibrator.hasVibrator()) return@runCatching false
+    val effect = if (vibrator.hasAmplitudeControl()) android.os.VibrationEffect.createWaveform(buzz.timings, buzz.amplitudes, -1)
+    else android.os.VibrationEffect.createWaveform(buzz.timings, -1)
+    vibrator.vibrate(effect)
+    true
+}.getOrDefault(false)

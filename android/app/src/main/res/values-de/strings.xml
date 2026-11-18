@@ -1902,7 +1902,7 @@
     <string name="games_c4_yellow">Gelb</string>
     <string name="games_series_caption">Eure Siege in diesem Spiel</string>
     <string name="games_ship_setup">Leg deine Flotte fest: Zieh die Schiffe an die Stelle, die dir gefällt. Tippe ein Schiff an, mit einem zweiten Tipp dreht es sich.</string>
-    <string name="games_ship_shuffle">Neu würfeln</string>
+    <string name="games_ship_shuffle">Zufällig</string>
     <string name="games_ship_ready">Bereit</string>
     <string name="games_ship_wait_setup">Deine Flotte steht. Wir warten auf %1$s.</string>
     <string name="games_ship_my_fleet">Deine Flotte</string>
@@ -1910,7 +1910,7 @@
     <string name="games_ship_enemy">Gewässer von %1$s</string>
     <string name="games_ship_enemy_cd">Gewässer von %1$s: %2$d Schüsse, %3$d Treffer, %4$d von %5$d Schiffen versenkt</string>
     <string name="games_ship_stats">%1$d Treffer, %2$d von %3$d Schiffen versenkt</string>
-    <string name="games_ship_fire">Tippe ein Kästchen zum Zielen</string>
+    <string name="games_ship_fire">Wähle ein Feld zum Zielen</string>
     <string name="games_ship_fire_at">Feuer auf %1$s!</string>
     <string name="games_ship_mine">Deine Flotte</string>
     <string name="games_ship_editor_cd">Deine Flotte, %1$d Schiffe. Wähle unten ein Schiff und verschiebe es mit den Pfeilen.</string>
@@ -1924,7 +1924,10 @@
     <string name="games_ship_right">Nach rechts</string>
     <string name="games_ship_rotate">Drehen</string>
     <string name="games_ship_no_room">Dort ist kein Platz.</string>
-    <string name="games_ship_hint">Wähle ein Feld und feuere</string>
+    <string name="games_ship_hint">Tippe ein Feld an, ein zweiter Tipp feuert</string>
+    <string name="games_ship_hint_aim">Wähle ein Feld mit den Pfeilen unten und feuere</string>
+    <string name="games_ship_armed">Noch einmal auf %1$s tippen: Feuer!</string>
+    <string name="games_ship_again">Treffer! Du darfst noch einmal schießen</string>
     <string name="games_ship_hit_callout">Treffer!</string>
     <string name="games_ship_sunk_callout">Versenkt!</string>
     <string name="games_ship_fleet_cd">Flotte: %1$d von %2$d Schiffen versenkt</string>

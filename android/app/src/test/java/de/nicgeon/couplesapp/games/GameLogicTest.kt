@@ -369,6 +369,20 @@ class GameLogicTest {
         assertTrue(beatsFor(before, detail("battleship", turnMine = false, state = ships(1, 0))).isEmpty())
         // Mein Schuss traf und ich bin wieder dran: beides, Treffer zuerst
         assertEquals(listOf(GameBeat.HIT, GameBeat.YOUR_TURN), beatsFor(detail("battleship", turnMine = false, state = ships(1, 0)), detail("battleship", turnMine = true, state = ships(2, 0))))
+        // Zusatzschuss nach einem Treffer: ich bleibe dran, also nur der Treffer (kein zweites „du bist dran“)
+        assertEquals(listOf(GameBeat.HIT), beatsFor(before, detail("battleship", turnMine = true, state = ships(2, 0))))
+        assertEquals(listOf(GameBeat.SUNK), beatsFor(before, detail("battleship", turnMine = true, state = ships(3, 1))))
+    }
+
+    @Test fun `Versenken vibriert kraeftiger als ein Treffer`() {
+        for (b in Buzz.entries) {
+            assertEquals(b.timings.size, b.amplitudes.size)
+            assertEquals(0L, b.timings[0])
+            assertTrue(b.amplitudes.all { it in 0..255 })
+            // laenger als ein Systemimpuls, aber kein Dauerbrummen
+            assertTrue(b.timings.sum() in 400L..1_000L)
+            assertEquals(255, b.amplitudes.max())
+        }
     }
 
     @Test fun `Schuesse des anderen auf meine Flotte geben Treffer und verlorene Schiffe`() {

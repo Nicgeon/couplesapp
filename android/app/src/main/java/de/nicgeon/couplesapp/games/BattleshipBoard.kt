@@ -58,12 +58,13 @@ import de.nicgeon.couplesapp.core.ui.rememberAssistiveTech
 import kotlin.random.Random
 
 /**
- * Schiffe versenken auf einer Karte in Türkis: erst die Flotte aufstellen und „Bereit“ sagen, dann abwechselnd schießen (zielen, dann „Feuer!“). Neue Schüsse
+ * Schiffe versenken auf einer Karte in Türkis: erst die Flotte aufstellen und „Bereit“ sagen, dann abwechselnd schießen (ein Tipp zielt, das Feld wird grün,
+ * ein zweiter Tipp darauf feuert; wer trifft, schießt noch einmal). Neue Schüsse
  * erscheinen mit Bewegung (Treffer wachsen, Wasser wirft einen Ring), darüber steht für einen Augenblick „Treffer!“ oder „Versenkt!“; unter dem Feld zeigen
  * Chips, welche Schiffe schon unten liegen. Das Ende besiegelt das Siegel.
  */
 @Composable
-internal fun BattleshipBoard(c: GameCtx, aimPad: Boolean = rememberAssistiveTech()) {
+internal fun BattleshipBoard(c: GameCtx, aimPad: Boolean = rememberAssistiveTech(), initialTarget: Int? = null) {
     val scheme = MaterialTheme.colorScheme
     val kind = GameKind.BATTLESHIP
     val phase = c.state.str("phase") ?: "setup"
@@ -101,7 +102,7 @@ internal fun BattleshipBoard(c: GameCtx, aimPad: Boolean = rememberAssistiveTech
         val sunk = c.state.arr("sunk")?.let { BattleshipRules.parse(it) } ?: emptyList()
         val enemy = BattleshipRules.parse(c.state.arr("enemyShips"))
         val incoming = c.state.ints("theirShots").toSet()
-        var target by remember { mutableStateOf<Int?>(null) }
+        var target by remember { mutableStateOf(initialTarget) }
         val hits = shots.values.count { it }
         val fresh = rememberFreshProgress(shots.keys)
         val freshIncoming = rememberFreshProgress(incoming)
@@ -113,12 +114,24 @@ internal fun BattleshipBoard(c: GameCtx, aimPad: Boolean = rememberAssistiveTech
         // Mit Bedienhilfe beginnt das Zielen von selbst auf dem ersten freien Feld; „Feuer!“ sagt dann, wohin es geht
         val aiming = aimPad && c.game.isActive
         LaunchedEffect(aiming, c.myTurn, target, shots.keys) { if (aiming && c.myTurn && target == null) target = BattleshipRules.firstFree(shots.keys) }
+        val armed = target?.takeIf { c.myTurn && c.game.isActive && it !in shots }
+        val fire = { cell: Int -> c.send(move("type" to "fire", "x" to cell % BattleshipRules.SIZE, "y" to cell / BattleshipRules.SIZE)); target = null }
+        // Mein letzter Schuss war ein Treffer und ich bin noch dran: der Zusatzschuss
+        val again = c.myTurn && c.game.isActive && c.state.objs("myShots").lastOrNull()?.bool("hit") == true
 
         if (c.game.isFinished) ResultSeal(c, kind)
         GameCardFrame(kind, padding = PaddingValues(horizontal = 10.dp, vertical = 26.dp)) {
+            // Über dem Feld steht, was der nächste Tipp tut: erst zielen, dann (am grünen Feld) feuern
             Text(
-                if (c.game.isActive) t(R.string.games_ship_hint) else t(R.string.games_ship_enemy, c.partnerName),
-                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = scheme.onSurfaceVariant
+                when {
+                    !c.game.isActive -> t(R.string.games_ship_enemy, c.partnerName)
+                    armed != null && !aiming -> t(R.string.games_ship_armed, BattleshipRules.cellName(armed))
+                    again -> t(R.string.games_ship_again)
+                    aiming -> t(R.string.games_ship_hint_aim)
+                    else -> t(R.string.games_ship_hint)
+                },
+                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = if (armed != null && !aiming) shipTargetInk() else scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
             Spacer(Modifier.height(10.dp))
             Box(Modifier.widthIn(max = 340.dp).fillMaxWidth()) {
@@ -128,7 +141,11 @@ internal fun BattleshipBoard(c: GameCtx, aimPad: Boolean = rememberAssistiveTech
                         shots.filterValues { it }.keys, shots.filterValues { !it }.keys, R.string.games_ship_enemy_hits, R.string.games_ship_enemy_misses
                     ),
                     modifier = Modifier.fillMaxWidth(), shotProgress = fresh
-                ) { cell -> if (cell !in shots) target = cell }
+                ) { cell ->
+                    // Erster Tipp zielt (das Feld wird grün), ein zweiter Tipp auf dasselbe Feld feuert
+                    if (cell in shots) return@SeaGrid
+                    if (cell == armed) { if (!c.busy) fire(cell) } else { target = cell; c.haptics.tick() }
+                }
                 callout?.let { (text, id) -> ShotCallout(text, id, Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 8.dp)) }
             }
             Spacer(Modifier.height(10.dp))
@@ -137,13 +154,13 @@ internal fun BattleshipBoard(c: GameCtx, aimPad: Boolean = rememberAssistiveTech
                 Spacer(Modifier.height(14.dp))
                 val aim = target ?: BattleshipRules.firstFree(shots.keys)
                 AimPad(aim, BattleshipRules.aimState(aim, shots, sunkCells), enabled = c.myTurn, onAim = { target = it })
+                // Mit Bedienhilfe feuert ein Knopf direkt unter den Pfeilen (das Feld selbst ist für den Bildschirmleser nur ein Bild)
+                Spacer(Modifier.height(12.dp))
+                ToneButton(
+                    armed?.let { t(R.string.games_ship_fire_at, BattleshipRules.cellName(it)) } ?: t(R.string.games_ship_fire), kind.tone, Modifier.fillMaxWidth(),
+                    icon = Icons.Filled.Send, enabled = armed != null && !c.busy, minHeight = 56.dp
+                ) { armed?.let(fire) }
             }
-        }
-        if (c.game.isActive) {
-            ToneButton(
-                target?.let { t(R.string.games_ship_fire_at, BattleshipRules.cellName(it)) } ?: t(R.string.games_ship_fire), kind.tone, Modifier.fillMaxWidth(),
-                icon = Icons.Filled.Send, enabled = c.myTurn && target != null && target !in shots, minHeight = 56.dp
-            ) { target?.let { cell -> c.send(move("type" to "fire", "x" to cell % BattleshipRules.SIZE, "y" to cell / BattleshipRules.SIZE)); target = null } }
         }
         GameCardFrame(kind, radius = 24.dp, padding = PaddingValues(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -252,6 +269,9 @@ internal fun SeaGrid(
     val hitMark = onColorFor(hitColor)
     val shipCells = remember(ships) { ships.flatMap { it.cells }.toSet() }
     val sunkCells = remember(sunk) { sunk.flatMap { it.cells }.toSet() }
+    val targetFill = if (dark) Color(0xFF6FD39A) else Color(0xFF2E9E5E)
+    val targetRing = if (dark) Color(0xFFCFF0DA) else Color(0xFF24543A)
+    val targetMark = onColorFor(targetFill)
     Canvas(
         modifier.aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).semantics { contentDescription = description }
             .pointerInput(enabled) { if (enabled) detectTapGestures { off ->
@@ -300,12 +320,22 @@ internal fun SeaGrid(
             drawRoundRect(shipColor.copy(alpha = 0.7f), at, box, CornerRadius(cell * 0.28f))
             drawRoundRect(if (ghostOk) scheme.tertiary else hitColor, at, box, CornerRadius(cell * 0.28f), style = Stroke(3.dp.toPx()))
         }
+        // Das Ziel leuchtet grün (ruhig, ohne Blinken), mit Fadenkreuz in der Mitte
         target?.let { t ->
             val x = (t % n) * cell; val y = (t / n) * cell
-            drawRoundRect(scheme.tertiary, Offset(x + 2.dp.toPx(), y + 2.dp.toPx()), Size(cell - 4.dp.toPx(), cell - 4.dp.toPx()), CornerRadius(cell * 0.2f), style = Stroke(3.dp.toPx()))
+            drawRoundRect(targetFill, Offset(x + 1.5.dp.toPx(), y + 1.5.dp.toPx()), Size(cell - 3.dp.toPx(), cell - 3.dp.toPx()), CornerRadius(cell * 0.2f))
+            drawRoundRect(targetRing, Offset(x + 1.5.dp.toPx(), y + 1.5.dp.toPx()), Size(cell - 3.dp.toPx(), cell - 3.dp.toPx()), CornerRadius(cell * 0.2f), style = Stroke(2.5.dp.toPx()))
+            val c = Offset(x + cell / 2, y + cell / 2)
+            drawCircle(targetMark, cell * 0.2f, c, style = Stroke(cell * 0.07f))
+            drawLine(targetMark, Offset(c.x - cell * 0.32f, c.y), Offset(c.x + cell * 0.32f, c.y), cell * 0.07f)
+            drawLine(targetMark, Offset(c.x, c.y - cell * 0.32f), Offset(c.x, c.y + cell * 0.32f), cell * 0.07f)
         }
     }
 }
+
+/** Die Schrift für „Noch einmal tippen“: dasselbe Grün wie das Ziel, in einem Ton, der auf der Karte gut lesbar ist. */
+@Composable
+private fun shipTargetInk(): Color = if (de.nicgeon.couplesapp.core.theme.CouplesTheme.extras.isDark) LogoTone.SAGE.ink(true) else Color(0xFF2B5E41)
 
 /** Ein Fehlschuss: ein heller Punkt, und beim Einschlagen läuft ein Ring nach außen (verblasst dabei). */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMiss(x: Float, y: Float, cell: Float, progress: Float, ring: Color) {

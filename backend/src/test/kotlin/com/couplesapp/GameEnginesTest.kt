@@ -103,6 +103,20 @@ class GameEnginesTest {
         assertTrue(over["enemyShips"] != JsonNull, "nach dem Ende liegt die Flotte offen")
     }
 
+    @Test fun `Schiffe - wer trifft, schiesst noch einmal, Wasser gibt den Zug ab`() {
+        val s = ready()
+        // Platz 0 trifft das Zweier-Schiff von 1 (Spalte 1), bleibt dran, versenkt es und bleibt wieder dran
+        val hit = Battleship.mv(s, 0, """{"type":"fire","x":1,"y":0}""").ok()
+        assertEquals(0, hit.turn)
+        val sunk = Battleship.mv(hit.state, 0, """{"type":"fire","x":1,"y":1}""").ok()
+        assertEquals(0, sunk.turn)
+        // Wasser: jetzt ist Platz 1 dran
+        val miss = Battleship.mv(sunk.state, 0, """{"type":"fire","x":0,"y":9}""").ok()
+        assertEquals(1, miss.turn)
+        // auch für Platz 1: Treffer behält den Zug
+        assertEquals(1, Battleship.mv(miss.state, 1, """{"type":"fire","x":0,"y":0}""").ok().turn)
+    }
+
     @Test fun `Schiffe - ein versenktes Schiff liegt offen, ein getroffenes noch nicht`() {
         var s = ready()
         s = Battleship.mv(s, 0, """{"type":"fire","x":1,"y":0}""").ok().state

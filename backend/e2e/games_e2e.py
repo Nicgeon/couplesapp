@@ -142,7 +142,12 @@ chk("Ben sieht die Schiffe von Anna nicht", vb["state"]["enemyShips"] is None an
 shooter, tgt = (a, (9, 0)) if va["game"]["turnMine"] else (b, (0, 0))
 s, r = req("POST", f"/games/{sid}/move", shooter, {"move": {"type": "fire", "x": tgt[0], "y": tgt[1]}})
 chk("Treffer wird gemeldet", s == 200 and r["state"]["myShots"][0]["hit"] is True, r)
-chk("Doppelt schiessen geht nicht (und nicht dran)", req("POST", f"/games/{sid}/move", shooter, {"move": {"type": "fire", "x": tgt[0], "y": tgt[1]}})[0] in (400, 409))
+chk("Nach einem Treffer bleibt man dran", r["game"]["turnMine"] is True, r["game"])
+chk("Doppelt schiessen geht nicht", req("POST", f"/games/{sid}/move", shooter, {"move": {"type": "fire", "x": tgt[0], "y": tgt[1]}})[0] == 400)
+other_p = b if shooter is a else a
+chk("Die andere Person ist nach dem Treffer nicht dran", req("POST", f"/games/{sid}/move", other_p, {"move": {"type": "fire", "x": 4, "y": 9}})[0] == 409)
+s, r = req("POST", f"/games/{sid}/move", shooter, {"move": {"type": "fire", "x": 4, "y": 9}})
+chk("Wasser gibt den Zug ab", s == 200 and r["state"]["myShots"][-1]["hit"] is False and r["game"]["turnMine"] is False, r)
 req("DELETE", f"/games/{sid}", a)
 
 # --- Memory (ohne Fotos mit Symbolen): verdeckte Karten stehen nie in der Antwort ---

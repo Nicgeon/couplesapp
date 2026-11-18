@@ -1902,7 +1902,7 @@
     <string name="games_c4_yellow">Yellow</string>
     <string name="games_series_caption">Your wins in this game</string>
     <string name="games_ship_setup">Set up your fleet: drag the ships where you like them. Tap a ship to select it, tap again to rotate it.</string>
-    <string name="games_ship_shuffle">Shuffle</string>
+    <string name="games_ship_shuffle">Random</string>
     <string name="games_ship_ready">Ready</string>
     <string name="games_ship_wait_setup">Your fleet is set. Waiting for %1$s.</string>
     <string name="games_ship_my_fleet">Your fleet</string>
@@ -1910,7 +1910,7 @@
     <string name="games_ship_enemy">Waters of %1$s</string>
     <string name="games_ship_enemy_cd">Waters of %1$s: %2$d shots, %3$d hits, %4$d of %5$d ships sunk</string>
     <string name="games_ship_stats">%1$d hits, %2$d of %3$d ships sunk</string>
-    <string name="games_ship_fire">Tap a square to aim</string>
+    <string name="games_ship_fire">Pick a square to aim at</string>
     <string name="games_ship_fire_at">Fire at %1$s!</string>
     <string name="games_ship_mine">Your fleet</string>
     <string name="games_ship_editor_cd">Your fleet, %1$d ships. Pick a ship below and move it with the arrows.</string>
@@ -1924,7 +1924,10 @@
     <string name="games_ship_right">Move right</string>
     <string name="games_ship_rotate">Rotate</string>
     <string name="games_ship_no_room">There is no room there.</string>
-    <string name="games_ship_hint">Pick a square and fire</string>
+    <string name="games_ship_hint">Tap a square, tap it again to fire</string>
+    <string name="games_ship_hint_aim">Pick a square with the arrows below and fire</string>
+    <string name="games_ship_armed">Tap %1$s again to fire!</string>
+    <string name="games_ship_again">Hit! You get another shot</string>
     <string name="games_ship_hit_callout">Hit!</string>
     <string name="games_ship_sunk_callout">Sunk!</string>
     <string name="games_ship_fleet_cd">Fleet: %1$d of %2$d ships sunk</string>

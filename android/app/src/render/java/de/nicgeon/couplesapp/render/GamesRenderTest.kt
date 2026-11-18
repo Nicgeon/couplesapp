@@ -174,6 +174,29 @@ class GamesRenderTest : RenderTestBase() {
         """{"phase":"battle","size":10,"ready":[true,true],"myShips":$fleet,"myShots":[{"cell":5,"hit":true},{"cell":6,"hit":false},{"cell":44,"hit":false},{"cell":15,"hit":true}],"theirShots":[0,1,22,23,57],"sunk":[],"enemyShips":null}""", dark = true, height = 1800
     )
 
+    // Zielen per Doppeltipp: das gewählte Feld leuchtet grün, darüber steht, dass ein zweiter Tipp feuert; nach einem Treffer der Hinweis auf den Zusatzschuss
+    private fun shipBoard(name: String, shots: String, dark: Boolean = false, lang: String = "de", target: Int? = null, aimPad: Boolean = false, height: Int = 1500) =
+        render(name, dark, 390, height, lang = lang) {
+            Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                    val game = info("battleship")
+                    StatusChip(game, "Ben", tone = GameKind.BATTLESHIP.tone)
+                    de.nicgeon.couplesapp.games.BattleshipBoard(
+                        GameCtx(game, json("""{"phase":"battle","size":10,"ready":[true,true],"myShips":$fleet,"myShots":$shots,"theirShots":[0,1,22,23,57],"sunk":[],"enemyShips":null}"""), "Ben", busy = false, send = {}),
+                        aimPad = aimPad, initialTarget = target
+                    )
+                }
+            }
+        }
+    private val missLast = """[{"cell":5,"hit":true},{"cell":6,"hit":false},{"cell":44,"hit":false}]"""
+    private val hitLast = """[{"cell":6,"hit":false},{"cell":44,"hit":false},{"cell":5,"hit":true}]"""
+    @Test fun battleshipArmedLight() = shipBoard("games_ship_armed_light", missLast, target = 34)
+    @Test fun battleshipArmedDark() = shipBoard("games_ship_armed_dark", missLast, dark = true, target = 34)
+    @Test fun battleshipArmedEnglish() = shipBoard("games_ship_armed_en", missLast, lang = "en", target = 77)
+    @Test fun battleshipAgainLight() = shipBoard("games_ship_again_light", hitLast)
+    @Test fun battleshipAgainEnglish() = shipBoard("games_ship_again_en", hitLast, lang = "en", dark = true)
+    @Test fun battleshipAimPad() = shipBoard("games_ship_aimpad_light", missLast, aimPad = true, target = 15, height = 1900)
+
     // --- Memory ---
     private val faces = """["heart",null,null,"star",null,null,"heart",null,null,null,null,null,"moon",null,null,null]"""
     @Test fun memoryLight() = board("games_memory_light", GameKind.MEMORY, """{"deckKind":"symbols","faces":$faces,"matched":[false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],"open":[],"miss":[0,3],"scores":[1,0]}""", height = 1000)

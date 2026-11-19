@@ -1926,6 +1926,7 @@
     <string name="games_ship_no_room">There is no room there.</string>
     <string name="games_ship_hint">Tap a square, tap it again to fire</string>
     <string name="games_ship_hint_aim">Pick a square with the arrows below and fire</string>
+    <string name="games_ship_last_cd">Last shot: %1$s.</string>
     <string name="games_ship_armed">Tap %1$s again to fire!</string>
     <string name="games_ship_again">Hit! You get another shot</string>
     <string name="games_ship_hit_callout">Hit!</string>

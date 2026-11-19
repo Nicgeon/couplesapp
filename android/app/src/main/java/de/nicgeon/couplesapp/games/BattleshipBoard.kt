@@ -102,6 +102,9 @@ internal fun BattleshipBoard(c: GameCtx, aimPad: Boolean = rememberAssistiveTech
         val sunk = c.state.arr("sunk")?.let { BattleshipRules.parse(it) } ?: emptyList()
         val enemy = BattleshipRules.parse(c.state.arr("enemyShips"))
         val incoming = c.state.ints("theirShots").toSet()
+        // Der letzte Schuss auf jeder Seite bleibt mit einem Ring markiert (er kommt aus dem Stand des Servers, gilt also auch nach dem Wiederöffnen)
+        val myLast = c.state.objs("myShots").lastOrNull()?.int("cell")
+        val theirLast = c.state.ints("theirShots").lastOrNull()
         var target by remember { mutableStateOf(initialTarget) }
         val hits = shots.values.count { it }
         val fresh = rememberFreshProgress(shots.keys)
@@ -113,7 +116,7 @@ internal fun BattleshipBoard(c: GameCtx, aimPad: Boolean = rememberAssistiveTech
 
         // Mit Bedienhilfe beginnt das Zielen von selbst auf dem ersten freien Feld; „Feuer!“ sagt dann, wohin es geht
         val aiming = aimPad && c.game.isActive
-        LaunchedEffect(aiming, c.myTurn, target, shots.keys) { if (aiming && c.myTurn && target == null) target = BattleshipRules.firstFree(shots.keys) }
+        LaunchedEffect(aiming, c.myTurn, target, shots.keys) { if (aiming && c.myTurn && target == null) target = BattleshipRules.nearFree(shots.keys, myLast) }
         val armed = target?.takeIf { c.myTurn && c.game.isActive && it !in shots }
         val fire = { cell: Int -> c.send(move("type" to "fire", "x" to cell % BattleshipRules.SIZE, "y" to cell / BattleshipRules.SIZE)); target = null }
         // Mein letzter Schuss war ein Treffer und ich bin noch dran: der Zusatzschuss
@@ -136,10 +139,10 @@ internal fun BattleshipBoard(c: GameCtx, aimPad: Boolean = rememberAssistiveTech
             Spacer(Modifier.height(10.dp))
             Box(Modifier.widthIn(max = 340.dp).fillMaxWidth()) {
                 SeaGrid(
-                    ships = enemy ?: sunk, myShots = shots, sunk = sunk, incoming = emptySet(), target = target, enabled = c.myTurn,
+                    ships = enemy ?: sunk, myShots = shots, sunk = sunk, incoming = emptySet(), target = target, enabled = c.myTurn, last = myLast,
                     description = t(R.string.games_ship_enemy_cd, c.partnerName, shots.size, hits, sunk.size, BattleshipRules.FLEET.size) + shotReport(
                         shots.filterValues { it }.keys, shots.filterValues { !it }.keys, R.string.games_ship_enemy_hits, R.string.games_ship_enemy_misses
-                    ),
+                    ) + (myLast?.let { " " + t(R.string.games_ship_last_cd, BattleshipRules.cellName(it)) } ?: ""),
                     modifier = Modifier.fillMaxWidth(), shotProgress = fresh
                 ) { cell ->
                     // Erster Tipp zielt (das Feld wird grün), ein zweiter Tipp auf dasselbe Feld feuert
@@ -152,7 +155,7 @@ internal fun BattleshipBoard(c: GameCtx, aimPad: Boolean = rememberAssistiveTech
             FleetPips(sunk.size)
             if (aiming) {
                 Spacer(Modifier.height(14.dp))
-                val aim = target ?: BattleshipRules.firstFree(shots.keys)
+                val aim = target ?: BattleshipRules.nearFree(shots.keys, myLast)
                 AimPad(aim, BattleshipRules.aimState(aim, shots, sunkCells), enabled = c.myTurn, onAim = { target = it })
                 // Mit Bedienhilfe feuert ein Knopf direkt unter den Pfeilen (das Feld selbst ist für den Bildschirmleser nur ein Bild)
                 Spacer(Modifier.height(12.dp))
@@ -165,7 +168,7 @@ internal fun BattleshipBoard(c: GameCtx, aimPad: Boolean = rememberAssistiveTech
         GameCardFrame(kind, radius = 24.dp, padding = PaddingValues(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 SeaGrid(
-                    ships = myShips ?: emptyList(), myShots = emptyMap(), sunk = emptyList(), incoming = incoming, target = null, enabled = false,
+                    ships = myShips ?: emptyList(), myShots = emptyMap(), sunk = emptyList(), incoming = incoming, target = null, enabled = false, last = theirLast,
                     description = t(R.string.games_ship_my_fleet_cd, incoming.size) + shotReport(
                         incoming.filter { cell -> myShips?.any { cell in it.cells } == true }.toSet(),
                         incoming.filter { cell -> myShips?.none { cell in it.cells } == true }.toSet(), R.string.games_ship_my_hits, R.string.games_ship_my_misses
@@ -257,7 +260,8 @@ private fun FleetPips(sunkCount: Int) {
 @Composable
 internal fun SeaGrid(
     ships: List<Ship>, myShots: Map<Int, Boolean>, sunk: List<Ship>, incoming: Set<Int>, target: Int?, enabled: Boolean, description: String,
-    modifier: Modifier = Modifier, selected: Ship? = null, ghost: Ship? = null, ghostOk: Boolean = true, shotProgress: (Int) -> Float = { 1f }, onTap: (Int) -> Unit = {}
+    modifier: Modifier = Modifier, selected: Ship? = null, ghost: Ship? = null, ghostOk: Boolean = true, shotProgress: (Int) -> Float = { 1f }, last: Int? = null,
+    onTap: (Int) -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
     // Meer und Schiffe haben eigene Töne (blau und grau), damit man sie in jedem Thema gut unterscheidet; ein Treffer ist rot, Wasser ein heller Punkt
@@ -271,14 +275,17 @@ internal fun SeaGrid(
     val sunkCells = remember(sunk) { sunk.flatMap { it.cells }.toSet() }
     val targetFill = if (dark) Color(0xFF6FD39A) else Color(0xFF2E9E5E)
     val targetRing = if (dark) Color(0xFFCFF0DA) else Color(0xFF24543A)
+    val lastRing = if (dark) Color(0xFFFFE08A) else Color(0xFF8A5A00)
     val targetMark = onColorFor(targetFill)
+    // Die Geste lebt länger als eine Komposition: ohne das sähe sie beim zweiten Tipp noch das Ziel von vorher (so feuerte der Doppeltipp nie)
+    val currentOnTap by androidx.compose.runtime.rememberUpdatedState(onTap)
     Canvas(
         modifier.aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).semantics { contentDescription = description }
             .pointerInput(enabled) { if (enabled) detectTapGestures { off ->
                 val cell = size.width / BattleshipRules.SIZE.toFloat()
                 val x = (off.x / cell).toInt().coerceIn(0, BattleshipRules.SIZE - 1)
                 val y = (off.y / cell).toInt().coerceIn(0, BattleshipRules.SIZE - 1)
-                onTap(y * BattleshipRules.SIZE + x)
+                currentOnTap(y * BattleshipRules.SIZE + x)
             } }
     ) {
         val n = BattleshipRules.SIZE
@@ -319,6 +326,11 @@ internal fun SeaGrid(
             val at = Offset(sh.x * cell + 2.dp.toPx(), sh.y * cell + 2.dp.toPx())
             drawRoundRect(shipColor.copy(alpha = 0.7f), at, box, CornerRadius(cell * 0.28f))
             drawRoundRect(if (ghostOk) scheme.tertiary else hitColor, at, box, CornerRadius(cell * 0.28f), style = Stroke(3.dp.toPx()))
+        }
+        // Der letzte Schuss: ein ruhiger Ring um das Kästchen, damit man weiß, wo man zuletzt war
+        last?.let { l ->
+            val x = (l % n) * cell; val y = (l / n) * cell
+            drawRoundRect(lastRing, Offset(x + 1.dp.toPx(), y + 1.dp.toPx()), Size(cell - 2.dp.toPx(), cell - 2.dp.toPx()), CornerRadius(cell * 0.24f), style = Stroke(2.dp.toPx()))
         }
         // Das Ziel leuchtet grün (ruhig, ohne Blinken), mit Fadenkreuz in der Mitte
         target?.let { t ->

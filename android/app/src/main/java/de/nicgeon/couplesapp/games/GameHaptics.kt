@@ -65,9 +65,9 @@ class GameHaptics(private val feedback: HapticFeedback?, private val buzz: ((Buz
         val f = feedback ?: return
         when (beat) {
             GameBeat.YOUR_TURN -> { f.performHapticFeedback(HapticFeedbackType.Confirm); delay(PAUSE_MS); f.performHapticFeedback(HapticFeedbackType.Confirm) }
-            GameBeat.HIT -> f.performHapticFeedback(HapticFeedbackType.LongPress)
+            GameBeat.HIT -> if (buzz?.invoke(Buzz.HIT) != true) f.performHapticFeedback(HapticFeedbackType.LongPress)
             GameBeat.SUNK -> if (buzz?.invoke(Buzz.SUNK) != true) { f.performHapticFeedback(HapticFeedbackType.LongPress); delay(PAUSE_MS); f.performHapticFeedback(HapticFeedbackType.LongPress) }
-            GameBeat.INCOMING_HIT -> f.performHapticFeedback(HapticFeedbackType.Reject)
+            GameBeat.INCOMING_HIT -> if (buzz?.invoke(Buzz.INCOMING_HIT) != true) f.performHapticFeedback(HapticFeedbackType.Reject)
             GameBeat.SHIP_LOST -> if (buzz?.invoke(Buzz.SHIP_LOST) != true) { repeat(2) { f.performHapticFeedback(HapticFeedbackType.Reject); delay(PAUSE_MS) }; f.performHapticFeedback(HapticFeedbackType.LongPress) }
             GameBeat.WON -> { repeat(3) { f.performHapticFeedback(HapticFeedbackType.Confirm); delay(PAUSE_MS) } }
             GameBeat.LOST -> f.performHapticFeedback(HapticFeedbackType.Reject)
@@ -84,9 +84,12 @@ class GameHaptics(private val feedback: HapticFeedback?, private val buzz: ((Buz
 
 /**
  * Kräftige Muster für den Vibrationsmotor: [timings] abwechselnd Pause und Vibration in Millisekunden, [amplitudes] die Stärke dazu (0 bis 255).
- * Versenken: zwei kurze Schläge und ein langer, voller; ein eigenes Schiff verlieren: ein langer Schlag und zwei Nachbeben.
+ * Treffer: ein kurzer, fester Schlag; vom anderen getroffen: ein etwas längerer, weicherer; versenken: zwei kurze Schläge und ein langer, voller;
+ * ein eigenes Schiff verlieren: ein langer Schlag und zwei Nachbeben. Die Systemimpulse allein sind auf vielen Geräten kaum zu spüren.
  */
 enum class Buzz(val timings: LongArray, val amplitudes: IntArray) {
+    HIT(longArrayOf(0, 110), intArrayOf(0, 230)),
+    INCOMING_HIT(longArrayOf(0, 170), intArrayOf(0, 180)),
     SUNK(longArrayOf(0, 70, 60, 70, 90, 320), intArrayOf(0, 200, 0, 200, 0, 255)),
     SHIP_LOST(longArrayOf(0, 380, 110, 120, 90, 120), intArrayOf(0, 255, 0, 170, 0, 120))
 }

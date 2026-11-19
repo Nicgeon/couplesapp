@@ -379,10 +379,38 @@ class GameLogicTest {
             assertEquals(b.timings.size, b.amplitudes.size)
             assertEquals(0L, b.timings[0])
             assertTrue(b.amplitudes.all { it in 0..255 })
-            // laenger als ein Systemimpuls, aber kein Dauerbrummen
-            assertTrue(b.timings.sum() in 400L..1_000L)
-            assertEquals(255, b.amplitudes.max())
+            // spuerbar, aber kein Dauerbrummen
+            assertTrue(b.timings.sum() in 80L..1_000L)
         }
+        for (big in listOf(Buzz.SUNK, Buzz.SHIP_LOST)) {
+            assertEquals(255, big.amplitudes.max())
+            assertTrue(big.timings.sum() > Buzz.HIT.timings.sum() * 3)
+            assertTrue(big.timings.sum() > Buzz.INCOMING_HIT.timings.sum() * 2)
+        }
+    }
+
+    @Test fun `Zielen geht beim letzten Schuss weiter, nicht bei A1`() {
+        assertEquals(0, BattleshipRules.nearFree(emptySet(), null))
+        // E5 (44) beschossen: das naechste freie Feld liegt direkt daneben, zuerst in Lesereihenfolge (E4 darueber)
+        assertEquals(34, BattleshipRules.nearFree(setOf(44), 44))
+        // darueber schon beschossen: links (D5)
+        assertEquals(43, BattleshipRules.nearFree(setOf(34, 44), 44))
+        // alle vier Nachbarn beschossen: die Ecke oben links (D4) vor weiter entfernten Feldern
+        assertEquals(33, BattleshipRules.nearFree(setOf(34, 43, 44, 45, 54), 44))
+        // nichts mehr frei: wie firstFree
+        assertEquals(0, BattleshipRules.nearFree((0 until 100).toSet(), 44))
+    }
+
+    @Test fun `Knoepfe zum Zielen nur fuer Bedienhilfen, die sie brauchen`() {
+        val spoken = android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_SPOKEN
+        val generic = android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_GENERIC
+        assertFalse(de.nicgeon.couplesapp.core.ui.needsButtonControls(false, emptyList()))
+        // Passwortmanager und Gestensteuerung melden sich auch als Bedienhilfe an
+        assertFalse(de.nicgeon.couplesapp.core.ui.needsButtonControls(false, listOf(de.nicgeon.couplesapp.core.ui.AssistiveService(generic, "com.x8bit.bitwarden/.Accessibility"))))
+        assertTrue(de.nicgeon.couplesapp.core.ui.needsButtonControls(true, emptyList()))
+        assertTrue(de.nicgeon.couplesapp.core.ui.needsButtonControls(false, listOf(de.nicgeon.couplesapp.core.ui.AssistiveService(spoken, "com.google.android.marvin.talkback/.TalkBackService"))))
+        assertTrue(de.nicgeon.couplesapp.core.ui.needsButtonControls(false, listOf(de.nicgeon.couplesapp.core.ui.AssistiveService(generic, "com.google.android.accessibility.switchaccess/.SwitchAccessService"))))
+        assertTrue(de.nicgeon.couplesapp.core.ui.needsButtonControls(false, listOf(de.nicgeon.couplesapp.core.ui.AssistiveService(generic, "com.google.android.apps.accessibility.voiceaccess/.JustSpeakService"))))
     }
 
     @Test fun `Schuesse des anderen auf meine Flotte geben Treffer und verlorene Schiffe`() {

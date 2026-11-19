@@ -111,6 +111,18 @@ object BattleshipRules {
     /** Das erste Feld, auf das ich noch nicht geschossen habe: dort beginnt das Zielen mit den Knöpfen (Feld 0, wenn alles beschossen ist). */
     fun firstFree(shots: Set<Int>): Int = (0 until SIZE * SIZE).firstOrNull { it !in shots } ?: 0
 
+    /**
+     * Das freie Feld, das [from] am nächsten liegt (bei gleichem Abstand das erste in Lesereihenfolge), damit das Zielen nach einem Schuss dort
+     * weitergeht statt wieder bei A1; ohne [from] das erste freie Feld.
+     */
+    fun nearFree(shots: Set<Int>, from: Int?): Int {
+        if (from == null) return firstFree(shots)
+        val fx = from % SIZE; val fy = from / SIZE
+        fun dx(c: Int) = kotlin.math.abs(c % SIZE - fx)
+        fun dy(c: Int) = kotlin.math.abs(c / SIZE - fy)
+        return (0 until SIZE * SIZE).filter { it !in shots }.minWithOrNull(compareBy<Int>({ maxOf(dx(it), dy(it)) }, { dx(it) + dy(it) }, { it })) ?: firstFree(shots)
+    }
+
     /** Das Zielfeld um [dx] Spalten und [dy] Reihen verschoben; am Rand bleibt es stehen. */
     fun aimMoved(cell: Int, dx: Int, dy: Int): Int {
         val x = (cell % SIZE + dx).coerceIn(0, SIZE - 1)

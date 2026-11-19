@@ -401,6 +401,29 @@ class GameLogicTest {
         assertEquals(0, BattleshipRules.nearFree((0 until 100).toSet(), 44))
     }
 
+    @Test fun `Schuesse eines Zugs - Treffer schiessen weiter, Wasser beendet`() {
+        val ships = setOf(10, 11, 12, 50)
+        // laufender Zug: nur die Treffer am Ende (das Wasser davor gehoerte zum letzten Zug)
+        assertEquals(listOf(10, 11), BattleshipRules.turnShots(listOf(99, 98, 10, 11), ships, ongoing = true))
+        assertEquals(emptyList<Int>(), BattleshipRules.turnShots(listOf(10, 99), ships, ongoing = true))
+        // beendeter Zug: das letzte Wasser samt der Treffer direkt davor
+        assertEquals(listOf(10, 11, 99), BattleshipRules.turnShots(listOf(98, 10, 11, 99), ships, ongoing = false))
+        assertEquals(listOf(97), BattleshipRules.turnShots(listOf(10, 98, 97), ships, ongoing = false))
+        // Ende durch Sieg: nur Treffer
+        assertEquals(listOf(12, 50), BattleshipRules.turnShots(listOf(98, 12, 50), ships, ongoing = false))
+        assertEquals(emptyList<Int>(), BattleshipRules.turnShots(emptyList(), ships, ongoing = false))
+    }
+
+    @Test fun `Serie und versenkte Flotten-Chips`() {
+        assertEquals(0, BattleshipRules.trailingHits(listOf(true, false)))
+        assertEquals(3, BattleshipRules.trailingHits(listOf(false, true, true, true)))
+        assertEquals(0, BattleshipRules.trailingHits(emptyList()))
+        // Flotte 5, 4, 3, 3, 2: der versenkte 2er ist der letzte Chip, nicht der erste
+        assertEquals(listOf(false, false, false, false, true), BattleshipRules.sunkPips(listOf(2)))
+        assertEquals(listOf(false, false, true, true, false), BattleshipRules.sunkPips(listOf(3, 3)))
+        assertEquals(listOf(true, true, true, true, true), BattleshipRules.sunkPips(listOf(2, 3, 5, 3, 4)))
+    }
+
     @Test fun `Knoepfe zum Zielen nur fuer Bedienhilfen, die sie brauchen`() {
         val spoken = android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_SPOKEN
         val generic = android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_GENERIC

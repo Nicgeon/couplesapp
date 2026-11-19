@@ -1928,7 +1928,23 @@
     <string name="games_ship_hint_aim">Wähle ein Feld mit den Pfeilen unten und feuere</string>
     <string name="games_ship_last_cd">Zuletzt geschossen: %1$s.</string>
     <string name="games_ship_armed">Noch einmal auf %1$s tippen: Feuer!</string>
-    <string name="games_ship_again">Treffer! Du darfst noch einmal schießen</string>
+    <string name="games_ship_again">Treffer! Noch ein Schuss</string>
+    <string name="games_ship_streak">Serie %1$d</string>
+    <string name="games_ship_shot_hit">%1$s Treffer</string>
+    <string name="games_ship_shot_miss">%1$s Wasser</string>
+    <string name="games_ship_their_aiming">%1$s zielt gerade</string>
+    <string name="games_ship_their_turn">Zug von %1$s: %2$s, %3$s</string>
+    <string name="games_ship_turn_cd">In diesem Zug von %1$s: %2$s.</string>
+    <string name="games_ship_big_on_turn">Groß, sobald du dran bist.</string>
+    <string name="games_ship_their_last">%1$s zuletzt: %2$s</string>
+    <plurals name="games_ship_shots">
+        <item quantity="one">%d Schuss</item>
+        <item quantity="other">%d Schüsse</item>
+    </plurals>
+    <plurals name="games_ship_hits">
+        <item quantity="one">%d Treffer</item>
+        <item quantity="other">%d Treffer</item>
+    </plurals>
     <string name="games_ship_hit_callout">Treffer!</string>
     <string name="games_ship_sunk_callout">Versenkt!</string>
     <string name="games_ship_fleet_cd">Flotte: %1$d von %2$d Schiffen versenkt</string>

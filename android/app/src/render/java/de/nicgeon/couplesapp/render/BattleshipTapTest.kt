@@ -1,6 +1,7 @@
 package de.nicgeon.couplesapp.render
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performTouchInput
@@ -47,8 +48,10 @@ class BattleshipTapTest {
     /** Tippt in die Mitte des Kästchens [cell] des gegnerischen Felds (das mit „Ben“ in der Beschreibung). */
     private fun tap(cell: Int) {
         rule.onNode(hasContentDescription("Ben", substring = true)).performTouchInput {
-            val size = width / BattleshipRules.SIZE.toFloat()
-            click(Offset((cell % BattleshipRules.SIZE + 0.5f) * size, (cell / BattleshipRules.SIZE + 0.5f) * size))
+            // Am Rand stehen die Koordinaten (mindestens 16 dp), das Feld beginnt danach
+            val inset = 16.dp.toPx()
+            val size = (width - inset) / BattleshipRules.SIZE.toFloat()
+            click(Offset(inset + (cell % BattleshipRules.SIZE + 0.5f) * size, inset + (cell / BattleshipRules.SIZE + 0.5f) * size))
         }
         rule.waitForIdle()
     }

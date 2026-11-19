@@ -1928,7 +1928,23 @@
     <string name="games_ship_hint_aim">Pick a square with the arrows below and fire</string>
     <string name="games_ship_last_cd">Last shot: %1$s.</string>
     <string name="games_ship_armed">Tap %1$s again to fire!</string>
-    <string name="games_ship_again">Hit! You get another shot</string>
+    <string name="games_ship_again">Hit! One more shot</string>
+    <string name="games_ship_streak">Streak %1$d</string>
+    <string name="games_ship_shot_hit">%1$s hit</string>
+    <string name="games_ship_shot_miss">%1$s miss</string>
+    <string name="games_ship_their_aiming">%1$s is aiming</string>
+    <string name="games_ship_their_turn">%1$s\'s turn: %2$s, %3$s</string>
+    <string name="games_ship_turn_cd">This turn by %1$s: %2$s.</string>
+    <string name="games_ship_big_on_turn">Shown large once it\'s your turn.</string>
+    <string name="games_ship_their_last">%1$s last: %2$s</string>
+    <plurals name="games_ship_shots">
+        <item quantity="one">%d shot</item>
+        <item quantity="other">%d shots</item>
+    </plurals>
+    <plurals name="games_ship_hits">
+        <item quantity="one">%d hit</item>
+        <item quantity="other">%d hits</item>
+    </plurals>
     <string name="games_ship_hit_callout">Hit!</string>
     <string name="games_ship_sunk_callout">Sunk!</string>
     <string name="games_ship_fleet_cd">Fleet: %1$d of %2$d ships sunk</string>

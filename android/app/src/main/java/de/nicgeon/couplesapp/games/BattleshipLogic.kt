@@ -112,6 +112,28 @@ object BattleshipRules {
     fun firstFree(shots: Set<Int>): Int = (0 until SIZE * SIZE).firstOrNull { it !in shots } ?: 0
 
     /**
+     * Die Schüsse eines Zugs aus der Liste aller Schüsse einer Person (in der Reihenfolge, in der sie fielen; [shipCells] = die Felder,
+     * auf die sie zielt): Wer trifft, schießt weiter, erst Wasser beendet den Zug. Läuft der Zug noch ([ongoing]), sind es die Treffer am Ende
+     * der Liste; ist er vorbei, gehört das letzte Wasser dazu, samt der Treffer direkt davor.
+     */
+    fun turnShots(shots: List<Int>, shipCells: Set<Int>, ongoing: Boolean): List<Int> {
+        if (shots.isEmpty()) return emptyList()
+        var start = shots.size
+        if (!ongoing && shots.last() !in shipCells) start-- // das Wasser, das den Zug beendet hat
+        while (start > 0 && shots[start - 1] in shipCells) start--
+        return shots.subList(start, shots.size)
+    }
+
+    /** Welche Chips der Flotte ([FLEET], in dieser Reihenfolge) als versenkt gelten: je versenktem Schiff das erste noch offene mit derselben Länge. */
+    fun sunkPips(sunkLengths: List<Int>): List<Boolean> {
+        val left = sunkLengths.toMutableList()
+        return FLEET.map { len -> left.remove(len) }
+    }
+
+    /** Wie viele Treffer in Folge zuletzt fielen (die Serie, die gerade läuft). */
+    fun trailingHits(hits: List<Boolean>): Int = hits.takeLastWhile { it }.size
+
+    /**
      * Das freie Feld, das [from] am nächsten liegt (bei gleichem Abstand das erste in Lesereihenfolge), damit das Zielen nach einem Schuss dort
      * weitergeht statt wieder bei A1; ohne [from] das erste freie Feld.
      */

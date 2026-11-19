@@ -175,19 +175,33 @@ class GamesRenderTest : RenderTestBase() {
     )
 
     // Zielen per Doppeltipp: das gewählte Feld leuchtet grün, darüber steht, dass ein zweiter Tipp feuert; nach einem Treffer der Hinweis auf den Zusatzschuss
-    private fun shipBoard(name: String, shots: String, dark: Boolean = false, lang: String = "de", target: Int? = null, aimPad: Boolean = false, height: Int = 1500) =
+    private fun shipBoard(name: String, shots: String, dark: Boolean = false, lang: String = "de", target: Int? = null, aimPad: Boolean = false, height: Int = 1500, mine: Boolean = true, theirs: String = "[0,1,22,23,57]") =
         render(name, dark, 390, height, lang = lang) {
             Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                 Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                    val game = info("battleship")
+                    val game = info("battleship", turnMine = mine)
                     StatusChip(game, "Ben", tone = GameKind.BATTLESHIP.tone)
                     de.nicgeon.couplesapp.games.BattleshipBoard(
-                        GameCtx(game, json("""{"phase":"battle","size":10,"ready":[true,true],"myShips":$fleet,"myShots":$shots,"theirShots":[0,1,22,23,57],"sunk":[],"enemyShips":null}"""), "Ben", busy = false, send = {}),
+                        GameCtx(game, json("""{"phase":"battle","size":10,"ready":[true,true],"myShips":$fleet,"myShots":$shots,"theirShots":$theirs,"sunk":$shipSunk,"enemyShips":null}"""), "Ben", busy = false, send = {}),
                         aimPad = aimPad, initialTarget = target
                     )
                 }
             }
         }
+    // Ein versenkter 3er (nicht der erste Chip), damit die Flotten-Chips das richtige Schiff abhaken
+    private val shipSunk = BattleshipRules.toJson(listOf(de.nicgeon.couplesapp.games.Ship(3, 6, 3, true))).toString()
+    private val streakLast = """[{"cell":6,"hit":false},{"cell":44,"hit":false},{"cell":13,"hit":true},{"cell":14,"hit":true},{"cell":15,"hit":true}]"""
+    @Test fun battleshipStreakLight() = shipBoard("games_ship_streak_light", streakLast)
+    @Test fun battleshipStreakDark() = shipBoard("games_ship_streak_dark", streakLast, dark = true, lang = "en")
+    @Test fun battleshipWaitingLight() = shipBoard("games_ship_waiting_light", missLast, mine = false, theirs = theirTurn)
+    @Test fun battleshipWaitingDark() = shipBoard("games_ship_waiting_dark", missLast, dark = true, mine = false, theirs = theirTurn)
+    @Test fun battleshipWaitingEnglish() = shipBoard("games_ship_waiting_en", missLast, lang = "en", mine = false, theirs = "[0,57]")
+    // Bens laufender Zug: zwei Wasser aus früheren Zügen, dann zwei Treffer auf meine Flotte (nummeriert 1 und 2)
+    private val theirTurn: String get() {
+        val cells = BattleshipRules.randomFleet(Random(3)).flatMap { it.cells }
+        val misses = (0 until 100).filter { it !in cells }
+        return listOf(misses[0], misses[5], cells[0], cells[1]).joinToString(",", "[", "]")
+    }
     private val missLast = """[{"cell":5,"hit":true},{"cell":6,"hit":false},{"cell":44,"hit":false}]"""
     private val hitLast = """[{"cell":6,"hit":false},{"cell":44,"hit":false},{"cell":5,"hit":true}]"""
     @Test fun battleshipArmedLight() = shipBoard("games_ship_armed_light", missLast, target = 34)

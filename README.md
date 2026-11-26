@@ -8,10 +8,13 @@ Eine kleine, ruhige App für zwei: Ihr teilt eure Stimmung, beantwortet die Frag
 - **`backend/`**: der Server (Ktor, Postgres), den ihr selbst betreibt (Docker Compose)
 - Gutscheine kommen vom getrennten Dienst BonBon (`Nicgeon/bonbon`), die App spricht ihn direkt an
 
+Gebaut nach dem, was Beziehungen laut Forschung auf Dauer trägt: aufeinander eingehen, einander kennen, gemeinsame Rituale, Neues zu zweit (mehr unter [Wofür die App da ist](#wofür-die-app-da-ist)).
+
 Keine Werbung, keine Analyse- oder Absturzberichts-Dienste. Live-Meldungen laufen wahlweise über UnifiedPush (z. B. ntfy) oder Google (FCM), die Meldungen enthalten den Namen deines Partners (beim Google-Weg sieht Google ihn), aber nie freie Texte. Daten lassen sich jederzeit exportieren und löschen.
 
 ## Inhaltsverzeichnis
 
+- [Wofür die App da ist](#wofür-die-app-da-ist)
 - [Tutorial für Nutzende](#tutorial-für-nutzende)
   1. [Was du brauchst](#1-was-du-brauchst)
   2. [App installieren](#2-app-installieren)
@@ -38,6 +41,20 @@ Keine Werbung, keine Analyse- oder Absturzberichts-Dienste. Live-Meldungen laufe
   12. [Eine eigene App-Version bauen](#12-eine-eigene-app-version-bauen)
   13. [Wenn etwas nicht klappt](#13-wenn-etwas-nicht-klappt)
 - [Weiterlesen und Mitwirken](#weiterlesen-und-mitwirken)
+
+---
+
+## Wofür die App da ist
+
+CouplesApp soll euch im Alltag näher zusammenbringen, nicht mehr Zeit am Handy verbringen lassen. Woran sie sich orientiert, stammt aus der Beziehungsforschung (Zusammenfassung mit Quellen: [`docs/FORSCHUNG.md`](docs/FORSCHUNG.md)):
+
+- **Aufeinander eingehen:** Kleine Zeichen wie eine Stimmung, eine Berührung oder eine Antwort sind Angebote an den anderen. Paare, die darauf eingehen, bleiben eher zusammen. Die App macht das Senden leicht und soll auch das Antworten leicht machen.
+- **Einander kennen:** Die Frage des Tages, Quizze und „Wer kennt wen besser?“ halten euer Bild vom anderen aktuell, denn Menschen ändern sich.
+- **Rituale:** ein gemeinsamer Tag (die Pflanze), der Wochenrückblick, Jahrestag und Erinnerungen machen aus zwei Menschen ein „Wir“.
+- **Gemeinsam statt gegeneinander:** Was ihr pflegt, gehört euch beiden (Haustier, Zuhause). Zuneigung soll keinen Preis haben; gewetteifert wird nur im Spiel.
+- **Neues zu zweit:** Langeweile schadet Beziehungen auf Dauer mehr als Streit. Die App soll zu gemeinsamen Erlebnissen außerhalb des Bildschirms anregen.
+
+Was als Nächstes kommt, damit die App das noch besser kann (auf Gesten antworten, Dankbarkeitsglas, Abenteuer-Karten, Wochengespräch und mehr), steht im Plan in [`ROADMAP.md`](ROADMAP.md#langlebigkeit-plan-nach-der-recherche-november-2026).
 
 ---
 
@@ -99,7 +116,7 @@ Die Startseite ist ein **Wohnzimmer mit einer Küche** (durch die Tür wechseln,
 | **Frage des Tages** | Jeden Morgen eine neue Frage. Ihr seht die Antwort des anderen erst, wenn ihr selbst geantwortet habt. Ihr könnt auch eigene Fragen stellen. |
 | **Quiz** | Quizze, bei denen ihr einander erratet oder vergleicht; auch eigene. |
 | **Minispiele** | Tic-Tac-Toe, Vier gewinnt, Memory, Schiffe versenken, Wörter-Duell, Zeichnen, Wahrheit oder Pflicht und „Wer kennt wen besser?“; auf dem Küchentisch. Eine Einladung kommt als Meldung. |
-| **Haustier** | Füttern, spielen, streicheln. Kümmert ihr euch nicht, wird es traurig und läuft im Extremfall weg. |
+| **Haustier** | Füttern, spielen, streicheln. Es kommt als Baby zu euch und wächst über Jungtier und Erwachsen bis Alt; je mehr ihr euch kümmert, desto schneller (kleiner wird es nie). Es bewegt sich in jeder Pose (aus mit „Bewegung reduzieren“). Kümmert ihr euch nicht, wird es traurig und läuft im Extremfall weg. |
 | **Streak (Pflanze)** | Sie wächst, solange ihr jeden Tag mindestens eine gemeinsame Sache tut (Stimmung, Frage, Spielzug, Berührung …). Bleibt der Tag leer, welkt sie. |
 | **Berührungen** | Der Knopf in der Navigationsleiste: Kuss, Umarmung und mehr, die beim anderen ankommen. |
 | **Listen** | Gemeinsame Listen (Einkauf, Wünsche, Filme …). |
@@ -307,7 +324,8 @@ Wie das geht, steht in [`docs/RELEASE.md`](docs/RELEASE.md): einmalig einen Rele
 - [`docs/SERVER.md`](docs/SERVER.md): Server aktualisieren und regelmäßig pflegen
 - [`docs/RELEASE.md`](docs/RELEASE.md): App veröffentlichen in zwei Schritten (Schlüssel einmal einrichten, dann ein Klick)
 - Datenschutz: [`docs/privacy.de.md`](docs/privacy.de.md), [`docs/privacy.en.md`](docs/privacy.en.md)
-- [`ROADMAP.md`](ROADMAP.md): Stand, Reihenfolge und Leitlinien
+- [`ROADMAP.md`](ROADMAP.md): Stand, Reihenfolge, Leitlinien und der Plan für die nächsten Funktionen
+- [`docs/FORSCHUNG.md`](docs/FORSCHUNG.md): was Beziehungen auf Dauer trägt, mit Quellen, und wie die App dabei abschneidet
 - [`CLAUDE.md`](CLAUDE.md): Architektur und Arbeitsweise (auch für Mitwirkende nützlich)
 
 ### Lizenz und Sicherheit

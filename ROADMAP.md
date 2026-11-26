@@ -10,9 +10,9 @@ Sitzungen. „Design“ heißt: erst ein Entwurf mit Claude Design, dann die Ums
 - Auth (Registrierung, Login, Passwort-Reset per E-Mail), Pairing (Einladungscode, Deep-Link)
 - **Design „Dämmerlicht“**: Wohnzimmer-Startseite (Lampen = Stimmung, Sessel = Haustier, Regal = Quiz,
   Geschenk = Gutscheine, Fenster mit Tageszeit), Listenansicht als Alternative, Hell/Dunkel/System
-- Mood-System (21 Moods, Live-Update per WebSocket, Homescreen-Widgets, siehe Punkt 12)
+- Stimmungen (43 Gefühle in sechs Bereichen, Live-Update per WebSocket, Widgets, siehe Punkte 12 und 12a)
 - Quiz (Packs, Kategorien, Listenansicht mit Fortschritt des Partners, eigene Quizzes per Textdatei oder Builder)
-- Haustier (Katze/Hund als Vektorgrafik, füttern/spielen/streicheln mit Abklingzeit, Werte sinken stündlich, Live-Updates)
+- Haustier (Katze/Hund, füttern/spielen/streicheln mit Abklingzeit, Werte sinken stündlich, Live-Updates; wächst in vier Phasen und bewegt sich je Pose, siehe Punkt 2)
 - Gutscheine über BonBon (gift.g3on.de): Liste, Erstellen, Einlösen/Bestätigen, Web-Zugang
 - **Streak**: gemeinsamer Tages-Check-in (Stimmung, Quiz durchgespielt, Haustier gestreichelt, Frage des Tages, ein Spielzug oder eine Berührung), Pflanze auf dem
   Fensterbrett in 7 Stufen, Sterne im Nachthimmel, Sternschnuppe an Meilensteinen, Streak-Blatt
@@ -22,23 +22,30 @@ Sitzungen. „Design“ heißt: erst ein Entwurf mit Claude Design, dann die Ums
 - **Konto**: Profil, Paar, Darstellung, Mitteilungen, Sicherheit, eigene Quizzes, Gutscheine im Web, Daten und
   Speicher, Verbindung, Über; Konto löschen; Server-Einrichtung per `docker-compose.example.yml` und `.env.example`
 
-## Leitlinien für alles Neue (gilt ab jetzt für jeden Punkt unten)
+## Leitlinien für alles Neue (gilt für jeden Punkt unten)
 
-1. **Mehrsprachig von Anfang an.** Neue Texte kommen in `strings.xml` (de, später en), nicht fest in den Code. Texte, die
-   der Server liefert (Quizfragen, Fragen des Tages), tragen ein Sprachfeld. Push-Nutzlasten tragen Typ, Aktion und
-   (seit der Entscheidung zu Punkt 16) den **Namen**; freie Texte der Nutzer (Antworten, Listenpunkte, Gutschein-Titel, Terminnamen, Fotos) stehen weiterhin nie darin. „Andere Sprachen“ holt die alten Texte nach; je weniger fest verdrahtet ist, desto billiger wird er.
-2. **Design zuerst** (Claude Design, hell und dunkel), danach die Umsetzung.
-3. **Zukunftssicher entwerfen:** Daten so modellieren, dass der nächste Punkt darauf aufbaut (z. B. ein Ereignisprotokoll,
-   das später Haustier-Verlauf, Erinnerungen und Streak speist), statt Einmal-Lösungen.
-4. **Sicherheit pro Feature:** Eingaben begrenzen, nur eigene Daten des Paars erreichbar, keine Inhalte in Logs, keine freien Texte der Nutzer in Push,
-   Rate-Limits bei neuen Endpunkten. Der Sicherheitsdurchgang (Teil B) ergänzt das, ersetzt es nicht.
-5. **Offline und Bedienhilfen:** Wie bisher offline-fähig, Bildschirmleser-Texte, 48-dp-Tippflächen, „Bewegung reduzieren“.
-6. **Tests und Doku:** Unit-Tests für Logik, README/Roadmap aktualisieren, direkt auf `main` arbeiten.
-7. **Exportierbar von Anfang an:** Jedes neue Feature legt seine Daten so ab, dass sie sich in den Daten-Export
-   aufnehmen lassen (ein Paar, klare Tabellen, Fotos als Dateien), und die Kontolöschung räumt sie mit auf.
-8. **Ereignisse früh mitschreiben:** Stimmung, Haustier, Quiz und Aktivität speichern heute nur den letzten Stand. Ein
-   gemeinsames Ereignisprotokoll (wer, was, wann) wird mit „Haustier realistischer“ angelegt und von da an befüllt, damit Wochenrückblick,
-   Stimmungsverlauf und Erinnerungen später echte Daten haben statt leerer Wochen.
+Zwei Gruppen: wie die App gebaut wird (1 bis 8) und wofür sie da ist (9 bis 15). Jeder neue Punkt nennt in seiner Beschreibung, welche Beziehungs-Leitlinie er stärkt; die Forschung dahinter steht in [`docs/FORSCHUNG.md`](docs/FORSCHUNG.md).
+
+### Wie die App gebaut wird
+
+1. **Zweisprachig von Anfang an.** Jeder Text kommt in `values/strings.xml` (Englisch) und `values-de/strings.xml` (Deutsch), nie fest in den Code. Inhalte vom Server (Quizfragen, Fragen des Tages, Karten der Spiele) tragen ein Sprachfeld oder sind in beiden Sprachen an derselben Stelle hinterlegt.
+2. **Design zuerst:** ein Entwurf mit Claude Design (hell und dunkel), nach Freigabe die Umsetzung.
+3. **Zukunftssicher entwerfen:** Daten so anlegen, dass spätere Punkte darauf aufbauen (das Ereignisprotokoll speist Verlauf, Rückblick und Zeitleiste), statt Einmal-Lösungen.
+4. **Sicherheit pro Feature:** Eingaben begrenzen, nur Daten des eigenen Paars erreichbar, Rate-Limits für neue Endpunkte, keine Inhalte in Logs. Push-Nutzlasten tragen Typ, Aktion und den Namen (Punkt 16), **nie freie Texte** (Antworten, Notizen, Listenpunkte, Titel, Fotos).
+5. **Offline und Bedienhilfen:** offline benutzbar, wo es geht; Bildschirmleser-Texte für jedes Objekt, Tippflächen ab 48 dp, „Bewegung reduzieren“ beachten, nichts Blinkendes, keine Überblendungen oder Aufheller.
+6. **Tests und Doku:** Unit-Tests für die Logik, Render-Prüfung für sichtbare Teile, e2e für neue Endpunkte; README, Roadmap und `backend/README.md` nachtragen.
+7. **Exportierbar und löschbar von Anfang an:** Jedes Feature mit Paardaten hat einen Abschnitt im Daten-Export, und Konto- und Paarlöschung räumen es mit auf.
+8. **Ereignisse mitschreiben:** Was zwischen den beiden passiert, kommt ins Ereignisprotokoll (wer, was, wann; keine Inhalte), damit Rückblick, Zeitleiste und Verläufe echte Daten haben.
+
+### Wofür die App da ist (Beziehung)
+
+9. **Antworten ist wichtiger als Senden.** Jedes Angebot des einen (Stimmung, Antwort, Berührung, gute Nachricht) bekommt beim anderen eine einfache, schnelle Antwortmöglichkeit; die App zeigt, dass etwas angekommen ist und beantwortet wurde.
+10. **Gemeinsam statt gegeneinander zählen.** Keine Buchführung zwischen den beiden: Zuneigung (Berührung, Dank, Hilfe) bekommt nie einen Preis und bringt keine Punkte, nichts wird ohne Zustimmung des anderen abgezogen, Fortschritt gehört dem Paar. Wettbewerb gibt es nur im Spiel.
+11. **Neues und Abwechslung über Jahre.** Inhalte wiederholen sich nicht schnell und wachsen mit der Beziehung; Anregungen führen zu gemeinsamen Erlebnissen im echten Leben, nicht nur auf dem Bildschirm.
+12. **Die App ist eine Brücke, kein Ersatz.** Kurze Besuche, Anstöße für Zeit ohne Handy, sparsame und abschaltbare Meldungen; Erfolg heißt nicht „mehr Zeit in der App“.
+13. **Verlust bewusst dosieren.** Welken der Pflanze und Weglaufen des Haustiers bleiben (Entscheidung vom 26.11.2026). Neue Features bestrafen nicht, sondern setzen auf Fortschritt, der nie zurückgeht (wie das Wachstum des Haustiers: ohne Pflege nur langsamer).
+14. **Privates bleibt privat.** Antworten des anderen sind erst sichtbar, wenn man selbst geantwortet hat; was bei Streit oder Stress hilft, erscheint nicht in Rückblick, Zeitleiste oder Meldungen.
+15. **Forschung als Maßstab.** Jeder neue Punkt nennt das Prinzip aus [`docs/FORSCHUNG.md`](docs/FORSCHUNG.md), das er stärkt, und prüft sich gegen 9 bis 14.
 
 ## Reihenfolge
 
@@ -310,6 +317,74 @@ Die Startseite hat zwei Räume, zwischen denen man wischt, über die Tür in der
   wenn man von einem Möbel zurückkommt.
 - **Später bedenken:** weitere Räume (Schlafzimmer für den Countdown, Balkon für die Pflanze, Spielzimmer für Minispiele); die
   Szenen sind nach Räumen getrennt (`LivingRoomScene`, `KitchenScene`), die Tür (`Doorway.kt`) ist für jeden Raum wiederverwendbar.
+
+## Langlebigkeit: Plan nach der Recherche (November 2026)
+
+Was eine Beziehung auf Dauer lebendig hält und wie CouplesApp dabei abschneidet, steht in [`docs/FORSCHUNG.md`](docs/FORSCHUNG.md). Die Stärken (einander kennen, Rituale, gemeinsame Pflege) bleiben; die Punkte unten schließen die Lücken (auf Gesten antworten, mitfreuen, danken, Neues erleben, Stress und Streit) und nehmen die Buchführung aus den Punkten. Sortiert von aufwendig nach einfach; jeder Punkt beginnt mit einem Entwurf mit Claude Design und hält die Leitlinien 1 bis 15 ein (Texte de und en, Export und Löschung, Rate-Limits, keine Inhalte in Push oder Logs, Tests).
+
+**Bleibt bewusst so (Entscheidung vom 26.11.2026):** Die Pflanze welkt und zerfällt, das Haustier läuft weg und wird mit einem Stück der Pflanze zurückgelockt.
+
+### 20. Punkte als gemeinsames Sparschwein (L, Design) – offen
+**Stärkt:** keine Buchführung zwischen den beiden (Leitlinie 10). **Heute:** ein eigener Stand je Person, Abziehen ohne Zustimmung, negativer Stand als „Schuld“ mit Wiedergutmachung, Angebote mit Preis, Punkte auch für Umarmung und Streicheln.
+- Ein Topf für das Paar: Beide zahlen ein, beide kaufen daraus (Zubehör, Look, Überraschungen). Die bisherigen Stände werden zusammengelegt.
+- Kein Abziehen, keine Schuld; offene Wiedergutmachungen werden geschlossen. Versöhnung übernimmt Punkt 26, ohne Punkte.
+- Punkte nur für gemeinsames Tun (gemeinsamer Tag, Frage des Tages, Quiz, Spiele, Abenteuer aus Punkt 23), nicht mehr für Berührung, Umarmung und Streicheln.
+- Angebote verlieren ihren Preis und werden ein Wunschzettel („Was ich mir von dir wünsche“); Gutscheine über BonBon bleiben, ohne Punkte.
+- Anzupassen: Sparschwein, Punkte-Seite, Widget, Rückblick, Export, Meldungen, Regeln, `PointsEngine`. Vor dem Entwurf entscheiden: Bleibt das heutige Spiel als ausdrücklicher Spaß-Modus wählbar?
+
+### 21. Träume und Ziele (L, Design) – offen
+**Stärkt:** gemeinsame Bedeutung und den Michelangelo-Effekt (Prinzip 8), Leitlinien 9 und 13.
+- Gemeinsame Träume mit Horizont (dieses Jahr, in fünf Jahren, irgendwann) und Stand (geträumt, geplant, erlebt); ein erlebter Traum wird ein Moment in der Zeitleiste.
+- Persönliche Ziele je Person; der andere kann anfeuern (feste Reaktionen, siehe Punkt 27). Ziele haben keine Fristen, die ablaufen.
+- Jahresgespräch am Jahrestag (vom Countdown angestoßen): Was haben wir erlebt, was nehmen wir uns vor.
+- Ein neues Möbel als Einstieg (z. B. eine Pinnwand im Wohnzimmer) mit Zeile in der Liste und Schild.
+
+### 22. Wochengespräch (M bis L, Design) – offen
+**Stärkt:** Rituale, Dankbarkeit, Mitfreuen (Prinzipien 8, 3, 2), Leitlinien 9 und 14. Baut auf dem Wochenrückblick (Punkt 8) auf.
+- Der Rückblick am Sonntag bekommt einen Gesprächsteil von etwa zehn Minuten: drei Dinge, die ich an dir geschätzt habe, was gut lief, ein Wunsch für die nächste Woche, ein Plan für ein Date.
+- Antworten des anderen erst sichtbar, wenn man selbst fertig ist (wie bei der Frage des Tages); der Rest des Abends gehört dem Gespräch, nicht der App.
+- Die Danke-Zettel der Woche (Punkt 24) erscheinen hier, sobald es sie gibt. Zählt als gemeinsame Sache für den Streak.
+
+### 23. Abenteuer-Karten (M, Design) – offen
+**Stärkt:** gemeinsam Neues erleben (Prinzip 4), Leitlinien 11 und 12.
+- Ein Katalog neuer gemeinsamer Erlebnisse in de und en (an derselben Stelle in beiden Sprachen, wie die Wortlisten der Spiele), in Kategorien wie Neues lernen, Draußen, Kochen, Kultur, kleiner Nervenkitzel, zu Hause.
+- Alle ein bis zwei Wochen drei Karten; einer schlägt vor, der andere nimmt an (das Muster der Fotoquelle). Geplant wird über einen Countdown, danach kommt ein Foto in die Erinnerungen und ein Moment in die Zeitleiste. Eigene Karten möglich.
+- Nie Pflicht, nichts läuft ab, kein Verlust.
+
+### 24. Dankbarkeitsglas (M, Design) – offen
+**Stärkt:** Dank ohne Gegenwert (Prinzip 3), Leitlinien 9 und 10.
+- Ein neues Möbel in der Küche (ein Glas mit Zetteln) samt Zeile in der Liste und Schild.
+- Ein kurzer Dank (begrenzte Länge) landet als Zettel beim anderen; der kann mit einem Herz antworten. Nie gezählt, nie verglichen, keine Punkte.
+- Meldung ohne Text („Ben hat dir einen Danke-Zettel geschrieben“); die Zettel der Woche im Wochengespräch und im Rückblick.
+
+### 25. Gute Nachricht teilen (M, Design) – offen
+**Stärkt:** sich mitfreuen (Prinzip 2), Leitlinie 9.
+- „Freu dich mit mir!“: eine kurze gute Nachricht, auch direkt aus dem Stimmungsblatt bei freudigen Gefühlen.
+- Beim anderen Antwort-Anstöße, die nachfragen statt nur nicken („Wie hat sich das angefühlt?“, „Wie feiern wir das?“), dazu eigener Text.
+- Moment in der Zeitleiste; Meldung ohne Text.
+
+### 26. Streithilfe (M, Design) – offen
+**Stärkt:** gut streiten und versöhnen (Prinzip 7), Leitlinien 10 und 14. Ersetzt die Wiedergutmachung aus den Punkten (Punkt 20).
+- Auszeit: Wer zu aufgewühlt ist, sagt „Ich brauche kurz Ruhe und komme zurück“ (20 bis 30 Minuten); der andere bekommt das als feste Meldung, beide eine sanfte Erinnerung am Ende.
+- Versöhnungssätze zum Antippen („Ich habe überreagiert“, „Lass uns noch mal von vorn anfangen“, „Ich verstehe deinen Punkt“); gesendet wird nur die Nummer des Satzes.
+- Hilfe für einen sanften Einstieg („Ich fühle …, weil …, ich wünsche mir …“), bleibt auf dem Gerät.
+- Erscheint nirgends in Rückblick, Zeitleiste oder Statistik; auf dem Server nur, was zum Zustellen nötig ist.
+
+### 27. Auf Gesten antworten (S bis M, Design) – offen
+**Stärkt:** auf kleine Gesten eingehen und Stress gemeinsam tragen (Prinzipien 1 und 6), Leitlinie 9.
+- Tippen auf die Lampe des Partners bietet Antworten an: „Ich denk an dich“ (als Berührung), „Erzähl mir davon“, „Brauchst du was?“.
+- Bei belastenden Gefühlen kann man angeben, was gerade hilft (zuhören, ablenken, anpacken, Ruhe); der andere sieht es an der Lampe.
+- Reaktionen auf die Antwort zur Frage des Tages („Das wusste ich nicht“, Herz, „Erzähl mehr“); der Absender sieht, dass geantwortet wurde.
+
+### 28. Fragen nach einem Jahr wiederholen (S bis M, Design) – offen
+**Stärkt:** einander auf dem Laufenden halten (Prinzip 5), Leitlinie 11.
+- Etwa einmal im Monat kommt als Frage des Tages eine, die ihr vor sechs bis zwölf Monaten beantwortet habt.
+- Nach dem Antworten stehen die Antworten von damals und heute nebeneinander („Was hat sich verändert?“). Die Daten liegen schon vor.
+
+### 29. Zusammen offline (S, Design) – offen
+**Stärkt:** gemeinsame Zeit ohne Bildschirm (Prinzip 4, „Handy nicht statt Partner“), Leitlinie 12.
+- Einer startet eine Handy-weg-Zeit (30, 60 oder 90 Minuten), der andere nimmt an; Meldungen ruhen auf beiden Geräten, im Wohnzimmer brennt eine Kerze.
+- Danach zählt es als gemeinsame Sache für den Streak und als Moment; ein früheres Ende hat keine Folgen.
 
 ## Bekannte Probleme
 

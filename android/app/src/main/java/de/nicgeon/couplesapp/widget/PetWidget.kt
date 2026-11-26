@@ -70,7 +70,7 @@ internal fun PetContent(input: WidgetInput, settings: WidgetSettings) {
         val name = remember(pet.name, c.text, wide) { numberArt(context, pet.name, if (wide) 22f else 19f, c.text, if (wide) wDp - 208f else wDp - 40f) }
         if (!wide) {
             val corner = remember(pet.species, pose, dark, wDp, hDp, hat, look) {
-                art(context, WidgetArt.petCorner(context, pet.species, pose, dark, wDp, hDp, minOf(hDp * 0.58f, wDp * 0.62f), hat, look = look))
+                art(context, WidgetArt.petCorner(context, pet.species, pose, dark, wDp, hDp, minOf(hDp * 0.58f, wDp * 0.62f), hat, look = look, phase = de.nicgeon.couplesapp.pet.PetPhase.of(pet.phase)))
             }
             WidgetRoot(c, openTarget(context, WidgetTarget.PET), description, background = Color.Transparent, padding = 0.dp) {
                 FullBleedImage(corner, null)
@@ -86,7 +86,7 @@ internal fun PetContent(input: WidgetInput, settings: WidgetSettings) {
         } else {
             val leftW = 176f
             val corner = remember(pet.species, pose, dark, wDp, hDp, hat, look) {
-                art(context, WidgetArt.petCorner(context, pet.species, pose, dark, wDp, hDp, hDp * 0.62f, hat, artWidthDp = leftW, rightFill = c.surface, look = look))
+                art(context, WidgetArt.petCorner(context, pet.species, pose, dark, wDp, hDp, hDp * 0.62f, hat, artWidthDp = leftW, rightFill = c.surface, look = look, phase = de.nicgeon.couplesapp.pet.PetPhase.of(pet.phase)))
             }
             val barWidth = wDp - leftW - 32f
             WidgetRoot(c, openTarget(context, WidgetTarget.PET), description, background = Color.Transparent, padding = 0.dp) {

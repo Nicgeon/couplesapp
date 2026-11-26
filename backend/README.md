@@ -184,7 +184,7 @@ Inhalt der ZIP: `account.json`, `couple.json`, `moods.json`, `daily-questions.js
 - `GET /review/week?week=JJJJ-MM-TT` (Montag der Woche, ohne Angabe die laufende; höchstens 52 Wochen zurück): Tage mit gemeinsamer Aktivität, zuletzt gesetzte Stimmung je Tag und Person,
   Fragen des Tages (beide beantwortet, „Antwort der Woche“), Foto der Woche aus der gewählten Quelle, Haustier-Zähler, fertige Quizze, Streak und eine Frage fürs Wochenende (in der Sprache der Anfrage).
   Dazu `touches` (gesendete Zeichen je Art und Person, gemeinsam gehaltene Umarmungen), `lists` (in der Woche erledigte Punkte je Listenart und höchstens drei hervorgehobene: zuerst mit Foto aus den Erinnerungen, dann die, die am längsten auf der Liste standen) und `countdowns` (in der Woche erreichte Termine samt Jahren beim Jahrestag; der nächste Termin nur in der laufenden Woche). Dazu `points` (aus Sicht der Person: eigene Aktivitäts-Punkte der Woche, geschenkt, bekommen und Käufe im Shop; Abzüge, Gründe und Angebotsnamen nie).
-- **Aufbewahrung:** Das Ereignisprotokoll (`events`) wird stündlich gekürzt: Einträge älter als `EVENT_RETENTION_DAYS` (Standard 400 Tage, mehr als die 52 Wochen des Rückblicks und die 92 Tage des Stimmungsverlaufs) fallen weg, `0` heißt nie kürzen. `pet_away` und `pet_returned` bleiben immer (Zeitleiste der Erinnerungen). Der Export (`activity.json`, `moods.json`) enthält, was dann noch da ist; wer längere Verläufe will, sichert ihn regelmäßig oder setzt die Frist hoch.
+- **Aufbewahrung:** Das Ereignisprotokoll (`events`) wird stündlich gekürzt: Einträge älter als `EVENT_RETENTION_DAYS` (Standard 400 Tage, mehr als die 52 Wochen des Rückblicks und die 92 Tage des Stimmungsverlaufs) fallen weg, `0` heißt nie kürzen. `pet_away`, `pet_returned` und `pet_grew` bleiben immer (Zeitleiste der Erinnerungen). Der Export (`activity.json`, `moods.json`) enthält, was dann noch da ist; wer längere Verläufe will, sichert ihn regelmäßig oder setzt die Frist hoch.
 - Alles wird bei Abruf aus vorhandenen Daten berechnet (Ereignisprotokoll, `daily_activities`, Fragen, Fotos); es gibt keine eigene Tabelle. Wochengrenze und Tageszeit richten sich nach `STREAK_ZONE`.
 - Push `weekly_review` (ohne Inhalt) einmal je Woche ab Sonntag 18 Uhr; der Versand wird im Ereignisprotokoll (`review_notified`) vermerkt.
 - Prüfung: `BASE_URL=... python3 e2e/review_e2e.py`.
@@ -301,7 +301,7 @@ Pro Person höchstens 5 Zustellwege, 20 Registrierungen pro 15 Minuten. UnifiedP
 Nur für lokale Tests lassen `PUSH_ALLOW_HTTP=1` und `PUSH_ALLOW_PRIVATE=1` das zu.
 
 Ereignisse (Nutzlast ist bewusst minimal und enthält **nie freie Texte der Nutzer**; die App formuliert den Text selbst. Meldungen der anderen Person tragen zusätzlich deren **Namen** `name` und bei `partner_mood` das **Gefühl** `mood`, siehe unten):
-`partner_mood`, `partner_quiz` (Partner hat ein Quiz fertig beantwortet), `partner_pet` (+ `action`: `feed`, `play`, `pat`), `streak_state` (+ `action`: `wilt1`, `wilt2`, `crumbled`), `pet_state` (+ `action`: `hungry`, `sad`, `left`, `returned`),
+`partner_mood`, `partner_quiz` (Partner hat ein Quiz fertig beantwortet), `partner_pet` (+ `action`: `feed`, `play`, `pat`), `streak_state` (+ `action`: `wilt1`, `wilt2`, `crumbled`), `pet_state` (+ `action`: `hungry`, `sad`, `left`, `returned`, `grew`),
 `streak_complete` (der Tag ist für euch beide erfüllt), `partner_joined`, `daily_new` (neue Frage des Tages am Morgen), `partner_daily` (Partner hat die Frage beantwortet, ohne Inhalt), `partner_list` (Partner hat etwas auf eine gemeinsame Liste gesetzt: höchstens eine Meldung je Liste und Person in 30 Minuten, nie mit Text oder Listenname), `weekly_review` (Sonntag ab 18 Uhr, einmal je Woche), `countdown` (+ `action`: `d30`, `d7`, `d1`, `d0`; beim Jahrestag zusätzlich `kind=anniversary` und `years`). Meldungen gehen meist an die **andere** Seite, `countdown` an beide.
 Zeitgesteuerte Erinnerungen (Streak am Abend, Haustier) laufen weiter lokal auf dem Gerät; die Jahrestag-Erinnerung kommt jetzt als `countdown`-Push und läuft lokal nur noch, wenn kein Zustellweg eingerichtet ist.
 
@@ -377,7 +377,7 @@ Acht Spiele für zwei: `tictactoe`, `connect4`, `battleship`, `memory` (mit eure
 `GET /mood/history?days=<7..92, Standard 30>` liefert die letzten Tage bis heute (älteste zuerst, ohne Lücken): je Tag das **letzte** Gefühl jeder Person (`mine`, `partner`, null = nichts gesetzt; Tagesgrenze in `STREAK_ZONE`) und eine Zusammenfassung (`mineTop`, `partnerTop` mit dem häufigsten Gefühl und seinen Tagen, `mineDays`, `partnerDays`, `bothDays`, `sameDays`). Er rechnet aus den `mood_set`-Einträgen des Ereignisprotokolls (`MoodHistoryMath`, `MoodHistoryMathTest`), es gibt keine eigene Tabelle; der Export enthält die Einträge schon (`activity.json`). Grenze 60 Abfragen je 10 Minuten; Prüfung in `e2e/mood_e2e.py`.
 
 ## Momente (Zeitleiste der Erinnerungen)
-`GET /moments?before=<Datum>&limit=<1..60>` liefert die Momente des Paars neueste zuerst, in Seiten, die an Tagesgrenzen enden (`hasMore`, weiter mit `before` = Tag des letzten Moments): `daily` (beantwortete Fragen des Tages, nur wenn die anfragende Person selbst geantwortet hat, mit beiden Antworten und `askedBy` bei eigenen Fragen), `milestone` mit `code` `streak` (7, 14, 30, 50, 100, 150, 200, 365, 500, 730, 1000 Tage, aus den gemeinsamen Tagen mit derselben Lücken-Regel wie der Streak), `joined` (Verbindung) und `anniversary` (`n` Jahre, aus dem Jahrestag) sowie `pet` (`away`, `returned` mit dem Namen des Haustiers). Rechenlogik rein in `MomentsMath` (`MomentsMathTest`), Grenze 60 Abfragen je 10 Minuten, Prüfung in `e2e/daily_e2e.py`. Die Antworten gehören zu den Daten, die der Export schon enthält.
+`GET /moments?before=<Datum>&limit=<1..60>` liefert die Momente des Paars neueste zuerst, in Seiten, die an Tagesgrenzen enden (`hasMore`, weiter mit `before` = Tag des letzten Moments): `daily` (beantwortete Fragen des Tages, nur wenn die anfragende Person selbst geantwortet hat, mit beiden Antworten und `askedBy` bei eigenen Fragen), `milestone` mit `code` `streak` (7, 14, 30, 50, 100, 150, 200, 365, 500, 730, 1000 Tage, aus den gemeinsamen Tagen mit derselben Lücken-Regel wie der Streak), `joined` (Verbindung) und `anniversary` (`n` Jahre, aus dem Jahrestag) sowie `pet` (`away`, `returned` mit dem Namen des Haustiers, `grew` mit `n` = neue Phase 1 Jungtier, 2 Erwachsen, 3 Alt). Rechenlogik rein in `MomentsMath` (`MomentsMathTest`), Grenze 60 Abfragen je 10 Minuten, Prüfung in `e2e/daily_e2e.py`. Die Antworten gehören zu den Daten, die der Export schon enthält.
 
 ## Frage des Tages
 - Fragenpool (120 Fragen, Deutsch und Englisch, Kategorien) wird beim Start idempotent in die Datenbank geschrieben (`DailyQuestionSeed.kt`);
@@ -417,6 +417,15 @@ curl -X POST http://localhost:8080/integrations/bonbon/assertion \
 Antwort: `{"assertion":"<JWT>","baseUrl":"https://gift.g3on.de","partnerId":"<UUID>","pairedAt":"<Zeitstempel>"}`.
 Ohne verknüpften Partner `400`.
 
+## Haustier wächst
+
+Jedes Tier wächst in vier Phasen: Baby, Jungtier (ab 14 Wachstum), Erwachsen (ab 60), Alt (ab 365). Jeder Tag seit der Adoption bringt so viel Wachstum, wie das Tempo des Tages ist: Das Grundtempo startet bei 1,0, sinkt an einem Tag ohne Pflege um 0,2 (nie unter 0,3) und steigt an einem gepflegten Tag wieder um 0,2 (bis 1,0); jede Pflege (Füttern, Spielen, Streicheln) legt für den Tag 0,2 drauf, höchstens 0,8. Gut gepflegt wird das Tier nach etwa 10 Tagen ein Jungtier, nach etwa 6 Wochen erwachsen und nach etwa 9 Monaten alt. Weggelaufen wächst es nicht, kleiner wird es nie.
+
+- Rechenregeln rein in `PetGrowthMath` (`routes/PetGrowth.kt`, Test `PetGrowthTest`, Werte in Hundertsteln). Spalten an `pets`: `growth`, `growth_base`, `growth_day` (bis wann eingerechnet), `care_day`/`care_count` (Pflegen des laufenden Tags), `adopted_at`.
+- Eingerechnet wird im Haustier-Tick (stündlich, beim Abrufen und vor jeder Pflege, damit die Pflegen von gestern zählen, bevor heute neu gezählt wird), Tag für Tag in `STREAK_ZONE`. Eine neue Phase meldet `pet_state`/`grew` an beide (ohne Inhalte), schreibt `pet_grew` ins Protokoll (bleibt beim Kürzen) und erscheint als Moment `pet`/`grew` in der Zeitleiste.
+- `GET /pet` liefert nur `phase` (0 bis 3) und `ageDays`, nicht das Wachstum: wann die nächste Phase kommt, bleibt eine Überraschung. Der Export (`pet.json`) enthält Phase, Wachstum, Grundtempo und Adoption.
+- Tiere aus der Zeit davor rechnet `backfillPetGrowth` beim Start nach (Adoption = frühestes Ereignis des Tiers, sonst die Verknüpfung; Pflegen aus dem Protokoll, bis 400 Tage zurück).
+
 ## Debug-Werkzeug (Zustände zum Testen)
 
 Setzt Haustier und Streak eines Paares in bestimmte Zustände und führt die stündlichen Arbeiten sofort aus, damit sich Anzeigen und Meldungen in der App ohne Warten prüfen lassen. Es ist eine Kommandozeile im Container, kein HTTP-Weg: Wer es benutzen will, braucht Zugang zum Server. Es läuft nur mit `DEBUG_TOOLS=true` in `.env` (danach `docker compose up -d`), sonst bricht es ab, ehe es die Datenbank anfasst. Code: `debug/DebugCli.kt`, Prüfung: `DebugCliTest` und `e2e/debug_e2e.py`.
@@ -425,6 +434,8 @@ Setzt Haustier und Streak eines Paares in bestimmte Zustände und führt die st�
 docker compose exec backend debug help
 docker compose exec backend debug status --couple du@example.org
 docker compose exec backend debug pet    --couple du@example.org --status hungry --hunger 15   # ok | hungry | sad | away, --ready hebt Abklingzeiten auf
+docker compose exec backend debug pet    --couple du@example.org --phase baby --age 3          # baby | young | adult | old, Alter in Tagen
+docker compose exec backend debug pet    --couple du@example.org --grow-into young             # knapp unter die Phase; der nächste Tick lässt es hineinwachsen
 docker compose exec backend debug streak --couple du@example.org --days 29 --state open        # ok | open | wilt1 | wilt2 | crumbled, --today <mail>
 docker compose exec backend debug tick   --only pets                                          # Meldungen zu Haustier und Streak jetzt
 docker compose exec backend debug tick   --skip decay                                         # alle stündlichen Arbeiten außer dem Absinken der Werte
@@ -432,6 +443,7 @@ docker compose exec backend debug tick   --skip decay                           
 
 - Das Paar wird über die E-Mail einer der beiden Personen gewählt.
 - `pet --status` setzt die letzte Zuwendung so weit zurück, dass das Tier den Zustand hat; die Meldung dazu kommt mit `tick --only pets` (einmal je Stufe).
+- `pet --phase` setzt das Wachstum auf den Anfang der Phase, `--grow-into` knapp darunter (der nächste `tick --only pets` rechnet einen Tag ein: das Tier wächst hinein, beide bekommen die Meldung, Verlauf und Zeitleiste einen Eintrag), `--age` setzt die Adoption zurück. `status` zeigt Wachstum, Grundtempo, Pflegen heute und Alter.
 - `streak` **schreibt die Aktivitätstage beider neu**, die bisherigen gehen verloren (auch der Bestwert der alten Serie). `--days 0` löscht sie.
 - Die App zeigt den neuen Stand beim nächsten Laden (Startseite neu öffnen); die Live-Verbindung bekommt Änderungen des Werkzeugs nicht mit, weil es ein eigener Prozess ist.
 - Lokal ohne Docker: `DEBUG_TOOLS=true DB_URL=… DB_USER=… DB_PASSWORD=… java -jar build/libs/*-all.jar debug …`.

@@ -167,10 +167,14 @@ fun HomeScreen(viewModel: AppViewModel) {
         }
     }
     val shopLook = viewModel.pointsSummary?.shopLook ?: de.nicgeon.couplesapp.points.ShopLook.Default
+    // Die Wachstumsphase des Tiers aus dem Cache (jede Abfrage des Tiers schreibt sie dort hinein)
+    val petPhaseFlow = remember(viewModel.petRepository) { viewModel.petRepository.cachedPhase() }
+    val petPhase by petPhaseFlow.collectAsState(initial = de.nicgeon.couplesapp.pet.PetPhase.ADULT)
     androidx.compose.runtime.CompositionLocalProvider(
         de.nicgeon.couplesapp.touch.LocalTouchController provides (if (touchPartnerInfo != null) touch else null),
         de.nicgeon.couplesapp.countdown.LocalAnniversaryDeco provides anniversaryDeco,
-        de.nicgeon.couplesapp.pet.LocalShopLook provides shopLook
+        de.nicgeon.couplesapp.pet.LocalShopLook provides shopLook,
+        de.nicgeon.couplesapp.pet.LocalPetPhase provides petPhase
     ) {
     Box(Modifier.fillMaxSize()) {
     Scaffold(

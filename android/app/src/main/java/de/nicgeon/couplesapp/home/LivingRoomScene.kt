@@ -110,6 +110,8 @@ data class RoomState(
     val petName: String?,
     val petPose: PetPose,
     val timeOfDay: TimeOfDay,
+    // Wachstumsphase des Tiers (0 Baby bis 3 Alt)
+    val petPhase: Int = de.nicgeon.couplesapp.pet.PetPhase.ADULT,
     val streakDays: Int = 0,
     // 0 gesund, 1 welkt, 2 welkt stark, 3 zerfallen
     val plantWilt: Int = 0,
@@ -387,7 +389,7 @@ fun LivingRoomScene(
                 withTransform({ translate(originX, originY); scale(s, s, pivot = Offset.Zero) }) {
                     if (plaqueText.isNotEmpty()) drawPlaque(extras.isDark, plaqueText, calendarKit)
                     drawFestiveConfetti(extras.isDark, CONFETTI_LIVING)
-                    state.petSpecies?.let { drawPetHat(extras.isDark, it, state.petPose, chairPetDy(state.look.chair)) }
+                    // Den Partyhut trägt das Tier selbst (PetOnChair), damit er mit dem Kopf wippt
                 }
             }
         } else if (countdown is CountdownCalendar.Next && countdown.days == 0) {
@@ -431,7 +433,7 @@ private fun PetOnChair(state: RoomState, extras: CouplesExtras, s: Float, origin
     de.nicgeon.couplesapp.pet.PetImage(
         state.petSpecies ?: "cat", state.petPose,
         Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }.size(sizeDp),
-        look = state.look
+        look = state.look, phase = state.petPhase, partyHat = state.deco.stage >= 3
     )
 }
 
@@ -494,7 +496,7 @@ internal fun DrawScope.drawLivingRoomStill(
     if (state.deco.stage >= 3) {
         if (plaque.isNotEmpty()) drawPlaque(e.isDark, plaque, kit)
         drawFestiveConfetti(e.isDark, CONFETTI_LIVING)
-        state.petSpecies?.let { drawPetHat(e.isDark, it, state.petPose, chairPetDy(state.look.chair)) }
+        state.petSpecies?.let { drawPetHat(e.isDark, it, state.petPose, chairPetDy(state.look.chair), state.petPhase) }
     } else if (countdown is CountdownCalendar.Next && countdown.days == 0) {
         drawRoomConfetti(e.isDark)
     }

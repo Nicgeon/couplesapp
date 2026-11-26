@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.font.FontWeight
 import de.nicgeon.couplesapp.pet.PetPose
+import de.nicgeon.couplesapp.pet.inPetHead
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -157,14 +158,20 @@ private fun hatSpot(species: String, pose: PetPose): HatSpot? = when {
  * Der Partyhut (honigfarben) auf der Pose, gezeichnet im Koordinatensystem des Haustier-Bildes: Ursprung links oben, [PET_SIZE] Einheiten breit
  * (die Grafik hat ein 200er Raster). Wer das Bild größer zeigt (Detail-Seite), skaliert vorher um Breite / [PET_SIZE]. Bei leerem Sessel (Tier ist weg) kein Hut.
  */
-internal fun DrawScope.drawPetHatInImage(dark: Boolean, species: String, pose: PetPose) {
+internal fun DrawScope.drawPetHatInImage(dark: Boolean, species: String, pose: PetPose, phase: Int = de.nicgeon.couplesapp.pet.PetPhase.ADULT) {
     val spot = hatSpot(species, pose) ?: return
-    drawPartyHat(spot.x * PET_SIZE / 200f, spot.y * PET_SIZE / 200f, festiveColors(dark)[1], spot.k, spot.rot)
+    // Der Hut sitzt auf dem Kopf: in der Wachstumsphase wächst und wandert er mit ihm (Kopf im 200er Raster der Grafik)
+    val k = PET_SIZE / 200f
+    withTransform({ scale(k, k, Offset.Zero) }) {
+        inPetHead(species, pose, phase, null) {
+            withTransform({ scale(1f / k, 1f / k, Offset.Zero) }) { drawPartyHat(spot.x * k, spot.y * k, festiveColors(dark)[1], spot.k, spot.rot) }
+        }
+    }
 }
 
 /** Der Partyhut des Haustiers im Sessel der Wohnzimmer-Szene. */
-internal fun DrawScope.drawPetHat(dark: Boolean, species: String, pose: PetPose, seatDy: Float = 0f) {
-    withTransform({ translate(PET_X, PET_Y + seatDy) }) { drawPetHatInImage(dark, species, pose) }
+internal fun DrawScope.drawPetHat(dark: Boolean, species: String, pose: PetPose, seatDy: Float = 0f, phase: Int = de.nicgeon.couplesapp.pet.PetPhase.ADULT) {
+    withTransform({ translate(PET_X, PET_Y + seatDy) }) { drawPetHatInImage(dark, species, pose, phase) }
 }
 
 // ---------------------------------------------------------------------------------------------

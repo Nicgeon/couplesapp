@@ -24,7 +24,9 @@ data class PetCacheEntity(
     val activityEndsAt: String? = null,
     val busyUntil: String? = null,
     val status: String = "OK",
-    val awaySince: String? = null
+    val awaySince: String? = null,
+    val phase: Int = 2,
+    val ageDays: Int = 0
 )
 
 @Dao
@@ -52,7 +54,9 @@ internal fun PetResponse.toEntity() = PetCacheEntity(
     activityEndsAt = activityEndsAt,
     busyUntil = busyUntil,
     status = status,
-    awaySince = awaySince
+    awaySince = awaySince,
+    phase = phase,
+    ageDays = ageDays
 )
 
 internal fun PetCacheEntity.toResponse() = PetResponse(
@@ -68,5 +72,7 @@ internal fun PetCacheEntity.toResponse() = PetResponse(
     activityEndsAt = activityEndsAt,
     busyUntil = busyUntil,
     status = status,
-    awaySince = awaySince
+    awaySince = awaySince,
+    phase = phase,
+    ageDays = ageDays
 )

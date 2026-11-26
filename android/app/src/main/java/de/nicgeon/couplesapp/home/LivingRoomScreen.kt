@@ -185,6 +185,7 @@ fun LivingRoomScreen(
         petSpecies = pet?.species,
         petName = pet?.name,
         petPose = pet?.let { de.nicgeon.couplesapp.pet.displayPose(it) } ?: PetPose.IDLE,
+        petPhase = de.nicgeon.couplesapp.pet.PetPhase.of(pet?.phase),
         // Fenster: Uhrzeit des Geräts, oder (abgeschaltet) fest Tag im hellen und Nacht im dunklen Theme
         timeOfDay = if (viewModel.ui.windowTime) remember { TimeOfDay.forHour(LocalTime.now().hour) }
         else if (CouplesTheme.extras.isDark) TimeOfDay.NIGHT else TimeOfDay.DAY,

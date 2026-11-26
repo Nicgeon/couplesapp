@@ -221,7 +221,7 @@ private fun ShopTile(
             val tileLook = look.with(slot, id)
             if (slot == ShopSlots.COAT || slot == ShopSlots.OUTFIT) {
                 // Das Tier groß auf ruhigem Grund: im Zimmer wäre es zu klein, um die Farbe zu sehen
-                PetImage(species, PetPose.IDLE, Modifier.size(width - 6.dp), look = tileLook)
+                PetImage(species, PetPose.IDLE, Modifier.size(width - 6.dp), look = tileLook, animate = false)
             } else if (slot == ShopSlots.WALL) {
                 WallTile(id, Modifier.size(width - 6.dp))
             } else RoomPreview(tileLook, species, ShopCrops.tile(slot), Modifier.size(width - 6.dp))

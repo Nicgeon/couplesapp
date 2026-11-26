@@ -454,6 +454,7 @@ internal fun historyText(item: PetHistoryItem, partnerName: String, petName: Str
         "pet_lure" -> if (mine) t(R.string.pet_hist_lure_me, petName) else t(R.string.pet_hist_lure_partner, partnerName, petName)
         "pet_away" -> t(R.string.pet_hist_away, petName)
         "pet_returned" -> t(R.string.pet_hist_returned, petName)
+        "pet_grew" -> t(R.string.pet_hist_grew, petName)
         else -> item.kind
     }
 }

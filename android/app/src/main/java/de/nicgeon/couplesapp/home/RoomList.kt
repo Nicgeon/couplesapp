@@ -105,7 +105,7 @@ fun RoomList(
                 contentAlignment = Alignment.Center
             ) {
                 state.petSpecies?.let {
-                    de.nicgeon.couplesapp.pet.PetImage(it, state.petPose, Modifier.size(76.dp), look = state.look)
+                    de.nicgeon.couplesapp.pet.PetImage(it, state.petPose, Modifier.size(76.dp), look = state.look, phase = state.petPhase, animate = false)
                 } ?: Icon(Icons.Outlined.Pets, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
             }
             Spacer(Modifier.width(16.dp))

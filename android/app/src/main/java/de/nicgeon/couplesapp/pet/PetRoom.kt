@@ -38,7 +38,6 @@ import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.theme.CouplesExtras
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
-import de.nicgeon.couplesapp.home.drawPetHatInImage
 
 /** Entwurf-Maße: Die Ecke ist 300 hoch gezeichnet und wird mit der tatsächlichen Höhe skaliert (die Quiz-Warteseite nimmt 200). */
 private const val ROOM_DESIGN_H = 300f
@@ -58,7 +57,8 @@ internal fun PetCorner(
     modifier: Modifier = Modifier,
     height: Dp = 300.dp,
     petSize: Dp = 210.dp,
-    extras: PetCornerExtras? = null
+    extras: PetCornerExtras? = null,
+    phase: Int = LocalPetPhase.current
 ) {
     val e = CouplesTheme.extras
     val dark = e.isDark
@@ -70,13 +70,11 @@ internal fun PetCorner(
     ) {
         Canvas(Modifier.matchParentSize()) { drawPetRoom(e, size.height / ROOM_DESIGN_H) }
         // Fellfarbe und Outfit des Paars (Shop) kommen über LocalShopLook; ohne Wahl bleiben die Farben der Grafik
-        PetImage(species, pose, Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).size(petSize), contentDescription = description)
-        // Am Jahrestag trägt das Tier auch hier seinen Partyhut (wie im Sessel der Wohnzimmer-Szene, nur größer)
-        if (de.nicgeon.couplesapp.countdown.LocalAnniversaryDeco.current.stage >= 3) {
-            Canvas(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).size(petSize)) {
-                scale(size.width / de.nicgeon.couplesapp.home.PET_SIZE, pivot = Offset.Zero) { drawPetHatInImage(dark, species, pose) }
-            }
-        }
+        // Am Jahrestag trägt das Tier auch hier seinen Partyhut (wie im Sessel der Wohnzimmer-Szene, nur größer); er wippt mit dem Kopf
+        PetImage(
+            species, pose, Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).size(petSize), contentDescription = description, phase = phase,
+            partyHat = de.nicgeon.couplesapp.countdown.LocalAnniversaryDeco.current.stage >= 3
+        )
         if (extras != null) {
             if (extras.showBowl) PetBowl(extras.bowlFull, Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 20.dp))
             if (extras.showBall) PetBall(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 22.dp))

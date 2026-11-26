@@ -194,6 +194,7 @@ fun roomStateFor(input: WidgetInput, dark: Boolean): RoomState {
         partnerMoodLabel = snap.partnerMood?.let { moodLabelFor(it) } ?: t(R.string.home_noch_keine_stimmung),
         partnerName = input.partnerOrDefault(),
         petSpecies = pet?.species, petName = pet?.name, petPose = pet?.let { petPoseNow(it) } ?: PetPose.IDLE,
+        petPhase = de.nicgeon.couplesapp.pet.PetPhase.of(pet?.phase),
         timeOfDay = if (input.windowTime) TimeOfDay.forHour(input.now.hour) else if (dark) TimeOfDay.NIGHT else TimeOfDay.DAY,
         streakDays = snap.streak?.current ?: 0, plantWilt = snap.streak?.wilt ?: 0,
         countdown = if (snap.countdowns == null) CountdownCalendar.Hidden else pick.face, deco = deco,

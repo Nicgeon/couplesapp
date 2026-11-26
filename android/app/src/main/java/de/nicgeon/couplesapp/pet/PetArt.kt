@@ -28,6 +28,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
+import de.nicgeon.couplesapp.home.drawPartyHat
 import de.nicgeon.couplesapp.home.hatSpotFor
 import de.nicgeon.couplesapp.points.ShopLook
 import java.util.concurrent.ConcurrentHashMap
@@ -109,13 +110,22 @@ internal fun isGlintPath(color: Color, firstY: Float?, smallArc: Boolean): Boole
 private fun VectorPath.firstY(): Float? = (pathData.firstOrNull() as? PathNode.MoveTo)?.y
 private fun VectorPath.smallArc(): Boolean = (pathData.getOrNull(1) as? PathNode.ArcTo)?.let { it.horizontalEllipseRadius <= 2.5f } == true
 
-/** Dieselbe Figur in anderen Fellfarben: tauscht die Grundfarben der Grafik gegen die der Palette. */
-internal fun ImageVector.withCoat(species: String, pose: PetPose, p: CoatPalette, dark: Boolean): ImageVector {
+/** Silberne Schnauze und blassere Ohren des alten Tiers (Phase „Alt“), je Thema. */
+private fun oldSilver(dark: Boolean) = if (dark) Color(0xFFD9D4E3) else Color(0xFFE4E0EA)
+private fun oldRose(dark: Boolean) = if (dark) Color(0xFFE9A9BE) else Color(0xFFE7B8C8)
+
+/**
+ * Dieselbe Figur in anderen Fellfarben ([p], null = Standard) und, mit [old], im Alters-Look: Am Kopf werden Schnauze und Wangen silbern, Ohren und Nase blasser.
+ * Tauscht nur Farben, die Pfade bleiben in ihrer Reihenfolge (die Teile in `PetRig` zählen sie).
+ */
+internal fun ImageVector.restyled(species: String, pose: PetPose, p: CoatPalette?, old: Boolean, dark: Boolean): ImageVector {
     val base = baseColors(species, dark)
     val sleepy = pose == PetPose.SLEEPY
+    val head = if (old) petRig(species, pose)?.head else null
     val b = ImageVector.Builder(name, defaultWidth, defaultHeight, viewportWidth, viewportHeight, tintColor, tintBlendMode, autoMirror)
+    var index = -1
 
-    fun swap(color: Color, path: VectorPath): Color = when {
+    fun coat(color: Color, path: VectorPath): Color = if (p == null) color else when {
         color == base.body -> p.body
         color == base.dark -> p.dark
         color == BASE_CREAM && p.cream != null -> p.cream
@@ -125,6 +135,15 @@ internal fun ImageVector.withCoat(species: String, pose: PetPose, p: CoatPalette
         else -> color
     }
 
+    fun swap(color: Color, path: VectorPath): Color {
+        val inHead = head != null && index in head
+        return when {
+            inHead && (color == BASE_CREAM || (p?.cream != null && color == p.cream)) -> oldSilver(dark)
+            inHead && color == base.rose -> oldRose(dark)
+            else -> coat(color, path)
+        }
+    }
+
     fun add(node: VectorNode) {
         when (node) {
             is VectorGroup -> {
@@ -132,12 +151,12 @@ internal fun ImageVector.withCoat(species: String, pose: PetPose, p: CoatPalette
                 node.forEach { add(it) }
                 b.clearGroup()
             }
-            is VectorPath -> b.addPath(
+            is VectorPath -> { index++; b.addPath(
                 node.pathData, node.pathFillType, node.name,
                 (node.fill as? SolidColor)?.let { SolidColor(swap(it.value, node)) } ?: node.fill, node.fillAlpha,
                 (node.stroke as? SolidColor)?.let { SolidColor(swap(it.value, node)) } ?: node.stroke, node.strokeAlpha,
                 node.strokeLineWidth, node.strokeLineCap, node.strokeLineJoin, node.strokeLineMiter, node.trimPathStart, node.trimPathEnd, node.trimPathOffset
-            )
+            ) }
         }
     }
     root.forEach { add(it) }
@@ -155,40 +174,125 @@ internal fun themedResources(context: android.content.Context, dark: Boolean): R
     return context.createConfigurationContext(config).resources
 }
 
-/** Die Grafik der Pose in der Fellfarbe [coat]; geladen und umgefärbt wird einmal je Kombination. */
-internal fun petVector(context: android.content.Context, species: String, pose: PetPose, coat: String, dark: Boolean): ImageVector {
+/** Die Grafik der Pose in der Fellfarbe [coat] (und mit [old] im Alters-Look); geladen und umgefärbt wird einmal je Kombination. */
+internal fun petVector(context: android.content.Context, species: String, pose: PetPose, coat: String, dark: Boolean, old: Boolean = false): ImageVector {
     val id = poseDrawable(species, pose)
     val palette = if (pose == PetPose.AWAY) null else coatPalette(species, coat, dark)
-    return vectors.getOrPut("$id:${if (palette == null) "" else coat}:$dark") {
+    val aged = old && pose != PetPose.AWAY
+    return vectors.getOrPut("$id:${if (palette == null) "" else coat}:$dark:$aged") {
         val base = ImageVector.vectorResource(null, themedResources(context, dark), id)
-        if (palette == null) base else base.withCoat(species, pose, palette, dark)
+        if (palette == null && !aged) base else base.restyled(species, pose, palette, aged, dark)
     }
 }
+
+private val shapes = ConcurrentHashMap<ImageVector, PetShape>()
+
+/** Die Grafik in Teilen zum Zeichnen (einmal je Grafik). */
+internal fun petShape(context: android.content.Context, species: String, pose: PetPose, coat: String, dark: Boolean, phase: Int): PetShape =
+    petVector(context, species, pose, coat, dark, old = PetPhase.of(phase) == PetPhase.OLD).let { v -> shapes.getOrPut(v) { PetShape.of(v) } }
 
 // ---------------------------------------------------------------------------------------------
 // Zeichnen eines Vektors ohne Komposition (für Widgets und Bilder)
 // ---------------------------------------------------------------------------------------------
 
-/** Zeichnet [v] mit seinen Gruppen-Transformationen; nötig, weil sich ein umgefärbter [ImageVector] außerhalb einer Komposition nicht anders zeigen lässt. */
-internal fun DrawScope.drawVector(v: ImageVector) {
-    v.root.forEach { drawVectorNode(it) }
+/** Eine Gruppe der Grafik (Verschiebung, Drehung, Streckung um ihren Drehpunkt), wie sie in der Datei steht. */
+internal class PetGroupOp(val tx: Float, val ty: Float, val rot: Float, val px: Float, val py: Float, val sx: Float, val sy: Float)
+
+/** Ein Pfad der Grafik mit seiner Nummer, seinen Farben und den Gruppen darüber (von außen nach innen). */
+internal class PetShapePath(
+    val index: Int, val path: androidx.compose.ui.graphics.Path, val fill: androidx.compose.ui.graphics.Brush?, val fillAlpha: Float,
+    val stroke: androidx.compose.ui.graphics.Brush?, val strokeAlpha: Float, val strokeStyle: Stroke?, val groups: List<PetGroupOp>
+)
+
+/** Die Grafik flach als Liste von Pfaden, damit sich jeder Teil einzeln bewegen lässt (die Pfade sind fertig gebaut, gezeichnet wird je Bild nur noch). */
+internal class PetShape(val paths: List<PetShapePath>) {
+    companion object {
+        fun of(v: ImageVector): PetShape {
+            val out = mutableListOf<PetShapePath>()
+            fun walk(node: VectorNode, groups: List<PetGroupOp>) {
+                when (node) {
+                    is VectorGroup -> {
+                        val g = PetGroupOp(node.translationX, node.translationY, node.rotation, node.pivotX, node.pivotY, node.scaleX, node.scaleY)
+                        node.forEach { walk(it, groups + g) }
+                    }
+                    is VectorPath -> out += PetShapePath(
+                        out.size, node.pathData.toPath().apply { fillType = node.pathFillType }, node.fill, node.fillAlpha, node.stroke, node.strokeAlpha,
+                        if (node.stroke != null) Stroke(node.strokeLineWidth, node.strokeLineMiter, node.strokeLineCap, node.strokeLineJoin) else null, groups
+                    )
+                }
+            }
+            v.root.forEach { walk(it, emptyList()) }
+            return PetShape(out)
+        }
+    }
 }
 
-private fun DrawScope.drawVectorNode(node: VectorNode) {
-    when (node) {
-        is VectorGroup -> withTransform({
-            translate(node.translationX, node.translationY)
-            rotate(node.rotation, Offset(node.pivotX, node.pivotY))
-            scale(node.scaleX, node.scaleY, Offset(node.pivotX, node.pivotY))
-        }) {
-            if (node.clipPathData.isNotEmpty()) clipPath(node.clipPathData.toPath()) { node.forEach { drawVectorNode(it) } }
-            else node.forEach { drawVectorNode(it) }
+private fun androidx.compose.ui.graphics.drawscope.DrawTransform.move(m: PetMove, pivot: Offset) {
+    if (m.isIdentity) return
+    translate(m.dx, m.dy)
+    rotate(m.rot, pivot)
+    scale(m.sx, m.sy, pivot)
+}
+
+/** Das ganze Tier in Phase [phase] (Größe um die Pfoten) samt der Bewegung des ganzen Körpers zur Zeit [t] (null = Standbild). */
+private fun androidx.compose.ui.graphics.drawscope.DrawTransform.wholeFrame(pose: PetPose, phase: Int, t: Float?) {
+    val (s, _) = phaseShape(phase)
+    if (s != 1f) scale(s, s, PET_GROUND)
+    if (t != null) move(petWholeMove(pose, t), PET_GROUND)
+}
+
+/** Der Kopf: größer im Verhältnis zum Körper (Baby, Jungtier) und seine Bewegung (wippen, in den Napf tauchen). */
+private fun androidx.compose.ui.graphics.drawscope.DrawTransform.headFrame(rig: PetRig, pose: PetPose, phase: Int, t: Float?) {
+    val (_, h) = phaseShape(phase)
+    if (h != 1f) scale(h, h, rig.headPivot)
+    if (t != null) move(petHeadMove(pose, t), rig.headPivot)
+}
+
+/**
+ * Zeichnet [block] im Rahmen des Kopfes (im 200er Raster): Was hier liegt, wächst und bewegt sich mit dem Kopf (Outfits, Partyhut, Brauen des alten Tiers).
+ * Ohne Kopf (leerer Sessel) passiert nichts.
+ */
+internal fun DrawScope.inPetHead(species: String, pose: PetPose, phase: Int, t: Float?, block: DrawScope.() -> Unit) {
+    val rig = petRig(species, pose) ?: return
+    withTransform({ wholeFrame(pose, phase, t); headFrame(rig, pose, phase, t) }) { block() }
+}
+
+/**
+ * Das Haustier im 200er Raster: die Grafik [shape] in Phase [phase], zur Zeit [t] bewegt (null = Standbild), darüber das Outfit [outfit] und auf Wunsch
+ * der Partyhut. Outfits am Hals folgen dem Körper, alles andere dem Kopf.
+ */
+internal fun DrawScope.drawPet(shape: PetShape, species: String, pose: PetPose, phase: Int, t: Float?, outfit: String, dark: Boolean, partyHat: Boolean = false) {
+    val rig = petRig(species, pose)
+    withTransform({ wholeFrame(pose, phase, t) }) {
+        for (p in shape.paths) {
+            val inHead = rig != null && p.index in rig.head
+            val part = rig?.partOf(p.index)
+            withTransform({
+                if (inHead) headFrame(rig!!, pose, phase, t)
+                if (part != null && t != null) move(petPartMove(pose, part, t), rig!!.pivotOf(part))
+                for (g in p.groups) {
+                    translate(g.tx, g.ty)
+                    rotate(g.rot, Offset(g.px, g.py))
+                    scale(g.sx, g.sy, Offset(g.px, g.py))
+                }
+            }) {
+                p.fill?.let { drawPath(p.path, it, alpha = p.fillAlpha) }
+                if (p.stroke != null && p.strokeStyle != null) drawPath(p.path, p.stroke, alpha = p.strokeAlpha, style = p.strokeStyle)
+            }
         }
-        is VectorPath -> {
-            val path = node.pathData.toPath().apply { fillType = node.pathFillType }
-            node.fill?.let { drawPath(path, it, alpha = node.fillAlpha) }
-            node.stroke?.let {
-                drawPath(path, it, alpha = node.strokeAlpha, style = Stroke(node.strokeLineWidth, node.strokeLineMiter, node.strokeLineCap, node.strokeLineJoin))
+        if (rig != null && neckOutfit(outfit)) drawPetOutfit(outfit, species, pose, dark)
+    }
+    if (rig == null) return
+    inPetHead(species, pose, phase, t) {
+        if (PetPhase.of(phase) == PetPhase.OLD) drawOldBrows(species, pose, dark)
+        if (!neckOutfit(outfit)) drawPetOutfit(outfit, species, pose, dark)
+        if (partyHat) {
+            val spot = hatSpotFor(species, pose) ?: return@inPetHead
+            val k = 200f / de.nicgeon.couplesapp.home.PET_SIZE
+            withTransform({ scale(k, k, Offset.Zero) }) {
+                drawPartyHat(
+                    spot.x / k, spot.y / k, de.nicgeon.couplesapp.home.festiveColors(dark)[1], spot.k, spot.rot
+                )
             }
         }
     }
@@ -276,7 +380,29 @@ internal fun DrawScope.drawPetOutfit(outfit: String, species: String, pose: PetP
                 listOf(80f to 48f, 104f to 42f, 120f to 48f).forEach { (x, y) -> drawCircle(o.petalB, 6f, Offset(x, y)) }
                 listOf(68f to 58f, 96f to 43f, 132f to 58f, 80f to 48f, 104f to 42f, 120f to 48f).forEach { (x, y) -> drawCircle(o.cream, 2f, Offset(x, y)) }
             }
+            // Runde Brille wie die Sonnenbrille vor den Augen, aber mit hellen Gläsern
+            "glasses" -> withTransform({ if (species == "dog") translate(0f, -1f) }) {
+                val rim = Stroke(2.8f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                drawCircle(Color.White, 12f, Offset(83f, 86f), alpha = 0.28f)
+                drawCircle(Color.White, 12f, Offset(117f, 86f), alpha = 0.28f)
+                drawCircle(o.ink, 12f, Offset(83f, 86f), style = rim)
+                drawCircle(o.ink, 12f, Offset(117f, 86f), style = rim)
+                drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(95f, 84f); quadraticTo(100f, 80f, 105f, 84f); moveTo(71f, 84f); lineTo(60f, 80f); moveTo(129f, 84f); lineTo(140f, 80f) }, o.ink, style = rim)
+            }
         }
+    }
+}
+
+/** Silberne Brauen des alten Tiers über den Augen (im Rahmen des Kopfes, wie die Outfits); die Schlaf-Pose hat die Augen zu und bekommt keine. */
+internal fun DrawScope.drawOldBrows(species: String, pose: PetPose, dark: Boolean) {
+    if (pose == PetPose.SLEEPY || pose == PetPose.AWAY) return
+    val spot = hatSpotFor(species, pose) ?: return
+    val brow = if (dark) Color(0xFFE9E5F2) else Color(0xFFCFC9D8)
+    withTransform({ translate(spot.x - 100f, spot.y - 56f + (if (species == "dog") -3f else 0f)); scale(spot.k, spot.k, Offset(100f, 56f)) }) {
+        drawPath(
+            androidx.compose.ui.graphics.Path().apply { moveTo(75f, 74f); quadraticTo(83f, 68f, 91f, 73f); moveTo(109f, 73f); quadraticTo(117f, 68f, 125f, 74f) },
+            brow, style = Stroke(3.4f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        )
     }
 }
 
@@ -289,21 +415,33 @@ private object ShopSlotsKnown {
 // Das Bild des Haustiers
 // ---------------------------------------------------------------------------------------------
 
+/** Die Wachstumsphase des Tiers des Paars für alle Stellen, an denen es erscheint (die Startseite stellt sie aus dem Cache bereit; ohne Angabe erwachsen). */
+val LocalPetPhase: ProvidableCompositionLocal<Int> = staticCompositionLocalOf { PetPhase.ADULT }
+
 /**
- * Das Haustier in seiner Pose, mit Fellfarbe und Outfit des Paars (aus [LocalShopLook], solange nichts anderes übergeben wird). Quadratisch, ein 200er Raster wie die Grafiken.
- * Ist das Tier weg (Pose „Weg“), zeigt es die leere Grafik ohne Fell und Outfit.
+ * Das Haustier in seiner Pose, mit Fellfarbe und Outfit des Paars (aus [LocalShopLook], solange nichts anderes übergeben wird) und in seiner Wachstumsphase
+ * [phase]. Quadratisch, ein 200er Raster wie die Grafiken. Mit [animate] bewegt es sich ruhig je Pose (atmen, blinzeln, wedeln …); „Bewegung reduzieren“ hält es still.
+ * [partyHat] setzt den Partyhut des Jahrestags auf den Kopf (er wippt mit). Ist das Tier weg (Pose „Weg“), zeigt es die leere Grafik ohne Fell und Outfit.
  */
 @Composable
-fun PetImage(species: String, pose: PetPose, modifier: Modifier = Modifier, look: ShopLook = LocalShopLook.current, contentDescription: String? = null) {
+fun PetImage(
+    species: String, pose: PetPose, modifier: Modifier = Modifier, look: ShopLook = LocalShopLook.current, contentDescription: String? = null,
+    phase: Int = LocalPetPhase.current, animate: Boolean = true, partyHat: Boolean = false
+) {
     val context = LocalContext.current
     val dark = CouplesTheme.extras.isDark
-    val vector = remember(species, pose, look.coat, dark, context) { petVector(context, species, pose, look.coat, dark) }
+    val shape = remember(species, pose, look.coat, dark, phase, context) { petShape(context, species, pose, look.coat, dark, phase) }
+    val moving = animate && pose != PetPose.AWAY && !de.nicgeon.couplesapp.core.theme.LocalCouplesUi.current.reduceMotion
+    val time = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    if (moving) androidx.compose.runtime.LaunchedEffect(pose) {
+        val start = androidx.compose.runtime.withFrameNanos { it }
+        while (true) androidx.compose.runtime.withFrameNanos { time.floatValue = (it - start) / 1_000_000_000f }
+    }
     var m = modifier.aspectRatio(1f)
     if (contentDescription != null) m = m.semantics { this.contentDescription = contentDescription }
     Canvas(m) {
         scale(size.width / 200f, size.width / 200f, pivot = Offset.Zero) {
-            drawVector(vector)
-            if (pose != PetPose.AWAY) drawPetOutfit(look.outfit, species, pose, dark)
+            drawPet(shape, species, pose, phase, if (moving) time.floatValue else null, if (pose == PetPose.AWAY) "none" else look.outfit, dark, partyHat && pose != PetPose.AWAY)
         }
     }
 }

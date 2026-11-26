@@ -56,8 +56,8 @@ import de.nicgeon.couplesapp.home.drawPetHatInImage
 import de.nicgeon.couplesapp.home.lampLook
 import de.nicgeon.couplesapp.pet.PetPose
 import de.nicgeon.couplesapp.pet.drawPetOutfit
-import de.nicgeon.couplesapp.pet.drawVector
 import de.nicgeon.couplesapp.pet.petVector
+import de.nicgeon.couplesapp.pet.drawPet
 import de.nicgeon.couplesapp.points.ShopLook
 import de.nicgeon.couplesapp.home.withLook
 import de.nicgeon.couplesapp.points.drawPiggy
@@ -126,12 +126,11 @@ internal object WidgetArt {
     }
 
     /** Das Haustier in seiner Pose mit Fellfarbe und Outfit des Paars als Bild (die Widgets zeigen es als Bitmap). */
-    fun petBitmap(context: Context, species: String, pose: PetPose, look: ShopLook, dark: Boolean, sizePx: Int): Bitmap {
-        val vector = petVector(context, species, pose, look.coat, dark)
+    fun petBitmap(context: Context, species: String, pose: PetPose, look: ShopLook, dark: Boolean, sizePx: Int, phase: Int = de.nicgeon.couplesapp.pet.PetPhase.ADULT): Bitmap {
+        val shape = de.nicgeon.couplesapp.pet.petShape(context, species, pose, look.coat, dark, phase)
         return bitmap(sizePx, sizePx) {
             scale(size.width / 200f, size.width / 200f, pivot = Offset.Zero) {
-                drawVector(vector)
-                if (pose != PetPose.AWAY) drawPetOutfit(look.outfit, species, pose, dark)
+                drawPet(shape, species, pose, phase, null, if (pose == PetPose.AWAY) "none" else look.outfit, dark)
             }
         }
     }
@@ -161,12 +160,13 @@ internal object WidgetArt {
      */
     fun petCorner(
         context: Context, species: String, pose: PetPose, dark: Boolean, wDp: Float, hDp: Float, petDp: Float, hat: Boolean,
-        corners: Corners = Corners.ALL, artWidthDp: Float = wDp, rightFill: Color? = null, look: ShopLook = ShopLook.Default
+        corners: Corners = Corners.ALL, artWidthDp: Float = wDp, rightFill: Color? = null, look: ShopLook = ShopLook.Default,
+        phase: Int = de.nicgeon.couplesapp.pet.PetPhase.ADULT
     ): Bitmap {
         val k = pxPerDp(context, wDp, hDp)
         val e = couplesExtras(dark).withLook(look)
         val petPx = (petDp * k).roundToInt()
-        val pet = petBitmap(context, species, pose, look, dark, petPx).asImageBitmap()
+        val pet = petBitmap(context, species, pose, look, dark, petPx, phase).asImageBitmap()
         return bitmap((wDp * k).roundToInt(), (hDp * k).roundToInt()) {
             clipCorners(WIDGET_RADIUS_DP * k, corners) {
                 val floor = hDp * 0.37f
@@ -185,7 +185,7 @@ internal object WidgetArt {
                 val left = ((artWidthDp - petDp) / 2f * k).roundToInt()
                 val top = ((hDp - 14f - petDp) * k).roundToInt()
                 drawImage(pet, dstOffset = IntOffset(left, top), dstSize = IntSize(petPx, petPx))
-                if (hat) withTransform({ translate(left.toFloat(), top.toFloat()); scale(petPx / PET_SIZE, petPx / PET_SIZE, pivot = Offset.Zero) }) { drawPetHatInImage(dark, species, pose) }
+                if (hat) withTransform({ translate(left.toFloat(), top.toFloat()); scale(petPx / PET_SIZE, petPx / PET_SIZE, pivot = Offset.Zero) }) { drawPetHatInImage(dark, species, pose, phase) }
             }
         }
     }
@@ -272,7 +272,7 @@ internal object WidgetArt {
         val kit = createCalendarKit(context)
         val unit = wDp / DESIGN_W
         val top = roomTop(wDp, hDp)
-        val petImage = state.petSpecies?.let { petBitmap(context, it, state.petPose, state.look, dark, (PET_SIZE * unit * k).roundToInt()).asImageBitmap() }
+        val petImage = state.petSpecies?.let { petBitmap(context, it, state.petPose, state.look, dark, (PET_SIZE * unit * k).roundToInt(), state.petPhase).asImageBitmap() }
         val font = ResourcesCompat.getFont(context, R.font.figtree)
         return bitmap((wDp * k).roundToInt(), (hDp * k).roundToInt()) {
             clipCorners(WIDGET_RADIUS_DP * k, corners) {

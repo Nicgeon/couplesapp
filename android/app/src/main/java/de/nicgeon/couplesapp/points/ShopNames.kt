@@ -65,7 +65,8 @@ private val SLOT_ITEM_NAMES: Map<String, Int> = mapOf(
     "outfit:shades" to R.string.points_item_outfit_shades,
     "outfit:crown" to R.string.points_item_outfit_crown,
     "outfit:collar" to R.string.points_item_outfit_collar,
-    "outfit:wreath" to R.string.points_item_outfit_wreath
+    "outfit:wreath" to R.string.points_item_outfit_wreath,
+    "outfit:glasses" to R.string.points_item_outfit_glasses
 )
 
 @StringRes

@@ -33,7 +33,7 @@ object ShopSlots {
         Slot(FRAME, "wood", listOf("white", "gold", "black", "polaroid")),
         Slot(CHAIR, "classic", listOf("wing", "beanbag", "wicker", "rocker", "boucle")),
         Slot(COAT, "honey", listOf("cinnamon", "silver", "cream", "night", "lavender", "mint", "rose")),
-        Slot(OUTFIT, "none", listOf("beanie", "scarf", "bow", "shades", "crown", "collar", "wreath"))
+        Slot(OUTFIT, "none", listOf("beanie", "scarf", "bow", "shades", "crown", "collar", "wreath", "glasses"))
     )
 
     private val byKey = ALL.associateBy { it.key }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -158,7 +159,7 @@ internal fun PetDetailContent(
             val tone = petTone(pet.status)
 
             PetCorner(
-                species = pet.species, description = "${pet.name}, ${poseLabel(pose)}", pose = pose,
+                species = pet.species, description = "${pet.name}, ${petPhaseLabel(pet.phase)}, ${poseLabel(pose)}", pose = pose, phase = PetPhase.of(pet.phase),
                 extras = PetCornerExtras(
                     poseLabel(pose), poseDot(pet.status, pose), bowlHasFood(pet.status, pet.hunger),
                     showBowl = pose != PetPose.EATING, showBall = pose != PetPose.PLAYING
@@ -169,6 +170,7 @@ internal fun PetDetailContent(
                 Text(pet.name, style = MaterialTheme.typography.headlineMedium, maxLines = 1)
                 Text(t(R.string.pet_euer_gemeinsames_haustier), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            PetGrowthCard(pet.phase, pet.ageDays)
 
             activityText(pet, partnerName, now)?.let { PetActivityRow(actOf(pet.activity), it) }
             tone?.let { NoticeCard(pet.status, pet.name, it) }
@@ -377,6 +379,27 @@ private fun PetHistoryRow(item: PetHistoryItem, text: String, ago: String, first
             Column(Modifier.weight(1f)) {
                 Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
                 Text(ago, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** Phase und Alter des Tiers, sonst nichts (kein Ausblick auf die nächste Phase: wann es wächst, soll eine Überraschung bleiben). */
+@Composable
+internal fun PetGrowthCard(phase: Int, ageDays: Int) {
+    val scheme = MaterialTheme.colorScheme
+    androidx.compose.material3.Surface(
+        shape = MaterialTheme.shapes.large, color = scheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
+    ) {
+        Row(Modifier.padding(horizontal = 18.dp, vertical = 14.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(t(R.string.pet_phase_title), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+                Text(petPhaseLabel(phase), style = MaterialTheme.typography.titleLarge)
+            }
+            androidx.compose.material3.VerticalDivider(Modifier.padding(horizontal = 16.dp).fillMaxHeight())
+            Column(Modifier.weight(1f)) {
+                Text(t(R.string.pet_age_title), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+                Text(petAgeText(ageDays), style = MaterialTheme.typography.titleLarge)
             }
         }
     }

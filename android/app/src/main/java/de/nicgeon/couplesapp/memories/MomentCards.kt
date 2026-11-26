@@ -54,7 +54,20 @@ fun momentTitle(m: MomentItem): String = when (m.kind) {
         "anniversary" -> tPlural(R.plurals.moment_anniversary, m.n)
         else -> t(R.string.moment_joined)
     }
-    "pet" -> if (m.code == "away") t(R.string.moment_pet_away, m.petName ?: t(R.string.moment_pet_default)) else t(R.string.moment_pet_returned, m.petName ?: t(R.string.moment_pet_default))
+    "pet" -> (m.petName ?: t(R.string.moment_pet_default)).let { name ->
+        when (m.code) {
+            "away" -> t(R.string.moment_pet_away, name)
+            "grew" -> t(
+                when (m.n) {
+                    1 -> R.string.moment_pet_grew_young
+                    3 -> R.string.moment_pet_grew_old
+                    else -> R.string.moment_pet_grew_adult
+                },
+                name
+            )
+            else -> t(R.string.moment_pet_returned, name)
+        }
+    }
     else -> m.text.orEmpty()
 }
 

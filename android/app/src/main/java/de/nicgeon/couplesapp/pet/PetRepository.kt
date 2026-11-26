@@ -48,6 +48,9 @@ class PetRepository(
         saveFetchResult = { petDao.upsert(it.toEntity()) }
     )
 
+    /** Die Wachstumsphase aus dem Cache (für alle Stellen, an denen das Tier erscheint; ohne Tier erwachsen). */
+    fun cachedPhase(): Flow<Int> = petDao.observe().map { PetPhase.of(it?.phase) }
+
     /** Vom WebSocket-Push in rememberHomePet/PetDetailScreen genutzt, damit der Live-Wert im Cache landet statt nur in lokalem Compose-State. */
     suspend fun cachePetUpdate(pet: PetResponse) {
         petDao.upsert(pet.toEntity())

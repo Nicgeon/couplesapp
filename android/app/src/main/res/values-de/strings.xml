@@ -61,6 +61,30 @@
     <string name="pet_hist_pat_partner">%1$s hat %2$s gestreichelt</string>
     <string name="pet_hist_away">%1$s ist weggelaufen</string>
     <string name="pet_hist_returned">%1$s ist zurückgekehrt</string>
+    <string name="pet_hist_grew">%1$s ist gewachsen</string>
+    <string name="push_pet_grew">Euer Haustier ist gewachsen. Schaut mal vorbei!</string>
+    <string name="pet_phase_title">Phase</string>
+    <string name="pet_age_title">Alter</string>
+    <string name="pet_phase_baby">Baby</string>
+    <string name="pet_phase_young">Jungtier</string>
+    <string name="pet_phase_adult">Erwachsen</string>
+    <string name="pet_phase_old">Alt</string>
+    <string name="pet_age_new">Neu bei euch</string>
+    <plurals name="pet_age_days">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
+    <plurals name="pet_age_months">
+        <item quantity="one">%d Monat</item>
+        <item quantity="other">%d Monate</item>
+    </plurals>
+    <plurals name="pet_age_years">
+        <item quantity="one">%d Jahr</item>
+        <item quantity="other">%d Jahre</item>
+    </plurals>
+    <string name="moment_pet_grew_young">%1$s ist jetzt ein Jungtier</string>
+    <string name="moment_pet_grew_adult">%1$s ist jetzt erwachsen</string>
+    <string name="moment_pet_grew_old">%1$s ist in die Jahre gekommen</string>
     <string name="pet_ago_now">gerade eben</string>
     <string name="pet_ago_minutes">vor %1$s Min.</string>
     <string name="pet_ago_hours">vor %1$s Std.</string>
@@ -1493,6 +1517,7 @@
     <string name="points_item_outfit_crown">Krone</string>
     <string name="points_item_outfit_collar">Halsband</string>
     <string name="points_item_outfit_wreath">Blumenkranz</string>
+    <string name="points_item_outfit_glasses">Runde Brille</string>
     <string name="points_slot_wall">Wände</string>
     <string name="points_slot_floor">Böden</string>
     <string name="points_slot_rug">Teppiche</string>

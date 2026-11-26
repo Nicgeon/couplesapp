@@ -205,6 +205,7 @@ data class PushEvent(
                 "hungry" -> R.string.push_pet_hungry
                 "sad" -> R.string.push_pet_sad
                 "left" -> R.string.push_pet_left
+                "grew" -> R.string.push_pet_grew
                 else -> R.string.push_pet_returned
             }
             else -> type.text

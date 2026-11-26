@@ -93,7 +93,8 @@ internal fun RoomPreview(look: ShopLook, species: String, crop: Rect, modifier: 
             petPose = PetPose.IDLE, timeOfDay = tod, streakDays = 0, look = look
         )
     }
-    val pet = remember(species, look.coat, look.outfit, dark) { WidgetArt.petBitmap(context, species, PetPose.IDLE, look, dark, 200).asImageBitmap() }
+    val phase = de.nicgeon.couplesapp.pet.LocalPetPhase.current
+    val pet = remember(species, look.coat, look.outfit, dark, phase) { WidgetArt.petBitmap(context, species, PetPose.IDLE, look, dark, 200, phase).asImageBitmap() }
     var m = modifier.aspectRatio(crop.width / crop.height).clipToBounds()
     if (description != null) m = m.semantics { contentDescription = description }
     Canvas(m) {

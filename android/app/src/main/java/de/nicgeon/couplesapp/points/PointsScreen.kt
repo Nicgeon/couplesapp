@@ -35,13 +35,12 @@ import kotlinx.coroutines.launch
 
 private const val PAGE_MAIN = 0
 private const val PAGE_SHOP = 1
-private const val PAGE_OFFERS = 2
+private const val PAGE_WISHES = 2
 private const val PAGE_RULES = 3
-private const val PAGE_AMENDS = 4
 
 /**
- * Punkte und Shop: eine Seite mit Unterseiten (Shop, Angebot, Regeln, Wiedergutmachung). Lädt Stand und Shop beim Öffnen und bei jeder
- * Punkte-Meldung neu; alle Buchungen macht der Server, hier wird nur angezeigt und angefragt.
+ * Das gemeinsame Sparschwein: eine Seite mit Unterseiten (Shop, Wunschzettel, „So füllt es sich“). Lädt Stand, Shop und Wunschzettel beim Öffnen und bei
+ * jeder Punkte-Meldung neu (auch den stillen); alle Buchungen macht der Server, hier wird nur angezeigt und angefragt.
  */
 @Composable
 fun PointsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
@@ -50,30 +49,37 @@ fun PointsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
     val pairing = viewModel.pairingRepository
     val partnerStatus by remember(pairing, token) { pairing.observePartnerStatus(token) }.collectAsState(initial = Resource.Loading(null))
     val partnerName = (partnerStatus.data as? PartnerStatus.Found)?.partner?.shownName()?.takeIf { it.isNotEmpty() } ?: t(R.string.common_partner)
+    val myName = viewModel.displayName?.trim().orEmpty()
+    val names = if (myName.isEmpty()) "" else t(R.string.points_names, myName, partnerName)
 
     var page by rememberSaveable { mutableIntStateOf(PAGE_MAIN) }
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var wishTab by rememberSaveable { mutableIntStateOf(WISHES_TAB_PARTNER) }
+    var draft by rememberSaveable { mutableStateOf("") }
     var overview by remember { mutableStateOf<PointsOverview?>(null) }
     var shop by remember { mutableStateOf<ShopOverview?>(null) }
+    var wishes by remember { mutableStateOf<WishesOverview?>(null) }
     var loadError by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    var showGive by remember { mutableStateOf(false) }
-    var showReset by remember { mutableStateOf(false) }
-    var buyOffer by remember { mutableStateOf<Offer?>(null) }
     var buyItem by remember { mutableStateOf<ShopItem?>(null) }
+    var fulfilling by remember { mutableStateOf<Wish?>(null) }
+    // Wünsche, zu denen der Gutschein schon ausgestellt ist (nur das Erfüllen fehlt noch): sonst entstünde beim zweiten Tippen ein zweiter
+    var issued by remember { mutableStateOf(setOf<String>()) }
     // Das Haustier in den Vorschauen des Zimmers: Katze oder Hund, wie es bei euch sitzt
     val petFlow = remember(viewModel.petRepository, token) { viewModel.petRepository.observePet(token) }
     val petResource by petFlow.collectAsState(initial = Resource.Loading(null))
     val petSpecies = petResource.data?.species ?: "cat"
-    // Käufe, zu denen der Gutschein schon ausgestellt ist (nur die Bestätigung des Kaufs fehlt noch): sonst entstünde beim zweiten Tippen ein zweiter
-    var issued by remember { mutableStateOf(setOf<String>()) }
 
     suspend fun reload() {
         api.points(token).onSuccess { o -> overview = o; loadError = ""; viewModel.pointsSummary = PointsSummary(o.balance, o.items, o.look, o.gifts) }.onFailure { loadError = it.userMessage() }
         api.shop(token).onSuccess { shop = it }
+        api.wishes(token).onSuccess { wishes = it }
     }
-    LaunchedEffect(token) { reload() }
+    LaunchedEffect(token) {
+        // Eine Meldung „Wunsch erfüllt“ öffnet gleich meine Wünsche (dort steht, was erfüllt ist)
+        if (viewModel.consumeWishesOpenRequest()) { page = PAGE_WISHES; wishTab = WISHES_TAB_MINE }
+        reload()
+    }
     LaunchedEffect(token) { PushBus.events.collect { if (it.type == PushEventType.POINTS) reload() } }
 
     /** Eine Anfrage an den Server: danach alles neu laden, bei Fehler die Meldung des Servers zeigen. */
@@ -87,23 +93,25 @@ fun PointsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
     }
     fun go(next: Int) { page = next; error = "" }
 
-    /** Ein gekauftes Gutschein-Angebot: der Gutschein entsteht in BonBon (in der Sitzung des Anbietenden), danach wird der Kauf bestätigt. */
-    fun issueVoucher(purchase: Purchase) {
-        val partner = (partnerStatus.data as? PartnerStatus.Found)?.partner ?: return
+    /** Einen Wunsch erfüllen; als Gutschein entsteht er zuerst in BonBon (in meiner Sitzung), danach wird der Wunsch als erfüllt gemeldet. */
+    fun fulfill(wish: Wish, voucher: Boolean) {
         if (busy) return
         scope.launch {
             busy = true; error = ""
-            when (val result = viewModel.voucherRepository.create(partner, voucherDraftFor(purchase.title))) {
-                is de.nicgeon.couplesapp.voucher.ActionResult.Done -> {
-                    issued = issued + purchase.id
-                    api.purchaseAction(token, purchase.id, "fulfill")
-                        .onSuccess { issued = issued - purchase.id }
-                        .onFailure { error = t(R.string.points_voucher_confirm_failed) }
-                    reload()
+            val ready = if (!voucher || wish.id in issued) true else {
+                val partner = (partnerStatus.data as? PartnerStatus.Found)?.partner
+                when (val result = partner?.let { viewModel.voucherRepository.create(it, voucherDraftFor(wish.title)) }) {
+                    null -> { error = t(R.string.wishes_voucher_unavailable); false }
+                    is de.nicgeon.couplesapp.voucher.ActionResult.Done -> { issued = issued + wish.id; true }
+                    is de.nicgeon.couplesapp.voucher.ActionResult.Unsure -> { error = result.message; false }
+                    is de.nicgeon.couplesapp.voucher.ActionResult.Conflict -> { error = result.message; false }
+                    is de.nicgeon.couplesapp.voucher.ActionResult.Failed -> { error = t(R.string.points_voucher_failed, result.message); false }
                 }
-                is de.nicgeon.couplesapp.voucher.ActionResult.Unsure -> error = result.message
-                is de.nicgeon.couplesapp.voucher.ActionResult.Conflict -> error = result.message
-                is de.nicgeon.couplesapp.voucher.ActionResult.Failed -> error = t(R.string.points_voucher_failed, result.message)
+            }
+            if (ready) {
+                api.fulfillWish(token, wish.id, voucher)
+                    .onSuccess { wishes = it; issued = issued - wish.id; fulfilling = null; reload() }
+                    .onFailure { error = if (wish.id in issued) t(R.string.wishes_voucher_confirm_failed) else t(R.string.points_error, it.userMessage()) }
             }
             busy = false
         }
@@ -129,54 +137,37 @@ fun PointsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
             PAGE_SHOP -> {
                 val s = shop
                 if (s != null) ShopPage(
-                    s, partnerName, tab, busy, error,
+                    s, partnerName, busy, error,
                     ShopActions(
-                        onBack = { go(PAGE_MAIN) }, onTab = { tab = it; error = "" }, onBuyOffer = { error = ""; buyOffer = it }, onBuyItem = { error = ""; buyItem = it },
-                        onOffers = { go(PAGE_OFFERS) },
-                        onPurchase = { id, action -> act({ api.purchaseAction(token, id, action) }, onOk = { issued = issued - id }) },
-                        onIssueVoucher = ::issueVoucher,
+                        onBack = { go(PAGE_MAIN) }, onBuyItem = { error = ""; buyItem = it },
                         onApplyLook = { slot, id -> act({ api.setLook(token, slot, id) }) }
                     ),
-                    issued, petSpecies
+                    petSpecies
                 )
             }
-            PAGE_OFFERS -> {
-                val s = shop
-                if (s != null) OffersPage(
-                    s, partnerName, busy, error,
-                    OfferActions(
-                        onBack = { go(PAGE_SHOP) },
-                        onSave = { id, title, price, voucher -> act({ if (id == null) api.createOffer(token, OfferRequest(title, price, voucher)) else api.updateOffer(token, id, OfferRequest(title, price, voucher)) }) },
-                        onDelete = { id -> act({ api.deleteOffer(token, id) }) }
+            PAGE_WISHES -> {
+                val w = wishes
+                if (w != null) WishesPage(
+                    w, partnerName, wishTab, busy, error, draft, { draft = it },
+                    WishesActions(
+                        onBack = { go(PAGE_MAIN) }, onTab = { wishTab = it; error = "" },
+                        onAdd = { title -> act({ api.addWish(token, title) }, onOk = { draft = "" }) },
+                        onEdit = { id, title -> act({ api.editWish(token, id, title) }) },
+                        onDelete = { id -> act({ api.deleteWish(token, id) }) },
+                        onFulfill = { error = ""; fulfilling = it }
                     )
                 )
             }
-            PAGE_RULES -> RulesPage(o.rules, partnerName) { go(PAGE_MAIN) }
-            PAGE_AMENDS -> AmendsPage(
-                o.amends, partnerName, busy, error,
-                AmendsActions(onBack = { go(PAGE_MAIN) }, onAction = { id, action -> act({ api.amendsAction(token, id, action) }) })
-            )
+            PAGE_RULES -> RulesPage(o.rules) { go(PAGE_MAIN) }
             else -> PointsMainPage(
-                o, partnerName,
-                PointsActions(
-                    onBack = onBack, onGive = { error = ""; showGive = true }, onShop = { go(PAGE_SHOP) }, onAmends = { go(PAGE_AMENDS) }, onRules = { go(PAGE_RULES) },
-                    onOffers = { go(PAGE_OFFERS) }, onReset = { error = ""; showReset = true },
-                    onReportAmends = { id -> act({ api.amendsAction(token, id, "report") }) }
-                )
+                o, partnerName, names,
+                PointsActions(onBack = onBack, onShop = { go(PAGE_SHOP) }, onWishes = { go(PAGE_WISHES) }, onRules = { go(PAGE_RULES) })
             )
         }
     }
 
-    if (showGive) GiveSheet(
-        partnerName, o.partnerBalance, o.rules, busy, error,
-        onSubmit = { request -> act({ api.pointsGive(token, request) }, onOk = { showGive = false }) },
-        onDismiss = { showGive = false }
-    )
-    o.resetPreview?.takeIf { showReset }?.let { preview ->
-        ResetDialog(partnerName, preview, busy, error, onConfirm = { act({ api.pointsReset(token) }, onOk = { showReset = false }) }, onDismiss = { showReset = false })
-    }
-    buyOffer?.let { offer ->
-        BuySheet(offer, shop?.balance ?: o.balance, partnerName, busy, error, onBuy = { act({ api.buyOffer(token, offer.id) }, onOk = { buyOffer = null }) }, onDismiss = { buyOffer = null })
+    fulfilling?.let { wish ->
+        FulfillSheet(wish, partnerName, busy, error, onFulfill = { voucher -> fulfill(wish, voucher) }, onDismiss = { fulfilling = null })
     }
     buyItem?.let { item ->
         ItemBuySheet(

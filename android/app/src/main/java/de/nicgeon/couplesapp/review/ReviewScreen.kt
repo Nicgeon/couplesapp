@@ -443,7 +443,7 @@ internal fun LetterTouch(d: ReviewWeek, c: Ink, myName: String, partnerName: Str
 /** Die Punkte der Woche: ein Satz, nur wenn es etwas gibt (nie ein Grund oder Angebotsname). */
 @Composable
 internal fun LetterPoints(d: ReviewWeek, c: Ink, partnerName: String) {
-    val story = ReviewTexts.pointsStory(d, partnerName) ?: return
+    val story = ReviewTexts.pointsStory(d) ?: return
     Label(t(R.string.review_points_title), c)
     Prose(AnnotatedString(story), c)
 }

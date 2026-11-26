@@ -63,16 +63,15 @@ class ReviewTextsTest {
     }
 
     @Test
-    fun `Punkte der Woche - nur was es gibt, nie ein Grund`() {
-        fun story(p: ReviewPoints) = ReviewTexts.pointsStory(week().copy(points = p), "Ben")
+    fun `Punkte der Woche - was ihr zusammen gesammelt habt, nie wer wie viel`() {
+        fun story(p: ReviewPoints) = ReviewTexts.pointsStory(week().copy(points = p))
         assertNull(story(ReviewPoints()))
-        assertEquals("Eure gemeinsamen Tage haben dir 23 Punkte gebracht.", story(ReviewPoints(earned = 23)))
-        assertEquals("Eure gemeinsamen Tage haben dir 1 Punkt gebracht.", story(ReviewPoints(earned = 1)))
-        assertEquals("Du hast Ben 20 geschenkt, und Ben dir 7.", story(ReviewPoints(gave = 20, received = 7)))
-        assertEquals("Du hast Ben 20 Punkte geschenkt.", story(ReviewPoints(gave = 20)))
-        assertEquals("Ben hat dir 7 Punkte geschenkt.", story(ReviewPoints(received = 7)))
-        assertEquals("Eure gemeinsamen Tage haben dir 5 Punkte gebracht. Ben hat dir 3 Punkte geschenkt. 2 Käufe im Shop.", story(ReviewPoints(earned = 5, received = 3, purchases = 2)))
+        assertEquals("Ihr habt zusammen 23 Punkte fürs Sparschwein gesammelt.", story(ReviewPoints(earned = 23)))
+        assertEquals("Ihr habt zusammen 1 Punkt fürs Sparschwein gesammelt.", story(ReviewPoints(earned = 1)))
+        assertEquals("Ihr habt zusammen 5 Punkte fürs Sparschwein gesammelt. 2 Käufe im Shop.", story(ReviewPoints(earned = 5, purchases = 2)))
         assertEquals("1 Kauf im Shop.", story(ReviewPoints(purchases = 1)))
+        // Felder älterer Server (Schenken) zählen nicht mehr
+        assertNull(story(ReviewPoints(gave = 20, received = 7)))
     }
 
     @Test

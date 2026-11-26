@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CardGiftcard
+import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Chair
 import androidx.compose.material.icons.outlined.Favorite
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.outlined.Quiz
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Undo
 import androidx.compose.material3.Icon
@@ -154,6 +156,7 @@ internal fun EntrySource.icon(): ImageVector = when (this) {
     EntrySource.STREAK -> Icons.Outlined.AutoAwesome
     EntrySource.DAILY -> Icons.Outlined.QuestionAnswer
     EntrySource.QUIZ -> Icons.Outlined.Quiz
+    EntrySource.GAME -> Icons.Outlined.SportsEsports
     EntrySource.PET -> Icons.Outlined.Pets
     EntrySource.HUG -> Icons.Outlined.TouchApp
     EntrySource.GIFT -> Icons.Outlined.CardGiftcard
@@ -165,6 +168,7 @@ internal fun EntrySource.icon(): ImageVector = when (this) {
     EntrySource.REFUND -> Icons.Outlined.Undo
     EntrySource.AMENDS -> Icons.Outlined.Favorite
     EntrySource.RESET -> Icons.Outlined.Restore
+    EntrySource.DEBUG -> Icons.Outlined.BugReport
     EntrySource.OTHER -> Icons.Outlined.Check
 }
 
@@ -174,7 +178,8 @@ internal fun EntrySource.tint(): Color {
     return when (this) {
         EntrySource.STREAK, EntrySource.PET -> extras.sage
         EntrySource.DAILY -> extras.honey
-        EntrySource.QUIZ, EntrySource.BOUGHT, EntrySource.ITEM, EntrySource.SURPRISE, EntrySource.RESET, EntrySource.OTHER -> extras.violet
+        EntrySource.QUIZ, EntrySource.BOUGHT, EntrySource.ITEM, EntrySource.SURPRISE, EntrySource.RESET, EntrySource.DEBUG, EntrySource.OTHER -> extras.violet
+        EntrySource.GAME -> extras.dusk
         EntrySource.HUG, EntrySource.GIFT, EntrySource.DEDUCT, EntrySource.AMENDS -> extras.rose
         EntrySource.REFUND, EntrySource.SURPRISE_BACK -> extras.sage
     }

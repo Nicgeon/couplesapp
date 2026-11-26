@@ -324,8 +324,10 @@ Was eine Beziehung auf Dauer lebendig hält und wie CouplesApp dabei abschneidet
 
 **Bleibt bewusst so (Entscheidung vom 26.11.2026):** Die Pflanze welkt und zerfällt, das Haustier läuft weg und wird mit einem Stück der Pflanze zurückgelockt.
 
-### 20. Punkte als gemeinsames Sparschwein (L, Design) – offen
-**Stärkt:** keine Buchführung zwischen den beiden (Leitlinie 10). **Heute:** ein eigener Stand je Person, Abziehen ohne Zustimmung, negativer Stand als „Schuld“ mit Wiedergutmachung, Angebote mit Preis, Punkte auch für Umarmung und Streicheln.
+### 20. Punkte als gemeinsames Sparschwein (L, Design) – ✅ umgesetzt
+**Stärkt:** keine Buchführung zwischen den beiden (Leitlinie 10). **Vorher:** ein eigener Stand je Person, Abziehen ohne Zustimmung, negativer Stand als „Schuld“ mit Wiedergutmachung, Angebote mit Preis, Punkte auch für Umarmung und Streicheln.
+
+**Stand (26.11.2026):** Ein Sparschwein für beide (Stand = Summe aller Buchungen des Paars), gefüllt durch den gemeinsamen Tag (+10), die Frage des Tages (+3 je Antwort), Quiz (+5 je Person) und jede zu Ende gespielte Partie (+6, egal wer gewinnt), höchstens 40 am Tag; Berührung, Umarmung und Haustier bringen nichts mehr. Ausgegeben wird nur im Shop fürs Zuhause. Schenken, Abziehen, Zurücksetzen, Wiedergutmachungen und Angebote sind weg (alte Apps bekommen 410 mit Hinweis), dafür gibt es den **Wunschzettel** ohne Preis: Jede Person schreibt ihre Wünsche, die andere erfüllt sie als erledigt oder als Gutschein über BonBon; nichts wird gezählt. Übergang beim Start: Stände zusammengelegt (von selbst), offene Wiedergutmachungen geschlossen, offene Käufe als Wünsche der Käuferin oder des Käufers samt Rückbuchung, Angebote entfernt, Verlauf bleibt. Die Punkte-Seite zeigt, was diese Woche dazukam, der Rückblick „ihr habt zusammen X gesammelt“. Einen Spaß-Modus mit dem alten Spiel gibt es bewusst nicht (Entscheidung vom 26.11.2026). Die Zeile „Abenteuer +15“ kommt mit Punkt 23.
 - Ein Topf für das Paar: Beide zahlen ein, beide kaufen daraus (Zubehör, Look, Überraschungen). Die bisherigen Stände werden zusammengelegt.
 - Kein Abziehen, keine Schuld; offene Wiedergutmachungen werden geschlossen. Versöhnung übernimmt Punkt 26, ohne Punkte.
 - Punkte nur für gemeinsames Tun (gemeinsamer Tag, Frage des Tages, Quiz, Spiele, Abenteuer aus Punkt 23), nicht mehr für Berührung, Umarmung und Streicheln.

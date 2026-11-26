@@ -295,7 +295,7 @@ fun Route.gameRoutes() {
             if (row[Games.status] == "finished") {
                 recordEvent(row[Games.coupleId], userId, "game_finished", "kind" to row[Games.kind])
                 // Eine zu Ende gespielte Partie füllt das Sparschwein für beide, egal wer gewonnen hat
-                PointsEngine.awardGame(row[Games.coupleId], row[Games.id].value, listOf(row.userAt(0), row.userAt(1)))
+                PointsEngine.awardGame(row[Games.coupleId], row[Games.id].value, row[Games.kind], listOf(row.userAt(0), row.userAt(1)))
                 PushDispatcher.notify(partnerId, "game", "action" to "finished", "kind" to row[Games.kind], from = userId)
             } else if (row[Games.turnSeat] == null || row[Games.turnSeat] != row.seatOf(userId)) {
                 PushDispatcher.notify(partnerId, "game", "action" to "turn", "kind" to row[Games.kind], from = userId)

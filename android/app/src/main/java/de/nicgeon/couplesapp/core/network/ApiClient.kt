@@ -1,13 +1,13 @@
 package de.nicgeon.couplesapp.core.network
 
-import de.nicgeon.couplesapp.points.BuyRequest
-import de.nicgeon.couplesapp.points.GiveRequest
 import de.nicgeon.couplesapp.points.ItemBuyRequest
 import de.nicgeon.couplesapp.points.LookRequest
-import de.nicgeon.couplesapp.points.OfferRequest
+import de.nicgeon.couplesapp.points.FulfillRequest
 import de.nicgeon.couplesapp.points.PointsOverview
 import de.nicgeon.couplesapp.points.PointsSummary
 import de.nicgeon.couplesapp.points.ShopOverview
+import de.nicgeon.couplesapp.points.WishRequest
+import de.nicgeon.couplesapp.points.WishesOverview
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.put
@@ -971,39 +971,7 @@ class ApiClient(
 
     suspend fun pointsSummary(token: String): Result<PointsSummary> = runCatching { client.get("$baseUrl/points/summary") { auth(token) }.body() }
 
-    suspend fun pointsGive(token: String, body: GiveRequest): Result<PointsOverview> = runCatching {
-        client.post("$baseUrl/points/give") { auth(token); contentType(ContentType.Application.Json); setBody(body) }.body()
-    }
-
-    suspend fun pointsReset(token: String): Result<PointsOverview> = runCatching { client.post("$baseUrl/points/reset") { auth(token) }.body() }
-
-    /** [action]: report, confirm, decline oder cancel. */
-    suspend fun amendsAction(token: String, id: String, action: String): Result<PointsOverview> = runCatching {
-        client.post("$baseUrl/points/amends/$id/$action") { auth(token) }.body()
-    }
-
     suspend fun shop(token: String): Result<ShopOverview> = runCatching { client.get("$baseUrl/points/shop") { auth(token) }.body() }
-
-    suspend fun createOffer(token: String, body: OfferRequest): Result<ShopOverview> = runCatching {
-        client.post("$baseUrl/points/shop/offers") { auth(token); contentType(ContentType.Application.Json); setBody(body) }.body()
-    }
-
-    suspend fun updateOffer(token: String, id: String, body: OfferRequest): Result<ShopOverview> = runCatching {
-        client.put("$baseUrl/points/shop/offers/$id") { auth(token); contentType(ContentType.Application.Json); setBody(body) }.body()
-    }
-
-    suspend fun deleteOffer(token: String, id: String): Result<ShopOverview> = runCatching {
-        client.delete("$baseUrl/points/shop/offers/$id") { auth(token) }.body()
-    }
-
-    suspend fun buyOffer(token: String, offerId: String): Result<ShopOverview> = runCatching {
-        client.post("$baseUrl/points/shop/buy") { auth(token); contentType(ContentType.Application.Json); setBody(BuyRequest(offerId)) }.body()
-    }
-
-    /** [action]: fulfill oder return. */
-    suspend fun purchaseAction(token: String, id: String, action: String): Result<ShopOverview> = runCatching {
-        client.post("$baseUrl/points/shop/purchases/$id/$action") { auth(token) }.body()
-    }
 
     /** Zubehör oder ein Stück einer Rubrik kaufen (`wall:sage`); mit [gift] als Überraschung für die andere Person, [message] ist der kurze Gruß dazu. */
     suspend fun buyItem(token: String, key: String, gift: Boolean = false, message: String = ""): Result<ShopOverview> = runCatching {
@@ -1016,6 +984,23 @@ class ApiClient(
     /** Wählt den Eintrag einer Rubrik für das Paar; [item] leer = der Standard. Antwort ist der Look je Rubrik. */
     suspend fun setLook(token: String, slot: String, item: String): Result<Map<String, String>> = runCatching {
         client.put("$baseUrl/points/look") { auth(token); contentType(ContentType.Application.Json); setBody(LookRequest(slot, item)) }.body()
+    }
+
+    suspend fun wishes(token: String): Result<WishesOverview> = runCatching { client.get("$baseUrl/points/wishes") { auth(token) }.body() }
+
+    suspend fun addWish(token: String, title: String): Result<WishesOverview> = runCatching {
+        client.post("$baseUrl/points/wishes") { auth(token); contentType(ContentType.Application.Json); setBody(WishRequest(title)) }.body()
+    }
+
+    suspend fun editWish(token: String, id: String, title: String): Result<WishesOverview> = runCatching {
+        client.put("$baseUrl/points/wishes/$id") { auth(token); contentType(ContentType.Application.Json); setBody(WishRequest(title)) }.body()
+    }
+
+    suspend fun deleteWish(token: String, id: String): Result<WishesOverview> = runCatching { client.delete("$baseUrl/points/wishes/$id") { auth(token) }.body() }
+
+    /** Einen Wunsch der anderen Person erfüllen; [voucher], wenn die App ihn vorher als Gutschein bei BonBon ausgestellt hat. */
+    suspend fun fulfillWish(token: String, id: String, voucher: Boolean): Result<WishesOverview> = runCatching {
+        client.post("$baseUrl/points/wishes/$id/fulfill") { auth(token); contentType(ContentType.Application.Json); setBody(FulfillRequest(voucher)) }.body()
     }
 
     /** Eine Überraschung auspacken (nur die beschenkte Person) oder zurücknehmen (nur die schenkende Person); [action]: open oder cancel. */

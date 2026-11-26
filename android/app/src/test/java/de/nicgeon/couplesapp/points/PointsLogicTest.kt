@@ -21,6 +21,7 @@ class PointsLogicTest {
         assertEquals(EntrySource.STREAK, entry("activity", "streak:2026-10-19").source())
         assertEquals(EntrySource.DAILY, entry("activity", "daily:2026-10-19").source())
         assertEquals(EntrySource.QUIZ, entry("activity", "quiz:abc").source())
+        assertEquals(EntrySource.GAME, entry("activity", "game:abc", reason = "connect4").source())
         assertEquals(EntrySource.PET, entry("activity", "pet:2026-10-19:2").source())
         assertEquals(EntrySource.HUG, entry("activity", "hug:2026-10-19T10:12:00Z").source())
         assertEquals(EntrySource.OTHER, entry("activity", "zukunft:1").source())
@@ -31,11 +32,17 @@ class PointsLogicTest {
         assertEquals(EntrySource.REFUND, entry("refund", "refund:1").source())
         assertEquals(EntrySource.AMENDS, entry("amends", "amends:1:breakfast").source())
         assertEquals(EntrySource.RESET, entry("reset").source())
+        assertEquals(EntrySource.DEBUG, entry("debug").source())
+        assertEquals(EntrySource.SURPRISE, entry("purchase", "gift:1").source())
+        assertEquals(EntrySource.SURPRISE_BACK, entry("refund", "giftrefund:1").source())
         assertEquals(EntrySource.OTHER, entry("unbekannt").source())
     }
 
     @Test fun `Texte im Verlauf`() {
         assertEquals("Euer Tag ist erfüllt", entry("activity", "streak:x").title())
+        assertEquals("Frage des Tages beantwortet", entry("activity", "daily:x").title())
+        assertEquals("Vier gewinnt zu Ende gespielt", entry("activity", "game:x", reason = "connect4").title())
+        assertEquals("Partie zu Ende gespielt", entry("activity", "game:x").title())
         assertEquals("Danke fürs Kochen", entry("gift", reason = "Danke fürs Kochen").title())
         assertEquals("Geschenk", entry("gift").title())
         assertEquals("Abzug", entry("deduct", reason = " ").title())
@@ -54,8 +61,9 @@ class PointsLogicTest {
 
     @Test fun `Wann und von wem`() {
         assertTrue(entry("activity", "streak:x", at = "2026-10-19T10:12:00Z").subtitle("Ben", now, zone).startsWith("Heute, 12:12"))
-        assertTrue(entry("gift", byPartner = true, at = "2026-10-18T19:05:00Z").subtitle("Ben", now, zone).startsWith("Von Ben · Gestern, "))
-        assertTrue(entry("reset", byPartner = true).subtitle("Ben", now, zone).startsWith("Von Ben, auf den Stand von vor 24 Stunden"))
+        assertTrue(entry("purchase", "item:lights", byPartner = true, at = "2026-10-18T19:05:00Z").subtitle("Ben", now, zone).startsWith("Ben hat es ausgesucht · Gestern, "))
+        // Gemeinsames nennt niemanden, auch wenn der Server es dem Partner zuordnet
+        assertTrue(entry("activity", "game:x", byPartner = true).subtitle("Ben", now, zone).startsWith("Heute, "))
         assertEquals("", pointsWhen("kaputt", now, zone))
     }
 
@@ -71,27 +79,12 @@ class PointsLogicTest {
         assertEquals(30, missingPoints(120, 150))
         assertEquals(0, missingPoints(150, 150))
         assertEquals(0, missingPoints(200, 150))
-        assertEquals(105, balanceAfter(85, 20, deduct = false))
-        assertEquals(75, balanceAfter(85, 10, deduct = true))
     }
 
-    @Test fun `Wiedergutmachungen, bei denen ich etwas tun soll, zaehlen und stehen vorn`() {
-        val list = listOf(
-            Amends("1", "date", "", 20, "open", mine = true, createdAt = "2026-10-17T10:00:00Z"),
-            Amends("2", "breakfast", "", 15, "reported", mine = false, createdAt = "2026-10-16T10:00:00Z"),
-            Amends("3", "dishes", "", 10, "reported", mine = true, createdAt = "2026-10-18T10:00:00Z"),
-            Amends("4", "flowers", "", 10, "open", mine = false, createdAt = "2026-10-19T10:00:00Z")
-        )
-        assertEquals(2, list.actionCount()) // 1: ich soll melden, 2: ich soll bestätigen
-        assertEquals(listOf("3", "2", "4", "1"), list.sortedForDisplay().map { it.id }) // gemeldete zuerst, je neuester vorn
-    }
-
-    @Test fun `Katalog der Wiedergutmachungen`() {
+    @Test fun `alte Wiedergutmachungen bleiben im Verlauf lesbar`() {
         assertEquals("Date planen", amendsLabel("date", ""))
         assertEquals("Eis kaufen", amendsLabel("custom", "Eis kaufen"))
-        assertEquals("Wiedergutmachung", amendsLabel("custom", ""))
         assertEquals("Wiedergutmachung", amendsLabel("zukunft", ""))
-        assertTrue(AMENDS_SUGGESTIONS.all { it.second in 1..100 })
     }
 
     @Test fun `alle Zubehoerteile haben Namen`() {
@@ -104,7 +97,7 @@ class PointsLogicTest {
         assertEquals("💜".repeat(40), de.nicgeon.couplesapp.points.cleanText("💜".repeat(50), 40))
     }
 
-    @Test fun `Gutschein-Entwurf aus dem Titel des Angebots`() {
+    @Test fun `Gutschein-Entwurf aus dem Text des Wunsches`() {
         val d = voucherDraftFor("  Kinoabend  ")
         assertEquals("Kinoabend", d.title)
         assertEquals("", d.description)
@@ -114,10 +107,42 @@ class PointsLogicTest {
         assertEquals("Ab", voucherDraftFor("Ab").title)
     }
 
-    @Test fun `Angebote nach Versprechen und Gutscheinen getrennt`() {
-        val offers = listOf(Offer("1", "Massage", 50), Offer("2", "Kino", 20, voucher = true), Offer("3", "Film", 10), Offer("4", "Essen", 30, voucher = true))
-        assertEquals(listOf("1", "3"), offers.promises().map { it.id })
-        assertEquals(listOf("2", "4"), offers.voucherOffers().map { it.id })
-        assertEquals(offers.size, offers.promises().size + offers.voucherOffers().size)
+    @Test fun `Woche - nur die Teile, zu denen es etwas gibt`() {
+        assertEquals("Diese Woche ist noch nichts dazugekommen. Euer gemeinsamer Tag bringt 10.", weekLine(PointsWeek(), 10))
+        assertEquals("Diese Woche +48 aus 5 gemeinsamen Tagen, 3 Antworten und 2 Spielen", weekLine(PointsWeek(48, days = 5, daily = 3, games = 2), 10))
+        assertEquals("Diese Woche +10 aus einem gemeinsamen Tag", weekLine(PointsWeek(10, days = 1), 10))
+        assertEquals("Diese Woche +8 aus einer Antwort und einem Quiz", weekLine(PointsWeek(8, daily = 1, quiz = 1), 10))
+        assertEquals("Diese Woche +3", weekLine(PointsWeek(3), 10))
+    }
+
+    @Test fun `Besitzform des Namens`() {
+        assertEquals("Bens", possessive("Ben", "de"))
+        assertEquals("Jonas’", possessive("Jonas", "de"))
+        assertEquals("Max’", possessive("Max", "de"))
+        assertEquals("Ben’s", possessive("Ben", "en"))
+        assertEquals("James’", possessive("James", "en"))
+    }
+
+    @Test fun `seit wann ein Wunsch auf dem Zettel steht`() {
+        assertEquals("seit heute", wishSince("2026-10-19T06:00:00Z", now, zone))
+        assertEquals("seit gestern", wishSince("2026-10-18T10:00:00Z", now, zone))
+        assertEquals("seit 3 Tagen", wishSince("2026-10-16T10:00:00Z", now, zone))
+        assertEquals("seit einer Woche", wishSince("2026-10-12T10:00:00Z", now, zone))
+        assertEquals("seit 2 Wochen", wishSince("2026-10-05T10:00:00Z", now, zone))
+        assertEquals("seit 3 Monaten", wishSince("2026-07-19T10:00:00Z", now, zone))
+        assertEquals("", wishSince("kaputt", now, zone))
+    }
+
+    @Test fun `wer einen Wunsch erfuellt hat und wann`() {
+        fun wish(byMe: Boolean, voucher: Boolean, at: String) = Wish("1", "Massage", mine = !byMe, status = "fulfilled", voucher = voucher, fulfilledByMe = byMe, fulfilledAt = at)
+        assertEquals("von dir · heute", wish(true, false, "2026-10-19T09:00:00Z").fulfilledLine("Ben", now, zone, java.util.Locale.GERMAN))
+        assertEquals("von dir, als Gutschein · gestern", wish(true, true, "2026-10-18T09:00:00Z").fulfilledLine("Ben", now, zone, java.util.Locale.GERMAN))
+        assertEquals("von Ben · Donnerstag", wish(false, false, "2026-10-15T09:00:00Z").fulfilledLine("Ben", now, zone, java.util.Locale.GERMAN))
+        assertEquals("von Ben, als Gutschein · 01.10.2026", wish(false, true, "2026-10-01T09:00:00Z").fulfilledLine("Ben", now, zone, java.util.Locale.GERMAN))
+    }
+
+    @Test fun `Ideen fuer Wuensche passen ins Feld`() {
+        assertTrue(WISH_IDEAS.isNotEmpty())
+        assertTrue(WISH_IDEAS.all { de.nicgeon.couplesapp.core.i18n.t(it).length in 2..40 })
     }
 }

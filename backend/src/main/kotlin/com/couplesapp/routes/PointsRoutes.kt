@@ -146,7 +146,8 @@ object PointsEngine {
     /** Der Stand des Sparschweins des Paars. */
     fun balance(coupleId: UUID): Int = transaction { balanceIn(coupleId) }
 
-    fun award(coupleId: UUID, userId: UUID, ref: String, points: Int): Boolean = runCatching {
+    /** [reason]: eine feste Kennung zur Anzeige (bei Partien die Art des Spiels), nie ein Text der Nutzer. */
+    fun award(coupleId: UUID, userId: UUID, ref: String, points: Int, reason: String = ""): Boolean = runCatching {
         transaction {
             if (PointEntries.select { (PointEntries.userId eq userId) and (PointEntries.ref eq ref) }.count() > 0) return@transaction false
             val today = PointEntries.slice(PointEntries.amount.sum()).select {
@@ -160,14 +161,15 @@ object PointsEngine {
                 it[kind] = "activity"
                 it[amount] = give
                 it[PointEntries.ref] = ref
+                it[PointEntries.reason] = reason.take(60)
             }
             true
         }
     }.getOrDefault(false)
 
-    /** Eine Partie ist zu Ende: beide bekommen [PointRules.GAME], egal wer gewonnen hat (gewetteifert wird im Spiel, nicht um Punkte). */
-    fun awardGame(coupleId: UUID, gameId: UUID, players: List<UUID>) {
-        players.distinct().forEach { award(coupleId, it, "game:$gameId", PointRules.GAME) }
+    /** Eine Partie ist zu Ende: beide bekommen [PointRules.GAME], egal wer gewonnen hat (gewetteifert wird im Spiel, nicht um Punkte). [kind] steht als Grund im Verlauf. */
+    fun awardGame(coupleId: UUID, gameId: UUID, kind: String, players: List<UUID>) {
+        players.distinct().forEach { award(coupleId, it, "game:$gameId", PointRules.GAME, kind) }
     }
 }
 

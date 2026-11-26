@@ -112,7 +112,7 @@ chk("derselbe Tag zählt nur einmal", bal(anna) == 16 and len([e for e in ov(ann
 chk("Partie zu Ende", ttt(anna, ben))
 chk("Spiel zu Ende: +6 für beide, egal wer gewonnen hat", bal(anna) == 22 and bal(ben) == 22, bal(anna))
 g = [e for e in ov(ben)["history"] if (e["ref"] or "").startswith("game:")]
-chk("Verlauf: die Partie als eine Zeile mit 6", len(g) == 1 and g[0]["amount"] == 6 and g[0]["kind"] == "activity", g)
+chk("Verlauf: die Partie als eine Zeile mit 6 und der Art des Spiels", len(g) == 1 and g[0]["amount"] == 6 and g[0]["kind"] == "activity" and g[0]["reason"] == "tictactoe", g)
 w = ov(anna)["week"]
 chk("Woche: Punkte, gemeinsame Tage, Antworten, Partien", w == {"points": 22, "days": 1, "daily": 2, "quiz": 0, "games": 1}, w)
 # Tageslimit: je Person höchstens 20 aus Aktivitäten. Anna steht bei 3 + 5 + 3 = 11, Ben bei 5 + 3 + 3 = 11; drei Partien füllen beide bis 20.

@@ -121,7 +121,7 @@ Die Startseite ist ein **Wohnzimmer mit einer Küche** (durch die Tür wechseln,
 | **Berührungen** | Der Knopf in der Navigationsleiste: Kuss, Umarmung und mehr, die beim anderen ankommen. |
 | **Listen** | Gemeinsame Listen (Einkauf, Wünsche, Filme …). |
 | **Countdowns** | Tage bis zum Jahrestag oder zu anderen Terminen; kurz vor dem Jahrestag wird das Zuhause geschmückt (abschaltbar). |
-| **Punkte und Shop** | Ihr schenkt einander Punkte, sammelt sie im Sparschwein und kauft Zubehör für das Zuhause oder eigene Angebote („Ein Abendessen“). |
+| **Sparschwein, Shop und Wunschzettel** | Was ihr zusammen macht (euer gemeinsamer Tag, Fragen, Quiz, Spiele), füllt ein gemeinsames Sparschwein; davon richtet ihr euer Zuhause ein. Auf dem Wunschzettel stehen kleine Wünsche ohne Preis, die der andere erfüllt, auch als Gutschein. |
 | **Erinnerungen** | Eure Fotos (aus der App oder aus Immich) als Zeitleiste mit Meilensteinen. |
 | **Rückblick** | Jeden Sonntagabend ein Rückblick auf die Woche. |
 | **Gutscheine** | Gutscheine verschenken und einlösen (über den Dienst BonBon, wenn euer Server ihn anbindet). |

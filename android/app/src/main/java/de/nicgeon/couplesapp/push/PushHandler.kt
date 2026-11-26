@@ -54,6 +54,10 @@ object PushHandler {
 
     /** Tippen auf eine Punkte-Meldung öffnet die Punkte. */
     const val ACTION_OPEN_POINTS = "de.nicgeon.couplesapp.action.OPEN_POINTS"
+    const val ACTION_OPEN_WISHES = "de.nicgeon.couplesapp.action.OPEN_WISHES"
+
+    /** Punkte-Meldungen ohne Mitteilung: die App lädt nur nach. */
+    val SILENT_POINTS: Set<String> = setOf("look", "wishes")
 
     /** Tippen auf die Umarmungs-Meldung öffnet den Umarmungs-Bildschirm. */
     const val ACTION_OPEN_HUG = "de.nicgeon.couplesapp.action.OPEN_HUG"
@@ -72,8 +76,12 @@ object PushHandler {
         event.isCountdown -> NotifOpen.action(ACTION_OPEN_COUNTDOWN)
         event.isHug -> NotifOpen.action(ACTION_OPEN_HUG)
         else -> when (event.type) {
-            // Eine Überraschung liegt im Wohnzimmer, auch die ausgepackte zeigt sich dort; alles andere führt zu den Punkten
-            PushEventType.POINTS -> if (event.action == "surprise" || event.action == "surprise_opened") NotifOpen.target(WidgetTarget.HOME) else NotifOpen.action(ACTION_OPEN_POINTS)
+            // Eine Überraschung liegt im Wohnzimmer, auch die ausgepackte zeigt sich dort; ein erfüllter Wunsch öffnet den Wunschzettel, alles andere die Punkte
+            PushEventType.POINTS -> when (event.action) {
+                "surprise", "surprise_opened" -> NotifOpen.target(WidgetTarget.HOME)
+                "wish_fulfilled" -> NotifOpen.action(ACTION_OPEN_WISHES)
+                else -> NotifOpen.action(ACTION_OPEN_POINTS)
+            }
             PushEventType.PARTNER_LIST -> NotifOpen.action(ACTION_OPEN_LISTS)
             PushEventType.PHOTO_SOURCE -> NotifOpen.action(ACTION_OPEN_PHOTO_SOURCE)
             PushEventType.GAME -> NotifOpen.action(ACTION_OPEN_GAMES)
@@ -115,8 +123,9 @@ object PushHandler {
             PushEventType.DAILY_NEW, PushEventType.PARTNER_DAILY -> prefs.daily
             PushEventType.WEEKLY_REVIEW -> prefs.review
             PushEventType.TOUCH -> prefs.touch
-            // „look“ (die andere Person hat im Zimmer etwas umgestellt) ist still: die App lädt nach, eine Mitteilung gibt es nicht
-            PushEventType.POINTS -> prefs.points && event.action != "look"
+            // „look“ (die andere Person hat im Zimmer etwas umgestellt) und „wishes“ (der Wunschzettel hat sich geändert) sind still: die App lädt nach,
+            // eine Mitteilung gibt es nicht
+            PushEventType.POINTS -> prefs.points && event.action !in SILENT_POINTS
             PushEventType.PARTNER_LIST -> prefs.lists
             PushEventType.PHOTO_SOURCE -> prefs.memories
             PushEventType.GAME -> prefs.games

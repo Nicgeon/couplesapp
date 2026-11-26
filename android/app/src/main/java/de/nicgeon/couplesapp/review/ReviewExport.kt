@@ -130,7 +130,7 @@ object ReviewExport {
                 if (w.daily.answered > 0) add(Triple(ICON_CHAT, "${w.daily.answered}", t(R.string.card_row_questions)))
                 if (RecapPlan.touchTotal(w) > 0) add(Triple(ICON_HEART, "${RecapPlan.touchTotal(w)}", t(R.string.card_row_touches)))
                 if (w.lists.done > 0) add(Triple(ICON_CHAT, "${w.lists.done}", t(R.string.card_row_lists)))
-                if (RecapPlan.hasPoints(w)) add(Triple(ICON_HEART, "${w.points.earned + w.points.gave + w.points.received}", t(R.string.card_row_points)))
+                if (RecapPlan.hasPoints(w)) add(Triple(ICON_HEART, "${w.points.earned}", t(R.string.card_row_points)))
                 if (RecapPlan.hasGames(w)) add(Triple(ICON_CHAT, "${w.games.played}", t(R.string.card_row_games)))
                 val care = RecapPlan.petTotal(w)
                 if (w.pet.name != null && care > 0) add(Triple(ICON_PAW, "$care×", t(R.string.card_row_pet, w.pet.name)))
@@ -297,7 +297,7 @@ object ReviewExport {
             text("${w.touches.kiss}× ${t(R.string.review_touch_kiss)}  ·  ${w.touches.hug}× ${t(R.string.review_touch_hug)}  ·  ${w.touches.nudge}× ${t(R.string.review_touch_nudge)}  ·  ${w.touches.think}× ${t(R.string.review_touch_think)}", body, gap = 4f)
             text(it, body, gap = 12f)
         }
-        ReviewTexts.pointsStory(w, partnerName)?.let {
+        ReviewTexts.pointsStory(w)?.let {
             text(t(R.string.review_points_title), head, gap = 4f)
             text(it, body, gap = 12f)
         }

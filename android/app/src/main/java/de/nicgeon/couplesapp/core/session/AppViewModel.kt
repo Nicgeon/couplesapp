@@ -252,6 +252,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return requested
     }
 
+    /** Ein erfüllter Wunsch: die Punkte-Seite öffnet gleich den Wunschzettel (eingelöst von der Punkte-Seite). */
+    var pendingWishesOpen by mutableStateOf(false)
+
+    fun requestWishesOpen() {
+        pendingWishesOpen = true
+        pendingPointsOpen = true
+    }
+
+    fun consumeWishesOpenRequest(): Boolean {
+        val requested = pendingWishesOpen
+        pendingWishesOpen = false
+        return requested
+    }
+
     // Tippen auf eine Listen-Meldung öffnet die Listen (HomeScreen konsumiert das)
     var pendingListsOpen by mutableStateOf(false)
 

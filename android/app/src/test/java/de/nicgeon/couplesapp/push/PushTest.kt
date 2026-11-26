@@ -475,22 +475,25 @@ class PushPointsTextTest {
 
     private fun ev(json: String) = PushPayload.parse(json)!!
 
-    @Test fun `Geschenk und Abzug mit Namen und Zahl`() {
-        assertEquals("Bärchen hat dir 20 Punkte geschenkt", ev("""{"type":"points","action":"gift","amount":"20","name":"Bärchen"}""").body())
-        assertEquals("Ben hat dir 10 Punkte abgezogen", ev("""{"type":"points","action":"deduct","amount":"10","name":"Ben"}""").body())
+    @Test fun `Wunsch erfuellt und Ueberraschungen mit Namen, nie der Wunsch`() {
+        assertEquals("Bärchen hat dir einen Wunsch erfüllt", ev("""{"type":"points","action":"wish_fulfilled","name":"Bärchen","title":"GEHEIM"}""").body())
+        assertEquals("Ben hat euch etwas hingestellt", ev("""{"type":"points","action":"surprise","name":"Ben"}""").body())
+        assertEquals("Ben hat die Überraschung ausgepackt", ev("""{"type":"points","action":"surprise_opened","name":"Ben"}""").body())
     }
 
     @Test fun `ohne Namen heisst der Absender Dein Schatz`() {
-        assertEquals("Dein Schatz hat dir 5 Punkte geschenkt", ev("""{"type":"points","action":"gift","amount":"5"}""").body())
-        assertEquals("Ben hat dir 5 Punkte geschenkt", ev("""{"type":"points","action":"gift","amount":"5"}""").withLocalName("Ben").body())
+        assertEquals("Dein Schatz hat dir einen Wunsch erfüllt", ev("""{"type":"points","action":"wish_fulfilled"}""").body())
+        assertEquals("Ben hat dir einen Wunsch erfüllt", ev("""{"type":"points","action":"wish_fulfilled"}""").withLocalName("Ben").body())
     }
 
-    @Test fun `alle Aktionen haben einen Text`() {
-        listOf("reset", "purchase", "purchase_done", "purchase_returned", "amends_new", "amends_reported", "amends_confirmed", "amends_declined").forEach { a ->
-            val text = ev("""{"type":"points","action":"$a","name":"Ben"}""").body()
-            assertTrue(a, text.startsWith("Ben "))
+    @Test fun `fruehere Aktionen und unbekannte bekommen den allgemeinen Text`() {
+        listOf("gift", "deduct", "reset", "purchase", "amends_new", "zukunft").forEach { a ->
+            assertEquals(a, "Neues bei eurem Sparschwein", ev("""{"type":"points","action":"$a","name":"Ben","amount":"7"}""").body())
         }
-        assertEquals("Neues bei euren Punkten", ev("""{"type":"points","action":"zukunft"}""").body())
+    }
+
+    @Test fun `Wunschzettel und Look sind still`() {
+        assertEquals(setOf("look", "wishes"), PushHandler.SILENT_POINTS)
     }
 
     @Test fun `Zahl wird begrenzt und der Grund steht nie in der Meldung`() {

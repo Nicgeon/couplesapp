@@ -250,7 +250,7 @@ internal fun SlideBody(slide: RecapSlide, d: ReviewWeek, myName: String, partner
             RecapSlide.TOUCH -> Touch(d, myName, partnerName, reduce, fg)
             RecapSlide.QUIZ -> Quiz(d, reduce, fg)
             RecapSlide.LISTS -> Lists(d, reduce, fg)
-            RecapSlide.POINTS -> PointsSlide(d, partnerName, reduce, fg)
+            RecapSlide.POINTS -> PointsSlide(d, reduce, fg)
             RecapSlide.GAMES -> GamesSlide(d, partnerName, reduce, fg)
             RecapSlide.COUNTDOWN -> CountdownSlide(d, reduce, fg)
             RecapSlide.STARTER -> Starter(d, reduce, fg)
@@ -507,17 +507,17 @@ private fun Lists(d: ReviewWeek, reduce: Boolean, fg: Color) = Centered {
 }
 
 @Composable
-private fun PointsSlide(d: ReviewWeek, partnerName: String, reduce: Boolean, fg: Color) = Centered {
+private fun PointsSlide(d: ReviewWeek, reduce: Boolean, fg: Color) = Centered {
     val count = reveal(reduce, 200, 1000)
     val p = d.points
-    // Die große Zahl ist, was die gemeinsamen Aktivitäten eingebracht haben; ohne sie steht das Geschenkte und Bekommene im Vordergrund
-    val big = if (p.earned > 0) p.earned else p.gave + p.received
+    // Die große Zahl ist, was ihr zusammen ins Sparschwein gebracht habt
+    val big = p.earned
     Text(t(R.string.recap_points_lead), color = fg.copy(alpha = 0.92f), style = MaterialTheme.typography.titleMedium)
     if (big > 0) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Big("${(big * count).roundToInt()}", 190, fg)
         Text(tPlural(R.plurals.review_points_unit, big), color = fg, fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(bottom = 30.dp))
     }
-    ReviewTexts.pointsStory(d, partnerName)?.let {
+    ReviewTexts.pointsStory(d)?.let {
         Spacer(Modifier.height(26.dp))
         Text(it, color = fg, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.widthIn(max = 310.dp))
     }
@@ -607,7 +607,7 @@ private fun Outro(d: ReviewWeek, reduce: Boolean, onDetails: () -> Unit, onClose
             if (d.daily.answered > 0) add(Triple(Icons.Outlined.ChatBubbleOutline, "${d.daily.answered}", t(R.string.recap_row_questions)))
             if (RecapPlan.touchTotal(d) > 0) add(Triple(Icons.Filled.Favorite, "${RecapPlan.touchTotal(d)}", t(R.string.recap_row_touches)))
             if (d.lists.done > 0) add(Triple(Icons.Outlined.Checklist, "${d.lists.done}", t(R.string.recap_row_lists)))
-            if (RecapPlan.hasPoints(d)) add(Triple(Icons.Filled.Favorite, "${d.points.earned + d.points.gave + d.points.received}", t(R.string.recap_row_points)))
+            if (RecapPlan.hasPoints(d)) add(Triple(Icons.Filled.Favorite, "${d.points.earned}", t(R.string.recap_row_points)))
             if (RecapPlan.hasGames(d)) add(Triple(Icons.Outlined.SportsEsports, "${d.games.played}", t(R.string.recap_row_games)))
             if (d.photos.count > 0) add(Triple(Icons.Outlined.Image, "${d.photos.count}", t(R.string.recap_row_photos)))
             val care = RecapPlan.petTotal(d)

@@ -15,7 +15,7 @@ object RecapPlan {
     fun touchTotal(w: ReviewWeek) = w.touches.sentMe + w.touches.sentPartner
 
     /** Ob die Woche etwas zu den Punkten zu erzählen hat (verdient, geschenkt, bekommen oder im Shop gekauft). */
-    fun hasPoints(w: ReviewWeek) = w.points.earned > 0 || w.points.gave > 0 || w.points.received > 0 || w.points.purchases > 0
+    fun hasPoints(w: ReviewWeek) = w.points.earned > 0 || w.points.purchases > 0
 
     /** Ob in der Woche eine Partie zu Ende gespielt wurde. */
     fun hasGames(w: ReviewWeek) = w.games.played > 0

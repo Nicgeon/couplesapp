@@ -31,12 +31,12 @@ class ShopRoomRenderTest : RenderTestBase() {
     private val items = listOf("monstera" to 60, "lights" to 40, "candles" to 25, "frames" to 35, "cushion" to 30, "ball" to 15, "cactus" to 20).map { (k, p) -> ShopItem(k, p, owned = k == "ball", boughtByMe = true) } +
         ShopSlots.ALL.flatMap { slot -> slot.ids.map { id -> ShopSlots.itemKey(slot.key, id) } }.map { key -> ShopItem(key, if (key.startsWith("wall:str") || key.startsWith("wall:dots")) 60 else if (key.startsWith("chair")) 90 else 40, owned = key in owned, boughtByMe = key != "wall:blush") }
     private val look = mapOf("wall" to "sage", "chair" to "wing", "coat" to "night", "outfit" to "scarf")
-    private fun shop(balance: Int = 120) = ShopOverview(balance, emptyList(), emptyList(), emptyList(), items, rules, look)
-    private val actions = ShopActions({}, {}, {}, {}, {}, { _, _ -> })
+    private fun shop(balance: Int = 120) = ShopOverview(balance, items, rules, look)
+    private val actions = ShopActions({}, {}, { _, _ -> })
 
     private fun page(name: String, dark: Boolean, cat: String, lang: String = "de", species: String = "cat", balance: Int = 120, height: Int = 1500) =
         render(name, dark, 390, height, frames = 4, lang = lang) {
-            Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) { ShopPage(shop(balance), "Ben", 1, false, "", actions, petSpecies = species, roomCat = cat) }
+            Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) { ShopPage(shop(balance), "Ben", false, "", actions, petSpecies = species, roomCat = cat) }
         }
 
     @Test fun accLight() = page("shop_room_acc_light", false, CAT_ACC, height = 1100)

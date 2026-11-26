@@ -47,7 +47,7 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
     GAME("game", R.string.push_game_generic), // Minispiele; der Text hängt an der Aktion (invite, turn, finished, declined) und der Art des Spiels (kind), nie an Spielinhalten
     PHOTO_SOURCE("photo_source", R.string.push_photo_generic), // Vorschlag für die Fotoquelle; der Text hängt an der Aktion (proposed, accepted, declined), Adresse und Schlüssel stehen nie darin
     TOUCH("touch", R.string.push_touch_kiss), // der Text hängt an der Art (kiss, nudge, think, hug)
-    POINTS("points", R.string.push_points_generic), // der Text hängt an der Aktion (gift, deduct, reset, purchase …), siehe PushEvent.namedBody
+    POINTS("points", R.string.push_points_generic), // der Text hängt an der Aktion (surprise, surprise_opened, wish_fulfilled), siehe PushEvent.pointsBody
     COUNTDOWN("countdown", R.string.push_countdown_soon_body); // Titel und Text hängen an der Stufe (d30, d7, d1, d0) und der Art (Jahrestag oder eigener Termin), siehe PushEvent.title und body
 
     val isVoucher: Boolean get() = wire.startsWith("voucher_")
@@ -102,18 +102,9 @@ data class PushEvent(
     private fun pointsBody(name: String?): String {
         val n = name ?: t(R.string.push_partner_fallback)
         return when (action) {
-            "gift" -> t(R.string.push_points_gift, n, amount)
-            "deduct" -> t(R.string.push_points_deduct, n, amount)
-            "reset" -> t(R.string.push_points_reset, n)
-            "purchase" -> t(R.string.push_points_purchase, n)
-            "purchase_done" -> t(R.string.push_points_purchase_done, n)
-            "purchase_returned" -> t(R.string.push_points_purchase_returned, n)
             "surprise" -> t(R.string.push_points_surprise, n)
             "surprise_opened" -> t(R.string.push_points_surprise_opened, n)
-            "amends_new" -> t(R.string.push_points_amends_new, n)
-            "amends_reported" -> t(R.string.push_points_amends_reported, n)
-            "amends_confirmed" -> t(R.string.push_points_amends_confirmed, n)
-            "amends_declined" -> t(R.string.push_points_amends_declined, n)
+            "wish_fulfilled" -> t(R.string.push_points_wish_fulfilled, n)
             else -> t(R.string.push_points_generic)
         }
     }

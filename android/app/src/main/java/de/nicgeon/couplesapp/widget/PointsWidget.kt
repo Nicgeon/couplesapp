@@ -25,7 +25,7 @@ import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.i18n.tPlural
 
-/** Das Sparschwein mit dem eigenen Punktestand. Antippen öffnet die Punkte. Der Stand des Partners steht nie darauf. */
+/** Euer gemeinsames Sparschwein mit seinem Stand (gilt für beide). Antippen öffnet die Punkte. */
 class PointsWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 

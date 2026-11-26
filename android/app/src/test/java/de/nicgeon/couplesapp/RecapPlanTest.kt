@@ -82,9 +82,10 @@ class RecapPlanTest {
     fun `Punkte bekommen nur mit Inhalt eine Folie, zwischen Listen und Countdown`() {
         assertEquals(false, RecapSlide.POINTS in RecapPlan.slides(week()))
         assertEquals(false, RecapPlan.hasPoints(week()))
-        for (p in listOf(ReviewPoints(earned = 5), ReviewPoints(gave = 10), ReviewPoints(received = 3), ReviewPoints(purchases = 1))) {
+        for (p in listOf(ReviewPoints(earned = 5), ReviewPoints(purchases = 1))) {
             assertEquals(true, RecapSlide.POINTS in RecapPlan.slides(week(points = p)))
         }
+        assertEquals(false, RecapSlide.POINTS in RecapPlan.slides(week(points = ReviewPoints(gave = 10, received = 3))))
         val all = RecapPlan.slides(week(lists = ReviewLists(done = 1), points = ReviewPoints(earned = 5), countdowns = ReviewCountdowns(next = ReviewCountdown(daysLeft = 2))))
         assertEquals(listOf(RecapSlide.LISTS, RecapSlide.POINTS, RecapSlide.COUNTDOWN), all.filter { it in setOf(RecapSlide.LISTS, RecapSlide.POINTS, RecapSlide.COUNTDOWN) })
     }

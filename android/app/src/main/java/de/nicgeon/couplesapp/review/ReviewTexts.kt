@@ -23,19 +23,14 @@ object ReviewTexts {
     }
 
     /**
-     * „Eure gemeinsamen Tage haben dir 23 Punkte gebracht. Du hast Ben 20 geschenkt, Ben dir 7. 2 Käufe im Shop.“ – nur die Teile, zu denen es
-     * etwas gibt; null ohne Punkte. Nie ein Grund und nie der Name eines Angebots.
+     * „Ihr habt zusammen 23 Punkte fürs Sparschwein gesammelt. 2 Käufe im Shop.“ – nur die Teile, zu denen es etwas gibt; null ohne Punkte. Das Sparschwein
+     * gehört beiden: wer wie viel beigetragen hat, steht nirgends.
      */
-    fun pointsStory(w: ReviewWeek, partnerName: String): String? {
+    fun pointsStory(w: ReviewWeek): String? {
         if (!RecapPlan.hasPoints(w)) return null
         val p = w.points
         return buildList {
             if (p.earned > 0) add(tPlural(R.plurals.review_points_earned, p.earned))
-            when {
-                p.gave > 0 && p.received > 0 -> add(t(R.string.review_points_both, partnerName, p.gave, p.received))
-                p.gave > 0 -> add(t(R.string.review_points_gave, partnerName, p.gave))
-                p.received > 0 -> add(t(R.string.review_points_received, partnerName, p.received))
-            }
             if (p.purchases > 0) add(tPlural(R.plurals.review_points_purchases, p.purchases))
         }.joinToString(" ")
     }

@@ -95,21 +95,20 @@ class ReviewMathTest {
         assertEquals(LocalDate.of(2027, 2, 28), ReviewMath.occurrenceBetween(LocalDate.of(2024, 2, 29), true, LocalDate.of(2027, 2, 22), LocalDate.of(2027, 2, 28)))
     }
 
-    @Test fun `Punkte der Woche aus Sicht einer Person`() {
+    @Test fun `Punkte der Woche - was ihr gemeinsam gesammelt und gekauft habt`() {
         val me = java.util.UUID.randomUUID(); val partner = java.util.UUID.randomUUID()
         val rows = listOf(
             ReviewMath.PointRow(me, null, "activity", 5, false), ReviewMath.PointRow(me, null, "activity", 3, false), ReviewMath.PointRow(partner, null, "activity", 5, false),
-            ReviewMath.PointRow(partner, me, "gift", 20, false), ReviewMath.PointRow(me, partner, "gift", 7, false),
-            ReviewMath.PointRow(partner, me, "gift", 50, true), // zurückgesetzt: zählt nicht
-            ReviewMath.PointRow(me, partner, "deduct", -10, false), ReviewMath.PointRow(me, null, "purchase", -40, false), ReviewMath.PointRow(me, partner, "amends", 15, false)
+            ReviewMath.PointRow(partner, me, "gift", 20, false), // alte Geschenke zählen nicht mehr
+            ReviewMath.PointRow(me, null, "purchase", -40, false), ReviewMath.PointRow(partner, null, "purchase", -25, false),
+            ReviewMath.PointRow(me, null, "purchase", -10, true) // zurückgenommen
         )
-        val p = ReviewMath.pointsOf(rows, me, purchases = 2)
-        assertEquals(8, p.earned)       // nur meine Aktivitäten
-        assertEquals(20, p.gave)        // ich habe geschenkt
-        assertEquals(7, p.received)     // ich habe bekommen
+        val p = ReviewMath.pointsOf(rows, me)
+        assertEquals(13, p.earned)      // beide zusammen
         assertEquals(2, p.purchases)
-        val q = ReviewMath.pointsOf(rows, partner, purchases = 2)
-        assertEquals(5, q.earned); assertEquals(7, q.gave); assertEquals(20, q.received)
-        assertEquals(com.couplesapp.routes.ReviewPoints(), ReviewMath.pointsOf(emptyList(), me, 0))
+        assertEquals(0, p.gave); assertEquals(0, p.received)
+        // Aus Sicht der anderen Person dasselbe: nie nach Person aufgeteilt
+        assertEquals(p, ReviewMath.pointsOf(rows, partner))
+        assertEquals(com.couplesapp.routes.ReviewPoints(), ReviewMath.pointsOf(emptyList(), me))
     }
 }

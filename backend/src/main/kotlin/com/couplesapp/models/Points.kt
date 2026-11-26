@@ -117,3 +117,18 @@ object Amends : UUIDTable("amends") {
     val reportedAt = timestamp("reported_at").nullable()
     val confirmedAt = timestamp("confirmed_at").nullable()
 }
+
+/**
+ * Ein Wunsch auf dem Wunschzettel: [ownerId] würde sich darüber freuen, die andere Person kann ihn erfüllen (ohne Preis, nie gezählt oder verglichen).
+ * [status]: `open` oder `fulfilled` ([fulfilledBy], [fulfilledAt], mit [voucher] als Gutschein über BonBon). Zurückgezogene Wünsche werden gelöscht.
+ */
+object Wishes : UUIDTable("wishes") {
+    val coupleId = uuid("couple_id").index()
+    val ownerId = uuid("owner_id")
+    val title = varchar("title", 40)
+    val status = varchar("status", 12).default("open")
+    val voucher = bool("voucher").default(false)
+    val fulfilledBy = uuid("fulfilled_by").nullable()
+    val fulfilledAt = timestamp("fulfilled_at").nullable()
+    val createdAt = timestamp("created_at").clientDefault { Instant.now() }
+}

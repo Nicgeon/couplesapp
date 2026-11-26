@@ -1,37 +1,23 @@
 package com.couplesapp.routes
 
-import java.time.Duration
-import java.time.Instant
-import java.util.UUID
 
 /** Alle Werte des Punktesystems an einer Stelle. Die App bekommt sie mit der Übersicht, damit Anzeige und Server übereinstimmen. */
 object PointRules {
+    // Das Sparschwein gehört dem Paar (Roadmap Punkt 20): es füllt sich nur durch gemeinsames Tun, je Person gebucht, der Stand ist die Summe beider.
+    // Zuneigung (Berührung, Umarmung, Streicheln) bringt bewusst keine Punkte, und zwischen den beiden wird nichts verschoben (Leitlinie 10).
     const val STREAK_DAY = 5
     const val DAILY = 3
     const val QUIZ = 5
-    const val PET = 1
-    const val PET_PER_DAY = 3
-    const val HUG = 2
+    const val GAME = 3
 
-    /** Aus Aktivitäten kommen höchstens so viele Punkte am Tag, damit niemand sie „farmt“. */
+    /** Aus Aktivitäten kommen je Person höchstens so viele Punkte am Tag (für das Paar also das Doppelte), damit niemand sie „farmt“. */
     const val ACTIVITY_CAP_PER_DAY = 20
 
-    /** Höchstbetrag einer einzelnen Buchung (Geschenk oder Abzug) und Summe aller manuellen Buchungen einer Person je Tag. */
-    const val GIFT_MAX = 100
-    const val MANUAL_DAILY_MAX = 500
-
-    const val PRICE_MIN = 5
-    const val PRICE_MAX = 500
-    const val OFFERS_MAX = 12
-    const val OPEN_AMENDS_MAX = 5
+    /** Grenzen für Texte (Gruß einer Überraschung, Wunsch) und Wünsche. */
     const val REASON_MAX = 60
     const val TITLE_MAX = 40
-
-    /** So lange kann die andere Person eigene Buchungen zurücknehmen. */
-    const val RESET_HOURS = 24L
-
-    /** Katalog der Wiedergutmachungen (Bezeichner; die App zeigt den Namen in ihrer Sprache). `custom` hat einen eigenen Titel. */
-    val AMENDS_KINDS = setOf("date", "breakfast", "dishes", "flowers", "movie", "custom")
+    const val WISHES_OPEN_MAX = 20
+    const val WISHES_FULFILLED_LISTED = 30
 
     /**
      * Zubehör fürs Wohnzimmer, das einfach dazukommt: Bezeichner und Preis. Neue Dinge hier ergänzen und in der App zeichnen. Alles, wovon immer nur
@@ -50,19 +36,39 @@ object PointRules {
 fun cappedActivity(points: Int, alreadyToday: Int, cap: Int = PointRules.ACTIVITY_CAP_PER_DAY): Int =
     minOf(points, maxOf(0, cap - alreadyToday))
 
-/** Eine Buchung, wie sie für das Zurücksetzen gebraucht wird. */
-data class ResetEntry(val id: UUID, val kind: String, val amount: Int, val actorId: UUID?, val createdAt: Instant, val reverted: Boolean)
-
-/** Diese Arten Buchungen kann die andere Person zurücknehmen: alles, was sie selbst gebucht hat. */
-val RESETTABLE_KINDS = setOf("gift", "deduct", "amends")
-
 /**
- * Welche Buchungen ein Zurücksetzen durch [resetter] zurücknimmt: seine eigenen Geschenke, Abzüge und bestätigten Wiedergutmachungen der
- * letzten [PointRules.RESET_HOURS] Stunden, die noch nicht zurückgenommen sind. Aktivitäten und Käufe bleiben.
+ * Der Verlauf des Sparschweins: Aktivitäten derselben Ursache ([PointEntryDto.ref], z. B. der gemeinsame Tag, der beiden gutgeschrieben wird) erscheinen als
+ * eine Zeile mit der Summe; die Reihenfolge bleibt (die neueste Buchung einer Ursache zählt). Alles andere bleibt einzeln.
  */
-fun resetCandidates(entries: List<ResetEntry>, resetter: UUID, now: Instant): List<ResetEntry> {
-    val from = now.minus(Duration.ofHours(PointRules.RESET_HOURS))
-    return entries.filter { it.actorId == resetter && it.kind in RESETTABLE_KINDS && !it.reverted && !it.createdAt.isBefore(from) }
+fun mergeHistory(entries: List<PointEntryDto>): List<PointEntryDto> {
+    val out = mutableListOf<PointEntryDto>()
+    val index = HashMap<String, Int>()
+    for (e in entries) {
+        val ref = e.ref
+        if (e.kind == "activity" && ref != null) {
+            val at = index[ref]
+            if (at != null) { out[at] = out[at].copy(amount = out[at].amount + e.amount, byPartner = false); continue }
+            index[ref] = out.size
+            out += e.copy(byPartner = false)
+        } else out += e
+    }
+    return out
+}
+
+/** Was in einer Woche ins Sparschwein kam: Summe der Aktivitäten und wie viele gemeinsame Tage, Antworten, Quizze und Partien dahinterstehen. */
+@kotlinx.serialization.Serializable
+data class PointsWeekDto(val points: Int = 0, val days: Int = 0, val daily: Int = 0, val quiz: Int = 0, val games: Int = 0)
+
+/** Aus den Aktivitäten einer Woche (Ursache, Punkte): gemeinsame Tage und Partien zählen einmal je Ursache, Antworten und Quizze je Buchung. */
+fun weekOf(activities: List<Pair<String?, Int>>): PointsWeekDto {
+    fun refs(prefix: String) = activities.mapNotNull { it.first }.filter { it.startsWith(prefix) }
+    return PointsWeekDto(
+        points = activities.sumOf { it.second },
+        days = refs("streak:").distinct().size,
+        daily = refs("daily:").size,
+        quiz = refs("quiz:").size,
+        games = refs("game:").distinct().size
+    )
 }
 
 /** Eingabe für einen kurzen Text (Grund, Titel): Leerraum zusammengefasst, Steuerzeichen raus, leer = null. Zu lang = [TextInput.TooLong]. */

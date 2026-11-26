@@ -1,10 +1,12 @@
 package com.couplesapp
 
+import com.couplesapp.routes.PointEntryDto
 import com.couplesapp.routes.PointRules
-import com.couplesapp.routes.ResetEntry
+import com.couplesapp.routes.PointsWeekDto
+import com.couplesapp.routes.mergeHistory
+import com.couplesapp.routes.weekOf
 import com.couplesapp.routes.TextInput
 import com.couplesapp.routes.cappedActivity
-import com.couplesapp.routes.resetCandidates
 import com.couplesapp.routes.sanitizeText
 import java.time.Duration
 import java.time.Instant
@@ -18,9 +20,6 @@ class PointsMathTest {
     private val ben = UUID.randomUUID()
     private val now = Instant.parse("2026-10-19T12:00:00Z")
 
-    private fun e(kind: String, amount: Int, actor: UUID?, hoursAgo: Long, reverted: Boolean = false) =
-        ResetEntry(UUID.randomUUID(), kind, amount, actor, now.minus(Duration.ofHours(hoursAgo)), reverted)
-
     @Test
     fun `Aktivitaetspunkte werden am Tag gedeckelt`() {
         assertEquals(5, cappedActivity(5, 0))
@@ -28,33 +27,6 @@ class PointsMathTest {
         assertEquals(3, cappedActivity(5, 17))
         assertEquals(0, cappedActivity(5, 20))
         assertEquals(0, cappedActivity(5, 99))
-    }
-
-    @Test
-    fun `Zuruecksetzen nimmt nur eigene Geschenke, Abzuege und Wiedergutmachungen der letzten 24 Stunden zurueck`() {
-        val gift = e("gift", 20, me, 2)
-        val deduct = e("deduct", -10, me, 20)
-        val amends = e("amends", 15, me, 23)
-        val chosen = resetCandidates(listOf(gift, deduct, amends), me, now)
-        assertEquals(setOf(gift.id, deduct.id, amends.id), chosen.map { it.id }.toSet())
-    }
-
-    @Test
-    fun `zu alte, fremde, schon zurueckgenommene und andere Arten bleiben`() {
-        val old = e("gift", 20, me, 25)
-        val foreign = e("gift", 20, ben, 1)
-        val done = e("deduct", -5, me, 1, reverted = true)
-        val activity = e("activity", 5, null, 1)
-        val purchase = e("purchase", -50, null, 1)
-        val refund = e("refund", 50, me, 1)
-        val reset = e("reset", -5, me, 1)
-        assertTrue(resetCandidates(listOf(old, foreign, done, activity, purchase, refund, reset), me, now).isEmpty())
-    }
-
-    @Test
-    fun `genau 24 Stunden alt zaehlt noch`() {
-        val edge = e("gift", 10, me, PointRules.RESET_HOURS)
-        assertEquals(1, resetCandidates(listOf(edge), me, now).size)
     }
 
     @Test
@@ -68,10 +40,41 @@ class PointsMathTest {
     }
 
     @Test
-    fun `Regeln sind stimmig`() {
-        assertTrue(PointRules.ITEMS.values.all { it in PointRules.PRICE_MIN..PointRules.PRICE_MAX })
-        assertTrue(PointRules.PET * PointRules.PET_PER_DAY <= PointRules.ACTIVITY_CAP_PER_DAY)
-        assertTrue(PointRules.GIFT_MAX <= PointRules.MANUAL_DAILY_MAX)
-        assertTrue("custom" in PointRules.AMENDS_KINDS)
+    fun `Regeln sind stimmig - nur gemeinsames Tun bringt Punkte`() {
+        assertTrue(PointRules.ITEMS.values.all { it in 5..500 })
+        // Ein gemeinsamer Tag, alle Fragen, ein Quiz und zwei Partien passen je Person unter den Tagesdeckel
+        assertTrue(PointRules.STREAK_DAY + PointRules.DAILY + PointRules.QUIZ + 2 * PointRules.GAME <= PointRules.ACTIVITY_CAP_PER_DAY)
+        assertTrue(PointRules.WISHES_OPEN_MAX in 5..50)
+    }
+
+    private fun entry(kind: String, amount: Int, ref: String?, byPartner: Boolean = false, id: String = UUID.randomUUID().toString()) =
+        PointEntryDto(id, kind, amount, "", false, byPartner, ref, false, now.toString())
+
+    @Test
+    fun `Verlauf - dieselbe Ursache beider wird eine Zeile, Kaeufe bleiben einzeln`() {
+        val day1 = entry("activity", 5, "streak:2026-10-19", byPartner = true, id = "a")
+        val day2 = entry("activity", 5, "streak:2026-10-19", id = "b")
+        val q1 = entry("activity", 3, "daily:2026-10-19")
+        val q2 = entry("activity", 3, "daily:2026-10-19", byPartner = true)
+        val buy = entry("purchase", -40, "item:lights", byPartner = true)
+        val buy2 = entry("purchase", -20, "item:cactus")
+        val merged = mergeHistory(listOf(day1, buy, day2, q1, q2, buy2))
+        assertEquals(listOf(10, -40, 6, -20), merged.map { it.amount })
+        assertEquals("a", merged[0].id)
+        assertEquals(false, merged[0].byPartner) // gemeinsam, nicht „von Ben“
+        assertEquals(true, merged[1].byPartner)  // Ben hat gekauft
+        assertEquals(emptyList<PointEntryDto>(), mergeHistory(emptyList()))
+    }
+
+    @Test
+    fun `Woche - Tage und Partien zaehlen einmal, Antworten und Quizze je Buchung`() {
+        val week = weekOf(
+            listOf(
+                "streak:2026-10-19" to 5, "streak:2026-10-19" to 5, "streak:2026-10-20" to 5, "streak:2026-10-20" to 5,
+                "daily:2026-10-19" to 3, "daily:2026-10-19" to 3, "quiz:pack1" to 5, "game:g1" to 3, "game:g1" to 3, null to 2
+            )
+        )
+        assertEquals(PointsWeekDto(points = 39, days = 2, daily = 2, quiz = 1, games = 1), week)
+        assertEquals(PointsWeekDto(), weekOf(emptyList()))
     }
 }

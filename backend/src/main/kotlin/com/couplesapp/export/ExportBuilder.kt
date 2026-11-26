@@ -6,6 +6,7 @@ import com.couplesapp.models.CoupleItems
 import com.couplesapp.models.CoupleLook
 import com.couplesapp.models.PointEntries
 import com.couplesapp.models.ShopGifts
+import com.couplesapp.models.Wishes
 import com.couplesapp.models.ShopOffers
 import com.couplesapp.models.ShopPurchases
 import com.couplesapp.routes.PointsEngine
@@ -349,7 +350,7 @@ object ExportBuilder {
     /** Punkte: dein Stand mit allen Buchungen auf deinem Stand, der Stand des Partners (nur die Zahl), Angebote, Käufe, Wiedergutmachungen und Zubehör. */
     private fun points(coupleId: UUID, me: UUID, partnerId: UUID): JsonElement {
         val entries = transaction {
-            PointEntries.select { (PointEntries.coupleId eq coupleId) and (PointEntries.userId eq me) }.orderBy(PointEntries.createdAt, SortOrder.ASC).toList()
+            PointEntries.select { PointEntries.coupleId eq coupleId }.orderBy(PointEntries.createdAt, SortOrder.ASC).toList()
         }
         val offers = transaction { ShopOffers.select { ShopOffers.coupleId eq coupleId }.orderBy(ShopOffers.createdAt, SortOrder.ASC).toList() }
         val purchases = transaction {
@@ -359,15 +360,16 @@ object ExportBuilder {
         val items = transaction { CoupleItems.select { CoupleItems.coupleId eq coupleId }.orderBy(CoupleItems.createdAt, SortOrder.ASC).toList() }
         val look = transaction { CoupleLook.select { CoupleLook.coupleId eq coupleId }.orderBy(CoupleLook.slot, SortOrder.ASC).toList() }
         val gifts = transaction { ShopGifts.select { ShopGifts.coupleId eq coupleId }.orderBy(ShopGifts.createdAt, SortOrder.ASC).toList() }
+        val wishes = transaction { Wishes.select { Wishes.coupleId eq coupleId }.orderBy(Wishes.createdAt, SortOrder.ASC).toList() }
         return buildJsonObject {
-            put("balance", PointsEngine.balance(coupleId, me))
-            put("partnerBalance", PointsEngine.balance(coupleId, partnerId))
+            // Das Sparschwein gehört euch beiden: ein Stand, der Verlauf beider (byMe: von mir gebucht oder gekauft) und der Wunschzettel
+            put("balance", PointsEngine.balance(coupleId))
             putJsonArray("history") {
                 entries.forEach { e ->
                     add(buildJsonObject {
                         put("at", e[PointEntries.createdAt].toString()); put("kind", e[PointEntries.kind]); put("amount", e[PointEntries.amount])
                         put("reason", e[PointEntries.reason]); put("joke", e[PointEntries.joke]); put("by", who(e[PointEntries.actorId], me))
-                        put("reverted", e[PointEntries.reverted]); put("ref", str(e[PointEntries.ref]))
+                        put("reverted", e[PointEntries.reverted]); put("ref", str(e[PointEntries.ref])); put("person", who(e[PointEntries.userId], me))
                     })
                 }
             }
@@ -387,6 +389,14 @@ object ExportBuilder {
                     add(buildJsonObject {
                         put("at", a[Amends.createdAt].toString()); put("proposedBy", who(a[Amends.proposerId], me)); put("kind", a[Amends.kind]); put("title", a[Amends.title])
                         put("points", a[Amends.points]); put("status", a[Amends.status])
+                    })
+                }
+            }
+            putJsonArray("wishes") {
+                wishes.forEach { w ->
+                    add(buildJsonObject {
+                        put("at", w[Wishes.createdAt].toString()); put("by", who(w[Wishes.ownerId], me)); put("title", w[Wishes.title]); put("status", w[Wishes.status])
+                        put("voucher", w[Wishes.voucher]); put("fulfilledAt", str(w[Wishes.fulfilledAt]?.toString()))
                     })
                 }
             }

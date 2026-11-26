@@ -34,7 +34,7 @@ class ShopCatalogTest {
 
     @Test
     fun `Preise liegen im erlaubten Bereich und kein Schluessel doppelt sich mit dem Zubehoer`() {
-        assertTrue(ShopCatalog.PRICES.values.all { it in PointRules.PRICE_MIN..PointRules.PRICE_MAX })
+        assertTrue(ShopCatalog.PRICES.values.all { it in 5..500 })
         assertEquals(ShopCatalog.SLOTS.sumOf { it.items.size }, ShopCatalog.PRICES.size)
         assertTrue(ShopCatalog.PRICES.keys.none { it in PointRules.ITEMS })
         // der frühere Zubehör-Teppich ist jetzt ein Teppich der Rubrik

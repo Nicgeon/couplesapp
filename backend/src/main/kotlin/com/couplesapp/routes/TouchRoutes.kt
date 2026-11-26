@@ -66,9 +66,7 @@ fun Route.touchRoutes() {
                             // Eine Umarmung ist ein gemeinsamer Moment: Sie zählt für beide im Streak
                             recordActivity(userId)
                             recordActivity(p.partnerId)
-                            val hugRef = "hug:" + java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MINUTES)
-                            PointsEngine.award(p.coupleId, userId, hugRef, PointRules.HUG)
-                            PointsEngine.award(p.coupleId, p.partnerId, hugRef, PointRules.HUG)
+                            // Bewusst ohne Punkte: Zuneigung hat keinen Preis (Roadmap, Leitlinie 10)
                             TouchSocketRegistry.sendToUser(userId, snap.json()); TouchSocketRegistry.sendToUser(p.partnerId, snap.json())
                         } else {
                             // Ich halte und warte, der Partner ist nicht auf dem Bildschirm: eine auffällige Erinnerung (mit Abstand, höchstens dreimal)

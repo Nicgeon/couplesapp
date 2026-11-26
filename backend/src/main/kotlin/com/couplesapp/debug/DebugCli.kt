@@ -5,12 +5,14 @@ import com.couplesapp.db.DatabaseFactory
 import com.couplesapp.models.Couples
 import com.couplesapp.models.DailyActivities
 import com.couplesapp.models.Pets
+import com.couplesapp.models.PointEntries
 import com.couplesapp.models.Users
 import com.couplesapp.push.PushDispatcher
 import com.couplesapp.routes.PET_AWAY_AFTER
 import com.couplesapp.routes.PET_HUNGRY_AFTER
 import com.couplesapp.routes.PET_SAD_AFTER
 import com.couplesapp.routes.PetStatus
+import com.couplesapp.routes.PointsEngine
 import com.couplesapp.routes.WILT_DAYS
 import com.couplesapp.routes.computeStreak
 import com.couplesapp.routes.effectiveStreak
@@ -21,6 +23,7 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
+import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.insertIgnore
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -57,6 +60,9 @@ object DebugCli {
               ok: heute schon erfüllt, open: bis gestern (heute fehlt noch), wilt1/wilt2: ein oder zwei Tage fehlen,
               crumbled: zerfallen. --today <mail>: nur diese Person hat heute schon etwas getan.
               --days 0 löscht alle Tage.
+          debug points --couple <mail> [--add <n>]
+              Zeigt den Stand des gemeinsamen Sparschweins; --add bucht n Punkte dazu (negativ: ab), etwa um den Shop zu prüfen.
+              Die Buchung steht im Verlauf als „Debug“.
           debug tick [--only pets,daily,review,countdowns,decay,…] [--skip decay]
               Führt die stündlichen Arbeiten jetzt aus (Haustier- und Streak-Meldungen, Frage des Tages, Rückblick, Countdowns …).
               Schlüssel: ${CleanupScheduler.JOBS.joinToString(", ") { it.key }}
@@ -82,6 +88,7 @@ object DebugCli {
                 "status" -> status(coupleOf(opts), out)
                 "pet" -> pet(coupleOf(opts), opts, out)
                 "streak" -> streak(coupleOf(opts), opts, out)
+                "points" -> points(coupleOf(opts), opts, out)
                 "tick" -> tick(opts, out)
                 else -> { out("Unbekannter Befehl „$command“.\n\n$HELP"); 1 }
             }.also { PushDispatcher.awaitPending() }
@@ -286,6 +293,25 @@ object DebugCli {
         out("Streak neu geschrieben: $days gemeinsame Tage, Zustand ${state.name.lowercase()}.")
         if (state == StreakState.WILT1 || state == StreakState.WILT2 || state == StreakState.CRUMBLED) out("Die Welk-Meldung kommt mit: debug tick --only pets")
         status(c, out)
+        return 0
+    }
+
+    // ------------------------------------------------------------------------------------------ points
+
+    private fun points(c: Couple, opts: Map<String, String>, out: (String) -> Unit): Int {
+        val add = opts["add"]?.let { it.toIntOrNull()?.takeIf { n -> n != 0 && n in -100_000..100_000 } ?: throw DebugError("--add <n> braucht eine Zahl von -100000 bis 100000 (nicht 0)") }
+        if (add != null) {
+            transaction {
+                PointEntries.insert {
+                    it[coupleId] = c.id
+                    it[userId] = c.members.first().first
+                    it[kind] = "debug"
+                    it[amount] = add
+                }
+            }
+            out("Gebucht: ${if (add > 0) "+" else ""}$add Punkte.")
+        }
+        out("Sparschwein: ${PointsEngine.balance(c.id)} Punkte.")
         return 0
     }
 

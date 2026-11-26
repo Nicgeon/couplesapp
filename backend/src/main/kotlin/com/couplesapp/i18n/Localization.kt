@@ -129,6 +129,10 @@ object Texts {
             "Dafür liegt schon eine Überraschung im Zimmer" to "There is already a surprise for that in the room",
             "Es liegen schon zu viele Überraschungen im Zimmer" to "There are already too many surprises in the room",
             "Überraschung nicht gefunden" to "Surprise not found",
+            "Diese Funktion gibt es nicht mehr. Bitte aktualisiere die App." to "This feature no longer exists. Please update the app.",
+            "Wunsch nicht gefunden" to "Wish not found",
+            "Deinen eigenen Wunsch erfüllt die andere Person" to "Your own wish is for the other person to fulfil",
+            "Dieser Wunsch ist schon erfüllt" to "This wish has already been fulfilled",
             "Der Gruß darf höchstens 60 Zeichen haben" to "The greeting can be at most 60 characters long",
             "Nicht gefunden" to "Not found",
             "Der Spitzname darf höchstens 24 Zeichen lang sein" to "A nickname can be at most 24 characters long",
@@ -214,6 +218,8 @@ object Texts {
             Regex("^Ungültige Stimmung\\. Erlaubt: (.*)$") to "Invalid mood. Allowed: $1",
             Regex("^Du hast schon (\\d+) Zustellwege\\. Entferne zuerst einen\\.$") to "You already have $1 delivery paths. Remove one first.",
             Regex("^Immich antwortet mit (\\d+)$") to "Immich answered with $1",
+            Regex("^Der Wunsch braucht einen Text von höchstens (\\d+) Zeichen$") to "A wish needs a text of at most $1 characters",
+            Regex("^Du hast schon (\\d+) offene Wünsche$") to "You already have $1 open wishes",
             Regex("^Das Album enthält (\\d+) Einträge, aber Immich liefert keine Bilder\\. Prüft die Berechtigungen asset\\.read und album\\.read\\.$") to
                 "The album contains $1 entries, but Immich returns no images. Check the permissions asset.read and album.read.",
         )

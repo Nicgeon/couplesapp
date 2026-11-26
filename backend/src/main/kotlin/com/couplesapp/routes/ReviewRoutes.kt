@@ -15,7 +15,6 @@ import com.couplesapp.models.ListItems
 import com.couplesapp.models.SharedLists
 import com.couplesapp.models.Pets
 import com.couplesapp.models.PointEntries
-import com.couplesapp.models.ShopPurchases
 import com.couplesapp.photos.PhotoItem
 import com.couplesapp.push.PushDispatcher
 import com.couplesapp.security.RateLimiter
@@ -194,14 +193,16 @@ object ReviewMath {
     /** Eine Buchung des Zeitraums, soweit der Rückblick sie braucht. */
     data class PointRow(val userId: UUID, val actorId: UUID?, val kind: String, val amount: Int, val reverted: Boolean)
 
-    /** Punkte der Woche aus Sicht von [viewer]; zurückgenommene Buchungen (Zurücksetzen) zählen nicht, nur Plus-Buchungen. */
-    fun pointsOf(rows: List<PointRow>, viewer: UUID, purchases: Int): ReviewPoints {
-        val live = rows.filter { !it.reverted && it.amount > 0 }
+    /**
+     * Punkte der Woche fürs gemeinsame Sparschwein: [ReviewPoints.earned] ist, was ihr beide zusammen gesammelt habt, [ReviewPoints.purchases] wie oft ihr
+     * daraus gekauft habt (Zubehör, Look, Überraschungen). Geschenkt und bekommen gibt es nicht mehr (bleiben 0); nie nach Person aufgeteilt.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun pointsOf(rows: List<PointRow>, viewer: UUID, purchases: Int = 0): ReviewPoints {
+        val live = rows.filter { !it.reverted }
         return ReviewPoints(
-            earned = live.filter { it.kind == "activity" && it.userId == viewer }.sumOf { it.amount },
-            gave = live.filter { it.kind == "gift" && it.actorId == viewer }.sumOf { it.amount },
-            received = live.filter { it.kind == "gift" && it.userId == viewer }.sumOf { it.amount },
-            purchases = purchases
+            earned = live.filter { it.kind == "activity" && it.amount > 0 }.sumOf { it.amount },
+            purchases = live.count { it.kind == "purchase" }
         )
     }
 
@@ -390,10 +391,7 @@ private fun buildReview(coupleId: UUID, viewerId: UUID, partnerId: UUID, pairedW
         PointEntries.select { (PointEntries.coupleId eq coupleId) and (PointEntries.createdAt greaterEq from) and (PointEntries.createdAt less to) }
             .map { ReviewMath.PointRow(it[PointEntries.userId], it[PointEntries.actorId], it[PointEntries.kind], it[PointEntries.amount], it[PointEntries.reverted]) }
     }
-    val shopPurchases = transaction {
-        ShopPurchases.select { (ShopPurchases.coupleId eq coupleId) and (ShopPurchases.createdAt greaterEq from) and (ShopPurchases.createdAt less to) }.count().toInt()
-    }
-    val points = ReviewMath.pointsOf(pointRows, viewerId, shopPurchases)
+    val points = ReviewMath.pointsOf(pointRows, viewerId)
 
     // Partien: die in der Woche beendeten; die Rechenregel steht in ReviewMath.gamesOf
     val gameRows = transaction {

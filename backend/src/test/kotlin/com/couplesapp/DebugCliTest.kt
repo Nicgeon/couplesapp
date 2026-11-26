@@ -26,6 +26,7 @@ class DebugCliTest {
         val lines = mutableListOf<String>()
         assertEquals(0, DebugCli.run(emptyList(), env = { null }, out = { lines += it }))
         assertTrue(lines.single().contains("debug tick"))
+        assertTrue(lines.single().contains("debug points"))
     }
 
     @Test fun `Schalter versteht die üblichen Schreibweisen`() {

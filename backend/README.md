@@ -169,6 +169,10 @@ nur als Klasse im Log (nie Adresse oder Code). Als E-Mail-Adresse gilt nur `name
 - Die App spricht nur https (Debug-Builds dürfen http), speichert die Tokens mit einem Schlüssel im Android Keystore verschlüsselt und
   nimmt nichts in Backups auf. Zertifikats-Pinning gibt es bewusst nicht: Bei eigenen Servern mit wechselnden Zertifikaten würde es aussperren.
 
+## Aktualisierung in der App
+
+Das Release legt die signierte APK in das Server-Image (`/app/app-dist/CouplesApp-<x.y.z>.apk` samt `.sha256`; `release.yml`, Job `docker`). Angemeldete Nutzer fragen `GET /app/update` (`{version, size, sha256}`, ohne APK `{"version": null}`) und laden `GET /app/update/apk` (höchstens sechs Downloads je Stunde und Person, `X-Content-SHA256` im Kopf). Es gilt die höchste Version im Verzeichnis; eine von Hand abgelegte Datei erscheint nach spätestens fünf Minuten. Wer das Image selbst baut, legt die APK nach `backend/app-dist/` (vor dem Build) oder hängt einen Ordner ein und setzt `APP_DIST_DIR`. Prüfen: `AppDistTest`, `e2e/update_e2e.py` (mit `APP_DIST_DIR` des laufenden Backends).
+
 ## Daten-Export
 
 Alle Endpunkte mit Bearer-Token. Der Export liefert die eigenen und gemeinsamen Daten als ZIP, **nur was die Person auch in der App sieht** (Antworten des Partners erst nach der eigenen, Reservierung eigener Wünsche verborgen; nichts von anderen Paaren; Gutscheine liegen bei BonBon, Immich-Fotos bei Immich).

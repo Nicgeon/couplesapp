@@ -130,6 +130,7 @@ object Texts {
             "Es liegen schon zu viele Überraschungen im Zimmer" to "There are already too many surprises in the room",
             "Überraschung nicht gefunden" to "Surprise not found",
             "Diese Funktion gibt es nicht mehr. Bitte aktualisiere die App." to "This feature no longer exists. Please update the app.",
+            "Keine App-Version auf dem Server" to "No app version on the server",
             "Wunsch nicht gefunden" to "Wish not found",
             "Deinen eigenen Wunsch erfüllt die andere Person" to "Your own wish is for the other person to fulfil",
             "Dieser Wunsch ist schon erfüllt" to "This wish has already been fulfilled",

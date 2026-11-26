@@ -5,7 +5,8 @@
 # Gehärtet: Aktionen sind auf Commit-SHAs festgenagelt, Schreibrechte hat nur der Job „app“, kein gespeichertes Git-Token im Arbeitsverzeichnis.
 # Die Secrets (Schlüssel, Firebase-Konfiguration) werden nur in den Schritten gelesen, die sie brauchen.
 # Nach dem Release baut der Job „docker“ das Backend-Image (amd64 und arm64) und legt es in die GitHub Container Registry:
-# ghcr.io/nicgeon/couplesapp-backend:<version> und dazu :latest (Release) oder :beta (Pre-Release).
+# ghcr.io/nicgeon/couplesapp-backend:<version> und dazu :latest (Release) oder :beta (Pre-Release). Die APK des Releases liegt mit im Image (/app/app-dist):
+# Der Server bietet sie der App zur Aktualisierung an (das Repo ist privat, die App selbst kann die Releases nicht lesen).
 name: Release
 
 on:
@@ -112,6 +113,14 @@ jobs:
           echo "TAGS=$IMAGE:$VERSION,$IMAGE:$CHANNEL" >> "$GITHUB_ENV"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "Image: $IMAGE, Tags: $VERSION und $CHANNEL"
+      - name: APK des Releases für die Aktualisierung in der App holen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release download "v$VERSION" --repo "$REPO" --pattern "CouplesApp-$VERSION.apk*" --dir backend/app-dist
+          (cd backend/app-dist && sha256sum -c "CouplesApp-$VERSION.apk.sha256")
+          ls -l backend/app-dist
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:

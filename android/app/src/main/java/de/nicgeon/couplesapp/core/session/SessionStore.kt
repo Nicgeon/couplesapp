@@ -50,6 +50,8 @@ private object Keys {
     // Welche Namensschilder in den Räumen schon weggetippt sind (Kennungen, durch Komma getrennt); gehört zur Sitzung und wird beim Abmelden gelöscht
     val SEEN_TAGS = stringPreferencesKey("seen_tags")
     val NAV_HINT_SEEN = booleanPreferencesKey("nav_hint_seen")
+    // Die App-Version, deren Update-Karte weggeklickt wurde; gilt für das Gerät und bleibt beim Abmelden
+    val UPDATE_DISMISSED = stringPreferencesKey("update_dismissed")
 
     // BonBon-Sitzung (Gutscheine): Bearer-Token + Zuordnung, siehe BonBonSession.
     val BB_BASE_URL = stringPreferencesKey("bonbon_base_url")
@@ -219,6 +221,12 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
             prefs[Keys.SCREENSHOT_PROTECTION] = ui.screenshotProtection
             prefs[Keys.REVIEW_SEEN] = ui.reviewSeenWeek
         }
+    }
+
+    suspend fun loadUpdateDismissed(): String? = context.sessionDataStore.data.first()[Keys.UPDATE_DISMISSED]
+
+    suspend fun saveUpdateDismissed(version: String) {
+        context.sessionDataStore.edit { it[Keys.UPDATE_DISMISSED] = version }
     }
 
     suspend fun saveNavHintSeen(seen: Boolean) {

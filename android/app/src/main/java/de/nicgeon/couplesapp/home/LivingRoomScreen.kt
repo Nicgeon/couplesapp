@@ -254,6 +254,7 @@ fun LivingRoomScreen(
                 daysTogether = daysTogether,
                 onOpenAccount = onOpenAccount
             )
+            de.nicgeon.couplesapp.update.UpdateCardHost(viewModel.update, Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp))
             if (showBanner) {
                 CountdownTodayBanner(
                     today = calendar as CountdownCalendar.Next, onOpen = onOpenCountdown, onDismiss = { viewModel.countdownBannerDismissed = bannerKey },
@@ -371,6 +372,9 @@ fun LivingRoomScreen(
             // Beim ersten Mal ein Satz, wie die Szene funktioniert und wo der Rest wohnt (einmalig, ohne Bewegung)
             if (!viewModel.navHintSeen && !walking) {
                 NavHintCard(onDismiss = viewModel::dismissNavHint, modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp).padding(bottom = 16.dp))
+            } else if (!walking) {
+                // Eine neue App-Version: dieselbe ruhige Karte unten, bis man aktualisiert oder „Später“ sagt
+                de.nicgeon.couplesapp.update.UpdateCardHost(viewModel.update, Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp).padding(bottom = 16.dp))
             }
 
             // Mit der Heute-Karte steht „Heute ist es so weit“ schon darin; ohne sie bleibt der ruhige Hinweis

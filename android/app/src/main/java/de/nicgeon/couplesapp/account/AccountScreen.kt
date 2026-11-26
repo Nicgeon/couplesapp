@@ -103,7 +103,7 @@ fun AccountScreen(viewModel: AppViewModel) {
         AccountPage.SECURITY -> SecurityPage(viewModel, back)
         AccountPage.DATA -> DataPage(viewModel, back)
         AccountPage.CONNECTION -> ConnectionPage(viewModel, back)
-        AccountPage.ABOUT -> AboutScreen(onBack = back, onRestartTour = { viewModel.startOnboarding(de.nicgeon.couplesapp.onboarding.OnboardingMode.FULL) })
+        AccountPage.ABOUT -> AboutScreen(onBack = back, onRestartTour = { viewModel.startOnboarding(de.nicgeon.couplesapp.onboarding.OnboardingMode.FULL) }, update = viewModel.update)
     }
 }
 

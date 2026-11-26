@@ -263,6 +263,8 @@ fun HomeScreen(viewModel: AppViewModel) {
     }
     // Der Berühren-Knopf ragt über die Leiste hinaus: eigene Ebene, unter den Blättern der Berührungen
     if (!viewModel.gameFocus) RaisedTouchFab()
+    // Neue App-Version auf dem Server? (beim Start und beim Zurückkehren, höchstens alle sechs Stunden; die Karte steht auf der Startseite)
+    de.nicgeon.couplesapp.update.UpdateChecks(viewModel.update, viewModel.token)
     // Eine Einladung oder „du bist dran“, während die App offen ist (dann zeigt Android keine Mitteilung)
     de.nicgeon.couplesapp.games.GameHintHost(
         partnerName = touchPartnerInfo?.shownName()?.takeIf { it.isNotEmpty() }, onGamesTab = selectedTab == TAB_GAMES,

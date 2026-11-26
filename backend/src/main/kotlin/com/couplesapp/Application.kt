@@ -9,6 +9,7 @@ import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.MeResponse
 import com.couplesapp.models.PingResponse
 import com.couplesapp.routes.accountRoutes
+import com.couplesapp.routes.appUpdateRoutes
 import com.couplesapp.routes.authRoutes
 import com.couplesapp.routes.bonbonRoutes
 import com.couplesapp.routes.exportRoutes
@@ -184,6 +185,7 @@ fun Application.module() {
             pushRoutes()
             petSocketRoutes()
             bonbonRoutes()
+            appUpdateRoutes()
         }
     }
 }

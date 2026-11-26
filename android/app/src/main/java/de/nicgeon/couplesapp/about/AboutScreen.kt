@@ -1,6 +1,7 @@
 package de.nicgeon.couplesapp.about
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,8 +42,11 @@ private val licenses = listOf(
 )
 
 @Composable
-fun AboutScreen(onBack: () -> Unit, onRestartTour: () -> Unit = {}) {
+fun AboutScreen(onBack: () -> Unit, onRestartTour: () -> Unit = {}, update: de.nicgeon.couplesapp.update.UpdateController? = null) {
     val uriHandler = LocalUriHandler.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // Auf der Seite „Über“ wird immer frisch gefragt
+    androidx.compose.runtime.LaunchedEffect(update) { update?.refresh(force = true) }
 
     Column(
         modifier = Modifier
@@ -78,6 +82,19 @@ fun AboutScreen(onBack: () -> Unit, onRestartTour: () -> Unit = {}) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (update != null) {
+                    Spacer(Modifier.height(14.dp))
+                    val newer = update.available?.version
+                    if (newer != null) {
+                        de.nicgeon.couplesapp.update.UpdateSection(newer, update.phase, onUpdate = { update.start(context) })
+                    } else {
+                        if (update.checkedOk) Text(t(R.string.update_current), style = MaterialTheme.typography.bodyMedium)
+                        Column(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) { update.refresh(force = true) },
+                            verticalArrangement = Arrangement.Center
+                        ) { Text(t(R.string.update_check), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary) }
+                    }
+                }
             }
         }
 

@@ -132,6 +132,8 @@ Unter **Konto** findest du außerdem **Darstellung** (hell/dunkel, Bewegung redu
 
 Acht Widgets für den Startbildschirm: Stimmung, Streak, Haustier, Countdown, Frage des Tages, Berührung, Wohnzimmer und Punkte. Lange auf eine freie Stelle des Startbildschirms tippen > **Widgets** > **CouplesApp**. Einstellungen je Widget (Aussehen, Tippziel) öffnen sich beim Platzieren; **Konto > Widgets** erklärt sie. Widgets aktualisieren sich alle 30 Minuten, nach Live-Meldungen und beim Schließen der App.
 
+**Updates:** Ab Version 0.5.1 meldet die App neue Versionen selbst, sobald euer Server aktualisiert ist (Karte auf der Startseite, auch unter **Konto > Über**). Ein Tipp lädt sie von eurem Server; Android fragt vor dem Installieren noch einmal nach.
+
 ### 8. Eure Daten
 
 - **Exportieren:** **Konto > Daten und Speicher** lädt alles, was die App von dir zeigt, als ZIP-Datei (Passwort nötig; einmal alle 24 Stunden).

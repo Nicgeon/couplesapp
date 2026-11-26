@@ -59,7 +59,7 @@ Die Versionsnummer muss bei jeder Veröffentlichung **steigen** (1.0.0, 1.0.1, 1
 ## Für Nutzer
 
 - Die neueste APK aus den Releases laden und installieren (einmalig „Aus unbekannten Quellen installieren“ für den Browser oder die Dateien-App erlauben). Die Prüfsumme steht daneben.
-- Updates: neue APK über die alte installieren (nur mit dem gleichen Schlüssel möglich) oder eine App wie Obtainium das Repo beobachten lassen.
+- Updates: ab Version 0.5.1 bietet die App sie selbst an. Das Release legt die APK ins Server-Image; nach `docker compose pull && docker compose up -d` erscheint in der App die Karte „Version … ist da“ (auch unter Konto > Über), ein Tipp lädt sie vom eigenen Server, prüft die Prüfsumme und öffnet den Installer von Android (einmalig „Unbekannte Apps installieren“ für CouplesApp erlauben). Von Hand geht es weiter wie bisher: neue APK über die alte installieren (nur mit dem gleichen Schlüssel möglich).
 - **Reihenfolge bei Änderungen am Server:** erst den Server aktualisieren (`docs/SERVER.md`), dann die App veröffentlichen. Das Schema wächst nur additiv, ältere Apps laufen am neuen Server weiter.
 
 ## Lokal bauen (nur wenn nötig)

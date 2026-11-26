@@ -87,14 +87,15 @@ jobs:
           IMMICH_ALLOW_HTTP: "1"
           IMMICH_ALLOW_PRIVATE: "1"
           PHOTO_DIR: ${{ runner.temp }}/photos
+          APP_DIST_DIR: ${{ runner.temp }}/app-dist
           BASE_URL: http://localhost:8080
         run: |
-          mkdir -p "$PHOTO_DIR"
+          mkdir -p "$PHOTO_DIR" "$APP_DIST_DIR"
           java -jar build/libs/*-all.jar > "$RUNNER_TEMP/backend.log" 2>&1 &
           for i in $(seq 1 60); do curl -fsS "$BASE_URL/ping" >/dev/null 2>&1 && break; sleep 2; done
           curl -fsS "$BASE_URL/ping"
           status=0
-          for t in security lists review touch countdown mood export nickname language points daily quiz photos games debug; do
+          for t in security lists review touch countdown mood export nickname language points daily quiz photos games update debug; do
             echo "== ${t}_e2e.py"; python3 "e2e/${t}_e2e.py" || status=1
           done
           exit $status

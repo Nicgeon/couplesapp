@@ -30,6 +30,7 @@ import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
+import io.ktor.client.request.prepareGet
 import io.ktor.client.request.preparePost
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.plugins.retry
@@ -436,6 +437,42 @@ class ApiClient(
     /** Größe und Stand des nächsten Exports (für „Etwa 218 MB bei 48 Fotos“ und die Sperre von 24 Stunden). */
     suspend fun exportSummary(token: String): Result<ExportSummary> = runCatching {
         client.get("$baseUrl/account/export/summary") { auth(token) }.body()
+    }
+
+    /** Welche App-Version der Server mitbringt (Aktualisierung in der App). */
+    suspend fun appUpdate(token: String): Result<de.nicgeon.couplesapp.update.AppUpdateInfo> = runCatching { client.get("$baseUrl/app/update") { auth(token) }.body() }
+
+    /** Lädt die APK des Servers in [target]; [onProgress] mit den bisher geladenen Bytes. Gibt die Größe zurück. */
+    suspend fun downloadAppUpdate(token: String, target: java.io.File, onProgress: (Long) -> Unit): Result<Long> = try {
+        client.prepareGet("$baseUrl/app/update/apk") {
+            auth(token)
+            expectSuccess = false
+            timeout { requestTimeoutMillis = io.ktor.client.plugins.HttpTimeout.INFINITE_TIMEOUT_MS; socketTimeoutMillis = 60_000 }
+            retry { noRetry() }
+        }.execute { response ->
+            if (!response.status.isSuccess()) {
+                val error = runCatching { response.body<ErrorResponse>() }.getOrNull()
+                return@execute Result.failure(IllegalStateException(error?.error ?: "HTTP ${response.status.value}"))
+            }
+            val channel = response.bodyAsChannel()
+            var total = 0L
+            target.outputStream().buffered().use { out ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val n = channel.readAvailable(buffer, 0, buffer.size)
+                    if (n < 0) break
+                    if (n == 0) continue
+                    out.write(buffer, 0, n)
+                    total += n
+                    onProgress(total)
+                }
+            }
+            Result.success(total)
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
     }
 
     /**

@@ -2238,4 +2238,23 @@
         <item quantity="one">seit einem Monat</item>
         <item quantity="other">seit %d Monaten</item>
     </plurals>
+    <string name="update_title">Version %1$s ist da</string>
+    <string name="update_text">Sie kommt von eurem eigenen Server. Android fragt vor dem Installieren noch einmal nach.</string>
+    <string name="update_later">Später</string>
+    <string name="update_now">Aktualisieren</string>
+    <string name="update_loading">Wird geladen … %1$d %%</string>
+    <string name="update_loading_plain">Wird geladen …</string>
+    <string name="update_ready">Geladen und geprüft. Hat Android nicht gefragt? Dann auf Installieren tippen.</string>
+    <string name="update_install">Installieren</string>
+    <string name="update_permission">Erlaube CouplesApp unter „Unbekannte Apps installieren“, Updates zu installieren, und tippe dann auf Weiter.</string>
+    <string name="update_continue">Weiter</string>
+    <string name="update_failed">Das hat nicht geklappt: %1$s</string>
+    <string name="update_retry">Nochmal</string>
+    <string name="update_current">Du hast die neueste Version.</string>
+    <string name="update_check">Nach Updates suchen</string>
+    <string name="update_progress_cd">%1$d Prozent geladen</string>
+    <string name="update_error_size">Die Datei ist unvollständig.</string>
+    <string name="update_error_checksum">Die Prüfsumme stimmt nicht.</string>
+    <string name="update_error_save">Die Datei ließ sich nicht speichern.</string>
+    <string name="update_error_install">Der Installer ließ sich nicht öffnen.</string>
 </resources>

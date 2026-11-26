@@ -20,6 +20,8 @@ LABEL org.opencontainers.image.source="https://github.com/Nicgeon/couplesapp" \
 WORKDIR /data/photos
 WORKDIR /app
 COPY --from=build /app/app.jar app.jar
+# Die APK des Releases für die Aktualisierung in der App (legt der Release-Job vor dem Build in app-dist; im Git liegt dort nur die README)
+COPY app-dist/ /app/app-dist/
 # Debug-Werkzeug als Befehl `debug` (wirkt nur mit DEBUG_TOOLS=true)
 COPY --chmod=755 debug.sh /usr/local/bin/debug
 VOLUME /data/photos

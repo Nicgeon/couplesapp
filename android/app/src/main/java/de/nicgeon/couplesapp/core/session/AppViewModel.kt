@@ -68,6 +68,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Der Daten-Export (Konto > Daten und Speicher): lädt die ZIP-Datei in den Zwischenspeicher und merkt sich die fertige Datei; beim Abmelden geleert. */
     val export = de.nicgeon.couplesapp.export.ExportController(appContext, viewModelScope, { apiClient }, { token })
 
+    /** Aktualisierung in der App: der eigene Server bringt die APK seines Releases mit (`GET /app/update`). */
+    val update = de.nicgeon.couplesapp.update.UpdateController(
+        appContext, viewModelScope, { apiClient }, { token }, de.nicgeon.couplesapp.BuildConfig.VERSION_NAME,
+        { sessionStore.loadUpdateDismissed() }, { sessionStore.saveUpdateDismissed(it) }
+    )
+
     /** Zuletzt gewählte Gefühle für „Zuletzt“ in der Auswahl (neueste zuerst); nur auf diesem Gerät, beim Abmelden gelöscht. */
     var recentMoods by mutableStateOf<List<String>>(emptyList())
         private set
@@ -672,6 +678,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         onboardingMode = OnboardingMode.DONE
         onboardingStep = OnboardingStep.WELCOME
         export.clear()
+        update.clear()
         viewModelScope.launch {
             // Erst die BonBon-Sitzung beenden und den Gutschein-Cache leeren (liest das Token noch),
             // dann die Login-Daten löschen.

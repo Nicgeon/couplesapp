@@ -52,7 +52,9 @@ internal data class PetState(
     val activityEndsAt: Instant?,
     val busyUntil: Instant?,
     val lastCareAt: Instant?,
-    val awaySince: Instant?
+    val awaySince: Instant?,
+    val growth: Int = 0,
+    val adoptedAt: Instant? = null
 )
 
 private fun ResultRow.toPetState() = PetState(
@@ -68,7 +70,9 @@ private fun ResultRow.toPetState() = PetState(
     activityEndsAt = this[Pets.activityEndsAt],
     busyUntil = this[Pets.busyUntil],
     lastCareAt = this[Pets.lastCareAt],
-    awaySince = this[Pets.awaySince]
+    awaySince = this[Pets.awaySince],
+    growth = this[Pets.growth],
+    adoptedAt = this[Pets.adoptedAt]
 )
 
 private fun PetState.lastAt(action: PetAction): Instant? = when (action) {
@@ -101,7 +105,9 @@ internal fun PetState.toResponse(viewerId: UUID, now: Instant = Instant.now()): 
         busyUntil = if (busy) busyUntil.toString() else null,
         status = status(now).name,
         awaySince = awaySince?.toString(),
-        lastCareAt = lastCareAt?.toString()
+        lastCareAt = lastCareAt?.toString(),
+        phase = growthOf(growth, adoptedAt).first,
+        ageDays = growthOf(growth, adoptedAt).second
     )
 }
 
@@ -123,6 +129,8 @@ internal fun getOrCreatePet(coupleId: UUID): PetState = transaction {
         Pets.insert {
             it[Pets.coupleId] = coupleId
             it[lastCareAt] = Instant.now()
+            it[adoptedAt] = Instant.now()
+            it[growthDay] = streakToday().minusDays(1)
         }
     } catch (e: ExposedSQLException) {
         if (!isUniqueViolation(e)) throw e
@@ -140,6 +148,7 @@ private fun membersOf(coupleId: UUID): List<UUID> = transaction {
  * Läuft stündlich für alle Tiere und zusätzlich beim Abrufen. Zeitlogik gehört auf den Server (eine Wahrheit).
  */
 fun petTick(coupleId: UUID, now: Instant = Instant.now()) {
+    runCatching { growPet(coupleId) }
     val notice = transaction {
         val row = Pets.select { Pets.coupleId eq coupleId }.forUpdate().singleOrNull() ?: return@transaction null
         val last = row[Pets.lastCareAt]
@@ -241,6 +250,7 @@ private fun applyAction(coupleId: UUID, userId: UUID, action: PetAction, now: In
         it[lastCareAt] = now
         it[warnedStage] = 0
     }
+    countCare(coupleId)
     ActionOutcome.Done(Pets.select { Pets.coupleId eq coupleId }.single().toPetState())
 }
 

@@ -189,7 +189,10 @@ data class PetResponse(
     // "OK" | "HUNGRY" | "SAD" | "AWAY"
     val status: String = "OK",
     val awaySince: String? = null,
-    val lastCareAt: String? = null
+    val lastCareAt: String? = null,
+    // Wachstum: 0 Baby, 1 Jungtier, 2 Erwachsen, 3 Alt; Alter in Tagen seit der Adoption (das Wachstum selbst bleibt auf dem Server)
+    val phase: Int = 2,
+    val ageDays: Int = 0
 )
 
 @Serializable

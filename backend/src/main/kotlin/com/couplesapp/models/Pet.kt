@@ -38,4 +38,13 @@ object Pets : UUIDTable("pets") {
 
     // Zuletzt gemeldeter Zustand der Streak-Pflanze ("<letzter gemeinsamer Tag>:<Stufe>"), damit jede Warnung nur einmal kommt
     val streakNotice = varchar("streak_notice", 40).nullable()
+
+    // Wachstum (siehe PetGrowthMath, Werte in Hundertsteln): Stand, Grundtempo, bis zu welchem Tag eingerechnet ist,
+    // die Pflegen des laufenden Tags und der Tag der Adoption (null = Tier aus der Zeit vor dem Wachstum, backfillPetGrowth rechnet nach)
+    val growth = integer("growth").default(0)
+    val growthBase = integer("growth_base").default(100)
+    val growthDay = date("growth_day").nullable()
+    val careDay = date("care_day").nullable()
+    val careCount = integer("care_count").default(0)
+    val adoptedAt = timestamp("adopted_at").nullable()
 }

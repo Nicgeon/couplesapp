@@ -36,7 +36,7 @@ internal fun eventRetentionDays(env: Map<String, String?> = System.getenv()): Lo
 internal const val DEFAULT_EVENT_RETENTION_DAYS = 400L
 
 /** Einträge, die für die Zeitleiste der Erinnerungen gebraucht werden, solange das Paar besteht (Haustier weggelaufen und zurückgekehrt: selten, aber Erinnerungen). */
-internal val EVENT_KINDS_KEPT = listOf("pet_away", "pet_returned")
+internal val EVENT_KINDS_KEPT = listOf("pet_away", "pet_returned", "pet_grew")
 
 /** Löscht Einträge, die älter als die Aufbewahrungsfrist sind (außer den Erinnerungen der Zeitleiste); liefert die Zahl der gelöschten. */
 internal fun pruneEvents(now: Instant = Instant.now(), retentionDays: Long = eventRetentionDays()): Int {

@@ -46,6 +46,7 @@ object DatabaseFactory {
         seedDailyQuestions()
         // Beendete Partien aus der Zeit vor dem Verlauf bekommen nachträglich ihr Ergebnis
         runCatching { com.couplesapp.routes.backfillGameResults() }
+        runCatching { com.couplesapp.routes.backfillPetGrowth() }
     }
 
     private fun createHikariDataSource(): DataSource {

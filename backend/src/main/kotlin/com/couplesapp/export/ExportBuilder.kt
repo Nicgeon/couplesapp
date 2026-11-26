@@ -418,6 +418,9 @@ object ExportBuilder {
             put("hunger", row[Pets.hunger]); put("happiness", row[Pets.happiness])
             put("lastFedAt", at(Pets.lastFedAt)); put("lastPlayedAt", at(Pets.lastPlayedAt)); put("lastPetAt", at(Pets.lastPetAt))
             put("lastCareAt", at(Pets.lastCareAt)); put("awaySince", at(Pets.awaySince))
+            // Wachstum: Phase (0 Baby, 1 Jungtier, 2 Erwachsen, 3 Alt), Stand und Grundtempo in Hundertsteln, Tag der Adoption
+            put("phase", com.couplesapp.routes.PetGrowthMath.phaseOf(row[Pets.growth]))
+            put("growth", row[Pets.growth]); put("growthBase", row[Pets.growthBase]); put("adoptedAt", at(Pets.adoptedAt))
         }
     }
 

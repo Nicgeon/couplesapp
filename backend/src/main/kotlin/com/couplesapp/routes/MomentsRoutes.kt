@@ -123,10 +123,15 @@ private fun momentsOf(coupleId: UUID, viewerId: UUID, partnerId: UUID, language:
         MomentsMath.anniversaries(anniversary, today).forEach { (day, years) -> out += MomentDto(kind = "milestone", day = day.toString(), code = "anniversary", n = years) }
     }
 
-    // Haustier: weggelaufen und zurückgekommen
+    // Haustier: weggelaufen, zurückgekommen und gewachsen
     val petName = transaction { Pets.select { Pets.coupleId eq coupleId }.singleOrNull()?.get(Pets.name) }
     transaction { Events.select { (Events.coupleId eq coupleId) and ((Events.kind eq "pet_away") or (Events.kind eq "pet_returned")) }.toList() }.forEach { e ->
         out += MomentDto(kind = "pet", day = e[Events.createdAt].atZone(STREAK_ZONE).toLocalDate().toString(), code = if (e[Events.kind] == "pet_away") "away" else "returned", petName = petName)
+    }
+    // Haustier ist in eine neue Phase gewachsen (n = Phase: 1 Jungtier, 2 Erwachsen, 3 Alt)
+    transaction { Events.select { (Events.coupleId eq coupleId) and (Events.kind eq "pet_grew") }.toList() }.forEach { e ->
+        val phase = e[Events.dataJson]?.let { Regex("\"phase\"\\s*:\\s*\"?(\\d)").find(it)?.groupValues?.get(1)?.toIntOrNull() } ?: return@forEach
+        out += MomentDto(kind = "pet", day = e[Events.createdAt].atZone(STREAK_ZONE).toLocalDate().toString(), code = "grew", n = phase, petName = petName)
     }
 
     // Gespielte Partien (nur Art, Ausgang und Tag; die letzten 500 reichen für die Zeitleiste, der ganze Verlauf steht bei den Minispielen)

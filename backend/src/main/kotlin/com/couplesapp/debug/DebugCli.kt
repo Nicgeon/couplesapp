@@ -44,9 +44,14 @@ object DebugCli {
               Zeigt Haustier (Werte, Zustand, Abklingzeiten) und Streak (Länge, Welken, Zerfall).
 
           debug pet --couple <mail> [--status ok|hungry|sad|away] [--hunger 0-100] [--happiness 0-100] [--ready]
+                    [--phase baby|young|adult|old] [--grow-into young|adult|old] [--age <tage>]
               --status   setzt die letzte Zuwendung so weit zurück, dass das Tier diesen Zustand hat (away: weggelaufen);
                          die Meldung dazu kommt mit dem nächsten Tick (debug tick --only pets)
               --ready    hebt alle Abklingzeiten und laufenden Aktionen auf
+              --phase    setzt das Wachstum auf den Anfang dieser Phase (Baby, Jungtier, Erwachsen, Alt)
+              --grow-into  setzt das Wachstum knapp unter diese Phase; der nächste Tick (debug tick --only pets)
+                         rechnet einen Tag ein, das Tier wächst hinein und beide bekommen die Meldung
+              --age      setzt die Adoption so viele Tage zurück (Alter auf der Haustier-Seite)
           debug streak --couple <mail> --days <n> [--state ok|open|wilt1|wilt2|crumbled] [--today <mail>]
               Schreibt die Aktivitätstage BEIDER neu (die bisherigen gehen verloren): <n> gemeinsame Tage in Folge.
               ok: heute schon erfüllt, open: bis gestern (heute fehlt noch), wilt1/wilt2: ein oder zwei Tage fehlen,
@@ -136,6 +141,9 @@ object DebugCli {
                 out("Haustier: ${pet[Pets.species]}, Sattheit ${pet[Pets.hunger]}, Laune ${pet[Pets.happiness]}, Zustand ${st ?: "neu"}")
                 out("  letzte Zuwendung: ${care?.let { ago(it, now) } ?: "nie"}, weg seit: ${pet[Pets.awaySince]?.let { ago(it, now) } ?: "–"}, gemeldete Stufe: ${pet[Pets.warnedStage]}")
                 out("  beschäftigt bis: ${pet[Pets.busyUntil]?.takeIf { it.isAfter(now) }?.let { "in " + Duration.between(now, it).seconds + " s" } ?: "–"}")
+                val phases = listOf("Baby", "Jungtier", "Erwachsen", "Alt")
+                val (phase, ageDays) = com.couplesapp.routes.growthOf(pet[Pets.growth], pet[Pets.adoptedAt], streakToday())
+                out("  Wachstum: ${pet[Pets.growth] / 100.0} (${phases[phase]}), Grundtempo ${pet[Pets.growthBase] / 100.0}, eingerechnet bis ${pet[Pets.growthDay] ?: "–"}, Pflegen heute ${if (pet[Pets.careDay] == streakToday()) pet[Pets.careCount] else 0}, Alter $ageDays Tage")
             }
         }
         val today = streakToday()
@@ -176,12 +184,26 @@ object DebugCli {
         it.toIntOrNull()?.takeIf { v -> v in 0..100 } ?: throw DebugError("--$name braucht eine Zahl von 0 bis 100")
     }
 
+    /** Phase aus dem Namen (baby, young, adult, old) als Index in PetGrowthMath.PHASE_STARTS. */
+    internal fun parsePhase(s: String): Int = when (s.lowercase()) {
+        "baby" -> 0
+        "young" -> 1
+        "adult" -> 2
+        "old" -> 3
+        else -> throw IllegalArgumentException("Unbekannte Phase „$s“ (baby, young, adult, old)")
+    }
+
     private fun pet(c: Couple, opts: Map<String, String>, out: (String) -> Unit): Int {
+        val phase = opts["phase"]?.let { runCatching { parsePhase(it) }.getOrElse { e -> throw DebugError(e.message ?: "") } }
+        val growInto = opts["grow-into"]?.let { runCatching { parsePhase(it) }.getOrElse { e -> throw DebugError(e.message ?: "") } }
+            ?.also { if (it == 0) throw DebugError("--grow-into braucht young, adult oder old") }
+        val age = opts["age"]?.let { it.toIntOrNull()?.takeIf { v -> v in 0..5000 } ?: throw DebugError("--age braucht eine Zahl von 0 bis 5000") }
         val status = opts["status"]?.let { runCatching { parseStatus(it) }.getOrElse { e -> throw DebugError(e.message ?: "") } }
         val hunger = percent(opts, "hunger")
         val happiness = percent(opts, "happiness")
         val ready = opts["ready"] == "true"
-        if (status == null && hunger == null && happiness == null && !ready) throw DebugError("Nichts zu tun: --status, --hunger, --happiness oder --ready angeben")
+        if (status == null && hunger == null && happiness == null && !ready && phase == null && growInto == null && age == null)
+            throw DebugError("Nichts zu tun: --status, --hunger, --happiness, --ready, --phase, --grow-into oder --age angeben")
         val now = Instant.now()
         val changed = transaction {
             if (Pets.select { Pets.coupleId eq c.id }.empty()) return@transaction false
@@ -192,6 +214,12 @@ object DebugCli {
                     it[warnedStage] = 0
                     it[awaySince] = null
                 }
+                if (phase != null) it[growth] = com.couplesapp.routes.PetGrowthMath.PHASE_STARTS[phase]
+                if (growInto != null) {
+                    it[growth] = com.couplesapp.routes.PetGrowthMath.PHASE_STARTS[growInto] - 1
+                    it[growthDay] = com.couplesapp.routes.streakToday().minusDays(2)
+                }
+                if (age != null) it[adoptedAt] = now.minus(java.time.Duration.ofDays(age.toLong()))
                 if (hunger != null) it[Pets.hunger] = hunger
                 if (happiness != null) it[Pets.happiness] = happiness
                 if (ready || status == PetStatus.AWAY) {
@@ -209,6 +237,7 @@ object DebugCli {
         if (!changed) throw DebugError("Das Paar hat noch kein Haustier.")
         out("Haustier gesetzt.")
         if (status != null && status != PetStatus.OK) out("Die Meldung („${status.name.lowercase()}“) kommt mit: debug tick --only pets")
+        if (growInto != null) out("Das Tier wächst mit dem nächsten Tick hinein: debug tick --only pets")
         status(c, out)
         return 0
     }

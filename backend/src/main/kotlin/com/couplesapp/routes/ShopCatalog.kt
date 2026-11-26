@@ -35,7 +35,7 @@ object ShopCatalog {
         Slot("frame", "wood", linkedMapOf("white" to 25, "gold" to 40, "black" to 25, "polaroid" to 30)),
         Slot("chair", "classic", linkedMapOf("wing" to 90, "beanbag" to 70, "wicker" to 100, "rocker" to 110, "boucle" to 120)),
         Slot("coat", "honey", linkedMapOf("cinnamon" to 50, "silver" to 50, "cream" to 50, "night" to 60, "lavender" to 90, "mint" to 90, "rose" to 90)),
-        Slot("outfit", "none", linkedMapOf("beanie" to 40, "scarf" to 40, "bow" to 30, "shades" to 40, "crown" to 60, "collar" to 35, "wreath" to 50))
+        Slot("outfit", "none", linkedMapOf("beanie" to 40, "scarf" to 40, "bow" to 30, "shades" to 40, "crown" to 60, "collar" to 35, "wreath" to 50, "glasses" to 45))
     )
 
     private val bySlot = SLOTS.associateBy { it.key }

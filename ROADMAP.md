@@ -343,8 +343,10 @@ Was eine Beziehung auf Dauer lebendig hält und wie CouplesApp dabei abschneidet
 - Jahresgespräch am Jahrestag (vom Countdown angestoßen): Was haben wir erlebt, was nehmen wir uns vor.
 - Ein neues Möbel als Einstieg (z. B. eine Pinnwand im Wohnzimmer) mit Zeile in der Liste und Schild.
 
-### 22. Wochengespräch (M bis L, Design) – offen
+### 22. Wochengespräch (M bis L, Design) – ✅ umgesetzt
 **Stärkt:** Rituale, Dankbarkeit, Mitfreuen (Prinzipien 8, 3, 2), Leitlinien 9 und 14. Baut auf dem Wochenrückblick (Punkt 8) auf.
+
+**Stand (27.11.2026):** Ab Sonntag 18 Uhr (mit dem Brief des Vogels) bis zum nächsten Sonntag schreibt jede Person für sich einen Brief auf Briefpapier: bis zu drei Dinge, die ich an dir geschätzt habe (mindestens eins), was gut lief, einen Wunsch, einen Plan für ein Date (mit Vorschlägen aus den Date-Ideen). Der Entwurf speichert sich von selbst; „Versiegeln“ schließt ihn, ändern geht bis zum Öffnen. Erst wenn beide versiegelt haben, öffnen sich die Briefe: oben als Zettel, was die andere Person an mir geschätzt hat, darunter beide Seiten; ein Date lässt sich auf die Date-Ideen setzen oder als Countdown planen; dann „Handys weg“. Einstieg über die letzte Folie der Story, die Karte unter dem Brief der Woche, die Heute-Karte (nur wenn die andere Person schon fertig ist) und die Meldungen „versiegelt“ und „Briefe offen“ (ohne Text, Schalter des Wochenrückblicks). Im Brief der Woche steht danach „Euer Gespräch“ (im PDF nur mit „Antworten und Foto“). Ohne Punkte; beim Versiegeln zählt der Tag für mich, beim Öffnen für beide. Export `week-talks.json`.
 - Der Rückblick am Sonntag bekommt einen Gesprächsteil von etwa zehn Minuten: drei Dinge, die ich an dir geschätzt habe, was gut lief, ein Wunsch für die nächste Woche, ein Plan für ein Date.
 - Antworten des anderen erst sichtbar, wenn man selbst fertig ist (wie bei der Frage des Tages); der Rest des Abends gehört dem Gespräch, nicht der App.
 - Die Danke-Zettel der Woche (Punkt 24) erscheinen hier, sobald es sie gibt. Zählt als gemeinsame Sache für den Streak.

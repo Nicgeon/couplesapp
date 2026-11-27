@@ -40,6 +40,8 @@ fun HomeScreen(viewModel: AppViewModel) {
     var selectedTab by remember { mutableIntStateOf(TAB_START) }
     // Woche, die Story und Detailseite zeigen (null = laufende bzw. die gerade bereitliegende)
     var recapWeek by remember { mutableStateOf<String?>(null) }
+    // Woche des Wochengesprächs, das die Seite zeigt (null = das gerade offene)
+    var talkWeek by remember { mutableStateOf<String?>(null) }
     // Eine Seite, die man über einen Verteiler („Ihr zwei“, „Erinnerungen“) geöffnet hat, führt mit „Zurück“ wieder dorthin; sonst auf die Startseite
     var returnTo by remember { mutableIntStateOf(TAB_START) }
     val open: (Int, Int) -> Unit = { tab, from -> returnTo = if (tab == TAB_START) TAB_START else returnToFor(from); selectedTab = tab }
@@ -103,6 +105,7 @@ fun HomeScreen(viewModel: AppViewModel) {
             de.nicgeon.couplesapp.widget.WidgetTarget.POINTS -> TAB_POINTS
             de.nicgeon.couplesapp.widget.WidgetTarget.REVIEW -> TAB_RECAP
             de.nicgeon.couplesapp.widget.WidgetTarget.DREAMS -> TAB_DREAMS
+            de.nicgeon.couplesapp.widget.WidgetTarget.WEEK_TALK -> TAB_WEEK_TALK.also { talkWeek = null }
             else -> TAB_START
         })
         // Wie der Vogel auf dem Bilderrahmen: die Story der Woche, die gerade bereitliegt
@@ -131,7 +134,8 @@ fun HomeScreen(viewModel: AppViewModel) {
             de.nicgeon.couplesapp.review.RecapScreen(
                 viewModel = viewModel, token = token, week = recapWeek,
                 onClose = { recapWeek = null; back() },
-                onDetails = { selectedTab = TAB_REVIEW }
+                onDetails = { selectedTab = TAB_REVIEW },
+                onTalk = { w -> talkWeek = w; selectedTab = TAB_WEEK_TALK }
             )
         }
         return
@@ -211,6 +215,7 @@ fun HomeScreen(viewModel: AppViewModel) {
                     onOpenLists = { go(TAB_LISTS) },
                     onOpenDreams = { go(TAB_DREAMS) },
                     onOpenYearTalk = { viewModel.requestYearTalk(); go(TAB_DREAMS) },
+                    onOpenWeekTalk = { talkWeek = null; go(TAB_WEEK_TALK) },
                     onOpenCountdown = { go(TAB_COUNTDOWN) },
                     onOpenPoints = { go(TAB_POINTS) },
                     onOpenMoodHistory = { go(TAB_MOOD_HISTORY) },
@@ -222,8 +227,12 @@ fun HomeScreen(viewModel: AppViewModel) {
                     val week = de.nicgeon.couplesapp.review.ReviewTiming.badgeWeek(java.time.LocalDateTime.now())?.toString()
                     de.nicgeon.couplesapp.review.ReviewScreen(
                         viewModel = viewModel, token = token, initialWeek = recapWeek ?: week, onBack = back,
-                        onStory = { w -> recapWeek = w; selectedTab = TAB_RECAP }
+                        onStory = { w -> recapWeek = w; selectedTab = TAB_RECAP },
+                        onTalk = { w -> talkWeek = w; selectedTab = TAB_WEEK_TALK }
                     )
+                }
+                TAB_WEEK_TALK -> viewModel.token?.let { token ->
+                    de.nicgeon.couplesapp.talk.TalkScreen(viewModel = viewModel, token = token, week = talkWeek, onBack = back)
                 }
                 TAB_DAILY -> viewModel.token?.let { token ->
                     de.nicgeon.couplesapp.daily.DailyScreen(viewModel = viewModel, token = token, onBack = back)
@@ -269,12 +278,15 @@ fun HomeScreen(viewModel: AppViewModel) {
     }
     // Der Berühren-Knopf ragt über die Leiste hinaus: eigene Ebene, unter den Blättern der Berührungen
     if (!viewModel.gameFocus) RaisedTouchFab()
-    // Das Jahresgespräch für die Heute-Karte: beim Start und bei jeder Pinnwand-Meldung (nur Zustände, nie Inhalte)
+    // Jahres- und Wochengespräch für die Heute-Karte: beim Start und bei jeder Meldung dazu (nur Zustände; der Brief der anderen Person kommt erst,
+    // wenn beide versiegelt haben)
     viewModel.token?.let { token ->
         LaunchedEffect(token) {
             viewModel.apiClient.dreams(token).onSuccess { viewModel.yearTalk = it.yearTalk }
+            viewModel.apiClient.weekTalk(token).onSuccess { viewModel.weekTalk = it }
             de.nicgeon.couplesapp.push.PushBus.events.collect { e ->
                 if (e.type == de.nicgeon.couplesapp.push.PushEventType.DREAMS) viewModel.apiClient.dreams(token).onSuccess { viewModel.yearTalk = it.yearTalk }
+                if (e.type == de.nicgeon.couplesapp.push.PushEventType.WEEK_TALK) viewModel.apiClient.weekTalk(token).onSuccess { viewModel.weekTalk = it }
             }
         }
     }

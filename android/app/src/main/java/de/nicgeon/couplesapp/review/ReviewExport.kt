@@ -262,6 +262,22 @@ object ReviewExport {
             text("$myName: „${h.myAnswer}“", handText(ink1), gap = 4f)
             text("$partnerName: „${h.partnerAnswer}“", handText(ink2), gap = 12f)
         }
+        // Das Wochengespräch (nur wenn beide Briefe offen sind): beide Seiten, nur mit Zustimmung
+        val talk = w.talk?.takeIf { it.mineSealed && it.partnerSealed && it.partner != null }
+        if (includePrivate && talk != null) {
+            val mine = talk.mine ?: de.nicgeon.couplesapp.talk.TalkAnswers()
+            val theirs = talk.partner ?: de.nicgeon.couplesapp.talk.TalkAnswers()
+            text(t(R.string.talk_letter_title), head, gap = 4f)
+            text(t(R.string.talk_from_partner, partnerName), body, gap = 2f)
+            theirs.thanks.forEach { text("– $it", handText(ink2), gap = 2f) }
+            text(t(R.string.talk_mine_title, partnerName), body, gap = 2f)
+            mine.thanks.forEach { text("– $it", handText(ink1), gap = 2f) }
+            if (mine.wish.isNotBlank()) text(t(R.string.talk_letter_my_wish, mine.wish), body, gap = 2f)
+            if (theirs.wish.isNotBlank()) text(t(R.string.talk_letter_partner_wish, partnerName, theirs.wish), body, gap = 2f)
+            val dates = de.nicgeon.couplesapp.talk.TalkLogic.dates(talk)
+            if (dates.isNotEmpty()) text(t(R.string.talk_letter_dates, dates.joinToString(" · ")), body, gap = 2f)
+            y += 10f
+        }
         if (includePrivate && photo != null) {
             val pw = 300f; val ph = 170f
             ensure(ph + 40f)

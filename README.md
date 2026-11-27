@@ -124,7 +124,7 @@ Die Startseite ist ein **Wohnzimmer mit einer Küche** (durch die Tür wechseln,
 | **Pinnwand: Träume und Ziele** | In der Küche hängt eure Pinnwand: gemeinsame Träume (dieses Jahr, in fünf Jahren, irgendwann), die ihr plant (als Countdown) und als erlebt in die Zeitleiste holt; persönliche Ziele ohne Frist, bei denen der andere anfeuert; am Jahrestag ein kleines Jahresgespräch. |
 | **Sparschwein, Shop und Wunschzettel** | Was ihr zusammen macht (euer gemeinsamer Tag, Fragen, Quiz, Spiele), füllt ein gemeinsames Sparschwein; davon richtet ihr euer Zuhause ein. Auf dem Wunschzettel stehen kleine Wünsche ohne Preis, die der andere erfüllt, auch als Gutschein. |
 | **Erinnerungen** | Eure Fotos (aus der App oder aus Immich) als Zeitleiste mit Meilensteinen. |
-| **Rückblick** | Jeden Sonntagabend ein Rückblick auf die Woche. |
+| **Rückblick und Wochengespräch** | Jeden Sonntagabend ein Rückblick auf die Woche als Story und Brief. Dazu das Wochengespräch: jede Person schreibt für sich drei Dinge, die sie am anderen geschätzt hat, was gut lief, einen Wunsch und ein Date; die Briefe öffnen sich erst, wenn beide fertig sind, und dann legt ihr die Handys weg. |
 | **Gutscheine** | Gutscheine verschenken und einlösen (über den Dienst BonBon, wenn euer Server ihn anbindet). |
 
 Unter **Konto** findest du außerdem **Darstellung** (hell/dunkel, Bewegung reduzieren, Schmuck, Vibration), **Sicherheit** und **Angemeldete Geräte**.

@@ -84,6 +84,7 @@ object PushHandler {
             }
             PushEventType.PARTNER_LIST -> NotifOpen.action(ACTION_OPEN_LISTS)
             PushEventType.DREAMS -> NotifOpen.target(WidgetTarget.DREAMS)
+            PushEventType.WEEK_TALK -> NotifOpen.target(WidgetTarget.WEEK_TALK)
             PushEventType.PHOTO_SOURCE -> NotifOpen.action(ACTION_OPEN_PHOTO_SOURCE)
             PushEventType.GAME -> NotifOpen.action(ACTION_OPEN_GAMES)
             PushEventType.PARTNER_QUIZ -> NotifOpen.target(WidgetTarget.QUIZ)
@@ -122,7 +123,8 @@ object PushHandler {
             PushEventType.PARTNER_QUIZ -> prefs.partnerQuiz
             PushEventType.PARTNER_PET, PushEventType.PET_STATE -> prefs.pet
             PushEventType.DAILY_NEW, PushEventType.PARTNER_DAILY -> prefs.daily
-            PushEventType.WEEKLY_REVIEW -> prefs.review
+            // Das Wochengespräch gehört zum Rückblick am Sonntag und hat dessen Schalter
+            PushEventType.WEEKLY_REVIEW, PushEventType.WEEK_TALK -> prefs.review
             PushEventType.TOUCH -> prefs.touch
             // „look“ (die andere Person hat im Zimmer etwas umgestellt) und „wishes“ (der Wunschzettel hat sich geändert) sind still: die App lädt nach,
             // eine Mitteilung gibt es nicht

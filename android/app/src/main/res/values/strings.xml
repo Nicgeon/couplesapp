@@ -269,7 +269,7 @@
     <string name="review_note_new">Weekly review – new</string>
     <string name="review_list_subtitle">Your week at a glance</string>
     <string name="push_weekly_review">Your weekly review is ready</string>
-    <string name="account_review_switch_hint">Sunday evening: your week in review</string>
+    <string name="account_review_switch_hint">Sunday evening: your week in review and your weekly talk</string>
     <string name="review_week_label">WEEK</string>
     <string name="recap_tap_start">Tap to start</string>
     <string name="recap_tap_next">Tap to continue</string>
@@ -795,7 +795,7 @@
     <string name="streak_die_junge_pflanze">the young plant</string>
     <string name="streak_die_knospe">the bud</string>
     <string name="streak_die_pause_dieser_woche_ist">This week\'s pause has already been used.</string>
-    <string name="streak_ein_tag_zaehlt_wenn_ihr">A day counts when you both do something together: set a mood, play through a quiz, answer the daily question, pet the pet, play a game or send a touch.</string>
+    <string name="streak_ein_tag_zaehlt_wenn_ihr">A day counts when you both do something together: set a mood, play through a quiz, answer the daily question, pet the pet, play a game, send a touch or seal your letters for the weekly talk.</string>
     <string name="streak_eine_pause_pro_woche_ist">One pause per week is free.</string>
     <string name="streak_fehlt_noch">Still missing</string>
     <string name="streak_heute_erledigt">Done today</string>
@@ -2396,5 +2396,85 @@
     <plurals name="moment_year_talk">
         <item quantity="one">Yearly talk after one year</item>
         <item quantity="other">Yearly talk after %d years</item>
+    </plurals>
+    <string name="talk_title">Weekly talk</string>
+    <string name="talk_week_range">Week of %1$s – %2$s</string>
+    <string name="talk_to">to %1$s</string>
+    <string name="talk_thanks_title">Three things I appreciated about you</string>
+    <string name="talk_thanks_hint">something I loved about you …</string>
+    <string name="talk_thanks_more">something else …</string>
+    <string name="talk_thing_n">Thing %1$d</string>
+    <string name="talk_well_title">What went well this week</string>
+    <string name="talk_well_hint">what was good for us …</string>
+    <string name="talk_wish_title">My wish for next week</string>
+    <string name="talk_wish_hint">what I would love …</string>
+    <string name="talk_date_title">A plan for a date</string>
+    <string name="talk_date_hint">where, what, when …</string>
+    <string name="talk_ideas">From your date ideas:</string>
+    <string name="talk_seal_note">%1$s will only see your letter once you are both done. Until then you can still change it.</string>
+    <string name="talk_seal">Seal</string>
+    <string name="talk_seal_need">Write at least one thing you appreciated.</string>
+    <string name="talk_wait_title">Yours is sealed</string>
+    <string name="talk_wait_text">%1$s is still writing. As soon as both letters are sealed, they open and you both get a short notification.</string>
+    <string name="talk_wait_tip">Find a quiet spot in the meantime. The talk itself happens without phones.</string>
+    <string name="talk_edit">Change something</string>
+    <string name="talk_envelope_desc">Sealed envelope</string>
+    <string name="talk_from_partner">What %1$s appreciated about you</string>
+    <string name="talk_mine_hint">Yours to %1$s:</string>
+    <string name="talk_show">Show</string>
+    <string name="talk_hide">Hide</string>
+    <string name="talk_well_both">What went well</string>
+    <string name="talk_wish_both">Wishes for next week</string>
+    <string name="talk_date_both">A date</string>
+    <string name="talk_you">You</string>
+    <string name="talk_to_ideas">Add to date ideas</string>
+    <string name="talk_on_ideas">On your date ideas</string>
+    <string name="talk_ideas_list">Date ideas</string>
+    <string name="talk_plan">Set a date</string>
+    <string name="talk_planned">Added as a countdown</string>
+    <string name="talk_plan_which">Which date?</string>
+    <string name="talk_phones_title">Now put your phones away.</string>
+    <string name="talk_phones_text">Tell each other the stories behind these things. The rest of the evening is yours.</string>
+    <string name="talk_soon">The weekly talk opens on Sunday at 6 pm, together with the bird\'s letter.</string>
+    <string name="talk_closed">This week is over. The next weekly talk opens on Sunday at 6 pm.</string>
+    <string name="talk_card_title">Your weekly talk</string>
+    <string name="talk_card_minutes">about 10 minutes</string>
+    <string name="talk_card_partner_done">%1$s is done already</string>
+    <string name="talk_card_sealed">Yours is sealed</string>
+    <string name="talk_card_open">Your letters are open</string>
+    <string name="talk_card_text">Three things you appreciated about each other, what went well, a wish and a date.</string>
+    <string name="talk_start">Start the talk</string>
+    <string name="talk_continue">Keep writing</string>
+    <string name="talk_view">View</string>
+    <string name="talk_read">Read the letters</string>
+    <string name="talk_letter_title">Your talk</string>
+    <string name="talk_letter_my_wish">You wished for: %1$s</string>
+    <string name="talk_letter_partner_wish">%1$s wished for: %2$s</string>
+    <string name="talk_letter_dates">Date: %1$s</string>
+    <string name="talk_mine_title">What you appreciated about %1$s</string>
+    <string name="today_talk_title">%1$s is waiting for your weekly talk</string>
+    <string name="today_talk_sub">Their letter is sealed</string>
+    <string name="push_week_talk_sealed">%1$s has sealed their letter for your weekly talk</string>
+    <string name="push_week_talk_open">Your letters are open. Time to talk.</string>
+    <string name="push_week_talk_generic">News from your weekly talk</string>
+    <plurals name="talk_chars_left">
+        <item quantity="one">%d character left</item>
+        <item quantity="other">%d characters left</item>
+    </plurals>
+    <plurals name="talk_letter_count">
+        <item quantity="one">You told each other one thing you appreciate about each other.</item>
+        <item quantity="other">You told each other %d things you appreciate about each other.</item>
+    </plurals>
+    <plurals name="recap_sum_days">
+        <item quantity="one">%d day together</item>
+        <item quantity="other">%d days together</item>
+    </plurals>
+    <plurals name="recap_sum_questions">
+        <item quantity="one">%d question</item>
+        <item quantity="other">%d questions</item>
+    </plurals>
+    <plurals name="recap_sum_touches">
+        <item quantity="one">%d little sign</item>
+        <item quantity="other">%d little signs</item>
     </plurals>
 </resources>

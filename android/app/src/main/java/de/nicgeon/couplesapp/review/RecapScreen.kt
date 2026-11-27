@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Pets
+import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -123,7 +125,7 @@ private fun reveal(reduce: Boolean, delayMs: Int = 0, durationMs: Int = 800): Fl
 
 /** Story zum Wochenrückblick: Vollbild-Folien zum Durchtippen (rechts weiter, links zurück, gedrückt halten pausiert, nach unten wischen schließt). */
 @Composable
-fun RecapScreen(viewModel: AppViewModel, token: String, week: String?, onClose: () -> Unit, onDetails: () -> Unit) {
+fun RecapScreen(viewModel: AppViewModel, token: String, week: String?, onClose: () -> Unit, onDetails: () -> Unit, onTalk: (String) -> Unit = {}) {
     val api = viewModel.apiClient
     val pairing = viewModel.pairingRepository
     val partnerStatus by remember(pairing, token) { pairing.observePartnerStatus(token) }.collectAsState(initial = Resource.Loading(null))
@@ -181,7 +183,7 @@ fun RecapScreen(viewModel: AppViewModel, token: String, week: String?, onClose: 
                 PhotoSlide(viewModel, token, d, reduce, fg)
             } else {
                 Box(Modifier.fillMaxSize().padding(horizontal = 24.dp).statusBarsPadding().padding(top = 64.dp, bottom = 56.dp)) {
-                    SlideBody(current, d, myName, partnerName, reduce, fg, onDetails, onClose)
+                    SlideBody(current, d, myName, partnerName, reduce, fg, onDetails, onClose, onTalk)
                 }
             }
         }
@@ -236,7 +238,7 @@ private fun Pill(text: String, color: Color, icon: (@Composable () -> Unit)? = n
 }
 
 @Composable
-internal fun SlideBody(slide: RecapSlide, d: ReviewWeek, myName: String, partnerName: String, reduce: Boolean, fg: Color, onDetails: () -> Unit, onClose: () -> Unit) {
+internal fun SlideBody(slide: RecapSlide, d: ReviewWeek, myName: String, partnerName: String, reduce: Boolean, fg: Color, onDetails: () -> Unit, onClose: () -> Unit, onTalk: (String) -> Unit = {}) {
     val appear = reveal(reduce, 0, 500)
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = appear }) {
         Sparkles(fg, listOf(Triple(0.85f, 0.18f, 14f), Triple(0.9f, 0.4f, 7f), Triple(0.12f, 0.8f, 9f)))
@@ -254,7 +256,7 @@ internal fun SlideBody(slide: RecapSlide, d: ReviewWeek, myName: String, partner
             RecapSlide.GAMES -> GamesSlide(d, partnerName, reduce, fg)
             RecapSlide.COUNTDOWN -> CountdownSlide(d, reduce, fg)
             RecapSlide.STARTER -> Starter(d, reduce, fg)
-            RecapSlide.OUTRO -> Outro(d, reduce, onDetails, onClose)
+            RecapSlide.OUTRO -> Outro(d, partnerName, reduce, onDetails, onClose, onTalk)
         }
     }
 }
@@ -594,8 +596,14 @@ private fun Starter(d: ReviewWeek, reduce: Boolean, fg: Color) = Centered {
 }
 
 @Composable
-private fun Outro(d: ReviewWeek, reduce: Boolean, onDetails: () -> Unit, onClose: () -> Unit) = Centered {
+private fun Outro(d: ReviewWeek, partnerName: String, reduce: Boolean, onDetails: () -> Unit, onClose: () -> Unit, onTalk: (String) -> Unit) = Centered {
     val card = reveal(reduce, 200, 700)
+    // Ist das Wochengespräch offen (oder sind beide Briefe offen), lädt die letzte Folie dazu ein; die Zahlen stehen dann in einem Satz
+    val talk = d.talk?.takeIf { de.nicgeon.couplesapp.talk.TalkLogic.showEntry(it) }
+    if (talk != null) {
+        TalkOutro(d, talk, partnerName, card, onDetails, onTalk)
+        return@Centered
+    }
     Text(t(R.string.recap_outro_title), color = Color.White, fontSize = 36.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     Spacer(Modifier.height(22.dp))
     Column(
@@ -635,4 +643,47 @@ private fun Outro(d: ReviewWeek, reduce: Boolean, onDetails: () -> Unit, onClose
         border = androidx.compose.foundation.BorderStroke(2.dp, Color.White.copy(alpha = 0.7f)),
         colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
     ) { Text(t(R.string.recap_done), fontWeight = FontWeight.Bold) }
+}
+
+/** Die Zahlen der Woche in einem Satz: „6 gemeinsame Tage, 4 Fragen, 32 kleine Zeichen.“ */
+internal fun recapSummary(d: ReviewWeek): String = buildList {
+    add(tPlural(R.plurals.recap_sum_days, d.daysComplete))
+    if (d.daily.answered > 0) add(tPlural(R.plurals.recap_sum_questions, d.daily.answered))
+    if (RecapPlan.touchTotal(d) > 0) add(tPlural(R.plurals.recap_sum_touches, RecapPlan.touchTotal(d)))
+}.joinToString(", ") + "."
+
+/** Die letzte Folie mit dem Wochengespräch: Woche, Titel, die Zahlen als Satz, die Einladung zum Gespräch und „Alle Details ansehen“. */
+@Composable
+private fun TalkOutro(d: ReviewWeek, talk: de.nicgeon.couplesapp.talk.WeekTalk, partnerName: String, card: Float, onDetails: () -> Unit, onTalk: (String) -> Unit) {
+    Text(de.nicgeon.couplesapp.talk.TalkLogic.weekLine(d.weekStart), color = Color.White.copy(alpha = 0.92f), fontSize = 17.sp)
+    Text(t(R.string.recap_outro_title), color = Color.White, fontSize = 42.sp, lineHeight = 44.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
+    Text(recapSummary(d), color = Color.White.copy(alpha = 0.95f), fontSize = 16.sp, lineHeight = 24.sp, modifier = Modifier.padding(top = 14.dp))
+    Spacer(Modifier.height(30.dp))
+    Column(
+        Modifier.fillMaxWidth().graphicsLayer { alpha = card; translationY = (1f - card) * 60f }.clip(RoundedCornerShape(26.dp))
+            .background(Color.White.copy(alpha = 0.16f)).border(1.5.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(26.dp)).padding(18.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(42.dp).clip(RoundedCornerShape(15.dp)).background(Color.White), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Verified, contentDescription = null, tint = Color(0xFFB8325F), modifier = Modifier.size(22.dp))
+            }
+            Column {
+                Text(t(R.string.talk_card_title), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                Text(de.nicgeon.couplesapp.talk.TalkLogic.entrySub(talk, partnerName), color = Color.White.copy(alpha = 0.9f), fontSize = 13.5.sp)
+            }
+        }
+        if (de.nicgeon.couplesapp.talk.TalkLogic.stage(talk) == de.nicgeon.couplesapp.talk.TalkStage.WRITE) {
+            Text(t(R.string.talk_card_text), color = Color.White.copy(alpha = 0.95f), fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 12.dp))
+        }
+        androidx.compose.material3.Button(
+            onClick = { onTalk(talk.week) }, shape = CircleShape, modifier = Modifier.padding(top = 14.dp).fillMaxWidth().height(52.dp),
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF5B3FC4))
+        ) { Text(t(de.nicgeon.couplesapp.talk.TalkLogic.entryButton(talk)), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp) }
+    }
+    Spacer(Modifier.height(14.dp))
+    androidx.compose.material3.OutlinedButton(
+        onClick = onDetails, shape = CircleShape, modifier = Modifier.fillMaxWidth().height(50.dp),
+        border = androidx.compose.foundation.BorderStroke(1.5.dp, Color.White.copy(alpha = 0.6f)),
+        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+    ) { Text(t(R.string.recap_details), fontWeight = FontWeight.Bold) }
 }

@@ -91,7 +91,7 @@ private fun SheetColumn(content: @Composable () -> Unit) {
 /** Eine Datumsauswahl: [future] nur ab heute (Termin), sonst nur bis heute (erlebt). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DayPicker(initial: LocalDate, today: LocalDate, future: Boolean, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+internal fun DayPicker(initial: LocalDate, today: LocalDate, future: Boolean, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
     val limit = today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     val state = rememberDatePickerState(
         initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),

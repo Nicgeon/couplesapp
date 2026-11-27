@@ -466,6 +466,18 @@ class ApiClient(
 
     suspend fun yearTalkDone(token: String): Result<de.nicgeon.couplesapp.dreams.DreamsOverview> = runCatching { client.post("$baseUrl/dreams/year/done") { auth(token) }.body() }
 
+    // --- Wochengespräch ---
+
+    /** Das Wochengespräch einer Woche; ohne [week] das gerade offene. */
+    suspend fun weekTalk(token: String, week: String? = null): Result<de.nicgeon.couplesapp.talk.WeekTalk> = runCatching {
+        client.get("$baseUrl/review/talk") { auth(token); if (week != null) parameter("week", week) }.body()
+    }
+
+    /** Entwurf speichern oder versiegeln. */
+    suspend fun saveWeekTalk(token: String, body: de.nicgeon.couplesapp.talk.WeekTalkRequest): Result<de.nicgeon.couplesapp.talk.WeekTalk> = runCatching {
+        client.put("$baseUrl/review/talk") { auth(token); contentType(ContentType.Application.Json); setBody(body) }.body()
+    }
+
     suspend fun goals(token: String): Result<de.nicgeon.couplesapp.dreams.GoalsOverview> = runCatching { client.get("$baseUrl/goals") { auth(token) }.body() }
 
     suspend fun addGoal(token: String, body: de.nicgeon.couplesapp.dreams.GoalRequest): Result<de.nicgeon.couplesapp.dreams.GoalsOverview> = runCatching {

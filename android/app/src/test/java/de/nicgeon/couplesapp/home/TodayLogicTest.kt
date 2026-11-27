@@ -25,13 +25,21 @@ class TodayLogicTest {
     @Test fun `alles offen steht in der Rangfolge der Karte`() {
         val all = ben.copy(
             gameInvites = 1, gameTurns = 1, dailyOpen = true, petName = "Mimi", petStatus = "HUNGRY", plantWilt = 1, reviewNew = true,
-            vouchersToConfirm = 1, countdownDays = 0, countdownName = "Urlaub", yearTalkYears = 3
+            vouchersToConfirm = 1, countdownDays = 0, countdownName = "Urlaub", yearTalkYears = 3, weekTalkWaiting = true
         )
         assertEquals(
-            listOf(TodayKind.GAME, TodayKind.DAILY, TodayKind.PET, TodayKind.STREAK, TodayKind.REVIEW, TodayKind.YEAR_TALK, TodayKind.VOUCHER, TodayKind.COUNTDOWN),
+            listOf(TodayKind.GAME, TodayKind.DAILY, TodayKind.PET, TodayKind.STREAK, TodayKind.REVIEW, TodayKind.WEEK_TALK, TodayKind.YEAR_TALK, TodayKind.VOUCHER, TodayKind.COUNTDOWN),
             kinds(all)
         )
         assertEquals(TodayKind.entries, kinds(all))
+    }
+
+    @Test fun `das Wochengespraech nur, wenn die andere Person schon versiegelt hat`() {
+        val e = todayEntries(ben.copy(weekTalkWaiting = true)).single()
+        assertEquals(TodayKind.WEEK_TALK, e.kind)
+        assertEquals("Ben wartet auf dein Wochengespräch", e.title)
+        assertEquals(0, e.room)
+        assertTrue(todayEntries(ben.copy(weekTalkWaiting = false)).isEmpty())
     }
 
     @Test fun `das Jahresgespraech steht in der Kueche mit den Jahren`() {

@@ -189,6 +189,17 @@ Die Pinnwand (Roadmap Punkt 21) hängt in der Küche der App. Bewusst ohne Punkt
 
 Alle Änderungen schicken der anderen Person sonst die stille Meldung `dreams`/`changed` (die App lädt nach). Rate-Limits: 120 Änderungen und 60 Anfeuerungen je Stunde und Person. Export: `dreams.json`. Löschen: `deleteDreamsData` bei Konto- und Paarlöschung (Countdowns geplanter Träume löscht `deleteCountdownData`). Prüfen: `DreamsMathTest`, `e2e/dreams_e2e.py`.
 
+## Wochengespräch
+
+Das Wochengespräch (Roadmap Punkt 22) gehört zum Wochenrückblick. Je Paar, Woche (Montag) und Person ein Brief in `week_talks`; Regeln in `WeekTalkMath` (`routes/WeekTalkRoutes.kt`). Das Gespräch einer Woche ist offen ab Sonntag 18 Uhr dieser Woche (`STREAK_ZONE`) bis zum Sonntag darauf um 18 Uhr; es ist also immer genau eines offen. Bewusst ohne Punkte; Meldungen tragen nie einen Text aus dem Brief.
+
+| Aufruf | Zweck |
+|---|---|
+| `GET /review/talk[?week=YYYY-MM-DD]` | Das Gespräch der Woche (ohne `week` das gerade offene; liegt es vor der Verbindung des Paars, das nächste): `open` (man kann noch schreiben), `opensAt`/`closesAt`, der eigene Brief `mine` (auch als Entwurf), `mineSealed`, `partnerSealed`, der Brief der anderen Person `partner` erst, wenn beide versiegelt haben, `ideas` (bis zu vier offene Date-Ideen, nur solange man schreibt), `textMax` |
+| `PUT /review/talk` `{"week","thanks":[≤3],"wentWell","wish","date","seal"}` | Entwurf speichern oder versiegeln (nur das gerade offene, sonst 409); jede Zeile höchstens 200 Zeichen, Leerraum wird zusammengefasst; versiegeln erst mit einem Ding; ein versiegelter Brief bleibt versiegelt und lässt sich bis zum Öffnen ändern; sind beide versiegelt, 409 |
+
+Beim ersten Versiegeln bekommt die andere Person `week_talk`/`sealed`; versiegelt die zweite, öffnen sich die Briefe (`week_talk`/`open` an die erste). Der Streak zählt beim Versiegeln für mich und beim Öffnen für beide. `GET /review/week` trägt das Gespräch der Woche als `talk` (ohne Date-Ideen). Rate-Limits: 240 Schreibvorgänge je Stunde und 120 Abrufe je zehn Minuten und Person. Export: `week-talks.json` (der eigene Brief immer, der der anderen Person nur nach beiden Versiegelungen). Löschen: `deleteWeekTalkData` bei Konto- und Paarlöschung. Prüfen: `WeekTalkMathTest`, `e2e/talk_e2e.py` (verlegt die Verbindung der Wegwerf-Paare mit `debug since` zurück, damit es auch unter der Woche schreiben kann).
+
 ## Aktualisierung in der App
 
 Das Release legt die signierte APK in das Server-Image (`/app/app-dist/CouplesApp-<x.y.z>.apk` samt `.sha256`; `release.yml`, Job `docker`). Angemeldete Nutzer fragen `GET /app/update` (`{version, size, sha256}`, ohne APK `{"version": null}`) und laden `GET /app/update/apk` (höchstens sechs Downloads je Stunde und Person, `X-Content-SHA256` im Kopf). Es gilt die höchste Version im Verzeichnis; eine von Hand abgelegte Datei erscheint nach spätestens fünf Minuten. Wer das Image selbst baut, legt die APK nach `backend/app-dist/` (vor dem Build) oder hängt einen Ordner ein und setzt `APP_DIST_DIR`. Prüfen: `AppDistTest`, `e2e/update_e2e.py` (mit `APP_DIST_DIR` des laufenden Backends).
@@ -461,6 +472,7 @@ docker compose exec backend debug pet    --couple du@example.org --phase baby --
 docker compose exec backend debug pet    --couple du@example.org --grow-into young             # knapp unter die Phase; der nächste Tick lässt es hineinwachsen
 docker compose exec backend debug streak --couple du@example.org --days 29 --state open        # ok | open | wilt1 | wilt2 | crumbled, --today <mail>
 docker compose exec backend debug points --couple du@example.org --add 500                    # Sparschwein füllen (negativ: ab), ohne --add nur der Stand
+docker compose exec backend debug since  --couple du@example.org --weeks 2                     # Verbindung n Wochen zurückverlegen (Rückblick, Wochengespräch)
 docker compose exec backend debug tick   --only pets                                          # Meldungen zu Haustier und Streak jetzt
 docker compose exec backend debug tick   --skip decay                                         # alle stündlichen Arbeiten außer dem Absinken der Werte
 ```

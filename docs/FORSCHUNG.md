@@ -72,12 +72,12 @@ Freundlichkeit, Offenheit, Zusicherung, gemeinsames Umfeld und geteilte Aufgaben
 |---|---|---|
 | Auf kleine Gesten eingehen | Stimmungslampen, Berührungen, gemeinsame Umarmung; auf eine Stimmung oder Antwort lässt sich aber kaum antworten | teilweise |
 | Mitfreuen | kein Ort für gute Nachrichten | fehlt |
-| Dankbarkeit | Wunschzettel ohne Preis und Gutscheine; ein Dank ohne Anlass fehlt noch | teilweise |
+| Dankbarkeit | Wochengespräch mit drei Dingen, die ich an dir geschätzt habe (Punkt 22); Wunschzettel ohne Preis und Gutscheine; ein Dank ohne Anlass unter der Woche fehlt noch | teilweise |
 | Neues erleben | Listen, Countdowns, Spiele (Bildschirmzeit), keine Anregungen fürs echte Leben | teilweise |
 | Einander kennen | Frage des Tages, Quiz, „Wer kennt wen besser?“; Fragen kommen nicht wieder | stark |
 | Stress gemeinsam tragen | Stress ist an der Lampe sichtbar, mehr nicht | fehlt |
 | Streiten und versöhnen | nichts mehr (die Wiedergutmachung mit Punkten ist entfernt, Punkt 26 folgt) | fehlt |
-| Rituale und Bedeutung | täglicher Streak, Wochenrückblick, Jahrestag mit Jahresgespräch, Zeitleiste; gemeinsame Träume und Ziele mit Anfeuern (Pinnwand, Punkt 21) | stark |
+| Rituale und Bedeutung | täglicher Streak, Wochenrückblick mit Wochengespräch am Sonntagabend (Punkt 22), Jahrestag mit Jahresgespräch, Zeitleiste; gemeinsame Träume und Ziele mit Anfeuern (Pinnwand, Punkt 21) | stark |
 | Alltägliche Pflege | gemeinsames Haustier, Listen | gut |
 
 **Spannungen:** Die Punkte waren ein eigenes Konto je Person mit Abziehen ohne Zustimmung, „Schuld“ und Preisen für Gefälligkeiten, und Zärtlichkeiten brachten Punkte: genau die Buchführung, die mit geringerer Zufriedenheit einhergeht. Seit Punkt 20 (26.11.2026) sind sie ein gemeinsames Sparschwein, gefüllt nur durch gemeinsames Tun, und Gefälligkeiten stehen ohne Preis auf dem Wunschzettel. Welken der Pflanze und Weglaufen des Haustiers arbeiten mit Verlust; sie bleiben bewusst (Entscheidung vom 26.11.2026), neue Features setzen aber auf Fortschritt, der nie zurückgeht (wie das Wachstum des Haustiers).

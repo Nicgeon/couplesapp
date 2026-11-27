@@ -522,3 +522,22 @@ class PushDreamsTextTest {
         assertEquals(de.nicgeon.couplesapp.notify.NotifOpen.target(de.nicgeon.couplesapp.widget.WidgetTarget.DREAMS), PushHandler.openFor(ev("""{"type":"dreams","action":"lived"}""")))
     }
 }
+
+class PushWeekTalkTest {
+    @org.junit.Before fun strings() = de.nicgeon.couplesapp.TestStrings.install()
+
+    private fun ev(json: String) = PushPayload.parse(json)!!
+
+    @Test fun `Wochengespraech - nie ein Text aus dem Brief, ohne Fuerwort`() {
+        assertEquals("Ben hat den Brief fürs Wochengespräch versiegelt", ev("""{"type":"week_talk","action":"sealed","name":"Ben","text":"GEHEIM"}""").body())
+        assertEquals("Dein Schatz hat den Brief fürs Wochengespräch versiegelt", ev("""{"type":"week_talk","action":"sealed"}""").body())
+        assertEquals("Eure Briefe sind offen. Zeit zum Reden.", ev("""{"type":"week_talk","action":"open","name":"Ben"}""").body())
+        assertEquals("Neues vom Wochengespräch", ev("""{"type":"week_talk","action":"zukunft"}""").body())
+    }
+
+    @Test fun `Wochengespraech - fuehrt auf das gerade offene Gespraech`() {
+        val open = de.nicgeon.couplesapp.notify.NotifOpen.target(de.nicgeon.couplesapp.widget.WidgetTarget.WEEK_TALK)
+        assertEquals(open, PushHandler.openFor(ev("""{"type":"week_talk","action":"sealed"}""")))
+        assertEquals(open, PushHandler.openFor(ev("""{"type":"week_talk","action":"open"}""")))
+    }
+}

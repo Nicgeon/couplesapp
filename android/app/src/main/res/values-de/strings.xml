@@ -269,7 +269,7 @@
     <string name="review_note_new">Wochenrückblick – neu</string>
     <string name="review_list_subtitle">Eure Woche auf einen Blick</string>
     <string name="push_weekly_review">Euer Wochenrückblick ist da</string>
-    <string name="account_review_switch_hint">Sonntagabend: Eure Woche im Rückblick</string>
+    <string name="account_review_switch_hint">Sonntagabend: Eure Woche im Rückblick und das Wochengespräch</string>
     <string name="review_week_label">WOCHE</string>
     <string name="recap_tap_start">Tippen, um zu starten</string>
     <string name="recap_tap_next">Tippen für weiter</string>
@@ -795,7 +795,7 @@
     <string name="streak_die_junge_pflanze">die junge Pflanze</string>
     <string name="streak_die_knospe">die Knospe</string>
     <string name="streak_die_pause_dieser_woche_ist">Die Pause dieser Woche ist schon verbraucht.</string>
-    <string name="streak_ein_tag_zaehlt_wenn_ihr">Ein Tag zählt, wenn ihr beide etwas zusammen tut: eine Stimmung setzen, ein Quiz durchspielen, die Frage des Tages beantworten, das Haustier streicheln, ein Spiel spielen oder eine Berührung schicken.</string>
+    <string name="streak_ein_tag_zaehlt_wenn_ihr">Ein Tag zählt, wenn ihr beide etwas zusammen tut: eine Stimmung setzen, ein Quiz durchspielen, die Frage des Tages beantworten, das Haustier streicheln, ein Spiel spielen, eine Berührung schicken oder eure Briefe des Wochengesprächs versiegeln.</string>
     <string name="streak_eine_pause_pro_woche_ist">Eine Pause pro Woche ist frei.</string>
     <string name="streak_fehlt_noch">Fehlt noch</string>
     <string name="streak_heute_erledigt">Heute erledigt</string>
@@ -2396,5 +2396,85 @@
     <plurals name="moment_year_talk">
         <item quantity="one">Jahresgespräch nach einem Jahr</item>
         <item quantity="other">Jahresgespräch nach %d Jahren</item>
+    </plurals>
+    <string name="talk_title">Wochengespräch</string>
+    <string name="talk_week_range">Woche vom %1$s bis %2$s</string>
+    <string name="talk_to">an %1$s</string>
+    <string name="talk_thanks_title">Drei Dinge, die ich an dir geschätzt habe</string>
+    <string name="talk_thanks_hint">etwas, das ich an dir mochte …</string>
+    <string name="talk_thanks_more">noch etwas …</string>
+    <string name="talk_thing_n">Ding %1$d</string>
+    <string name="talk_well_title">Was diese Woche gut lief</string>
+    <string name="talk_well_hint">was uns gutgetan hat …</string>
+    <string name="talk_wish_title">Mein Wunsch für nächste Woche</string>
+    <string name="talk_wish_hint">was ich mir wünsche …</string>
+    <string name="talk_date_title">Ein Plan für ein Date</string>
+    <string name="talk_date_hint">wohin, was, wann …</string>
+    <string name="talk_ideas">Aus euren Date-Ideen:</string>
+    <string name="talk_seal_note">%1$s sieht deinen Brief erst, wenn ihr beide fertig seid. Bis dahin kannst du noch ändern.</string>
+    <string name="talk_seal">Versiegeln</string>
+    <string name="talk_seal_need">Schreib mindestens ein Ding, das du geschätzt hast.</string>
+    <string name="talk_wait_title">Deins ist versiegelt</string>
+    <string name="talk_wait_text">%1$s schreibt noch. Sobald beide Briefe versiegelt sind, öffnen sie sich, und ihr bekommt eine kleine Meldung.</string>
+    <string name="talk_wait_tip">Sucht euch schon einmal einen ruhigen Platz. Das Gespräch selbst führt ihr ohne Handy.</string>
+    <string name="talk_edit">Noch etwas ändern</string>
+    <string name="talk_envelope_desc">Versiegelter Umschlag</string>
+    <string name="talk_from_partner">Was %1$s an dir geschätzt hat</string>
+    <string name="talk_mine_hint">Deine an %1$s:</string>
+    <string name="talk_show">Ansehen</string>
+    <string name="talk_hide">Ausblenden</string>
+    <string name="talk_well_both">Was gut lief</string>
+    <string name="talk_wish_both">Wünsche für nächste Woche</string>
+    <string name="talk_date_both">Ein Date</string>
+    <string name="talk_you">Du</string>
+    <string name="talk_to_ideas">Auf die Date-Ideen</string>
+    <string name="talk_on_ideas">Steht auf den Date-Ideen</string>
+    <string name="talk_ideas_list">Date-Ideen</string>
+    <string name="talk_plan">Termin festlegen</string>
+    <string name="talk_planned">Steht im Countdown</string>
+    <string name="talk_plan_which">Welches Date?</string>
+    <string name="talk_phones_title">Jetzt legt die Handys weg.</string>
+    <string name="talk_phones_text">Erzählt euch, was hinter den Dingen steckt. Der Rest des Abends gehört euch.</string>
+    <string name="talk_soon">Das Wochengespräch öffnet am Sonntag um 18 Uhr, zusammen mit dem Brief des Vogels.</string>
+    <string name="talk_closed">Diese Woche ist vorbei. Das nächste Wochengespräch öffnet am Sonntag um 18 Uhr.</string>
+    <string name="talk_card_title">Euer Wochengespräch</string>
+    <string name="talk_card_minutes">etwa 10 Minuten</string>
+    <string name="talk_card_partner_done">%1$s ist schon fertig</string>
+    <string name="talk_card_sealed">Deins ist versiegelt</string>
+    <string name="talk_card_open">Eure Briefe sind offen</string>
+    <string name="talk_card_text">Drei Dinge, die ihr aneinander geschätzt habt, was gut lief, ein Wunsch und ein Date.</string>
+    <string name="talk_start">Gespräch beginnen</string>
+    <string name="talk_continue">Weiterschreiben</string>
+    <string name="talk_view">Ansehen</string>
+    <string name="talk_read">Briefe lesen</string>
+    <string name="talk_letter_title">Euer Gespräch</string>
+    <string name="talk_letter_my_wish">Du wünschst dir: %1$s</string>
+    <string name="talk_letter_partner_wish">%1$s wünscht sich: %2$s</string>
+    <string name="talk_letter_dates">Date: %1$s</string>
+    <string name="talk_mine_title">Was du an %1$s geschätzt hast</string>
+    <string name="today_talk_title">%1$s wartet auf dein Wochengespräch</string>
+    <string name="today_talk_sub">Der Brief ist schon versiegelt</string>
+    <string name="push_week_talk_sealed">%1$s hat den Brief fürs Wochengespräch versiegelt</string>
+    <string name="push_week_talk_open">Eure Briefe sind offen. Zeit zum Reden.</string>
+    <string name="push_week_talk_generic">Neues vom Wochengespräch</string>
+    <plurals name="talk_chars_left">
+        <item quantity="one">noch %d Zeichen</item>
+        <item quantity="other">noch %d Zeichen</item>
+    </plurals>
+    <plurals name="talk_letter_count">
+        <item quantity="one">Ihr habt euch ein Ding gesagt, das ihr aneinander schätzt.</item>
+        <item quantity="other">Ihr habt euch %d Dinge gesagt, die ihr aneinander schätzt.</item>
+    </plurals>
+    <plurals name="recap_sum_days">
+        <item quantity="one">%d gemeinsamer Tag</item>
+        <item quantity="other">%d gemeinsame Tage</item>
+    </plurals>
+    <plurals name="recap_sum_questions">
+        <item quantity="one">%d Frage</item>
+        <item quantity="other">%d Fragen</item>
+    </plurals>
+    <plurals name="recap_sum_touches">
+        <item quantity="one">%d kleines Zeichen</item>
+        <item quantity="other">%d kleine Zeichen</item>
     </plurals>
 </resources>

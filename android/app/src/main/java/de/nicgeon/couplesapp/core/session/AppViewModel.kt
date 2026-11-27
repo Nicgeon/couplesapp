@@ -261,6 +261,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Das Jahresgespräch der Pinnwand (für die Heute-Karte): geladen beim Start und mit der Pinnwand; null, solange unbekannt. */
     var yearTalk by mutableStateOf<de.nicgeon.couplesapp.dreams.YearTalk?>(null)
 
+    /** Das gerade offene Wochengespräch (für die Heute-Karte, nur Zustände): geladen beim Start, bei jeder Meldung dazu und von der Seite selbst. */
+    var weekTalk by mutableStateOf<de.nicgeon.couplesapp.talk.WeekTalk?>(null)
+
     /** Die Heute-Karte öffnet die Pinnwand gleich mit dem Jahresgespräch (eingelöst von der Pinnwand). */
     var pendingYearTalk by mutableStateOf(false)
 
@@ -694,6 +697,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         export.clear()
         update.clear()
         yearTalk = null
+        weekTalk = null
         viewModelScope.launch {
             // Erst die BonBon-Sitzung beenden und den Gutschein-Cache leeren (liest das Token noch),
             // dann die Login-Daten löschen.

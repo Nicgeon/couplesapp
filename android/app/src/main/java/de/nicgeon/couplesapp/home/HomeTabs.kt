@@ -27,11 +27,12 @@ internal const val TAB_MEMORY_HUB = 15
 
 /** Die Pinnwand in der Küche: Träume, Ziele und das Jahresgespräch. */
 internal const val TAB_DREAMS = 16
+internal const val TAB_WEEK_TALK = 17
 
 /** Alle Seiten, damit ein Test prüft, dass keine ohne Platz in der Leiste bleibt. */
 internal val ALL_TABS = listOf(
     TAB_START, TAB_QUIZ, TAB_PET, TAB_VOUCHERS, TAB_ACCOUNT, TAB_MEMORIES, TAB_DAILY, TAB_REVIEW, TAB_RECAP, TAB_LISTS, TAB_COUNTDOWN,
-    TAB_POINTS, TAB_MOOD_HISTORY, TAB_GAMES, TAB_TOGETHER, TAB_MEMORY_HUB, TAB_DREAMS
+    TAB_POINTS, TAB_MOOD_HISTORY, TAB_GAMES, TAB_TOGETHER, TAB_MEMORY_HUB, TAB_DREAMS, TAB_WEEK_TALK
 )
 
 /** Die vier Plätze der Leiste (der Berühren-Knopf in der Mitte ist keine Seite). */
@@ -41,7 +42,7 @@ internal enum class NavSlot { HOME, TOGETHER, MEMORIES, ACCOUNT }
 internal fun navSlotOf(tab: Int): NavSlot = when (tab) {
     TAB_START -> NavSlot.HOME
     TAB_TOGETHER, TAB_DAILY, TAB_PET, TAB_QUIZ, TAB_GAMES, TAB_LISTS, TAB_COUNTDOWN, TAB_POINTS, TAB_VOUCHERS, TAB_DREAMS -> NavSlot.TOGETHER
-    TAB_MEMORY_HUB, TAB_MEMORIES, TAB_REVIEW, TAB_RECAP, TAB_MOOD_HISTORY -> NavSlot.MEMORIES
+    TAB_MEMORY_HUB, TAB_MEMORIES, TAB_REVIEW, TAB_RECAP, TAB_MOOD_HISTORY, TAB_WEEK_TALK -> NavSlot.MEMORIES
     TAB_ACCOUNT -> NavSlot.ACCOUNT
     else -> NavSlot.HOME
 }

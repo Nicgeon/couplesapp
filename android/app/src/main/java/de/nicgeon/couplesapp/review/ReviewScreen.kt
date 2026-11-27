@@ -131,7 +131,7 @@ private fun rangeLabel(w: ReviewWeek): String = runCatching {
  * Haustier und ein P.S. Man blättert durch alte Briefe; „Teilen“ erzeugt eine Karte oder ein PDF.
  */
 @Composable
-fun ReviewScreen(viewModel: AppViewModel, token: String, initialWeek: String?, onBack: () -> Unit, onStory: (String) -> Unit = {}) {
+fun ReviewScreen(viewModel: AppViewModel, token: String, initialWeek: String?, onBack: () -> Unit, onStory: (String) -> Unit = {}, onTalk: (String) -> Unit = {}) {
     val api = viewModel.apiClient
     val pairing = viewModel.pairingRepository
     val partnerStatus by remember(pairing, token) { pairing.observePartnerStatus(token) }.collectAsState(initial = Resource.Loading(null))
@@ -163,6 +163,10 @@ fun ReviewScreen(viewModel: AppViewModel, token: String, initialWeek: String?, o
             Paper(d, c, myName, partnerName, viewModel, token)
         }
         Column(Modifier.padding(horizontal = 18.dp).padding(top = 22.dp, bottom = 44.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Das Wochengespräch dieser Woche: solange man schreiben kann und wenn beide Briefe offen sind
+            d.talk?.takeIf { de.nicgeon.couplesapp.talk.TalkLogic.showEntry(it) }?.let { talk ->
+                de.nicgeon.couplesapp.talk.TalkEntryCard(talk, partnerName) { onTalk(d.weekStart) }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = { share = false }, shape = CircleShape, modifier = Modifier.weight(1f).height(48.dp)) {
                     Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(t(R.string.letter_share), fontWeight = FontWeight.Bold)
@@ -401,6 +405,7 @@ private fun LetterBody(d: ReviewWeek, c: Ink, myName: String, partnerName: Strin
     }
 
     LetterListsAndCountdown(d, c)
+    LetterTalk(d, c, partnerName)
 
     // P.S. und Gruß
     if (d.starter.isNotBlank()) {
@@ -475,6 +480,25 @@ internal fun LetterListsAndCountdown(d: ReviewWeek, c: Ink) {
         d.countdowns.reached.forEach { Prose(AnnotatedString(ReviewTexts.reachedLine(it)), c) }
         d.countdowns.next?.let { Prose(AnnotatedString(ReviewTexts.nextLine(it)), c) }
     }
+}
+
+/**
+ * Das Wochengespräch im Brief, nur wenn beide versiegelt haben: wie viele Dinge ihr euch gesagt habt, was die andere Person an mir geschätzt hat,
+ * die Wünsche und die Dates.
+ */
+@Composable
+internal fun LetterTalk(d: ReviewWeek, c: Ink, partnerName: String) {
+    val talk = d.talk ?: return
+    if (!talk.mineSealed || !talk.partnerSealed) return
+    val theirs = talk.partner ?: return
+    val mine = talk.mine ?: de.nicgeon.couplesapp.talk.TalkAnswers()
+    Label(t(R.string.talk_letter_title), c)
+    Prose(AnnotatedString(tPlural(R.plurals.talk_letter_count, de.nicgeon.couplesapp.talk.TalkLogic.thanksCount(talk))), c)
+    theirs.thanks.forEach { Hand("– $it", c.ink1, 23, modifier = Modifier.padding(top = 6.dp)) }
+    if (mine.wish.isNotBlank()) Text(t(R.string.talk_letter_my_wish, mine.wish), color = c.soft, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 10.dp))
+    if (theirs.wish.isNotBlank()) Text(t(R.string.talk_letter_partner_wish, partnerName, theirs.wish), color = c.soft, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 4.dp))
+    val dates = de.nicgeon.couplesapp.talk.TalkLogic.dates(talk)
+    if (dates.isNotEmpty()) Text(t(R.string.talk_letter_dates, dates.joinToString(" · ")), color = c.soft, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 4.dp))
 }
 
 @Composable

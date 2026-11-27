@@ -6,7 +6,7 @@ import de.nicgeon.couplesapp.core.i18n.tPlural
 import de.nicgeon.couplesapp.games.GameKind
 
 /** Was die „Heute“-Karte nennen kann. Die Reihenfolge ist die Rangfolge: das Erste, was offen ist, steht auf der Karte, der Rest hinter „+n“. */
-enum class TodayKind { GAME, DAILY, PET, STREAK, REVIEW, YEAR_TALK, VOUCHER, COUNTDOWN }
+enum class TodayKind { GAME, DAILY, PET, STREAK, REVIEW, WEEK_TALK, YEAR_TALK, VOUCHER, COUNTDOWN }
 
 /** Was gerade offen ist, nur als Zustände und Zahlen (nie Inhalte von Antworten, Gutscheinen oder Spielen). */
 data class TodayInput(
@@ -29,7 +29,9 @@ data class TodayInput(
     /** Der „Heute ist es so weit!“-Hinweis wurde für heute schon weggetippt */
     val countdownDismissed: Boolean = false,
     /** Das Jahresgespräch der Pinnwand ist dran (um den Jahrestag, noch nicht geführt): die Jahre; 0 = nicht dran */
-    val yearTalkYears: Int = 0
+    val yearTalkYears: Int = 0,
+    /** Die andere Person hat ihren Brief zum Wochengespräch versiegelt, ich noch nicht (sonst hakt die Karte nie nach) */
+    val weekTalkWaiting: Boolean = false
 )
 
 /** Ein Eintrag der Karte: [room] ist der Raum, in dem das Ziel als Möbel steht (0 Wohnzimmer, 1 Küche), für den Punkt am Raumwechsler. */
@@ -53,6 +55,7 @@ fun todayEntries(input: TodayInput): List<TodayEntry> = buildList {
     }
     if (input.plantWilt in 1..2) add(TodayEntry(TodayKind.STREAK, t(R.string.today_streak_title), t(R.string.today_streak_sub), 0))
     if (input.reviewNew) add(TodayEntry(TodayKind.REVIEW, t(R.string.today_review_title), t(R.string.today_review_sub), 0))
+    if (input.weekTalkWaiting) add(TodayEntry(TodayKind.WEEK_TALK, t(R.string.today_talk_title, name), t(R.string.today_talk_sub), 0))
     if (input.yearTalkYears > 0) add(TodayEntry(TodayKind.YEAR_TALK, t(R.string.dreams_talk_invite), tPlural(R.plurals.dreams_talk_invite_sub, input.yearTalkYears), 1))
     if (input.vouchersToConfirm > 0) {
         val sub = if (input.vouchersToConfirm == 1) t(R.string.today_voucher_sub) else tPlural(R.plurals.today_vouchers_open, input.vouchersToConfirm)

@@ -111,6 +111,7 @@ fun LivingRoomScreen(
     onOpenLists: () -> Unit = {},
     onOpenDreams: () -> Unit = {},
     onOpenYearTalk: () -> Unit = {},
+    onOpenWeekTalk: () -> Unit = {},
     onOpenCountdown: () -> Unit = {},
     onOpenPoints: () -> Unit = {},
     onOpenMoodHistory: () -> Unit = {},
@@ -217,7 +218,8 @@ fun LivingRoomScreen(
             dailyOpen = dailyOpen, petName = pet?.name, petStatus = pet?.status ?: "OK", plantWilt = state.plantWilt, reviewNew = state.reviewNew,
             vouchersToConfirm = vouchersToConfirm, countdownDays = nextCountdown?.days, countdownName = nextCountdown?.name,
             countdownDismissed = viewModel.countdownBannerDismissed == bannerKey && bannerKey != null,
-            yearTalkYears = viewModel.yearTalk?.takeIf { it.due && !it.done }?.years ?: 0
+            yearTalkYears = viewModel.yearTalk?.takeIf { it.due && !it.done }?.years ?: 0,
+            weekTalkWaiting = de.nicgeon.couplesapp.talk.TalkLogic.partnerWaiting(viewModel.weekTalk)
         )
     )
     var showToday by remember { mutableStateOf(false) }
@@ -230,6 +232,7 @@ fun LivingRoomScreen(
             TodayKind.PET -> onOpenPet()
             TodayKind.STREAK -> showStreak = true
             TodayKind.REVIEW -> onOpenReview()
+            TodayKind.WEEK_TALK -> onOpenWeekTalk()
             TodayKind.YEAR_TALK -> onOpenYearTalk()
             TodayKind.VOUCHER -> onOpenVouchers()
             TodayKind.COUNTDOWN -> onOpenCountdown()

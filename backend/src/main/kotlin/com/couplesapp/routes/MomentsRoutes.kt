@@ -37,7 +37,7 @@ import java.util.UUID
 data class MomentDto(
     val kind: String, val day: String, val code: String? = null, val n: Int = 0,
     val text: String? = null, val myAnswer: String? = null, val partnerAnswer: String? = null, val askedBy: String? = null,
-    val petName: String? = null, val result: String? = null
+    val petName: String? = null, val result: String? = null, val photoId: String? = null
 )
 
 @Serializable
@@ -132,6 +132,15 @@ private fun momentsOf(coupleId: UUID, viewerId: UUID, partnerId: UUID, language:
     transaction { Events.select { (Events.coupleId eq coupleId) and (Events.kind eq "pet_grew") }.toList() }.forEach { e ->
         val phase = e[Events.dataJson]?.let { Regex("\"phase\"\\s*:\\s*\"?(\\d)").find(it)?.groupValues?.get(1)?.toIntOrNull() } ?: return@forEach
         out += MomentDto(kind = "pet", day = e[Events.createdAt].atZone(STREAK_ZONE).toLocalDate().toString(), code = "grew", n = phase, petName = petName)
+    }
+
+    // Pinnwand: erlebte Träume (Text, Art und Foto; der Traum gehört beiden) und geführte Jahresgespräche (n = Jahre)
+    transaction { com.couplesapp.models.Dreams.select { (com.couplesapp.models.Dreams.coupleId eq coupleId) and (com.couplesapp.models.Dreams.status eq "lived") }.toList() }.forEach { d ->
+        val day = d[com.couplesapp.models.Dreams.livedOn] ?: return@forEach
+        out += MomentDto(kind = "dream", day = day.toString(), code = d[com.couplesapp.models.Dreams.category], text = d[com.couplesapp.models.Dreams.title], photoId = d[com.couplesapp.models.Dreams.photoId])
+    }
+    transaction { com.couplesapp.models.YearTalks.select { com.couplesapp.models.YearTalks.coupleId eq coupleId }.toList() }.forEach { t ->
+        out += MomentDto(kind = "talk", day = t[com.couplesapp.models.YearTalks.createdAt].atZone(STREAK_ZONE).toLocalDate().toString(), n = t[com.couplesapp.models.YearTalks.years])
     }
 
     // Gespielte Partien (nur Art, Ausgang und Tag; die letzten 500 reichen für die Zeitleiste, der ganze Verlauf steht bei den Minispielen)

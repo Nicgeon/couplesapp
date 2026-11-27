@@ -140,6 +140,7 @@ object ExportBuilder {
         files += "lists.json" to pretty(lists(coupleId, userId))
         files += "countdowns.json" to pretty(countdowns(coupleId, userId))
         files += "points.json" to pretty(points(coupleId, userId, partnerId))
+        files += "dreams.json" to pretty(dreams(coupleId, userId))
         files += "pet.json" to pretty(pet(coupleId, userId))
         files += "streak.json" to pretty(activeDays(userId, partnerId))
         files += "activity.json" to pretty(activity(events, userId))
@@ -347,6 +348,44 @@ object ExportBuilder {
         }
     }
 
+    /** Pinnwand: eure Träume (gehören beiden), die Ziele beider mit den Anfeuerungen und die geführten Jahresgespräche. */
+    private fun dreams(coupleId: UUID, me: UUID): JsonElement {
+        val dreams = transaction { com.couplesapp.models.Dreams.select { com.couplesapp.models.Dreams.coupleId eq coupleId }.orderBy(com.couplesapp.models.Dreams.createdAt, SortOrder.ASC).toList() }
+        val goals = transaction { com.couplesapp.models.Goals.select { com.couplesapp.models.Goals.coupleId eq coupleId }.orderBy(com.couplesapp.models.Goals.createdAt, SortOrder.ASC).toList() }
+        val cheers = transaction { com.couplesapp.models.GoalCheers.select { com.couplesapp.models.GoalCheers.coupleId eq coupleId }.orderBy(com.couplesapp.models.GoalCheers.createdAt, SortOrder.ASC).toList() }
+            .groupBy { it[com.couplesapp.models.GoalCheers.goalId] }
+        val talks = transaction { com.couplesapp.models.YearTalks.select { com.couplesapp.models.YearTalks.coupleId eq coupleId }.orderBy(com.couplesapp.models.YearTalks.createdAt, SortOrder.ASC).toList() }
+        return buildJsonObject {
+            putJsonArray("dreams") {
+                dreams.forEach { d ->
+                    add(buildJsonObject {
+                        put("title", d[com.couplesapp.models.Dreams.title]); put("category", d[com.couplesapp.models.Dreams.category])
+                        put("horizon", d[com.couplesapp.models.Dreams.horizon]); put("status", d[com.couplesapp.models.Dreams.status])
+                        put("pinnedBy", who(d[com.couplesapp.models.Dreams.createdBy], me)); put("pinnedAt", d[com.couplesapp.models.Dreams.createdAt].toString())
+                        put("livedOn", str(d[com.couplesapp.models.Dreams.livedOn]?.toString())); put("photoId", str(d[com.couplesapp.models.Dreams.photoId]))
+                    })
+                }
+            }
+            putJsonArray("goals") {
+                goals.forEach { g ->
+                    add(buildJsonObject {
+                        put("by", who(g[com.couplesapp.models.Goals.ownerId], me)); put("title", g[com.couplesapp.models.Goals.title]); put("nextStep", g[com.couplesapp.models.Goals.step])
+                        put("status", g[com.couplesapp.models.Goals.status]); put("createdAt", g[com.couplesapp.models.Goals.createdAt].toString())
+                        put("doneAt", str(g[com.couplesapp.models.Goals.doneAt]?.toString()))
+                        putJsonArray("cheers") {
+                            cheers[g[com.couplesapp.models.Goals.id].value].orEmpty().forEach { c ->
+                                add(buildJsonObject { put("by", who(c[com.couplesapp.models.GoalCheers.fromId], me)); put("kind", c[com.couplesapp.models.GoalCheers.kind]); put("at", c[com.couplesapp.models.GoalCheers.createdAt].toString()) })
+                            }
+                        }
+                    })
+                }
+            }
+            putJsonArray("yearTalks") {
+                talks.forEach { t -> add(buildJsonObject { put("anniversary", t[com.couplesapp.models.YearTalks.occurrence].toString()); put("years", t[com.couplesapp.models.YearTalks.years]); put("at", t[com.couplesapp.models.YearTalks.createdAt].toString()) }) }
+            }
+        }
+    }
+
     /** Punkte: dein Stand mit allen Buchungen auf deinem Stand, der Stand des Partners (nur die Zahl), Angebote, Käufe, Wiedergutmachungen und Zubehör. */
     private fun points(coupleId: UUID, me: UUID, partnerId: UUID): JsonElement {
         val entries = transaction {
@@ -514,7 +553,8 @@ object ExportBuilder {
             appendLine("quiz.json            Quizfragen, die du beantwortet hast, und eure eigenen Quizzes")
             appendLine("lists.json           Eure Listen mit allen Punkten (ohne Reservierungen eigener Wünsche)")
             appendLine("countdowns.json      Eure Countdowns")
-            appendLine("points.json          Dein Punktestand mit allen Buchungen, Shop-Angebote, Käufe, Wiedergutmachungen und Zubehör")
+            appendLine("points.json          Euer gemeinsames Sparschwein mit allen Buchungen, der Wunschzettel, Zubehör und Überraschungen")
+            appendLine("dreams.json          Eure Pinnwand: gemeinsame Träume, die Ziele von euch beiden mit den Anfeuerungen und eure Jahresgespräche")
             appendLine("pet.json             Euer Haustier")
             appendLine("streak.json          Tage, an denen jemand von euch etwas getan hat")
             appendLine("activity.json        Alles, was in der App passiert ist (wer, was, wann), ohne Inhalte von Nachrichten; ältere Einträge als etwa 13 Monate fallen aus dem Protokoll")
@@ -544,7 +584,8 @@ object ExportBuilder {
             appendLine("quiz.json            Quiz questions you answered, and your own quizzes")
             appendLine("lists.json           Your lists with all items (without reservations of your own wishes)")
             appendLine("countdowns.json      Your countdowns")
-            appendLine("points.json          Your points balance with all bookings, shop offers, purchases, amends and accessories")
+            appendLine("points.json          Your shared piggy bank with all bookings, the wish list, accessories and surprises")
+            appendLine("dreams.json          Your pinboard: shared dreams, both of your goals with the cheers, and your yearly talks")
             appendLine("pet.json             Your pet")
             appendLine("streak.json          Days on which one of you did something")
             appendLine("activity.json        Everything that happened in the app (who, what, when), without message contents; entries older than about 13 months drop out of the log")

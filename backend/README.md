@@ -169,6 +169,26 @@ nur als Klasse im Log (nie Adresse oder Code). Als E-Mail-Adresse gilt nur `name
 - Die App spricht nur https (Debug-Builds dürfen http), speichert die Tokens mit einem Schlüssel im Android Keystore verschlüsselt und
   nimmt nichts in Backups auf. Zertifikats-Pinning gibt es bewusst nicht: Bei eigenen Servern mit wechselnden Zertifikaten würde es aussperren.
 
+## Pinnwand: Träume, Ziele, Jahresgespräch
+
+Die Pinnwand (Roadmap Punkt 21) hängt in der Küche der App. Bewusst ohne Punkte und ohne Fristen, die ablaufen; Meldungen tragen nie den Text eines Traums oder Ziels. Tabellen `dreams`, `goals`, `goal_cheers`, `year_talks`; Regeln in `routes/DreamsMath.kt`.
+
+| Aufruf | Zweck |
+|---|---|
+| `GET /dreams` | Gemeinsame Träume (offene zuerst, dann die erlebten, 40) mit `status` `dream`/`plan`/`lived`, Termin des Countdowns (`planDate`), Tag und Foto des Erlebten; dazu `yearTalk` (Fenster offen, schon geführt, Zahlen des Jahres) |
+| `POST /dreams` `{"title":"≤80","category":"travel\|exp\|home\|learn\|family\|other","horizon":"year\|five\|someday"}` | Traum anpinnen; gehört sofort beiden, ohne Annehmen; höchstens 60 offene je Paar; Meldung `dreams`/`added` |
+| `PUT /dreams/{id}`, `DELETE /dreams/{id}` | ändern (Text, Art, Horizont) und löschen, beide dürfen |
+| `POST /dreams/{id}/plan` `{"date"}` | Termin (heute bis 2100): legt einen Countdown an (Titel des Traums, Symbol nach Art) oder verschiebt den bestehenden; wird der Countdown gelöscht, gilt der Traum wieder als geträumt |
+| `POST /dreams/{id}/lived` `{"date","photoId"?}` | erlebt (Tag nicht in der Zukunft, Foto der Erinnerungen als UUID); wird ein Moment `dream` in `GET /moments`; Meldung `dreams`/`lived` |
+| `POST /dreams/{id}/reopen` | doch noch nicht erlebt: wieder geträumt |
+| `POST /dreams/year/done` | Jahresgespräch geführt (nur im Fenster von 7 Tagen vor bis 14 Tagen nach dem Jahrestag, ab dem ersten Jahr, einmal je Jahrestag); wird ein Moment `talk` |
+| `GET /goals` | Ziele: meine offenen, die offenen des Partners, geschaffte beider (40), je mit den letzten fünf Anfeuerungen und `cheeredToday` |
+| `POST /goals` `{"title":"≤80","step":"≤120"?}`, `PUT/DELETE /goals/{id}` | eigene Ziele (höchstens 10 offene je Person); nur die eigene Person ändert und löscht |
+| `POST /goals/{id}/done\|reopen` | eigenes Ziel geschafft (Meldung `dreams`/`goal_done`) oder wieder offen |
+| `POST /goals/{id}/cheer` `{"kind":"can\|proud\|help"}` | Ziel der anderen Person anfeuern; dieselbe Reaktion zählt je Tag einmal; Meldung `dreams`/`cheer` mit `cheer` = Art |
+
+Alle Änderungen schicken der anderen Person sonst die stille Meldung `dreams`/`changed` (die App lädt nach). Rate-Limits: 120 Änderungen und 60 Anfeuerungen je Stunde und Person. Export: `dreams.json`. Löschen: `deleteDreamsData` bei Konto- und Paarlöschung (Countdowns geplanter Träume löscht `deleteCountdownData`). Prüfen: `DreamsMathTest`, `e2e/dreams_e2e.py`.
+
 ## Aktualisierung in der App
 
 Das Release legt die signierte APK in das Server-Image (`/app/app-dist/CouplesApp-<x.y.z>.apk` samt `.sha256`; `release.yml`, Job `docker`). Angemeldete Nutzer fragen `GET /app/update` (`{version, size, sha256}`, ohne APK `{"version": null}`) und laden `GET /app/update/apk` (höchstens sechs Downloads je Stunde und Person, `X-Content-SHA256` im Kopf). Es gilt die höchste Version im Verzeichnis; eine von Hand abgelegte Datei erscheint nach spätestens fünf Minuten. Wer das Image selbst baut, legt die APK nach `backend/app-dist/` (vor dem Build) oder hängt einen Ordner ein und setzt `APP_DIST_DIR`. Prüfen: `AppDistTest`, `e2e/update_e2e.py` (mit `APP_DIST_DIR` des laufenden Backends).

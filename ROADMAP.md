@@ -334,8 +334,10 @@ Was eine Beziehung auf Dauer lebendig hält und wie CouplesApp dabei abschneidet
 - Angebote verlieren ihren Preis und werden ein Wunschzettel („Was ich mir von dir wünsche“); Gutscheine über BonBon bleiben, ohne Punkte.
 - Anzupassen: Sparschwein, Punkte-Seite, Widget, Rückblick, Export, Meldungen, Regeln, `PointsEngine`. Vor dem Entwurf entscheiden: Bleibt das heutige Spiel als ausdrücklicher Spaß-Modus wählbar?
 
-### 21. Träume und Ziele (L, Design) – offen
+### 21. Träume und Ziele (L, Design) – ✅ umgesetzt
 **Stärkt:** gemeinsame Bedeutung und den Michelangelo-Effekt (Prinzip 8), Leitlinien 9 und 13.
+
+**Stand (27.11.2026):** Die Pinnwand hängt in der Küche zwischen Fenster und Theke (Schild, Zeile in der Liste und im Verteiler „Ihr zwei“). Träume gehören beiden ohne Annehmen, mit Horizont und Stand; „Termin festlegen“ legt einen Countdown an, „Erlebt!“ nimmt Tag und freiwillig ein Foto der Erinnerungen und wird ein Moment in der Zeitleiste. Ziele je Person ohne Frist, mit nächstem kleinen Schritt; die andere Person feuert mit drei festen Reaktionen an (Grundstein für Punkt 27). Das Jahresgespräch öffnet sich sieben Tage vor bis zwei Wochen nach dem Jahrestag (Heute-Karte und Karte auf der Pinnwand): das Jahr in Zahlen, drei Fragen zum Reden ohne Handy, Träume fürs nächste Jahr, danach ein Moment. Ohne Punkte, Meldungen ohne Text, Export `dreams.json`. Die Kühlschrank-Uhr bleibt.
 - Gemeinsame Träume mit Horizont (dieses Jahr, in fünf Jahren, irgendwann) und Stand (geträumt, geplant, erlebt); ein erlebter Traum wird ein Moment in der Zeitleiste.
 - Persönliche Ziele je Person; der andere kann anfeuern (feste Reaktionen, siehe Punkt 27). Ziele haben keine Fristen, die ablaufen.
 - Jahresgespräch am Jahrestag (vom Countdown angestoßen): Was haben wir erlebt, was nehmen wir uns vor.

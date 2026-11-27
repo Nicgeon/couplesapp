@@ -18,6 +18,8 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Pets
+import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -68,6 +70,7 @@ fun momentTitle(m: MomentItem): String = when (m.kind) {
             else -> t(R.string.moment_pet_returned, name)
         }
     }
+    "talk" -> tPlural(R.plurals.moment_year_talk, m.n)
     else -> m.text.orEmpty()
 }
 
@@ -76,6 +79,8 @@ fun momentNote(m: MomentItem): String? = when {
     m.kind == "milestone" && m.code == "streak" -> t(R.string.moment_streak_note)
     m.kind == "milestone" && m.code == "anniversary" -> t(R.string.moment_anniversary_note)
     m.kind == "milestone" && m.code == "joined" -> t(R.string.moment_joined_note)
+    m.kind == "dream" -> t(R.string.moment_dream_note)
+    m.kind == "talk" -> t(R.string.moment_talk_note)
     else -> null
 }
 
@@ -145,6 +150,8 @@ fun MomentCard(m: MomentItem, partnerName: String, expanded: Boolean, onToggle: 
 private fun momentIcon(m: MomentItem): Pair<ImageVector, Color> {
     return when {
         m.kind == "pet" -> Icons.Outlined.Pets to Color(0xFF7A52D6)
+        m.kind == "dream" -> Icons.Outlined.PushPin to Color(0xFF1B717C)
+        m.kind == "talk" -> Icons.Outlined.Forum to Color(0xFFB9741A)
         m.code == "streak" -> Icons.Outlined.Spa to Color(0xFF3F8A66)
         m.code == "anniversary" -> Icons.Outlined.AutoAwesome to Color(0xFFB8325F)
         else -> Icons.Outlined.Favorite to Color(0xFFB8325F)

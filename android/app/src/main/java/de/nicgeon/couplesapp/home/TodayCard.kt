@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.HourglassTop
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material.icons.outlined.QuestionAnswer
@@ -70,6 +71,7 @@ private fun todayLook(kind: TodayKind): TodayLook {
         TodayKind.PET -> TodayLook(Icons.Outlined.Pets, e.rose, onStrong)
         TodayKind.STREAK -> TodayLook(Icons.Outlined.Eco, e.sage, onStrong)
         TodayKind.REVIEW -> TodayLook(Icons.Outlined.MailOutline, e.rose, onStrong)
+        TodayKind.YEAR_TALK -> TodayLook(Icons.Outlined.Forum, e.honey, Color(0xFF251B3A))
         TodayKind.VOUCHER -> TodayLook(Icons.Outlined.ConfirmationNumber, e.rose, onStrong)
         TodayKind.COUNTDOWN -> TodayLook(Icons.Outlined.HourglassTop, e.dusk, onStrong)
     }

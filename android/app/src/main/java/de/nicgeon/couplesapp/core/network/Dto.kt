@@ -252,7 +252,9 @@ data class MomentItem(
     val kind: String, val day: String, val code: String? = null, val n: Int = 0,
     val text: String? = null, val myAnswer: String? = null, val partnerAnswer: String? = null, val askedBy: String? = null, val petName: String? = null,
     /** Bei Partien (kind "game", code = Art): der Ausgang aus Sicht der Person: win, lose, draw oder done. */
-    val result: String? = null
+    val result: String? = null,
+    /** Bei erlebten Träumen (kind "dream", code = Art): das Foto der Erinnerungen, falls eines gewählt wurde. */
+    val photoId: String? = null
 )
 
 /** Ein Tag im Stimmungsverlauf: das letzte Gefühl, das jede Person an diesem Tag gesetzt hat (null: nichts gesetzt). */

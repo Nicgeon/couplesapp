@@ -7,7 +7,7 @@ import de.nicgeon.couplesapp.countdown.relativeDays
 
 /** Wohin eine Zeile der Verteiler-Seiten führt. */
 internal enum class HubTarget {
-    DAILY, STREAK, PET, QUIZ, GAMES, LISTS, COUNTDOWN, POINTS, VOUCHERS,
+    DAILY, STREAK, PET, QUIZ, GAMES, LISTS, COUNTDOWN, POINTS, VOUCHERS, DREAMS,
     MEMORIES, MEMORY_SETTINGS, REVIEW, MOOD_HISTORY, GAMES_HISTORY,
 
     // Die Zeilen des Kontos nutzen dieselben Zeilen wie die Verteiler (siehe `AccountScreen`); `HomeScreen.openFromHub` bekommt sie nie zu sehen
@@ -95,6 +95,7 @@ internal fun togetherGroups(f: HubFacts): List<HubGroup> {
         HubGroup(
             t(R.string.hub_group_plan), listOf(
                 HubRow(HubTarget.LISTS, t(R.string.lists_title), t(R.string.lists_home_subtitle)),
+                HubRow(HubTarget.DREAMS, t(R.string.dreams_title), t(R.string.dreams_list_subtitle)),
                 HubRow(HubTarget.COUNTDOWN, t(R.string.countdown_title), countdownSub, countdownChip)
             )
         ),

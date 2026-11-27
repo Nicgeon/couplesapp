@@ -94,7 +94,9 @@ object WidgetTarget {
     const val POINTS = "points"
     /** Die Story des Wochenrückblicks (Meldung „Euer Wochenrückblick ist da“) */
     const val REVIEW = "review"
-    val ALL = setOf(HOME, MOOD, STREAK, PET, DAILY, COUNTDOWN, QUIZ, KITCHEN, TOUCH, MEMORIES, POINTS, REVIEW)
+    /** Die Pinnwand in der Küche (Meldungen zu Träumen und Zielen) */
+    const val DREAMS = "dreams"
+    val ALL = setOf(HOME, MOOD, STREAK, PET, DAILY, COUNTDOWN, QUIZ, KITCHEN, TOUCH, MEMORIES, POINTS, REVIEW, DREAMS)
     fun isValid(target: String?): Boolean = target != null && target in ALL
 }
 

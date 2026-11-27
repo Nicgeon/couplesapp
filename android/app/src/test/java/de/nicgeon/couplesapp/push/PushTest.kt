@@ -503,3 +503,22 @@ class PushPointsTextTest {
         assertTrue(!text.contains("GEHEIM"))
     }
 }
+
+class PushDreamsTextTest {
+    @org.junit.Before fun strings() = de.nicgeon.couplesapp.TestStrings.install()
+
+    private fun ev(json: String) = PushPayload.parse(json)!!
+
+    @Test fun `Pinnwand - nie der Text, beim Anfeuern die feste Reaktion`() {
+        assertEquals("Ben hat einen Traum angepinnt", ev("""{"type":"dreams","action":"added","name":"Ben","title":"GEHEIM"}""").body())
+        assertEquals("Ben feuert dich an: Stolz auf dich", ev("""{"type":"dreams","action":"cheer","cheer":"proud","name":"Ben"}""").body())
+        assertEquals("Dein Schatz hat ein Ziel geschafft", ev("""{"type":"dreams","action":"goal_done"}""").body())
+        // Eine unbekannte Reaktion wird nicht übernommen, der Text fällt auf „Du schaffst das“ zurück
+        assertNull(ev("""{"type":"dreams","action":"cheer","cheer":"frei erfunden"}""").cheer)
+        assertEquals("Neues an eurer Pinnwand", ev("""{"type":"dreams","action":"zukunft"}""").body())
+    }
+
+    @Test fun `Pinnwand - still bei changed, sonst zur Pinnwand`() {
+        assertEquals(de.nicgeon.couplesapp.notify.NotifOpen.target(de.nicgeon.couplesapp.widget.WidgetTarget.DREAMS), PushHandler.openFor(ev("""{"type":"dreams","action":"lived"}""")))
+    }
+}

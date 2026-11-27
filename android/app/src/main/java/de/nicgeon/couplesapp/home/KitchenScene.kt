@@ -47,6 +47,8 @@ fun KitchenScene(
     onJar: () -> Unit,
     onTable: () -> Unit,
     onGames: () -> Unit = {},
+    /** Pinnwand zwischen Fenster und Theke: Träume und Ziele */
+    onBoard: () -> Unit = {},
     onDoor: () -> Unit,
     /** Platz oben für Karte und Raumwechsler: die Szene schrumpft nur, soweit er nicht ohnehin frei ist */
     topInset: androidx.compose.ui.unit.Dp = 0.dp,
@@ -95,6 +97,12 @@ fun KitchenScene(
             description = if (state.dailyOpen) t(R.string.daily_note_open) else t(R.string.kitchen_fridge_desc), onClick = use("fridge", onFridge)
         ) { withTransform({ translate(-12f, -268f) }) { drawFridge(extras, state.dailyOpen, notePulse) } }
 
+        // Pinnwand zwischen Fenster und Arbeitsplatte: Träume und Ziele
+        RoomObject(
+            BOARD_X - 6f, BOARD_Y - 4f, BOARD_W + 12f, BOARD_H + 8f, s, originX, originY,
+            description = t(R.string.dreams_board_desc), onClick = use("board", onBoard)
+        ) { withTransform({ translate(-(BOARD_X - 6f), -(BOARD_Y - 4f)) }) { drawCorkboard(extras.isDark) } }
+
         // Ideenglas auf der Arbeitsplatte: gemeinsame Listen
         RoomObject(
             328f, 408f, 62f, 64f, s, originX, originY,
@@ -132,7 +140,8 @@ fun KitchenScene(
         RoomTags(
             room = 1, visible = state.tags, partnerName = state.partnerName, s = s, originX = originX, originY = originY,
             actions = mapOf(
-                "fridge" to use("fridge", onFridge), "jar" to use("jar", onJar), "games" to use("games", onGames), "table" to use("table", onTable)
+                "fridge" to use("fridge", onFridge), "jar" to use("jar", onJar), "games" to use("games", onGames), "table" to use("table", onTable),
+                "board" to use("board", onBoard)
             )
         )
     }
@@ -303,6 +312,53 @@ private fun DrawScope.drawKitchenCounter(k: KitchenColors) {
         drawPath(Path().apply { moveTo(4f, 34f); lineTo(8f, 12f); quadraticBezierTo(18f, 4f, 28f, 12f); lineTo(32f, 34f); close() }, k.primary)
         drawPath(Path().apply { moveTo(30f, 18f); quadraticBezierTo(40f, 18f, 38f, 28f) }, k.primary, style = Stroke(3f, cap = StrokeCap.Round))
         rr(k.top, 12f, 4f, 12f, 4f, 2f)
+    }
+}
+
+/** Lage der Pinnwand (Entwurf): zwischen Fensterbank und Wasserkocher, über dem Ideenglas. */
+internal const val BOARD_X = 262f
+internal const val BOARD_Y = 340f
+internal const val BOARD_W = 120f
+internal const val BOARD_H = 62f
+
+/**
+ * Die Pinnwand (Entwurf „Träume und Ziele“): Holzrahmen, Kork und vier angepinnte Zettel, einer davon ein Foto. Feststehend, ohne Bewegung.
+ * Gezeichnet in Entwurfskoordinaten (die Szene verschiebt und skaliert).
+ */
+internal fun DrawScope.drawCorkboard(dark: Boolean) {
+    val k = KitchenColors(dark)
+    val cork = if (dark) Color(0xFFA87A4A) else Color(0xFFDDAE73)
+    val corkDot = if (dark) Color(0xFF8E6338) else Color(0xFFC99A60)
+    val paper = if (dark) 0.92f else 1f
+    val x = BOARD_X; val y = BOARD_Y
+    rr(Color.Black, x + 2f, y + 4f, BOARD_W, BOARD_H, 7f, alpha = if (dark) 0.3f else 0.12f)
+    rr(k.wood, x, y, BOARD_W, BOARD_H, 7f)
+    rr(cork, x + 5f, y + 5f, BOARD_W - 10f, BOARD_H - 10f, 4f)
+    for ((dx, dy) in listOf(12f to 10f, 30f to 52f, 56f to 14f, 80f to 54f, 104f to 12f, 94f to 38f, 38f to 40f, 14f to 40f)) drawCircle(corkDot, 1.2f, Offset(x + dx, y + dy))
+    // Zettel in Rosé mit Zeilen
+    withTransform({ rotate(-5f, Offset(x + 26f, y + 24f)) }) {
+        rr(Color(0xFFFBE3EA), x + 11f, y + 10f, 30f, 25f, 2f, alpha = paper)
+        for ((i, w) in listOf(20f, 15f, 18f).withIndex()) drawLine(k.rose.copy(alpha = 0.7f), Offset(x + 15f, y + 17f + i * 5f), Offset(x + 15f + w, y + 17f + i * 5f), 1.5f, StrokeCap.Round)
+    }
+    drawCircle(k.rose, 3f, Offset(x + 26f, y + 11f))
+    // Foto (Polaroid) mit Himmel, Sonne und Hügel
+    withTransform({ rotate(4f, Offset(x + 62f, y + 30f)) }) {
+        rr(Color.White, x + 46f, y + 9f, 32f, 37f, 2f, alpha = paper)
+        rr(Color(0xFFBFD8F0), x + 49f, y + 12f, 26f, 21f)
+        drawCircle(Color(0xFFFBE7A8), 3.5f, Offset(x + 68f, y + 18f))
+        drawPath(Path().apply { moveTo(x + 49f, y + 33f); lineTo(x + 58f, y + 25f); lineTo(x + 65f, y + 30f); lineTo(x + 75f, y + 23f); lineTo(x + 75f, y + 33f); close() }, Color(0xFF4F8A66))
+    }
+    drawCircle(k.primary, 3f, Offset(x + 62f, y + 10f))
+    // Zettel in Salbei
+    withTransform({ rotate(-3f, Offset(x + 98f, y + 28f)) }) {
+        rr(Color(0xFFE1F1E8), x + 85f, y + 12f, 26f, 29f, 2f, alpha = paper)
+        for ((i, w) in listOf(18f, 12f, 16f).withIndex()) drawLine(k.sage.copy(alpha = 0.75f), Offset(x + 89f, y + 20f + i * 5f), Offset(x + 89f + w, y + 20f + i * 5f), 1.5f, StrokeCap.Round)
+    }
+    drawCircle(k.honey, 3f, Offset(x + 98f, y + 13f))
+    // kleiner Merkzettel unten links
+    withTransform({ rotate(6f, Offset(x + 24f, y + 46f)) }) {
+        rr(Color(0xFFFFF3DD), x + 12f, y + 39f, 24f, 14f, 2f, alpha = paper)
+        drawLine(Color(0xFFB9741A), Offset(x + 16f, y + 46f), Offset(x + 31f, y + 46f), 1.5f, StrokeCap.Round)
     }
 }
 

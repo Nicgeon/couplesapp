@@ -102,6 +102,7 @@ fun HomeScreen(viewModel: AppViewModel) {
             de.nicgeon.couplesapp.widget.WidgetTarget.MEMORIES -> TAB_MEMORIES
             de.nicgeon.couplesapp.widget.WidgetTarget.POINTS -> TAB_POINTS
             de.nicgeon.couplesapp.widget.WidgetTarget.REVIEW -> TAB_RECAP
+            de.nicgeon.couplesapp.widget.WidgetTarget.DREAMS -> TAB_DREAMS
             else -> TAB_START
         })
         // Wie der Vogel auf dem Bilderrahmen: die Story der Woche, die gerade bereitliegt
@@ -208,6 +209,8 @@ fun HomeScreen(viewModel: AppViewModel) {
                     onOpenMemories = { go(TAB_MEMORIES) },
                     onOpenDaily = { go(TAB_DAILY) },
                     onOpenLists = { go(TAB_LISTS) },
+                    onOpenDreams = { go(TAB_DREAMS) },
+                    onOpenYearTalk = { viewModel.requestYearTalk(); go(TAB_DREAMS) },
                     onOpenCountdown = { go(TAB_COUNTDOWN) },
                     onOpenPoints = { go(TAB_POINTS) },
                     onOpenMoodHistory = { go(TAB_MOOD_HISTORY) },
@@ -233,6 +236,9 @@ fun HomeScreen(viewModel: AppViewModel) {
                 }
                 TAB_MOOD_HISTORY -> viewModel.token?.let { token ->
                     de.nicgeon.couplesapp.mood.MoodHistoryScreen(viewModel = viewModel, token = token, partnerName = touchPartnerName, onBack = back)
+                }
+                TAB_DREAMS -> viewModel.token?.let { token ->
+                    de.nicgeon.couplesapp.dreams.DreamsScreen(viewModel = viewModel, token = token, onBack = back)
                 }
                 TAB_LISTS -> viewModel.token?.let { token ->
                     de.nicgeon.couplesapp.lists.ListsScreen(viewModel = viewModel, token = token, onBack = back)
@@ -263,6 +269,15 @@ fun HomeScreen(viewModel: AppViewModel) {
     }
     // Der Berühren-Knopf ragt über die Leiste hinaus: eigene Ebene, unter den Blättern der Berührungen
     if (!viewModel.gameFocus) RaisedTouchFab()
+    // Das Jahresgespräch für die Heute-Karte: beim Start und bei jeder Pinnwand-Meldung (nur Zustände, nie Inhalte)
+    viewModel.token?.let { token ->
+        LaunchedEffect(token) {
+            viewModel.apiClient.dreams(token).onSuccess { viewModel.yearTalk = it.yearTalk }
+            de.nicgeon.couplesapp.push.PushBus.events.collect { e ->
+                if (e.type == de.nicgeon.couplesapp.push.PushEventType.DREAMS) viewModel.apiClient.dreams(token).onSuccess { viewModel.yearTalk = it.yearTalk }
+            }
+        }
+    }
     // Neue App-Version auf dem Server? (beim Start und beim Zurückkehren, höchstens alle sechs Stunden; die Karte steht auf der Startseite)
     de.nicgeon.couplesapp.update.UpdateChecks(viewModel.update, viewModel.token)
     // Eine Einladung oder „du bist dran“, während die App offen ist (dann zeigt Android keine Mitteilung)

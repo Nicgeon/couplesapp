@@ -109,6 +109,8 @@ fun LivingRoomScreen(
     onOpenDaily: () -> Unit = {},
     onOpenReview: () -> Unit = {},
     onOpenLists: () -> Unit = {},
+    onOpenDreams: () -> Unit = {},
+    onOpenYearTalk: () -> Unit = {},
     onOpenCountdown: () -> Unit = {},
     onOpenPoints: () -> Unit = {},
     onOpenMoodHistory: () -> Unit = {},
@@ -214,7 +216,8 @@ fun LivingRoomScreen(
             partnerName = partnerName, gameInvites = openGames.invites, gameTurns = openGames.turns, gameKind = openGames.kind,
             dailyOpen = dailyOpen, petName = pet?.name, petStatus = pet?.status ?: "OK", plantWilt = state.plantWilt, reviewNew = state.reviewNew,
             vouchersToConfirm = vouchersToConfirm, countdownDays = nextCountdown?.days, countdownName = nextCountdown?.name,
-            countdownDismissed = viewModel.countdownBannerDismissed == bannerKey && bannerKey != null
+            countdownDismissed = viewModel.countdownBannerDismissed == bannerKey && bannerKey != null,
+            yearTalkYears = viewModel.yearTalk?.takeIf { it.due && !it.done }?.years ?: 0
         )
     )
     var showToday by remember { mutableStateOf(false) }
@@ -227,6 +230,7 @@ fun LivingRoomScreen(
             TodayKind.PET -> onOpenPet()
             TodayKind.STREAK -> showStreak = true
             TodayKind.REVIEW -> onOpenReview()
+            TodayKind.YEAR_TALK -> onOpenYearTalk()
             TodayKind.VOUCHER -> onOpenVouchers()
             TodayKind.COUNTDOWN -> onOpenCountdown()
         }
@@ -272,6 +276,7 @@ fun LivingRoomScreen(
                 onDaily = onOpenDaily,
                 onReview = onOpenReview,
                 onLists = onOpenLists,
+                onDreams = onOpenDreams,
                 onCountdown = onOpenCountdown,
                 onPoints = onOpenPoints,
                 onGames = onOpenGames,
@@ -338,6 +343,7 @@ fun LivingRoomScreen(
                         state = state,
                         onFridge = onOpenDaily,
                         onJar = onOpenLists,
+                        onBoard = onOpenDreams,
                         onTable = onOpenVouchers,
                         onGames = onOpenGames,
                         onDoor = { throughDoor(0) },

@@ -258,6 +258,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return requested
     }
 
+    /** Das Jahresgespräch der Pinnwand (für die Heute-Karte): geladen beim Start und mit der Pinnwand; null, solange unbekannt. */
+    var yearTalk by mutableStateOf<de.nicgeon.couplesapp.dreams.YearTalk?>(null)
+
+    /** Die Heute-Karte öffnet die Pinnwand gleich mit dem Jahresgespräch (eingelöst von der Pinnwand). */
+    var pendingYearTalk by mutableStateOf(false)
+
+    fun requestYearTalk() { pendingYearTalk = true }
+
+    fun consumeYearTalkRequest(): Boolean {
+        val requested = pendingYearTalk
+        pendingYearTalk = false
+        return requested
+    }
+
     /** Ein erfüllter Wunsch: die Punkte-Seite öffnet gleich den Wunschzettel (eingelöst von der Punkte-Seite). */
     var pendingWishesOpen by mutableStateOf(false)
 
@@ -679,6 +693,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         onboardingStep = OnboardingStep.WELCOME
         export.clear()
         update.clear()
+        yearTalk = null
         viewModelScope.launch {
             // Erst die BonBon-Sitzung beenden und den Gutschein-Cache leeren (liest das Token noch),
             // dann die Login-Daten löschen.

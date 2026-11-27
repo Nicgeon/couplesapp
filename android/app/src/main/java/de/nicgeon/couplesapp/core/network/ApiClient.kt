@@ -439,6 +439,52 @@ class ApiClient(
         client.get("$baseUrl/account/export/summary") { auth(token) }.body()
     }
 
+    // --- Pinnwand: Träume, Ziele, Jahresgespräch ---
+
+    suspend fun dreams(token: String): Result<de.nicgeon.couplesapp.dreams.DreamsOverview> = runCatching { client.get("$baseUrl/dreams") { auth(token) }.body() }
+
+    suspend fun addDream(token: String, body: de.nicgeon.couplesapp.dreams.DreamRequest): Result<de.nicgeon.couplesapp.dreams.DreamsOverview> = runCatching {
+        client.post("$baseUrl/dreams") { auth(token); contentType(ContentType.Application.Json); setBody(body) }.body()
+    }
+
+    suspend fun editDream(token: String, id: String, body: de.nicgeon.couplesapp.dreams.DreamRequest): Result<de.nicgeon.couplesapp.dreams.DreamsOverview> = runCatching {
+        client.put("$baseUrl/dreams/$id") { auth(token); contentType(ContentType.Application.Json); setBody(body) }.body()
+    }
+
+    suspend fun deleteDream(token: String, id: String): Result<de.nicgeon.couplesapp.dreams.DreamsOverview> = runCatching { client.delete("$baseUrl/dreams/$id") { auth(token) }.body() }
+
+    /** Termin festlegen oder verschieben: der Server legt den Countdown an. */
+    suspend fun planDream(token: String, id: String, date: String): Result<de.nicgeon.couplesapp.dreams.DreamsOverview> = runCatching {
+        client.post("$baseUrl/dreams/$id/plan") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.dreams.DreamPlanRequest(date)) }.body()
+    }
+
+    suspend fun livedDream(token: String, id: String, date: String, photoId: String?): Result<de.nicgeon.couplesapp.dreams.DreamsOverview> = runCatching {
+        client.post("$baseUrl/dreams/$id/lived") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.dreams.DreamLivedRequest(date, photoId)) }.body()
+    }
+
+    suspend fun reopenDream(token: String, id: String): Result<de.nicgeon.couplesapp.dreams.DreamsOverview> = runCatching { client.post("$baseUrl/dreams/$id/reopen") { auth(token) }.body() }
+
+    suspend fun yearTalkDone(token: String): Result<de.nicgeon.couplesapp.dreams.DreamsOverview> = runCatching { client.post("$baseUrl/dreams/year/done") { auth(token) }.body() }
+
+    suspend fun goals(token: String): Result<de.nicgeon.couplesapp.dreams.GoalsOverview> = runCatching { client.get("$baseUrl/goals") { auth(token) }.body() }
+
+    suspend fun addGoal(token: String, body: de.nicgeon.couplesapp.dreams.GoalRequest): Result<de.nicgeon.couplesapp.dreams.GoalsOverview> = runCatching {
+        client.post("$baseUrl/goals") { auth(token); contentType(ContentType.Application.Json); setBody(body) }.body()
+    }
+
+    suspend fun editGoal(token: String, id: String, body: de.nicgeon.couplesapp.dreams.GoalRequest): Result<de.nicgeon.couplesapp.dreams.GoalsOverview> = runCatching {
+        client.put("$baseUrl/goals/$id") { auth(token); contentType(ContentType.Application.Json); setBody(body) }.body()
+    }
+
+    suspend fun deleteGoal(token: String, id: String): Result<de.nicgeon.couplesapp.dreams.GoalsOverview> = runCatching { client.delete("$baseUrl/goals/$id") { auth(token) }.body() }
+
+    /** [action]: done oder reopen. */
+    suspend fun goalAction(token: String, id: String, action: String): Result<de.nicgeon.couplesapp.dreams.GoalsOverview> = runCatching { client.post("$baseUrl/goals/$id/$action") { auth(token) }.body() }
+
+    suspend fun cheerGoal(token: String, id: String, kind: String): Result<de.nicgeon.couplesapp.dreams.GoalsOverview> = runCatching {
+        client.post("$baseUrl/goals/$id/cheer") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.dreams.CheerRequest(kind)) }.body()
+    }
+
     /** Welche App-Version der Server mitbringt (Aktualisierung in der App). */
     suspend fun appUpdate(token: String): Result<de.nicgeon.couplesapp.update.AppUpdateInfo> = runCatching { client.get("$baseUrl/app/update") { auth(token) }.body() }
 

@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.Pets
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.QuestionAnswer
 import androidx.compose.material.icons.outlined.Wifi
@@ -94,6 +95,7 @@ private fun hubLook(target: HubTarget): TodayLook {
         HubTarget.GAMES -> TodayLook(Icons.Outlined.SportsEsports, e.violet, e.onViolet)
         HubTarget.GAMES_HISTORY -> TodayLook(Icons.Outlined.EmojiEvents, e.violet, e.onViolet)
         HubTarget.LISTS -> TodayLook(Icons.AutoMirrored.Outlined.ListAlt, e.sage, onStrong)
+        HubTarget.DREAMS -> TodayLook(Icons.Outlined.PushPin, e.rose, onStrong)
         HubTarget.COUNTDOWN -> TodayLook(Icons.Outlined.HourglassTop, e.dusk, onStrong)
         HubTarget.POINTS -> TodayLook(Icons.Outlined.Savings, e.honey, honeyInk)
         HubTarget.VOUCHERS -> TodayLook(Icons.Outlined.ConfirmationNumber, e.rose, onStrong)

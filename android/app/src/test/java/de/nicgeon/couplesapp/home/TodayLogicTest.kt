@@ -25,13 +25,21 @@ class TodayLogicTest {
     @Test fun `alles offen steht in der Rangfolge der Karte`() {
         val all = ben.copy(
             gameInvites = 1, gameTurns = 1, dailyOpen = true, petName = "Mimi", petStatus = "HUNGRY", plantWilt = 1, reviewNew = true,
-            vouchersToConfirm = 1, countdownDays = 0, countdownName = "Urlaub"
+            vouchersToConfirm = 1, countdownDays = 0, countdownName = "Urlaub", yearTalkYears = 3
         )
         assertEquals(
-            listOf(TodayKind.GAME, TodayKind.DAILY, TodayKind.PET, TodayKind.STREAK, TodayKind.REVIEW, TodayKind.VOUCHER, TodayKind.COUNTDOWN),
+            listOf(TodayKind.GAME, TodayKind.DAILY, TodayKind.PET, TodayKind.STREAK, TodayKind.REVIEW, TodayKind.YEAR_TALK, TodayKind.VOUCHER, TodayKind.COUNTDOWN),
             kinds(all)
         )
         assertEquals(TodayKind.entries, kinds(all))
+    }
+
+    @Test fun `das Jahresgespraech steht in der Kueche mit den Jahren`() {
+        val e = todayEntries(ben.copy(yearTalkYears = 3)).single()
+        assertEquals(TodayKind.YEAR_TALK, e.kind)
+        assertEquals(1, e.room)
+        assertEquals("3 Jahre zusammen", e.sub)
+        assertTrue(todayEntries(ben.copy(yearTalkYears = 0)).isEmpty())
     }
 
     @Test fun `ein Spiel nennt die Art, mehrere nennen die Zahl`() {

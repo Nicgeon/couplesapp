@@ -47,7 +47,8 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
     GAME("game", R.string.push_game_generic), // Minispiele; der Text hängt an der Aktion (invite, turn, finished, declined) und der Art des Spiels (kind), nie an Spielinhalten
     PHOTO_SOURCE("photo_source", R.string.push_photo_generic), // Vorschlag für die Fotoquelle; der Text hängt an der Aktion (proposed, accepted, declined), Adresse und Schlüssel stehen nie darin
     TOUCH("touch", R.string.push_touch_kiss), // der Text hängt an der Art (kiss, nudge, think, hug)
-    POINTS("points", R.string.push_points_generic), // der Text hängt an der Aktion (surprise, surprise_opened, wish_fulfilled), siehe PushEvent.pointsBody
+    POINTS("points", R.string.push_points_generic),
+    DREAMS("dreams", R.string.push_dreams_generic), // Pinnwand: added, lived, goal_done, cheer (still: changed), siehe PushEvent.dreamsBody // der Text hängt an der Aktion (surprise, surprise_opened, wish_fulfilled), siehe PushEvent.pointsBody
     COUNTDOWN("countdown", R.string.push_countdown_soon_body); // Titel und Text hängen an der Stufe (d30, d7, d1, d0) und der Art (Jahrestag oder eigener Termin), siehe PushEvent.title und body
 
     val isVoucher: Boolean get() = wire.startsWith("voucher_")
@@ -73,7 +74,9 @@ data class PushEvent(
     /** Das Gefühl bei einer Stimmungsmeldung (fester Bezeichner, nie ein freier Text); kommt nur mit dem Namen. */
     val mood: String? = null,
     /** Bei Punkte-Meldungen die Zahl (Geschenk, Abzug); nie ein Grund oder Angebotsname. */
-    val amount: Int = 0
+    val amount: Int = 0,
+    /** Beim Anfeuern auf der Pinnwand die feste Reaktion (`can`, `proud`, `help`); nie der Text des Ziels. */
+    val cheer: String? = null
 ) {
     /** Zum Entdoppeln: dieselbe Gutschein-Meldung nicht zweimal zeigen. Null bei Ereignissen ohne feste Kennung. */
     val key: String? get() = voucherId?.let { "${type?.wire ?: "unknown"}:$it" }
@@ -90,6 +93,7 @@ data class PushEvent(
     fun body(): String = when {
         isCountdown -> countdownBody()
         type == PushEventType.POINTS -> pointsBody(name)
+        type == PushEventType.DREAMS -> dreamsBody(name)
         type == PushEventType.PHOTO_SOURCE -> photoSourceBody(name)
         type == PushEventType.GAME -> gameBody(name)
         else -> namedBody() ?: t(textRes)
@@ -106,6 +110,18 @@ data class PushEvent(
             "surprise_opened" -> t(R.string.push_points_surprise_opened, n)
             "wish_fulfilled" -> t(R.string.push_points_wish_fulfilled, n)
             else -> t(R.string.push_points_generic)
+        }
+    }
+
+    /** Pinnwand: nie der Text eines Traums oder Ziels; beim Anfeuern die feste Reaktion. Ohne Namen heißt der Absender „Dein Schatz“. */
+    private fun dreamsBody(name: String?): String {
+        val n = name ?: t(R.string.push_partner_fallback)
+        return when (action) {
+            "added" -> t(R.string.push_dreams_added, n)
+            "lived" -> t(R.string.push_dreams_lived, n)
+            "goal_done" -> t(R.string.push_dreams_goal_done, n)
+            "cheer" -> t(R.string.push_dreams_cheer, n, t(de.nicgeon.couplesapp.dreams.DreamsLogic.cheerLabel(cheer.orEmpty())))
+            else -> t(R.string.push_dreams_generic)
         }
     }
 
@@ -229,7 +245,8 @@ object PushPayload {
             get("action")?.takeIf { it.length <= 20 },
             kind = get("kind")?.takeIf { it.length <= 20 }, years = get("years")?.toIntOrNull()?.coerceIn(0, 999) ?: 0,
             name = get("name")?.let(::cleanName), mood = get("mood")?.takeIf { MOOD_CODE.matches(it) },
-            amount = get("amount")?.toIntOrNull()?.coerceIn(0, 9_999) ?: 0
+            amount = get("amount")?.toIntOrNull()?.coerceIn(0, 9_999) ?: 0,
+            cheer = get("cheer")?.takeIf { it in setOf("can", "proud", "help") }
         )
     }
 

@@ -25,10 +25,13 @@ internal const val TAB_TOGETHER = 14
 /** Verteiler „Erinnerungen“: Fotos und Zeitleiste groß, darunter die Rückblicke. */
 internal const val TAB_MEMORY_HUB = 15
 
+/** Die Pinnwand in der Küche: Träume, Ziele und das Jahresgespräch. */
+internal const val TAB_DREAMS = 16
+
 /** Alle Seiten, damit ein Test prüft, dass keine ohne Platz in der Leiste bleibt. */
 internal val ALL_TABS = listOf(
     TAB_START, TAB_QUIZ, TAB_PET, TAB_VOUCHERS, TAB_ACCOUNT, TAB_MEMORIES, TAB_DAILY, TAB_REVIEW, TAB_RECAP, TAB_LISTS, TAB_COUNTDOWN,
-    TAB_POINTS, TAB_MOOD_HISTORY, TAB_GAMES, TAB_TOGETHER, TAB_MEMORY_HUB
+    TAB_POINTS, TAB_MOOD_HISTORY, TAB_GAMES, TAB_TOGETHER, TAB_MEMORY_HUB, TAB_DREAMS
 )
 
 /** Die vier Plätze der Leiste (der Berühren-Knopf in der Mitte ist keine Seite). */
@@ -37,7 +40,7 @@ internal enum class NavSlot { HOME, TOGETHER, MEMORIES, ACCOUNT }
 /** Zu welchem Platz der Leiste eine Seite gehört: nach ihrem Inhalt, nicht danach, woher man kam. */
 internal fun navSlotOf(tab: Int): NavSlot = when (tab) {
     TAB_START -> NavSlot.HOME
-    TAB_TOGETHER, TAB_DAILY, TAB_PET, TAB_QUIZ, TAB_GAMES, TAB_LISTS, TAB_COUNTDOWN, TAB_POINTS, TAB_VOUCHERS -> NavSlot.TOGETHER
+    TAB_TOGETHER, TAB_DAILY, TAB_PET, TAB_QUIZ, TAB_GAMES, TAB_LISTS, TAB_COUNTDOWN, TAB_POINTS, TAB_VOUCHERS, TAB_DREAMS -> NavSlot.TOGETHER
     TAB_MEMORY_HUB, TAB_MEMORIES, TAB_REVIEW, TAB_RECAP, TAB_MOOD_HISTORY -> NavSlot.MEMORIES
     TAB_ACCOUNT -> NavSlot.ACCOUNT
     else -> NavSlot.HOME
@@ -82,6 +85,7 @@ internal fun hubTab(target: HubTarget): Int? = when (target) {
     HubTarget.QUIZ -> TAB_QUIZ
     HubTarget.GAMES, HubTarget.GAMES_HISTORY -> TAB_GAMES
     HubTarget.LISTS -> TAB_LISTS
+    HubTarget.DREAMS -> TAB_DREAMS
     HubTarget.COUNTDOWN -> TAB_COUNTDOWN
     HubTarget.POINTS -> TAB_POINTS
     HubTarget.VOUCHERS -> TAB_VOUCHERS

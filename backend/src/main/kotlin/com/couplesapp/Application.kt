@@ -24,6 +24,7 @@ import com.couplesapp.routes.moodRoutes
 import com.couplesapp.routes.moodSocketRoutes
 import com.couplesapp.routes.dailyRoutes
 import com.couplesapp.routes.reviewRoutes
+import com.couplesapp.routes.weekTalkRoutes
 import com.couplesapp.routes.listRoutes
 import com.couplesapp.routes.touchRoutes
 import com.couplesapp.routes.countdownRoutes
@@ -171,6 +172,7 @@ fun Application.module() {
             gameRoutes()
             gameSocketRoutes()
             reviewRoutes()
+            weekTalkRoutes()
             listRoutes()
             touchRoutes()
             countdownRoutes()

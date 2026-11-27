@@ -135,6 +135,11 @@ object Texts {
             "Ungültiger Traum" to "Invalid dream",
             "Traum nicht gefunden" to "Dream not found",
             "Gerade ist kein Jahresgespräch dran" to "There is no yearly talk due right now",
+            "Du brauchst einen verknüpften Partner für das Wochengespräch" to "You need a linked partner for the weekly talk",
+            "Dieses Wochengespräch ist gerade nicht offen" to "This weekly talk isn't open right now",
+            "Höchstens drei Dinge" to "Three things at most",
+            "Eure Briefe sind schon offen" to "Your letters are already open",
+            "Schreib mindestens ein Ding, das du geschätzt hast" to "Write at least one thing you appreciated",
             "Diesen Traum habt ihr schon erlebt" to "You have already lived this dream",
             "Ungültiges Foto" to "Invalid photo",
             "Ziel nicht gefunden" to "Goal not found",
@@ -235,6 +240,7 @@ object Texts {
             Regex("^Das Ziel braucht einen Text von höchstens (\\d+) Zeichen$") to "A goal needs a text of at most $1 characters",
             Regex("^Der nächste Schritt darf höchstens (\\d+) Zeichen haben$") to "The next step may have at most $1 characters",
             Regex("^Du hast schon (\\d+) offene Ziele$") to "You already have $1 open goals",
+            Regex("^Jede Zeile hat höchstens (\\d+) Zeichen$") to "Each line can have at most $1 characters",
             Regex("^Das Album enthält (\\d+) Einträge, aber Immich liefert keine Bilder\\. Prüft die Berechtigungen asset\\.read und album\\.read\\.$") to
                 "The album contains $1 entries, but Immich returns no images. Check the permissions asset.read and album.read.",
         )

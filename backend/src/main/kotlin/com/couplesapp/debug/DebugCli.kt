@@ -63,6 +63,8 @@ object DebugCli {
           debug points --couple <mail> [--add <n>]
               Zeigt den Stand des gemeinsamen Sparschweins; --add bucht n Punkte dazu (negativ: ab), etwa um den Shop zu prüfen.
               Die Buchung steht im Verlauf als „Debug“.
+          debug since --couple <mail> --weeks <n>
+              Verlegt die Verbindung des Paars n Wochen zurück (1 bis 104), etwa um Rückblick und Wochengespräch früherer Wochen zu prüfen.
           debug tick [--only pets,daily,review,countdowns,decay,…] [--skip decay]
               Führt die stündlichen Arbeiten jetzt aus (Haustier- und Streak-Meldungen, Frage des Tages, Rückblick, Countdowns …).
               Schlüssel: ${CleanupScheduler.JOBS.joinToString(", ") { it.key }}
@@ -89,6 +91,7 @@ object DebugCli {
                 "pet" -> pet(coupleOf(opts), opts, out)
                 "streak" -> streak(coupleOf(opts), opts, out)
                 "points" -> points(coupleOf(opts), opts, out)
+                "since" -> since(coupleOf(opts), opts, out)
                 "tick" -> tick(opts, out)
                 else -> { out("Unbekannter Befehl „$command“.\n\n$HELP"); 1 }
             }.also { PushDispatcher.awaitPending() }
@@ -312,6 +315,16 @@ object DebugCli {
             out("Gebucht: ${if (add > 0) "+" else ""}$add Punkte.")
         }
         out("Sparschwein: ${PointsEngine.balance(c.id)} Punkte.")
+        return 0
+    }
+
+    // ------------------------------------------------------------------------------------------ since
+
+    private fun since(c: Couple, opts: Map<String, String>, out: (String) -> Unit): Int {
+        val weeks = opts["weeks"]?.toLongOrNull()?.takeIf { it in 1..104 } ?: throw DebugError("--weeks <n> braucht eine Zahl von 1 bis 104")
+        val at = java.time.Instant.now().minus(java.time.Duration.ofDays(7 * weeks))
+        transaction { Couples.update({ Couples.id eq c.id }) { it[Couples.createdAt] = at } }
+        out("Verbunden seit: $at")
         return 0
     }
 

@@ -43,6 +43,7 @@ fun deleteCoupleData(coupleId: UUID) {
         deletePointsData(coupleId)
         deleteDreamsData(coupleId)
         deleteWeekTalkData(coupleId)
+        deleteAdventureData(coupleId)
     }
 }
 

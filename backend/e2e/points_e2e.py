@@ -78,7 +78,7 @@ chk("Shop und Wunschzettel ohne Partner 400", req("GET", "/points/shop", solo)[0
 chk("ohne Partner: Fehlertext englisch", "partner" in (req("GET", "/points", solo, lang="en")[1] or {}).get("error", "").lower())
 s, o = req("GET", "/points", anna)
 r = o["rules"]
-chk("Start: Sparschwein leer, Verlauf leer, Woche leer", s == 200 and o["balance"] == 0 and o["history"] == [] and o["amends"] == [] and o["resetPreview"] is None and o["week"] == {"points": 0, "days": 0, "daily": 0, "quiz": 0, "games": 0}, o)
+chk("Start: Sparschwein leer, Verlauf leer, Woche leer", s == 200 and o["balance"] == 0 and o["history"] == [] and o["amends"] == [] and o["resetPreview"] is None and o["week"] == {"points": 0, "days": 0, "daily": 0, "quiz": 0, "games": 0, "adventures": 0}, o)
 chk("Regeln: gemeinsame Aktivitäten, nichts für Zuneigung, kein Schenken", r["streak"] == 5 and r["daily"] == 3 and r["quiz"] == 5 and r["game"] == 3 and r["activityCap"] == 20 and r["pet"] == 0 and r["hug"] == 0 and r["giftMax"] == 0 and r["wishesMax"] == 20, r)
 
 # --- Wege früherer Fassungen: ältere Apps bekommen 410 mit Hinweis ---
@@ -114,7 +114,7 @@ chk("Spiel zu Ende: +6 für beide, egal wer gewonnen hat", bal(anna) == 22 and b
 g = [e for e in ov(ben)["history"] if (e["ref"] or "").startswith("game:")]
 chk("Verlauf: die Partie als eine Zeile mit 6 und der Art des Spiels", len(g) == 1 and g[0]["amount"] == 6 and g[0]["kind"] == "activity" and g[0]["reason"] == "tictactoe", g)
 w = ov(anna)["week"]
-chk("Woche: Punkte, gemeinsame Tage, Antworten, Partien", w == {"points": 22, "days": 1, "daily": 2, "quiz": 0, "games": 1}, w)
+chk("Woche: Punkte, gemeinsame Tage, Antworten, Partien", w == {"points": 22, "days": 1, "daily": 2, "quiz": 0, "games": 1, "adventures": 0}, w)
 # Tageslimit: je Person höchstens 20 aus Aktivitäten. Anna steht bei 3 + 5 + 3 = 11, Ben bei 5 + 3 + 3 = 11; drei Partien füllen beide bis 20.
 for _ in range(3): ttt(ben, anna)
 chk("Tageslimit: je Person 20, zusammen 40", bal(anna) == 40, bal(anna))

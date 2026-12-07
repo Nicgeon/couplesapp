@@ -143,6 +143,9 @@ private fun momentsOf(coupleId: UUID, viewerId: UUID, partnerId: UUID, language:
         out += MomentDto(kind = "talk", day = t[com.couplesapp.models.YearTalks.createdAt].atZone(STREAK_ZONE).toLocalDate().toString(), n = t[com.couplesapp.models.YearTalks.years])
     }
 
+    // Erlebte Abenteuer (Text der Karte in der Sprache der App, Art und Foto)
+    out += adventureMoments(coupleId, language)
+
     // Gespielte Partien (nur Art, Ausgang und Tag; die letzten 500 reichen für die Zeitleiste, der ganze Verlauf steht bei den Minispielen)
     gameResultsOf(coupleId, limit = 500).forEach { r ->
         out += MomentDto(

@@ -136,6 +136,13 @@ object Texts {
             "Traum nicht gefunden" to "Dream not found",
             "Gerade ist kein Jahresgespräch dran" to "There is no yearly talk due right now",
             "Du brauchst einen verknüpften Partner für das Wochengespräch" to "You need a linked partner for the weekly talk",
+            "Du brauchst einen verknüpften Partner für die Abenteuer" to "You need a linked partner for adventures",
+            "Abenteuer nicht gefunden" to "Adventure not found",
+            "Diese Karte gibt es nicht" to "This card doesn't exist",
+            "Ungültige Karte" to "Invalid card",
+            "Diese Karte habt ihr schon" to "You already have this card",
+            "Das geht in diesem Stand nicht" to "That isn't possible right now",
+            "Einen eigenen Vorschlag nimmt die andere Person an" to "Your own suggestion is for the other person to accept",
             "Dieses Wochengespräch ist gerade nicht offen" to "This weekly talk isn't open right now",
             "Höchstens drei Dinge" to "Three things at most",
             "Eure Briefe sind schon offen" to "Your letters are already open",
@@ -241,6 +248,8 @@ object Texts {
             Regex("^Der nächste Schritt darf höchstens (\\d+) Zeichen haben$") to "The next step may have at most $1 characters",
             Regex("^Du hast schon (\\d+) offene Ziele$") to "You already have $1 open goals",
             Regex("^Jede Zeile hat höchstens (\\d+) Zeichen$") to "Each line can have at most $1 characters",
+            Regex("^Die Karte braucht einen Text von höchstens (\\d+) Zeichen$") to "A card needs a text of at most $1 characters",
+            Regex("^Ihr habt schon (\\d+) offene Abenteuer$") to "You already have $1 open adventures",
             Regex("^Das Album enthält (\\d+) Einträge, aber Immich liefert keine Bilder\\. Prüft die Berechtigungen asset\\.read und album\\.read\\.$") to
                 "The album contains $1 entries, but Immich returns no images. Check the permissions asset.read and album.read.",
         )

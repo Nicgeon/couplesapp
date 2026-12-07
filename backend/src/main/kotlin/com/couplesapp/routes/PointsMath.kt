@@ -10,6 +10,14 @@ object PointRules {
     const val QUIZ = 5
     const val GAME = 3
 
+    /**
+     * Ein erlebtes Abenteuer (Roadmap Punkt 23, Entscheidung vom 07.12.2026): beide bekommen so viel, einmal je Abenteuer. Es zählt nicht zur Grenze der
+     * täglichen Aktivitäten, dafür gibt es höchstens [ADVENTURES_PER_DAY] davon am Tag je Person.
+     */
+    const val ADVENTURE = 10
+    const val ADVENTURES_PER_DAY = 2
+    const val ADVENTURE_REASON = "adventure"
+
     /** Aus Aktivitäten kommen je Person höchstens so viele Punkte am Tag (für das Paar also das Doppelte), damit niemand sie „farmt“. */
     const val ACTIVITY_CAP_PER_DAY = 20
 
@@ -57,7 +65,7 @@ fun mergeHistory(entries: List<PointEntryDto>): List<PointEntryDto> {
 
 /** Was in einer Woche ins Sparschwein kam: Summe der Aktivitäten und wie viele gemeinsame Tage, Antworten, Quizze und Partien dahinterstehen. */
 @kotlinx.serialization.Serializable
-data class PointsWeekDto(val points: Int = 0, val days: Int = 0, val daily: Int = 0, val quiz: Int = 0, val games: Int = 0)
+data class PointsWeekDto(val points: Int = 0, val days: Int = 0, val daily: Int = 0, val quiz: Int = 0, val games: Int = 0, val adventures: Int = 0)
 
 /** Aus den Aktivitäten einer Woche (Ursache, Punkte): gemeinsame Tage und Partien zählen einmal je Ursache, Antworten und Quizze je Buchung. */
 fun weekOf(activities: List<Pair<String?, Int>>): PointsWeekDto {
@@ -67,7 +75,8 @@ fun weekOf(activities: List<Pair<String?, Int>>): PointsWeekDto {
         days = refs("streak:").distinct().size,
         daily = refs("daily:").size,
         quiz = refs("quiz:").size,
-        games = refs("game:").distinct().size
+        games = refs("game:").distinct().size,
+        adventures = refs("adventure:").distinct().size
     )
 }
 

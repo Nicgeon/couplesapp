@@ -24,6 +24,7 @@ import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.greaterEq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.count
@@ -49,7 +50,7 @@ import java.util.UUID
 @Serializable data class PointRulesDto(
     val streak: Int, val daily: Int, val quiz: Int, val pet: Int, val petPerDay: Int, val hug: Int, val activityCap: Int,
     val giftMax: Int, val priceMin: Int, val priceMax: Int, val offersMax: Int, val reasonMax: Int, val titleMax: Int, val resetHours: Int,
-    val game: Int = 0, val wishesMax: Int = 0
+    val game: Int = 0, val wishesMax: Int = 0, val adventure: Int = 0
 )
 
 /** [byPartner]: die Buchung geht auf den Partner zurück (z. B. er hat etwas gekauft); bei gemeinsamen Aktivitäten false. [ref] siehe [PointEntries]. */
@@ -111,7 +112,8 @@ private fun weekStart(): Instant = streakToday().with(TemporalAdjusters.previous
 
 private fun rulesDto() = PointRulesDto(
     PointRules.STREAK_DAY, PointRules.DAILY, PointRules.QUIZ, 0, 0, 0, PointRules.ACTIVITY_CAP_PER_DAY,
-    0, 0, 0, 0, PointRules.REASON_MAX, PointRules.TITLE_MAX, 0, game = PointRules.GAME, wishesMax = PointRules.WISHES_OPEN_MAX
+    0, 0, 0, 0, PointRules.REASON_MAX, PointRules.TITLE_MAX, 0, game = PointRules.GAME, wishesMax = PointRules.WISHES_OPEN_MAX,
+    adventure = PointRules.ADVENTURE
 )
 
 private fun entryDto(row: ResultRow, partnerId: UUID) = PointEntryDto(
@@ -151,7 +153,8 @@ object PointsEngine {
         transaction {
             if (PointEntries.select { (PointEntries.userId eq userId) and (PointEntries.ref eq ref) }.count() > 0) return@transaction false
             val today = PointEntries.slice(PointEntries.amount.sum()).select {
-                (PointEntries.userId eq userId) and (PointEntries.kind eq "activity") and (PointEntries.createdAt greaterEq dayStart())
+                (PointEntries.userId eq userId) and (PointEntries.kind eq "activity") and (PointEntries.createdAt greaterEq dayStart()) and
+                    (PointEntries.reason neq PointRules.ADVENTURE_REASON)
             }.single()[PointEntries.amount.sum()] ?: 0
             val give = cappedActivity(points, today)
             if (give <= 0) return@transaction false
@@ -170,6 +173,29 @@ object PointsEngine {
     /** Eine Partie ist zu Ende: beide bekommen [PointRules.GAME], egal wer gewonnen hat (gewetteifert wird im Spiel, nicht um Punkte). [kind] steht als Grund im Verlauf. */
     fun awardGame(coupleId: UUID, gameId: UUID, kind: String, players: List<UUID>) {
         players.distinct().forEach { award(coupleId, it, "game:$gameId", PointRules.GAME, kind) }
+    }
+
+    /**
+     * Ein Abenteuer ist erlebt: beide bekommen [PointRules.ADVENTURE], einmal je Abenteuer und Person (über `ref`), höchstens
+     * [PointRules.ADVENTURES_PER_DAY] am Tag; außerhalb der Grenze der täglichen Aktivitäten (siehe [award]).
+     */
+    fun awardAdventure(coupleId: UUID, adventureId: UUID, players: List<UUID>) {
+        val ref = "adventure:$adventureId"
+        players.distinct().forEach { user ->
+            runCatching {
+                transaction {
+                    if (PointEntries.select { (PointEntries.userId eq user) and (PointEntries.ref eq ref) }.count() > 0) return@transaction
+                    val today = PointEntries.select {
+                        (PointEntries.userId eq user) and (PointEntries.reason eq PointRules.ADVENTURE_REASON) and (PointEntries.createdAt greaterEq dayStart())
+                    }.count()
+                    if (today >= PointRules.ADVENTURES_PER_DAY) return@transaction
+                    PointEntries.insert {
+                        it[PointEntries.coupleId] = coupleId; it[userId] = user; it[kind] = "activity"; it[amount] = PointRules.ADVENTURE
+                        it[PointEntries.ref] = ref; it[reason] = PointRules.ADVENTURE_REASON
+                    }
+                }
+            }
+        }
     }
 }
 

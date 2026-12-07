@@ -25,6 +25,7 @@ import com.couplesapp.routes.moodSocketRoutes
 import com.couplesapp.routes.dailyRoutes
 import com.couplesapp.routes.reviewRoutes
 import com.couplesapp.routes.weekTalkRoutes
+import com.couplesapp.routes.adventureRoutes
 import com.couplesapp.routes.listRoutes
 import com.couplesapp.routes.touchRoutes
 import com.couplesapp.routes.countdownRoutes
@@ -190,6 +191,7 @@ fun Application.module() {
             bonbonRoutes()
             appUpdateRoutes()
             dreamsRoutes()
+            adventureRoutes()
         }
     }
 }

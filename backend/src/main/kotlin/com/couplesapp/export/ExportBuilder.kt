@@ -142,6 +142,7 @@ object ExportBuilder {
         files += "points.json" to pretty(points(coupleId, userId, partnerId))
         files += "dreams.json" to pretty(dreams(coupleId, userId))
         files += "week-talks.json" to pretty(weekTalks(coupleId, userId))
+        files += "adventures.json" to pretty(adventures(coupleId, userId, language))
         files += "pet.json" to pretty(pet(coupleId, userId))
         files += "streak.json" to pretty(activeDays(userId, partnerId))
         files += "activity.json" to pretty(activity(events, userId))
@@ -350,6 +351,35 @@ object ExportBuilder {
     }
 
     /** Pinnwand: eure Träume (gehören beiden), die Ziele beider mit den Anfeuerungen und die geführten Jahresgespräche. */
+    /** Abenteuer: alle Karten des Paars mit Stand (Katalog-Karten in der Sprache der Person) und welche Karten je Zeitraum gezogen wurden. */
+    private fun adventures(coupleId: UUID, me: UUID, language: String): JsonElement {
+        val rows = transaction { com.couplesapp.models.Adventures.select { com.couplesapp.models.Adventures.coupleId eq coupleId }.orderBy(com.couplesapp.models.Adventures.createdAt, SortOrder.ASC).toList() }
+        val hands = transaction { com.couplesapp.models.AdventureHands.select { com.couplesapp.models.AdventureHands.coupleId eq coupleId }.orderBy(com.couplesapp.models.AdventureHands.cycleStart, SortOrder.ASC).toList() }
+        return buildJsonObject {
+            putJsonArray("adventures") {
+                rows.forEach { r ->
+                    add(buildJsonObject {
+                        put("title", com.couplesapp.routes.adventureTitle(r, language)); put("card", str(r[com.couplesapp.models.Adventures.cardKey]))
+                        put("own", r[com.couplesapp.models.Adventures.cardKey] == null); put("category", r[com.couplesapp.models.Adventures.category])
+                        put("duration", r[com.couplesapp.models.Adventures.duration]); put("cost", r[com.couplesapp.models.Adventures.cost]); put("status", r[com.couplesapp.models.Adventures.status])
+                        put("addedBy", who(r[com.couplesapp.models.Adventures.createdBy], me)); put("addedAt", r[com.couplesapp.models.Adventures.createdAt].toString())
+                        put("proposedBy", r[com.couplesapp.models.Adventures.proposedBy]?.let { who(it, me) } ?: JsonNull)
+                        put("acceptedAt", str(r[com.couplesapp.models.Adventures.acceptedAt]?.toString())); put("livedOn", str(r[com.couplesapp.models.Adventures.livedOn]?.toString()))
+                        put("photoId", str(r[com.couplesapp.models.Adventures.photoId]))
+                    })
+                }
+            }
+            putJsonArray("cardsDrawn") {
+                hands.forEach { h ->
+                    add(buildJsonObject {
+                        put("from", h[com.couplesapp.models.AdventureHands.cycleStart].toString())
+                        putJsonArray("cards") { h[com.couplesapp.models.AdventureHands.cards].split(',').filter { it.isNotBlank() }.forEach { add(JsonPrimitive(it)) } }
+                    })
+                }
+            }
+        }
+    }
+
     /** Wochengespräche: der eigene Brief immer (auch als Entwurf), der Brief der anderen Person nur, wenn beide versiegelt haben (wie in der App). */
     private fun weekTalks(coupleId: UUID, me: UUID): JsonElement {
         val rows = transaction { com.couplesapp.models.WeekTalks.select { com.couplesapp.models.WeekTalks.coupleId eq coupleId }.orderBy(com.couplesapp.models.WeekTalks.weekStart, SortOrder.ASC).toList() }
@@ -582,6 +612,7 @@ object ExportBuilder {
             appendLine("points.json          Euer gemeinsames Sparschwein mit allen Buchungen, der Wunschzettel, Zubehör und Überraschungen")
             appendLine("dreams.json          Eure Pinnwand: gemeinsame Träume, die Ziele von euch beiden mit den Anfeuerungen und eure Jahresgespräche")
             appendLine("week-talks.json      Eure Wochengespräche: dein Brief jeder Woche und der der anderen Person, sobald ihr beide versiegelt hattet")
+            appendLine("adventures.json      Eure Abenteuer: gemerkte, vorgeschlagene, geplante und erlebte Karten und welche Karten ihr wann bekommen habt")
             appendLine("pet.json             Euer Haustier")
             appendLine("streak.json          Tage, an denen jemand von euch etwas getan hat")
             appendLine("activity.json        Alles, was in der App passiert ist (wer, was, wann), ohne Inhalte von Nachrichten; ältere Einträge als etwa 13 Monate fallen aus dem Protokoll")
@@ -614,6 +645,7 @@ object ExportBuilder {
             appendLine("points.json          Your shared piggy bank with all bookings, the wish list, accessories and surprises")
             appendLine("dreams.json          Your pinboard: shared dreams, both of your goals with the cheers, and your yearly talks")
             appendLine("week-talks.json      Your weekly talks: your letter for each week, and the other person's once you had both sealed yours")
+            appendLine("adventures.json      Your adventures: saved, suggested, planned and lived cards, and which cards you were dealt when")
             appendLine("pet.json             Your pet")
             appendLine("streak.json          Days on which one of you did something")
             appendLine("activity.json        Everything that happened in the app (who, what, when), without message contents; entries older than about 13 months drop out of the log")

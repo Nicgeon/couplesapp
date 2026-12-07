@@ -58,7 +58,9 @@ import java.util.UUID
     val partnerSealed: Boolean = false,
     val partner: TalkAnswers? = null,
     val ideas: List<String> = emptyList(),
-    val textMax: Int = WeekTalkMath.TEXT_MAX
+    val textMax: Int = WeekTalkMath.TEXT_MAX,
+    /** Die Danke-Zettel der Woche (eigene immer, an mich nur aufgefaltete): stehen bei offenen Briefen mit im Gespräch */
+    val thanks: List<ReviewThanks> = emptyList()
 )
 
 /** Speichern oder (mit [seal]) versiegeln; ein versiegelter Brief bleibt versiegelt, lässt sich aber bis zum Öffnen noch ändern. */
@@ -149,7 +151,8 @@ fun weekTalkOf(coupleId: UUID, viewer: UUID, partnerId: UUID, week: LocalDate, w
         week = week.toString(), opensAt = WeekTalkMath.opensAt(week, STREAK_ZONE).toString(), closesAt = WeekTalkMath.closesAt(week, STREAK_ZONE).toString(),
         open = open, mine = mine?.let(::answersOf), mineSealed = mineSealed, partnerSealed = partnerSealed,
         partner = if (both) theirs?.let(::answersOf) else null,
-        ideas = if (open && withIdeas) dateIdeas(coupleId) else emptyList()
+        ideas = if (open && withIdeas) dateIdeas(coupleId) else emptyList(),
+        thanks = thanksOfWeek(coupleId, viewer, week)
     )
 }
 

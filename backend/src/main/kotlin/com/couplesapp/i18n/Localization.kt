@@ -137,6 +137,11 @@ object Texts {
             "Gerade ist kein Jahresgespräch dran" to "There is no yearly talk due right now",
             "Du brauchst einen verknüpften Partner für das Wochengespräch" to "You need a linked partner for the weekly talk",
             "Du brauchst einen verknüpften Partner für die Abenteuer" to "You need a linked partner for adventures",
+            "Du brauchst einen verknüpften Partner für das Dankbarkeitsglas" to "You need a linked partner for the gratitude jar",
+            "Unbekannte Farbe" to "Unknown colour",
+            "Zettel nicht gefunden" to "Note not found",
+            "Diesen Zettel hast du selbst geschrieben" to "You wrote this note yourself",
+            "Dieser Zettel ist schon aufgefaltet" to "This note has already been unfolded",
             "Abenteuer nicht gefunden" to "Adventure not found",
             "Diese Karte gibt es nicht" to "This card doesn't exist",
             "Ungültige Karte" to "Invalid card",
@@ -250,6 +255,8 @@ object Texts {
             Regex("^Jede Zeile hat höchstens (\\d+) Zeichen$") to "Each line can have at most $1 characters",
             Regex("^Die Karte braucht einen Text von höchstens (\\d+) Zeichen$") to "A card needs a text of at most $1 characters",
             Regex("^Ihr habt schon (\\d+) offene Abenteuer$") to "You already have $1 open adventures",
+            Regex("^Der Zettel braucht einen Text von höchstens (\\d+) Zeichen$") to "A note needs a text of at most $1 characters",
+            Regex("^Heute hast du schon (\\d+) Zettel geschrieben$") to "You have already written $1 notes today",
             Regex("^Das Album enthält (\\d+) Einträge, aber Immich liefert keine Bilder\\. Prüft die Berechtigungen asset\\.read und album\\.read\\.$") to
                 "The album contains $1 entries, but Immich returns no images. Check the permissions asset.read and album.read.",
         )

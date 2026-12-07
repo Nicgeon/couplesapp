@@ -164,7 +164,9 @@ data class ReviewResponse(
     val points: ReviewPoints = ReviewPoints(),
     val games: ReviewGames = ReviewGames(),
     /** Das Wochengespräch dieser Woche (Briefe der anderen Person nur, wenn beide versiegelt haben); ohne Date-Ideen */
-    val talk: WeekTalkDto? = null
+    val talk: WeekTalkDto? = null,
+    /** Die Danke-Zettel der Woche (eigene immer, an mich nur aufgefaltete) */
+    val thanks: List<ReviewThanks> = emptyList()
 )
 
 /** Reine Rechenregeln des Rückblicks (getrennt von der Datenbank, damit sie sich testen lassen). */
@@ -410,7 +412,8 @@ private fun buildReview(coupleId: UUID, viewerId: UUID, partnerId: UUID, pairedW
         days = days, daysComplete = days.count { it.complete }, streak = streak, daily = daily, photos = photos, pet = pet,
         quizzesFinished = ev("quiz_finished").size, starter = starterFor(coupleId, weekStart, language),
         touches = touches, lists = lists, countdowns = countdowns, points = points, games = games,
-        talk = weekTalkOf(coupleId, viewerId, partnerId, weekStart, withIdeas = false)
+        talk = weekTalkOf(coupleId, viewerId, partnerId, weekStart, withIdeas = false),
+        thanks = thanksOfWeek(coupleId, viewerId, weekStart)
     )
 }
 

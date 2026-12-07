@@ -143,6 +143,7 @@ object ExportBuilder {
         files += "dreams.json" to pretty(dreams(coupleId, userId))
         files += "week-talks.json" to pretty(weekTalks(coupleId, userId))
         files += "adventures.json" to pretty(adventures(coupleId, userId, language))
+        files += "thanks.json" to pretty(thanks(coupleId, userId))
         files += "pet.json" to pretty(pet(coupleId, userId))
         files += "streak.json" to pretty(activeDays(userId, partnerId))
         files += "activity.json" to pretty(activity(events, userId))
@@ -351,6 +352,23 @@ object ExportBuilder {
     }
 
     /** Pinnwand: eure Träume (gehören beiden), die Ziele beider mit den Anfeuerungen und die geführten Jahresgespräche. */
+    /** Danke-Zettel: eigene mit Text, an mich nur aufgefaltete mit Text (wie in der App), je mit Farbe, Tag, aufgefaltet und Herz. */
+    private fun thanks(coupleId: UUID, me: UUID): JsonElement {
+        val rows = transaction { com.couplesapp.models.ThanksNotes.select { com.couplesapp.models.ThanksNotes.coupleId eq coupleId }.orderBy(com.couplesapp.models.ThanksNotes.createdAt, SortOrder.ASC).toList() }
+        return buildJsonArray {
+            rows.forEach { r ->
+                val mine = r[com.couplesapp.models.ThanksNotes.fromId] == me
+                val read = r[com.couplesapp.models.ThanksNotes.readAt] != null
+                add(buildJsonObject {
+                    put("by", who(r[com.couplesapp.models.ThanksNotes.fromId], me))
+                    put("text", if (mine || read) JsonPrimitive(r[com.couplesapp.models.ThanksNotes.text]) else JsonNull)
+                    put("color", r[com.couplesapp.models.ThanksNotes.color]); put("writtenAt", r[com.couplesapp.models.ThanksNotes.createdAt].toString())
+                    put("unfoldedAt", str(r[com.couplesapp.models.ThanksNotes.readAt]?.toString())); put("heartAt", str(r[com.couplesapp.models.ThanksNotes.heartAt]?.toString()))
+                })
+            }
+        }
+    }
+
     /** Abenteuer: alle Karten des Paars mit Stand (Katalog-Karten in der Sprache der Person) und welche Karten je Zeitraum gezogen wurden. */
     private fun adventures(coupleId: UUID, me: UUID, language: String): JsonElement {
         val rows = transaction { com.couplesapp.models.Adventures.select { com.couplesapp.models.Adventures.coupleId eq coupleId }.orderBy(com.couplesapp.models.Adventures.createdAt, SortOrder.ASC).toList() }
@@ -613,6 +631,7 @@ object ExportBuilder {
             appendLine("dreams.json          Eure Pinnwand: gemeinsame Träume, die Ziele von euch beiden mit den Anfeuerungen und eure Jahresgespräche")
             appendLine("week-talks.json      Eure Wochengespräche: dein Brief jeder Woche und der der anderen Person, sobald ihr beide versiegelt hattet")
             appendLine("adventures.json      Eure Abenteuer: gemerkte, vorgeschlagene, geplante und erlebte Karten und welche Karten ihr wann bekommen habt")
+            appendLine("thanks.json          Eure Danke-Zettel aus dem Dankbarkeitsglas (Zettel an dich, die du noch nicht aufgefaltet hast, ohne Text)")
             appendLine("pet.json             Euer Haustier")
             appendLine("streak.json          Tage, an denen jemand von euch etwas getan hat")
             appendLine("activity.json        Alles, was in der App passiert ist (wer, was, wann), ohne Inhalte von Nachrichten; ältere Einträge als etwa 13 Monate fallen aus dem Protokoll")
@@ -646,6 +665,7 @@ object ExportBuilder {
             appendLine("dreams.json          Your pinboard: shared dreams, both of your goals with the cheers, and your yearly talks")
             appendLine("week-talks.json      Your weekly talks: your letter for each week, and the other person's once you had both sealed yours")
             appendLine("adventures.json      Your adventures: saved, suggested, planned and lived cards, and which cards you were dealt when")
+            appendLine("thanks.json          Your thank-you notes from the gratitude jar (notes to you that you have not unfolded yet, without text)")
             appendLine("pet.json             Your pet")
             appendLine("streak.json          Days on which one of you did something")
             appendLine("activity.json        Everything that happened in the app (who, what, when), without message contents; entries older than about 13 months drop out of the log")

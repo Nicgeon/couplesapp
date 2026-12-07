@@ -39,7 +39,7 @@ object DatabaseFactory {
                 QuizPacks, QuizQuestions, QuizAnswers, Pets, DailyActivities, PushSubscriptions, Events, AuthSessions, Photos, PhotoSources, com.couplesapp.models.PhotoSourceProposals, com.couplesapp.models.Games, com.couplesapp.models.GameResults, DailyQuestions, DailyQuestionTexts, CoupleDailyQuestions, com.couplesapp.models.CoupleQuestions, DailyAnswers, com.couplesapp.models.SharedLists, com.couplesapp.models.ListItems, com.couplesapp.models.Countdowns, com.couplesapp.models.PartnerNicknames,
                 com.couplesapp.models.PointEntries, com.couplesapp.models.ShopOffers, com.couplesapp.models.ShopPurchases, com.couplesapp.models.CoupleItems, com.couplesapp.models.CoupleLook, com.couplesapp.models.ShopGifts, com.couplesapp.models.Amends, com.couplesapp.models.Wishes,
                 com.couplesapp.models.Dreams, com.couplesapp.models.Goals, com.couplesapp.models.GoalCheers, com.couplesapp.models.YearTalks,
-                com.couplesapp.models.WeekTalks, com.couplesapp.models.Adventures, com.couplesapp.models.AdventureHands
+                com.couplesapp.models.WeekTalks, com.couplesapp.models.Adventures, com.couplesapp.models.AdventureHands, com.couplesapp.models.ThanksNotes
             )
         }
         // Der frühere Zubehör-Teppich ist jetzt der Teppich „Rosé“ der Rubrik Teppiche (einmalig, ändert danach nichts mehr)

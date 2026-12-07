@@ -392,6 +392,15 @@ Was eine Beziehung auf Dauer lebendig hält und wie CouplesApp dabei abschneidet
 - Einer startet eine Handy-weg-Zeit (30, 60 oder 90 Minuten), der andere nimmt an; Meldungen ruhen auf beiden Geräten, im Wohnzimmer brennt eine Kerze.
 - Danach zählt es als gemeinsame Sache für den Streak und als Moment; ein früheres Ende hat keine Folgen.
 
+### 30. Benachrichtigungen überarbeiten (M, Design) – offen
+**Wunsch des Nutzers (07.12.2026):** Bisher sehen alle Meldungen bis auf den Text gleich aus. Sie sollen auf einen Blick unterscheidbar sein, durch Bilder, Schrift und andere Kennzeichen.
+- Je Art ein eigenes kleines Symbol in der Statusleiste und eine eigene Akzentfarbe, in denselben Tönen wie Möbel und Heute-Karte: Stimmung (Lampe), Berührung (Herz), Spiel (Spielbrett), Haustier (Pfote), Frage des Tages (Sprechblase), Countdown (Kalender), Pinnwand (Nadel), Wochengespräch (Siegel), Sparschwein (Münze), Abenteuer (Rucksack), Gutscheine (Ticket).
+- Ein großes Bild je Art, das die App aus Typ und Aktion selbst zeichnet: die Lampe in der Farbe der Stimmung, das Haustier in seiner Pose, das Logo des Spiels, Kuss oder Umarmung als Zeichnung, der Wandkalender mit den Tagen. Geht es um die andere Person, steht ihr Name samt Initiale vorn (Gesprächsstil mit Person).
+- Schrift: Name und Kernwort fett, aufgeklappt eine zweite Zeile mit Stand oder Zahlen (nie Inhalte, Leitlinie 14). Die Schriftart selbst gibt Android vor; eigene Schrift geht nur im großen Bild.
+- Aktionen direkt aus der Meldung, wo es passt (Berührung zurückschicken, „Bin dabei“, Spiel öffnen), passend zu Punkt 27.
+- Eigene Kanäle je Bereich, damit sich Ton und Vibration in den Android-Einstellungen je Art wählen lassen; Meldungen derselben Art werden gebündelt.
+- Bleibt: neutrale Kurzfassung auf dem Sperrbildschirm (`NotifPrefs.lockNames`), keine Inhalte in der Nutzlast, nichts Blinkendes; Farbe nie allein, immer mit Symbol und Text.
+
 ## Bekannte Probleme
 
 _Zurzeit keine offenen Probleme._

@@ -1,6 +1,7 @@
 package de.nicgeon.couplesapp.home
 
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
+import androidx.compose.material.icons.outlined.Backpack
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.HourglassTop
@@ -74,6 +75,7 @@ fun RoomList(
     onReview: () -> Unit = {},
     onLists: () -> Unit = {},
     onDreams: () -> Unit = {},
+    onAdventures: () -> Unit = {},
     onCountdown: () -> Unit = {},
     onPoints: () -> Unit = {},
     onGames: () -> Unit = {},
@@ -172,6 +174,14 @@ fun RoomList(
             family = MoodFamily.AFFECTION,
             dark = extras.isDark,
             onClick = onDreams
+        )
+        ListLink(
+            title = t(R.string.adventure_title),
+            subtitle = if (state.adventureWaiting > 0) t(R.string.today_adventure_title, state.partnerName) else t(R.string.adventure_list_subtitle),
+            icon = Icons.Outlined.Backpack,
+            family = MoodFamily.JOY,
+            dark = extras.isDark,
+            onClick = onAdventures
         )
         ListLink(
             title = t(R.string.countdown_title),

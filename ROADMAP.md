@@ -351,8 +351,10 @@ Was eine Beziehung auf Dauer lebendig hält und wie CouplesApp dabei abschneidet
 - Antworten des anderen erst sichtbar, wenn man selbst fertig ist (wie bei der Frage des Tages); der Rest des Abends gehört dem Gespräch, nicht der App.
 - Die Danke-Zettel der Woche (Punkt 24) erscheinen hier, sobald es sie gibt. Zählt als gemeinsame Sache für den Streak.
 
-### 23. Abenteuer-Karten (M, Design) – offen
+### 23. Abenteuer-Karten (M, Design) – ✅ umgesetzt
 **Stärkt:** gemeinsam Neues erleben (Prinzip 4), Leitlinien 11 und 12.
+
+**Stand (07.12.2026):** Ein gepackter Rucksack steht im Wohnzimmer vor dem Regal neben der offenen Tür (Schild, Zeile in der Liste und im Verteiler „Ihr zwei“, Gruppe Planen). Alle zwei Wochen (montags) kommen drei Karten aus einem Katalog mit 72 Karten in sechs Arten (Neues lernen, Draußen, Kochen, Kultur, Kleiner Nervenkitzel, Zu Hause; je Karte Dauer und Kosten, de und en an derselben Stelle); zuerst kommt Neues, nie Erlebtes oder Laufendes, Nichtgewähltes später wieder. Merken, vorschlagen, „Bin dabei“ oder „Lieber ein anderes“ (still, die Karte geht zurück in den Stapel), Termin als Countdown, „Erlebt!“ mit Tag und Foto der Erinnerungen wird ein Moment und ein Stempel im Abenteuer-Pass. Eigene Karten. Entscheidung des Nutzers: ein erlebtes Abenteuer bringt beiden je +10 ins Sparschwein (außerhalb der Tagesgrenze, höchstens zwei am Tag). Meldungen ohne den Text der Karte (Schalter „Abenteuer“), Heute-Karte, wenn ein Vorschlag wartet, Export `adventures.json`.
 - Ein Katalog neuer gemeinsamer Erlebnisse in de und en (an derselben Stelle in beiden Sprachen, wie die Wortlisten der Spiele), in Kategorien wie Neues lernen, Draußen, Kochen, Kultur, kleiner Nervenkitzel, zu Hause.
 - Alle ein bis zwei Wochen drei Karten; einer schlägt vor, der andere nimmt an (das Muster der Fotoquelle). Geplant wird über einen Countdown, danach kommt ein Foto in die Erinnerungen und ein Moment in die Zeitleiste. Eigene Karten möglich.
 - Nie Pflicht, nichts läuft ab, kein Verlust.

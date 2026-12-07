@@ -189,6 +189,23 @@ Die Pinnwand (Roadmap Punkt 21) hängt in der Küche der App. Bewusst ohne Punkt
 
 Alle Änderungen schicken der anderen Person sonst die stille Meldung `dreams`/`changed` (die App lädt nach). Rate-Limits: 120 Änderungen und 60 Anfeuerungen je Stunde und Person. Export: `dreams.json`. Löschen: `deleteDreamsData` bei Konto- und Paarlöschung (Countdowns geplanter Träume löscht `deleteCountdownData`). Prüfen: `DreamsMathTest`, `e2e/dreams_e2e.py`.
 
+## Abenteuer-Karten
+
+Die Abenteuer-Karten (Roadmap Punkt 23) stehen als Rucksack im Wohnzimmer der App. Katalog in `routes/AdventureCatalog.kt` (72 Karten, je Karte Art, Dauer, Kosten und Text in de und en an derselben Stelle; Kennungen bleiben für immer, neue Karten nur anhängen), Regeln in `AdventureMath` (getestet in `AdventureMathTest`), Tabellen `adventures` und `adventure_hands`. Meldungen tragen nie den Text einer Karte.
+
+| Aufruf | Zweck |
+|---|---|
+| `GET /adventures` | Die drei Karten des Zeitraums (`hand`, je mit Stand, falls ihr sie schon gemerkt oder vorgeschlagen habt; Text in der Sprache von `Accept-Language`), `cycleStart`/`nextCycle` (Zeiträume von zwei Wochen ab Montag, für alle Paare gleich), laufende Abenteuer (`active`: Vorschläge an mich zuerst), erlebte (`lived`, 40) mit `livedTotal`, die Stempel je Art (`stamps`), Grenzen und `points` |
+| `POST /adventures` `{"card"}` oder `{"title":"≤80","category","duration","cost"}`, je mit `"propose"` | Karte merken oder gleich vorschlagen; höchstens 30 laufende je Paar; eine Karte läuft nur einmal (sonst 409); Meldung `adventure`/`proposed` |
+| `PUT /adventures/{id}` | eigene Karte ändern (beide, nicht erlebt) |
+| `POST /adventures/{id}/propose` · `/accept` | eine gemerkte Karte vorschlagen; annehmen kann nur die andere Person (Meldung `accepted`) |
+| `POST /adventures/{id}/drop` | „Doch nicht“, „Lieber ein anderes“, „Nicht mehr merken“: eine Karte aus dem Katalog geht zurück in den Stapel (die Zeile fällt weg), eine eigene wird wieder gemerkt (gemerkt: gelöscht); einen Termin, den das Abenteuer angelegt hat, nimmt es mit |
+| `POST /adventures/{id}/plan` `{"date"}` | nur angenommen: legt einen Countdown an (Titel der Karte, Symbol nach Art) oder verschiebt ihn |
+| `POST /adventures/{id}/lived` `{"date","photoId"?}` | angenommen (oder schon erlebt, dann nur Tag und Foto): wird ein Moment `adventure` in `GET /moments`, beim ersten Mal +10 für beide ins Sparschwein (`PointsEngine.awardAdventure`: einmal je Abenteuer und Person, höchstens zwei am Tag, außerhalb der Tagesgrenze der Aktivitäten) und Meldung `lived` |
+| `POST /adventures/{id}/reopen` | doch noch nicht erlebt: wieder angenommen (die Punkte bleiben) |
+
+Die Karten eines Zeitraums werden beim ersten Abruf gezogen und gespeichert (`adventure_hands`): gemischt je Paar und Zeitraum, nie Erlebtes oder Laufendes, zuerst Karten, die noch nie zu sehen waren. Alles andere schickt der anderen Person die stille Meldung `adventure`/`changed`. Rate-Limits: 120 Änderungen je Stunde und 120 Abrufe je zehn Minuten und Person. Export: `adventures.json`. Löschen: `deleteAdventureData` bei Konto- und Paarlöschung. Prüfen: `AdventureMathTest`, `e2e/adventure_e2e.py`.
+
 ## Wochengespräch
 
 Das Wochengespräch (Roadmap Punkt 22) gehört zum Wochenrückblick. Je Paar, Woche (Montag) und Person ein Brief in `week_talks`; Regeln in `WeekTalkMath` (`routes/WeekTalkRoutes.kt`). Das Gespräch einer Woche ist offen ab Sonntag 18 Uhr dieser Woche (`STREAK_ZONE`) bis zum Sonntag darauf um 18 Uhr; es ist also immer genau eines offen. Bewusst ohne Punkte; Meldungen tragen nie einen Text aus dem Brief.

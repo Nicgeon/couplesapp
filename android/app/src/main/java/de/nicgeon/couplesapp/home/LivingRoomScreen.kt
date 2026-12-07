@@ -112,6 +112,7 @@ fun LivingRoomScreen(
     onOpenDreams: () -> Unit = {},
     onOpenYearTalk: () -> Unit = {},
     onOpenWeekTalk: () -> Unit = {},
+    onOpenAdventures: () -> Unit = {},
     onOpenCountdown: () -> Unit = {},
     onOpenPoints: () -> Unit = {},
     onOpenMoodHistory: () -> Unit = {},
@@ -203,7 +204,8 @@ fun LivingRoomScreen(
         items = points?.items?.toSet().orEmpty(),
         look = points?.shopLook ?: ShopLook.Default,
         gifts = points?.gifts.orEmpty(),
-        tags = visibleTags(viewModel.ui.roomLabels, viewModel.seenTags)
+        tags = visibleTags(viewModel.ui.roomLabels, viewModel.seenTags),
+        adventureWaiting = viewModel.adventureWaiting
     )
 
     // „Heute“: was gerade offen ist, nach Rangfolge (nur Zustände und Zahlen, nie Inhalte)
@@ -219,7 +221,8 @@ fun LivingRoomScreen(
             vouchersToConfirm = vouchersToConfirm, countdownDays = nextCountdown?.days, countdownName = nextCountdown?.name,
             countdownDismissed = viewModel.countdownBannerDismissed == bannerKey && bannerKey != null,
             yearTalkYears = viewModel.yearTalk?.takeIf { it.due && !it.done }?.years ?: 0,
-            weekTalkWaiting = de.nicgeon.couplesapp.talk.TalkLogic.partnerWaiting(viewModel.weekTalk)
+            weekTalkWaiting = de.nicgeon.couplesapp.talk.TalkLogic.partnerWaiting(viewModel.weekTalk),
+            adventureWaiting = viewModel.adventureWaiting
         )
     )
     var showToday by remember { mutableStateOf(false) }
@@ -233,6 +236,7 @@ fun LivingRoomScreen(
             TodayKind.STREAK -> showStreak = true
             TodayKind.REVIEW -> onOpenReview()
             TodayKind.WEEK_TALK -> onOpenWeekTalk()
+            TodayKind.ADVENTURE -> onOpenAdventures()
             TodayKind.YEAR_TALK -> onOpenYearTalk()
             TodayKind.VOUCHER -> onOpenVouchers()
             TodayKind.COUNTDOWN -> onOpenCountdown()
@@ -280,6 +284,7 @@ fun LivingRoomScreen(
                 onReview = onOpenReview,
                 onLists = onOpenLists,
                 onDreams = onOpenDreams,
+                onAdventures = onOpenAdventures,
                 onCountdown = onOpenCountdown,
                 onPoints = onOpenPoints,
                 onGames = onOpenGames,
@@ -334,6 +339,7 @@ fun LivingRoomScreen(
                         onPoints = onOpenPoints,
                         onGift = { giftSheet = it },
                         onDoor = { throughDoor(1) },
+                        onBackpack = onOpenAdventures,
                         shootingStar = milestone != null && viewModel.shotMilestone != milestone &&
                             !viewModel.ui.reduceMotion && state.timeOfDay != TimeOfDay.DAY,
                         onShootingStarDone = { viewModel.shotMilestone = milestone ?: 0 },

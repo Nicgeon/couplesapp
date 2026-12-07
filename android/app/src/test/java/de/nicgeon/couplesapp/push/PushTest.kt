@@ -541,3 +541,20 @@ class PushWeekTalkTest {
         assertEquals(open, PushHandler.openFor(ev("""{"type":"week_talk","action":"open"}""")))
     }
 }
+
+class PushAdventureTest {
+    @org.junit.Before fun strings() = de.nicgeon.couplesapp.TestStrings.install()
+
+    private fun ev(json: String) = PushPayload.parse(json)!!
+
+    @Test fun `Abenteuer - nie der Text der Karte`() {
+        assertEquals("Ben schlägt euch ein Abenteuer vor", ev("""{"type":"adventure","action":"proposed","name":"Ben","title":"GEHEIM"}""").body())
+        assertEquals("Ben ist dabei!", ev("""{"type":"adventure","action":"accepted","name":"Ben"}""").body())
+        assertEquals("Dein Schatz hat ein Abenteuer als erlebt eingetragen", ev("""{"type":"adventure","action":"lived"}""").body())
+        assertEquals("Neues bei euren Abenteuern", ev("""{"type":"adventure","action":"zukunft"}""").body())
+    }
+
+    @Test fun `Abenteuer - fuehrt zu den Karten`() {
+        assertEquals(de.nicgeon.couplesapp.notify.NotifOpen.target(de.nicgeon.couplesapp.widget.WidgetTarget.ADVENTURES), PushHandler.openFor(ev("""{"type":"adventure","action":"proposed"}""")))
+    }
+}

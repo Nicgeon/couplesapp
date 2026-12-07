@@ -12,10 +12,10 @@ import org.junit.Test
 class RoomTagsTest {
     @Before fun strings() = TestStrings.install()
 
-    @Test fun `vierzehn Schilder, neun im Wohnzimmer und fünf in der Küche, jede Kennung einmal`() {
-        assertEquals(14, ROOM_TAGS.size)
-        assertEquals(14, ROOM_TAG_IDS.size)
-        assertEquals(9, ROOM_TAGS.count { it.room == 0 })
+    @Test fun `fünfzehn Schilder, zehn im Wohnzimmer und fünf in der Küche, jede Kennung einmal`() {
+        assertEquals(15, ROOM_TAGS.size)
+        assertEquals(15, ROOM_TAG_IDS.size)
+        assertEquals(10, ROOM_TAGS.count { it.room == 0 })
         assertEquals(5, ROOM_TAGS.count { it.room == 1 })
     }
 
@@ -45,6 +45,6 @@ class RoomTagsTest {
     @Test fun `gezählt werden nur echte Kennungen`() {
         assertEquals(0, hiddenTagCount(emptySet()))
         assertEquals(2, hiddenTagCount(setOf("plant", "chair", "alt")))
-        assertEquals(14, hiddenTagCount(ROOM_TAG_IDS + "alt"))
+        assertEquals(15, hiddenTagCount(ROOM_TAG_IDS + "alt"))
     }
 }

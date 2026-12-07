@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Backpack
 import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Check
@@ -157,6 +158,7 @@ internal fun EntrySource.icon(): ImageVector = when (this) {
     EntrySource.DAILY -> Icons.Outlined.QuestionAnswer
     EntrySource.QUIZ -> Icons.Outlined.Quiz
     EntrySource.GAME -> Icons.Outlined.SportsEsports
+    EntrySource.ADVENTURE -> Icons.Outlined.Backpack
     EntrySource.PET -> Icons.Outlined.Pets
     EntrySource.HUG -> Icons.Outlined.TouchApp
     EntrySource.GIFT -> Icons.Outlined.CardGiftcard
@@ -180,6 +182,7 @@ internal fun EntrySource.tint(): Color {
         EntrySource.DAILY -> extras.honey
         EntrySource.QUIZ, EntrySource.BOUGHT, EntrySource.ITEM, EntrySource.SURPRISE, EntrySource.RESET, EntrySource.DEBUG, EntrySource.OTHER -> extras.violet
         EntrySource.GAME -> extras.dusk
+        EntrySource.ADVENTURE -> extras.honey
         EntrySource.HUG, EntrySource.GIFT, EntrySource.DEDUCT, EntrySource.AMENDS -> extras.rose
         EntrySource.REFUND, EntrySource.SURPRISE_BACK -> extras.sage
     }

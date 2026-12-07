@@ -106,6 +106,7 @@ fun HomeScreen(viewModel: AppViewModel) {
             de.nicgeon.couplesapp.widget.WidgetTarget.REVIEW -> TAB_RECAP
             de.nicgeon.couplesapp.widget.WidgetTarget.DREAMS -> TAB_DREAMS
             de.nicgeon.couplesapp.widget.WidgetTarget.WEEK_TALK -> TAB_WEEK_TALK.also { talkWeek = null }
+            de.nicgeon.couplesapp.widget.WidgetTarget.ADVENTURES -> TAB_ADVENTURES
             else -> TAB_START
         })
         // Wie der Vogel auf dem Bilderrahmen: die Story der Woche, die gerade bereitliegt
@@ -216,6 +217,7 @@ fun HomeScreen(viewModel: AppViewModel) {
                     onOpenDreams = { go(TAB_DREAMS) },
                     onOpenYearTalk = { viewModel.requestYearTalk(); go(TAB_DREAMS) },
                     onOpenWeekTalk = { talkWeek = null; go(TAB_WEEK_TALK) },
+                    onOpenAdventures = { go(TAB_ADVENTURES) },
                     onOpenCountdown = { go(TAB_COUNTDOWN) },
                     onOpenPoints = { go(TAB_POINTS) },
                     onOpenMoodHistory = { go(TAB_MOOD_HISTORY) },
@@ -230,6 +232,9 @@ fun HomeScreen(viewModel: AppViewModel) {
                         onStory = { w -> recapWeek = w; selectedTab = TAB_RECAP },
                         onTalk = { w -> talkWeek = w; selectedTab = TAB_WEEK_TALK }
                     )
+                }
+                TAB_ADVENTURES -> viewModel.token?.let { token ->
+                    de.nicgeon.couplesapp.adventure.AdventureScreen(viewModel = viewModel, token = token, onBack = back)
                 }
                 TAB_WEEK_TALK -> viewModel.token?.let { token ->
                     de.nicgeon.couplesapp.talk.TalkScreen(viewModel = viewModel, token = token, week = talkWeek, onBack = back)
@@ -284,9 +289,11 @@ fun HomeScreen(viewModel: AppViewModel) {
         LaunchedEffect(token) {
             viewModel.apiClient.dreams(token).onSuccess { viewModel.yearTalk = it.yearTalk }
             viewModel.apiClient.weekTalk(token).onSuccess { viewModel.weekTalk = it }
+            viewModel.apiClient.adventures(token).onSuccess { viewModel.adventureWaiting = de.nicgeon.couplesapp.adventure.AdventureLogic.waitingForMe(it).size }
             de.nicgeon.couplesapp.push.PushBus.events.collect { e ->
                 if (e.type == de.nicgeon.couplesapp.push.PushEventType.DREAMS) viewModel.apiClient.dreams(token).onSuccess { viewModel.yearTalk = it.yearTalk }
                 if (e.type == de.nicgeon.couplesapp.push.PushEventType.WEEK_TALK) viewModel.apiClient.weekTalk(token).onSuccess { viewModel.weekTalk = it }
+                if (e.type == de.nicgeon.couplesapp.push.PushEventType.ADVENTURE) viewModel.apiClient.adventures(token).onSuccess { viewModel.adventureWaiting = de.nicgeon.couplesapp.adventure.AdventureLogic.waitingForMe(it).size }
             }
         }
     }

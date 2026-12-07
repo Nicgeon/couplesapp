@@ -49,6 +49,7 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
     TOUCH("touch", R.string.push_touch_kiss), // der Text hängt an der Art (kiss, nudge, think, hug)
     POINTS("points", R.string.push_points_generic),
     DREAMS("dreams", R.string.push_dreams_generic), // Pinnwand: added, lived, goal_done, cheer (still: changed), siehe PushEvent.dreamsBody // der Text hängt an der Aktion (surprise, surprise_opened, wish_fulfilled), siehe PushEvent.pointsBody
+    ADVENTURE("adventure", R.string.push_adventure_generic), // Abenteuer: proposed, accepted, lived (still: changed); nie der Text einer Karte
     WEEK_TALK("week_talk", R.string.push_week_talk_generic), // Wochengespräch: sealed (die andere Person hat versiegelt), open (beide Briefe offen); nie ein Text aus dem Brief
     COUNTDOWN("countdown", R.string.push_countdown_soon_body); // Titel und Text hängen an der Stufe (d30, d7, d1, d0) und der Art (Jahrestag oder eigener Termin), siehe PushEvent.title und body
 
@@ -96,6 +97,7 @@ data class PushEvent(
         type == PushEventType.POINTS -> pointsBody(name)
         type == PushEventType.DREAMS -> dreamsBody(name)
         type == PushEventType.WEEK_TALK -> weekTalkBody(name)
+        type == PushEventType.ADVENTURE -> adventureBody(name)
         type == PushEventType.PHOTO_SOURCE -> photoSourceBody(name)
         type == PushEventType.GAME -> gameBody(name)
         else -> namedBody() ?: t(textRes)
@@ -124,6 +126,17 @@ data class PushEvent(
             "goal_done" -> t(R.string.push_dreams_goal_done, n)
             "cheer" -> t(R.string.push_dreams_cheer, n, t(de.nicgeon.couplesapp.dreams.DreamsLogic.cheerLabel(cheer.orEmpty())))
             else -> t(R.string.push_dreams_generic)
+        }
+    }
+
+    /** Abenteuer: wer etwas vorschlägt, dabei ist oder es als erlebt eingetragen hat; nie der Text der Karte. */
+    private fun adventureBody(name: String?): String {
+        val n = name ?: t(R.string.push_partner_fallback)
+        return when (action) {
+            "proposed" -> t(R.string.push_adventure_proposed, n)
+            "accepted" -> t(R.string.push_adventure_accepted, n)
+            "lived" -> t(R.string.push_adventure_lived, n)
+            else -> t(R.string.push_adventure_generic)
         }
     }
 

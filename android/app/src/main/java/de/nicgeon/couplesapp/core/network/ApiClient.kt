@@ -466,6 +466,28 @@ class ApiClient(
 
     suspend fun yearTalkDone(token: String): Result<de.nicgeon.couplesapp.dreams.DreamsOverview> = runCatching { client.post("$baseUrl/dreams/year/done") { auth(token) }.body() }
 
+    // --- Abenteuer-Karten ---
+
+    suspend fun adventures(token: String): Result<de.nicgeon.couplesapp.adventure.AdventuresOverview> = runCatching { client.get("$baseUrl/adventures") { auth(token) }.body() }
+
+    suspend fun addAdventure(token: String, body: de.nicgeon.couplesapp.adventure.AdventureRequest): Result<de.nicgeon.couplesapp.adventure.AdventuresOverview> = runCatching {
+        client.post("$baseUrl/adventures") { auth(token); contentType(ContentType.Application.Json); setBody(body) }.body()
+    }
+
+    suspend fun editAdventure(token: String, id: String, body: de.nicgeon.couplesapp.adventure.AdventureRequest): Result<de.nicgeon.couplesapp.adventure.AdventuresOverview> = runCatching {
+        client.put("$baseUrl/adventures/$id") { auth(token); contentType(ContentType.Application.Json); setBody(body) }.body()
+    }
+
+    /** Ein Schritt ohne Angaben: `propose`, `accept`, `drop`, `reopen`. */
+    suspend fun adventureAction(token: String, id: String, action: String): Result<de.nicgeon.couplesapp.adventure.AdventuresOverview> = runCatching {
+        client.post("$baseUrl/adventures/$id/$action") { auth(token) }.body()
+    }
+
+    /** Ein Schritt mit Tag: `plan` (Termin, der Server legt den Countdown an) oder `lived` (mit Foto). */
+    suspend fun adventureDay(token: String, id: String, action: String, date: String, photoId: String? = null): Result<de.nicgeon.couplesapp.adventure.AdventuresOverview> = runCatching {
+        client.post("$baseUrl/adventures/$id/$action") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.adventure.AdventureDateRequest(date, photoId)) }.body()
+    }
+
     // --- Wochengespräch ---
 
     /** Das Wochengespräch einer Woche; ohne [week] das gerade offene. */

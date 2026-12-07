@@ -25,10 +25,10 @@ class TodayLogicTest {
     @Test fun `alles offen steht in der Rangfolge der Karte`() {
         val all = ben.copy(
             gameInvites = 1, gameTurns = 1, dailyOpen = true, petName = "Mimi", petStatus = "HUNGRY", plantWilt = 1, reviewNew = true,
-            vouchersToConfirm = 1, countdownDays = 0, countdownName = "Urlaub", yearTalkYears = 3, weekTalkWaiting = true
+            vouchersToConfirm = 1, countdownDays = 0, countdownName = "Urlaub", yearTalkYears = 3, weekTalkWaiting = true, adventureWaiting = 1
         )
         assertEquals(
-            listOf(TodayKind.GAME, TodayKind.DAILY, TodayKind.PET, TodayKind.STREAK, TodayKind.REVIEW, TodayKind.WEEK_TALK, TodayKind.YEAR_TALK, TodayKind.VOUCHER, TodayKind.COUNTDOWN),
+            listOf(TodayKind.GAME, TodayKind.DAILY, TodayKind.PET, TodayKind.STREAK, TodayKind.REVIEW, TodayKind.WEEK_TALK, TodayKind.ADVENTURE, TodayKind.YEAR_TALK, TodayKind.VOUCHER, TodayKind.COUNTDOWN),
             kinds(all)
         )
         assertEquals(TodayKind.entries, kinds(all))
@@ -40,6 +40,13 @@ class TodayLogicTest {
         assertEquals("Ben wartet auf dein Wochengespräch", e.title)
         assertEquals(0, e.room)
         assertTrue(todayEntries(ben.copy(weekTalkWaiting = false)).isEmpty())
+    }
+
+    @Test fun `ein Abenteuer-Vorschlag wartet im Wohnzimmer`() {
+        val e = todayEntries(ben.copy(adventureWaiting = 1)).single()
+        assertEquals(TodayKind.ADVENTURE, e.kind)
+        assertEquals("Ben schlägt ein Abenteuer vor", e.title)
+        assertEquals(0, e.room)
     }
 
     @Test fun `das Jahresgespraech steht in der Kueche mit den Jahren`() {

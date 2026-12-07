@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.home
 
+import de.nicgeon.couplesapp.adventure.drawBackpack
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -132,7 +133,9 @@ data class RoomState(
     val look: ShopLook = ShopLook.Default,
     val gifts: List<ShopGift> = emptyList(),
     // Namensschilder an den Möbeln, die gerade zu sehen sind (Kennungen siehe ROOM_TAGS); leer = keine
-    val tags: Set<String> = emptySet()
+    val tags: Set<String> = emptySet(),
+    // Abenteuer-Vorschläge der anderen Person, die auf mich warten (die Karte am Rucksack trägt dann einen rosé Punkt)
+    val adventureWaiting: Int = 0
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
@@ -142,6 +145,10 @@ private const val FLOOR_Y = 566f
 
 /** Sessel mit Haustier rechts neben der Tür. */
 internal const val CHAIR_X = 242f
+
+/** Der Rucksack der Abenteuer (Ursprung in Entwurfskoordinaten): vor dem Regal, der Körper steht bei x 100 bis 142 auf dem Boden (unten bei y 606). */
+internal const val BACKPACK_X = 92f
+internal const val BACKPACK_Y = 540f
 
 /** Das Haustier sitzt als 100er Bild im Sessel (Ursprung in Entwurfseinheiten), der Partyhut zur Jahrestag-Dekoration richtet sich danach. */
 internal const val PET_X = CHAIR_X + 70f - 50f
@@ -182,6 +189,8 @@ fun LivingRoomScene(
     /** Ein Paket auf dem Teppich wurde angetippt */
     onGift: (ShopGift) -> Unit = {},
     onDoor: () -> Unit = {},
+    /** Der Rucksack vor dem Regal: die Abenteuer-Karten */
+    onBackpack: () -> Unit = {},
     shootingStar: Boolean = false,
     onShootingStarDone: () -> Unit = {},
     /** Platz oben für Karte und Raumwechsler: die Szene schrumpft nur, soweit er nicht ohnehin frei ist */
@@ -248,6 +257,12 @@ fun LivingRoomScene(
 
         // Regal (Quiz) und Sessel mit Haustier
         RoomObject(14f, 380f, 112f, 210f, s, originX, originY, description = t(R.string.common_quiz), onClick = use("shelf", onShelf)) { drawShelf(extras) }
+        // Abenteuer: ein gepackter Rucksack vor der rechten Ecke des Regals, neben der offenen Tür
+        RoomObject(
+            BACKPACK_X, BACKPACK_Y, de.nicgeon.couplesapp.adventure.BACKPACK_W + 4f, de.nicgeon.couplesapp.adventure.BACKPACK_H, s, originX, originY,
+            description = if (state.adventureWaiting > 0) t(R.string.adventure_pack_desc_waiting, state.partnerName) else t(R.string.adventure_pack_desc),
+            onClick = use("backpack", onBackpack), pulseKey = state.adventureWaiting
+        ) { drawBackpack(extras.isDark, state.adventureWaiting > 0) }
         RoomObject(CHAIR_X, 430f, 140f, 200f, s, originX, originY,
             description = state.petName?.let { t(R.string.home_haustier, it, petMoodWord(state.petPose)) } ?: t(R.string.common_haustier),
             onClick = use("chair", onChair)

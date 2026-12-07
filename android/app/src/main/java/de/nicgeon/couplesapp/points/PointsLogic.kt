@@ -14,7 +14,7 @@ import java.time.format.FormatStyle
  * Woher eine Buchung kommt; bestimmt Text und Symbol im Verlauf. Schenken, Abziehen, Kauf beim Partner, Wiedergutmachung, Zurücksetzen und Punkte fürs
  * Haustier oder die Umarmung gibt es seit dem gemeinsamen Sparschwein nicht mehr; ältere Buchungen davon bleiben im Verlauf lesbar.
  */
-enum class EntrySource { STREAK, DAILY, QUIZ, GAME, PET, HUG, GIFT, DEDUCT, BOUGHT, ITEM, SURPRISE, REFUND, SURPRISE_BACK, AMENDS, RESET, DEBUG, OTHER }
+enum class EntrySource { STREAK, DAILY, QUIZ, GAME, ADVENTURE, PET, HUG, GIFT, DEDUCT, BOUGHT, ITEM, SURPRISE, REFUND, SURPRISE_BACK, AMENDS, RESET, DEBUG, OTHER }
 
 fun PointEntry.source(): EntrySource {
     val prefix = ref?.substringBefore(':')
@@ -24,6 +24,7 @@ fun PointEntry.source(): EntrySource {
             "daily" -> EntrySource.DAILY
             "quiz" -> EntrySource.QUIZ
             "game" -> EntrySource.GAME
+            "adventure" -> EntrySource.ADVENTURE
             "pet" -> EntrySource.PET
             "hug" -> EntrySource.HUG
             else -> EntrySource.OTHER
@@ -82,6 +83,7 @@ fun PointEntry.title(): String = when (source()) {
     EntrySource.DAILY -> t(R.string.points_h_daily)
     EntrySource.QUIZ -> t(R.string.points_h_quiz)
     EntrySource.GAME -> de.nicgeon.couplesapp.games.GameKind.fromWire(reason)?.let { t(R.string.points_h_game, t(it.title)) } ?: t(R.string.points_h_game_any)
+    EntrySource.ADVENTURE -> t(R.string.points_h_adventure)
     EntrySource.PET -> t(R.string.points_h_pet)
     EntrySource.HUG -> t(R.string.points_h_hug)
     EntrySource.GIFT -> reason.ifBlank { t(R.string.points_h_gift) }
@@ -146,6 +148,7 @@ fun weekLine(week: PointsWeek, dayPoints: Int): String {
         if (week.daily > 0) add(tPlural(R.plurals.points_week_answers, week.daily))
         if (week.quiz > 0) add(tPlural(R.plurals.points_week_quizzes, week.quiz))
         if (week.games > 0) add(tPlural(R.plurals.points_week_games, week.games))
+        if (week.adventures > 0) add(tPlural(R.plurals.points_week_adventures, week.adventures))
     }
     if (parts.isEmpty()) return t(R.string.points_week_plain, week.points)
     val joined = if (parts.size == 1) parts[0] else t(R.string.points_join_last, parts.dropLast(1).joinToString(", "), parts.last())

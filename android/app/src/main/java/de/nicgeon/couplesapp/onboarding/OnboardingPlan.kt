@@ -103,14 +103,14 @@ fun NotifPrefs.isOn(group: NotifGroup): Boolean = when (group) {
     NotifGroup.MOOD_TOUCH -> partnerMood || touch
     NotifGroup.DAILY_QUIZ -> daily || partnerQuiz
     NotifGroup.CARE -> pet || streak
-    NotifGroup.MORE -> vouchers || points || countdown || anniversary || review || lists || memories || games || dreams
+    NotifGroup.MORE -> vouchers || points || countdown || anniversary || review || lists || memories || games || dreams || adventures
 }
 
 fun NotifPrefs.withGroup(group: NotifGroup, on: Boolean): NotifPrefs = when (group) {
     NotifGroup.MOOD_TOUCH -> copy(partnerMood = on, touch = on)
     NotifGroup.DAILY_QUIZ -> copy(daily = on, partnerQuiz = on)
     NotifGroup.CARE -> copy(pet = on, streak = on)
-    NotifGroup.MORE -> copy(vouchers = on, points = on, countdown = on, anniversary = on, review = on, lists = on, memories = on, games = on, dreams = on)
+    NotifGroup.MORE -> copy(vouchers = on, points = on, countdown = on, anniversary = on, review = on, lists = on, memories = on, games = on, dreams = on, adventures = on)
 }
 
 /** Ob irgendeine Meldung gewünscht ist (sonst fragt der Rundgang Android gar nicht erst nach der Erlaubnis). */

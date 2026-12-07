@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class PointRules(
-    val streak: Int = 5, val daily: Int = 3, val quiz: Int = 5, val game: Int = 3, val activityCap: Int = 20,
+    val streak: Int = 5, val daily: Int = 3, val quiz: Int = 5, val game: Int = 3, val activityCap: Int = 20, val adventure: Int = 10,
     val reasonMax: Int = 60, val titleMax: Int = 40, val wishesMax: Int = 20
 )
 
@@ -25,7 +25,7 @@ data class PointEntry(
 
 /** Was diese Woche (ab Montag) ins Sparschwein kam: Punkte und wie viele gemeinsame Tage, Antworten, Quizze und Partien dahinterstehen. */
 @Serializable
-data class PointsWeek(val points: Int = 0, val days: Int = 0, val daily: Int = 0, val quiz: Int = 0, val games: Int = 0)
+data class PointsWeek(val points: Int = 0, val days: Int = 0, val daily: Int = 0, val quiz: Int = 0, val games: Int = 0, val adventures: Int = 0)
 
 /** Das gemeinsame Sparschwein: [balance] gilt für beide. */
 @Serializable

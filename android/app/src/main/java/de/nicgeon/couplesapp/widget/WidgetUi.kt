@@ -98,7 +98,9 @@ object WidgetTarget {
     const val DREAMS = "dreams"
     /** Das gerade offene Wochengespräch (Meldungen „versiegelt“ und „Briefe offen“) */
     const val WEEK_TALK = "week_talk"
-    val ALL = setOf(HOME, MOOD, STREAK, PET, DAILY, COUNTDOWN, QUIZ, KITCHEN, TOUCH, MEMORIES, POINTS, REVIEW, DREAMS, WEEK_TALK)
+    /** Die Abenteuer-Karten (Meldungen zu Vorschlägen, Zusagen, Erlebtem) */
+    const val ADVENTURES = "adventures"
+    val ALL = setOf(HOME, MOOD, STREAK, PET, DAILY, COUNTDOWN, QUIZ, KITCHEN, TOUCH, MEMORIES, POINTS, REVIEW, DREAMS, WEEK_TALK, ADVENTURES)
     fun isValid(target: String?): Boolean = target != null && target in ALL
 }
 

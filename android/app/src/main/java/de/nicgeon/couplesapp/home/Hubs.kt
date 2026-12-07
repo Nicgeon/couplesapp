@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Backpack
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Eco
@@ -96,6 +97,7 @@ private fun hubLook(target: HubTarget): TodayLook {
         HubTarget.GAMES_HISTORY -> TodayLook(Icons.Outlined.EmojiEvents, e.violet, e.onViolet)
         HubTarget.LISTS -> TodayLook(Icons.AutoMirrored.Outlined.ListAlt, e.sage, onStrong)
         HubTarget.DREAMS -> TodayLook(Icons.Outlined.PushPin, e.rose, onStrong)
+        HubTarget.ADVENTURES -> TodayLook(Icons.Outlined.Backpack, e.honey, Color(0xFF251B3A))
         HubTarget.COUNTDOWN -> TodayLook(Icons.Outlined.HourglassTop, e.dusk, onStrong)
         HubTarget.POINTS -> TodayLook(Icons.Outlined.Savings, e.honey, honeyInk)
         HubTarget.VOUCHERS -> TodayLook(Icons.Outlined.ConfirmationNumber, e.rose, onStrong)
@@ -263,6 +265,7 @@ internal fun rememberHubFacts(viewModel: AppViewModel, token: String, partnerId:
     val streak = rememberStreak(viewModel.apiClient, token)
     LaunchedEffect(token) { viewModel.apiClient.pointsSummary(token).onSuccess { viewModel.pointsSummary = it } }
     LaunchedEffect(token) { runCatching { viewModel.voucherRepository.restore() } }
+    LaunchedEffect(token) { viewModel.apiClient.adventures(token).onSuccess { viewModel.adventureWaiting = de.nicgeon.couplesapp.adventure.AdventureLogic.waitingForMe(it).size } }
     val vouchers = viewModel.voucherRepository.vouchers.collectAsState(initial = emptyList()).value.count { it.can.confirm }
     LaunchedEffect(token, partnerId) {
         if (partnerId != null) viewModel.apiClient.countdowns(token).onSuccess { viewModel.countdownCache = CountdownCache(partnerId, it.countdowns) }
@@ -284,7 +287,8 @@ internal fun rememberHubFacts(viewModel: AppViewModel, token: String, partnerId:
         countdownDays = next?.days,
         points = viewModel.pointsSummary?.balance,
         vouchersToConfirm = vouchers,
-        reviewNew = ReviewTiming.isNew(java.time.LocalDateTime.now(), viewModel.ui.reviewSeenWeek)
+        reviewNew = ReviewTiming.isNew(java.time.LocalDateTime.now(), viewModel.ui.reviewSeenWeek),
+        adventureWaiting = viewModel.adventureWaiting
     )
 }
 

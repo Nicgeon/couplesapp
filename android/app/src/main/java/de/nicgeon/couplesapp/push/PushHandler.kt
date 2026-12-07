@@ -85,6 +85,7 @@ object PushHandler {
             PushEventType.PARTNER_LIST -> NotifOpen.action(ACTION_OPEN_LISTS)
             PushEventType.DREAMS -> NotifOpen.target(WidgetTarget.DREAMS)
             PushEventType.WEEK_TALK -> NotifOpen.target(WidgetTarget.WEEK_TALK)
+            PushEventType.ADVENTURE -> NotifOpen.target(WidgetTarget.ADVENTURES)
             PushEventType.PHOTO_SOURCE -> NotifOpen.action(ACTION_OPEN_PHOTO_SOURCE)
             PushEventType.GAME -> NotifOpen.action(ACTION_OPEN_GAMES)
             PushEventType.PARTNER_QUIZ -> NotifOpen.target(WidgetTarget.QUIZ)
@@ -134,6 +135,8 @@ object PushHandler {
             PushEventType.GAME -> prefs.games
             // „changed“ ist still: die Pinnwand lädt nach, eine Mitteilung gibt es nicht
             PushEventType.DREAMS -> prefs.dreams && event.action != "changed"
+            // auch hier ist „changed“ still (gemerkt, Termin, lieber ein anderes)
+            PushEventType.ADVENTURE -> prefs.adventures && event.action != "changed"
             // Der Jahrestag hat seinen eigenen Schalter (er gilt auch für die Tage davor), eigene Termine den Schalter „Countdowns“
             PushEventType.COUNTDOWN -> if (event.isAnniversary) prefs.anniversary else prefs.countdown
             PushEventType.STREAK_COMPLETE, PushEventType.STREAK_STATE -> prefs.streak

@@ -81,7 +81,7 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 @Composable
-private fun SheetColumn(content: @Composable () -> Unit) {
+internal fun SheetColumn(content: @Composable () -> Unit) {
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -173,10 +173,10 @@ internal fun DreamSheetContent(d: Dream, partnerName: String, today: LocalDate, 
     }
 }
 
-private enum class StepState { DONE, NOW, TODO }
+internal enum class StepState { DONE, NOW, TODO }
 
 @Composable
-private fun Step(label: String, sub: String, state: StepState, last: Boolean = false) {
+internal fun Step(label: String, sub: String, state: StepState, last: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
     val e = CouplesTheme.extras
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -208,15 +208,23 @@ private fun Step(label: String, sub: String, state: StepState, last: Boolean = f
 internal fun LivedSheetContent(
     d: Dream, today: LocalDate, photos: List<String>, busy: Boolean, error: String, partnerName: String,
     photo: @Composable (String, Modifier) -> Unit, onSave: (LocalDate, String?) -> Unit
+) = LivedContent(d.title, t(R.string.dreams_lived_note, partnerName), today, photos, busy, error, photo, onSave)
+
+/** Tag und freiwillig ein Foto für etwas Erlebtes ([title]): gemeinsam für Träume und Abenteuer; [note] sagt, was danach passiert. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun LivedContent(
+    title: String, note: String, today: LocalDate, photos: List<String>, busy: Boolean, error: String,
+    photo: @Composable (String, Modifier) -> Unit, onSave: (LocalDate, String?) -> Unit, initialDay: LocalDate = today
 ) {
-    var day by rememberSaveable { mutableStateOf(today.toString()) }
+    var day by rememberSaveable { mutableStateOf(initialDay.toString()) }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     var pick by rememberSaveable { mutableStateOf(false) }
     val date = LocalDate.parse(day)
     SheetColumn {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = CouplesTheme.extras.honey, modifier = Modifier.size(36.dp))
-            Text(t(R.string.dreams_lived_title_one, d.title), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), modifier = Modifier.padding(top = 6.dp))
+            Text(t(R.string.dreams_lived_title_one, title), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), modifier = Modifier.padding(top = 6.dp))
             Text(t(R.string.dreams_lived_when), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         FlowRow(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -240,7 +248,7 @@ internal fun LivedSheetContent(
                 }
             }
         }
-        Text(t(R.string.dreams_lived_note, partnerName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ErrorLine(error)
         FilledPill(t(R.string.dreams_lived_save), Icons.Outlined.Check, Modifier.fillMaxWidth(), enabled = !busy) { onSave(date, chosen) }
     }

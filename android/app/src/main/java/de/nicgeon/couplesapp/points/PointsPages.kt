@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Backpack
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.QuestionAnswer
 import androidx.compose.material.icons.outlined.Quiz
@@ -102,7 +103,8 @@ internal fun RulesPage(rules: PointRules, onBack: () -> Unit) {
         Rule(Icons.Outlined.AutoAwesome, extras.sage, t(R.string.points_rule_streak), t(R.string.points_rule_streak_sub), rules.streak * 2),
         Rule(Icons.Outlined.QuestionAnswer, extras.honey, t(R.string.points_rule_daily), t(R.string.points_rule_daily_sub), rules.daily),
         Rule(Icons.Outlined.Quiz, extras.violet, t(R.string.points_rule_quiz), t(R.string.points_rule_quiz_sub), rules.quiz),
-        Rule(Icons.Outlined.SportsEsports, extras.dusk, t(R.string.points_rule_game), t(R.string.points_rule_game_sub), rules.game * 2)
+        Rule(Icons.Outlined.SportsEsports, extras.dusk, t(R.string.points_rule_game), t(R.string.points_rule_game_sub), rules.game * 2),
+        Rule(Icons.Outlined.Backpack, extras.honey, t(R.string.points_rule_adventure), t(R.string.points_rule_adventure_sub), rules.adventure * 2)
     )
     PointsPage(title = t(R.string.points_rules_title), onBack = onBack) {
         SectionTitle(t(R.string.points_rules_fill))

@@ -23,7 +23,7 @@ class HubLogicTest {
             listOf(
                 listOf(HubTarget.DAILY, HubTarget.STREAK, HubTarget.PET),
                 listOf(HubTarget.QUIZ, HubTarget.GAMES),
-                listOf(HubTarget.LISTS, HubTarget.DREAMS, HubTarget.COUNTDOWN),
+                listOf(HubTarget.LISTS, HubTarget.DREAMS, HubTarget.ADVENTURES, HubTarget.COUNTDOWN),
                 listOf(HubTarget.POINTS, HubTarget.VOUCHERS)
             ),
             groups.map { g -> g.rows.map { it.target } }

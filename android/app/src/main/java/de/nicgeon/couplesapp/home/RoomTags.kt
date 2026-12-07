@@ -41,6 +41,7 @@ internal val ROOM_TAGS: List<RoomTagSpec> = listOf(
     RoomTagSpec("frame", 0, 325f, 324f),
     RoomTagSpec("bird", 0, 290f, 231f),
     RoomTagSpec("calendar", 0, 337f, 447f),
+    RoomTagSpec("backpack", 0, 121f, 618f),
     RoomTagSpec("fridge", 1, 66f, 556f),
     RoomTagSpec("jar", 1, 359f, 492f),
     RoomTagSpec("board", 1, 322f, 404f),
@@ -68,6 +69,7 @@ internal fun roomTagText(id: String, partnerName: String): String = when (id) {
     "frame" -> t(R.string.tag_memories)
     "bird" -> t(R.string.tag_review)
     "calendar" -> t(R.string.tag_countdown)
+    "backpack" -> t(R.string.tag_adventure)
     "fridge" -> t(R.string.tag_daily)
     "jar" -> t(R.string.tag_lists)
     "board" -> t(R.string.tag_board)

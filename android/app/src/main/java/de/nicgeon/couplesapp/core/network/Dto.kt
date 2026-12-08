@@ -454,7 +454,9 @@ data class ReviewWeek(
     val points: ReviewPoints = ReviewPoints(),
     val games: ReviewGames = ReviewGames(),
     /** Das Wochengespräch der Woche (der Brief der anderen Person nur, wenn beide versiegelt haben) */
-    val talk: de.nicgeon.couplesapp.talk.WeekTalk? = null
+    val talk: de.nicgeon.couplesapp.talk.WeekTalk? = null,
+    /** Die Danke-Zettel der Woche (eigene immer, an mich nur aufgefaltete; nur im Brief mit „Antworten und Foto“) */
+    val thanks: List<de.nicgeon.couplesapp.thanks.WeekThanks> = emptyList()
 )
 
 @Serializable

@@ -113,6 +113,7 @@ fun LivingRoomScreen(
     onOpenYearTalk: () -> Unit = {},
     onOpenWeekTalk: () -> Unit = {},
     onOpenAdventures: () -> Unit = {},
+    onOpenThanks: () -> Unit = {},
     onOpenCountdown: () -> Unit = {},
     onOpenPoints: () -> Unit = {},
     onOpenMoodHistory: () -> Unit = {},
@@ -205,7 +206,8 @@ fun LivingRoomScreen(
         look = points?.shopLook ?: ShopLook.Default,
         gifts = points?.gifts.orEmpty(),
         tags = visibleTags(viewModel.ui.roomLabels, viewModel.seenTags),
-        adventureWaiting = viewModel.adventureWaiting
+        adventureWaiting = viewModel.adventureWaiting,
+        thanksUnread = viewModel.thanksUnread
     )
 
     // „Heute“: was gerade offen ist, nach Rangfolge (nur Zustände und Zahlen, nie Inhalte)
@@ -222,7 +224,8 @@ fun LivingRoomScreen(
             countdownDismissed = viewModel.countdownBannerDismissed == bannerKey && bannerKey != null,
             yearTalkYears = viewModel.yearTalk?.takeIf { it.due && !it.done }?.years ?: 0,
             weekTalkWaiting = de.nicgeon.couplesapp.talk.TalkLogic.partnerWaiting(viewModel.weekTalk),
-            adventureWaiting = viewModel.adventureWaiting
+            adventureWaiting = viewModel.adventureWaiting,
+            thanksUnread = viewModel.thanksUnread
         )
     )
     var showToday by remember { mutableStateOf(false) }
@@ -237,6 +240,7 @@ fun LivingRoomScreen(
             TodayKind.REVIEW -> onOpenReview()
             TodayKind.WEEK_TALK -> onOpenWeekTalk()
             TodayKind.ADVENTURE -> onOpenAdventures()
+            TodayKind.THANKS -> onOpenThanks()
             TodayKind.YEAR_TALK -> onOpenYearTalk()
             TodayKind.VOUCHER -> onOpenVouchers()
             TodayKind.COUNTDOWN -> onOpenCountdown()
@@ -285,6 +289,7 @@ fun LivingRoomScreen(
                 onLists = onOpenLists,
                 onDreams = onOpenDreams,
                 onAdventures = onOpenAdventures,
+                onThanks = onOpenThanks,
                 onCountdown = onOpenCountdown,
                 onPoints = onOpenPoints,
                 onGames = onOpenGames,
@@ -353,6 +358,7 @@ fun LivingRoomScreen(
                         onFridge = onOpenDaily,
                         onJar = onOpenLists,
                         onBoard = onOpenDreams,
+                        onThanks = onOpenThanks,
                         onTable = onOpenVouchers,
                         onGames = onOpenGames,
                         onDoor = { throughDoor(0) },

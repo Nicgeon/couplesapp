@@ -6,7 +6,7 @@ import de.nicgeon.couplesapp.core.i18n.tPlural
 import de.nicgeon.couplesapp.games.GameKind
 
 /** Was die „Heute“-Karte nennen kann. Die Reihenfolge ist die Rangfolge: das Erste, was offen ist, steht auf der Karte, der Rest hinter „+n“. */
-enum class TodayKind { GAME, DAILY, PET, STREAK, REVIEW, WEEK_TALK, ADVENTURE, YEAR_TALK, VOUCHER, COUNTDOWN }
+enum class TodayKind { GAME, DAILY, THANKS, PET, STREAK, REVIEW, WEEK_TALK, ADVENTURE, YEAR_TALK, VOUCHER, COUNTDOWN }
 
 /** Was gerade offen ist, nur als Zustände und Zahlen (nie Inhalte von Antworten, Gutscheinen oder Spielen). */
 data class TodayInput(
@@ -33,7 +33,9 @@ data class TodayInput(
     /** Die andere Person hat ihren Brief zum Wochengespräch versiegelt, ich noch nicht (sonst hakt die Karte nie nach) */
     val weekTalkWaiting: Boolean = false,
     /** Abenteuer-Vorschläge der anderen Person, die auf mich warten */
-    val adventureWaiting: Int = 0
+    val adventureWaiting: Int = 0,
+    /** Danke-Zettel an mich, die noch gefaltet im Glas liegen */
+    val thanksUnread: Int = 0
 )
 
 /** Ein Eintrag der Karte: [room] ist der Raum, in dem das Ziel als Möbel steht (0 Wohnzimmer, 1 Küche), für den Punkt am Raumwechsler. */
@@ -49,6 +51,7 @@ fun todayEntries(input: TodayInput): List<TodayEntry> = buildList {
         add(TodayEntry(TodayKind.GAME, title, if (games == 1 && kind != null) t(kind.title) else tPlural(R.plurals.today_games_open, games), 1))
     }
     if (input.dailyOpen) add(TodayEntry(TodayKind.DAILY, t(R.string.today_daily_title), t(R.string.today_daily_sub), 1))
+    if (input.thanksUnread > 0) add(TodayEntry(TodayKind.THANKS, t(R.string.today_thanks_title, name), t(R.string.today_thanks_sub), 1))
     val pet = input.petName ?: t(R.string.common_haustier)
     when (input.petStatus) {
         "HUNGRY" -> add(TodayEntry(TodayKind.PET, t(R.string.pet_notice_hungry_title, pet), t(R.string.today_pet_hungry_sub), 0))

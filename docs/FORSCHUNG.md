@@ -72,7 +72,7 @@ Freundlichkeit, Offenheit, Zusicherung, gemeinsames Umfeld und geteilte Aufgaben
 |---|---|---|
 | Auf kleine Gesten eingehen | Stimmungslampen, Berührungen, gemeinsame Umarmung; auf eine Stimmung oder Antwort lässt sich aber kaum antworten | teilweise |
 | Mitfreuen | kein Ort für gute Nachrichten | fehlt |
-| Dankbarkeit | Wochengespräch mit drei Dingen, die ich an dir geschätzt habe (Punkt 22); Wunschzettel ohne Preis und Gutscheine; ein Dank ohne Anlass unter der Woche fehlt noch | teilweise |
+| Dankbarkeit | Dankbarkeitsglas für ein Danke ohne Anlass mit Herz als Antwort, nie gezählt (Punkt 24); Wochengespräch mit drei Dingen, die ich an dir geschätzt habe (Punkt 22); Wunschzettel ohne Preis und Gutscheine | gut |
 | Neues erleben | Abenteuer-Karten mit Anregungen fürs echte Leben alle zwei Wochen (Punkt 23), Listen, Countdowns, Spiele | gut |
 | Einander kennen | Frage des Tages, Quiz, „Wer kennt wen besser?“; Fragen kommen nicht wieder | stark |
 | Stress gemeinsam tragen | Stress ist an der Lampe sichtbar, mehr nicht | fehlt |

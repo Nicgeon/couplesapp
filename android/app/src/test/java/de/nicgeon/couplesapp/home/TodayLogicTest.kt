@@ -25,10 +25,11 @@ class TodayLogicTest {
     @Test fun `alles offen steht in der Rangfolge der Karte`() {
         val all = ben.copy(
             gameInvites = 1, gameTurns = 1, dailyOpen = true, petName = "Mimi", petStatus = "HUNGRY", plantWilt = 1, reviewNew = true,
-            vouchersToConfirm = 1, countdownDays = 0, countdownName = "Urlaub", yearTalkYears = 3, weekTalkWaiting = true, adventureWaiting = 1
+            vouchersToConfirm = 1, countdownDays = 0, countdownName = "Urlaub", yearTalkYears = 3, weekTalkWaiting = true, adventureWaiting = 1,
+            thanksUnread = 2
         )
         assertEquals(
-            listOf(TodayKind.GAME, TodayKind.DAILY, TodayKind.PET, TodayKind.STREAK, TodayKind.REVIEW, TodayKind.WEEK_TALK, TodayKind.ADVENTURE, TodayKind.YEAR_TALK, TodayKind.VOUCHER, TodayKind.COUNTDOWN),
+            listOf(TodayKind.GAME, TodayKind.DAILY, TodayKind.THANKS, TodayKind.PET, TodayKind.STREAK, TodayKind.REVIEW, TodayKind.WEEK_TALK, TodayKind.ADVENTURE, TodayKind.YEAR_TALK, TodayKind.VOUCHER, TodayKind.COUNTDOWN),
             kinds(all)
         )
         assertEquals(TodayKind.entries, kinds(all))
@@ -47,6 +48,17 @@ class TodayLogicTest {
         assertEquals(TodayKind.ADVENTURE, e.kind)
         assertEquals("Ben schlägt ein Abenteuer vor", e.title)
         assertEquals(0, e.room)
+    }
+
+    @Test fun `ein neuer Danke-Zettel liegt im Glas in der Kueche, bis er aufgefaltet ist`() {
+        val e = todayEntries(ben.copy(thanksUnread = 1)).single()
+        assertEquals(TodayKind.THANKS, e.kind)
+        assertEquals("Ben hat dir einen Danke-Zettel geschrieben", e.title)
+        assertEquals("Er liegt im Glas auf dem Kühlschrank", e.sub)
+        assertEquals(1, e.room)
+        // mehrere Zettel: trotzdem nur ein Eintrag, ohne Zahl
+        assertEquals(listOf(TodayKind.THANKS), kinds(ben.copy(thanksUnread = 3)))
+        assertTrue(todayEntries(ben.copy(thanksUnread = 0)).isEmpty())
     }
 
     @Test fun `das Jahresgespraech steht in der Kueche mit den Jahren`() {

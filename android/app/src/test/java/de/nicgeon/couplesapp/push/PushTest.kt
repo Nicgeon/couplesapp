@@ -558,3 +558,21 @@ class PushAdventureTest {
         assertEquals(de.nicgeon.couplesapp.notify.NotifOpen.target(de.nicgeon.couplesapp.widget.WidgetTarget.ADVENTURES), PushHandler.openFor(ev("""{"type":"adventure","action":"proposed"}""")))
     }
 }
+
+class PushThanksTest {
+    @org.junit.Before fun strings() = de.nicgeon.couplesapp.TestStrings.install()
+
+    private fun ev(json: String) = PushPayload.parse(json)!!
+
+    @Test fun `Dankbarkeitsglas - nie der Text eines Zettels`() {
+        assertEquals("Ben hat dir einen Danke-Zettel geschrieben", ev("""{"type":"thanks","action":"note","name":"Ben","text":"GEHEIM"}""").body())
+        assertEquals("Ben hat sich über deinen Zettel gefreut", ev("""{"type":"thanks","action":"heart","name":"Ben"}""").body())
+        assertEquals("Dein Schatz hat dir einen Danke-Zettel geschrieben", ev("""{"type":"thanks","action":"note"}""").body())
+        assertEquals("Neues im Dankbarkeitsglas", ev("""{"type":"thanks","action":"zukunft"}""").body())
+    }
+
+    @Test fun `Dankbarkeitsglas - fuehrt zum Glas`() {
+        assertEquals(de.nicgeon.couplesapp.notify.NotifOpen.target(de.nicgeon.couplesapp.widget.WidgetTarget.THANKS), PushHandler.openFor(ev("""{"type":"thanks","action":"note"}""")))
+        assertEquals(de.nicgeon.couplesapp.notify.NotifOpen.target(de.nicgeon.couplesapp.widget.WidgetTarget.THANKS), PushHandler.openFor(ev("""{"type":"thanks","action":"heart"}""")))
+    }
+}

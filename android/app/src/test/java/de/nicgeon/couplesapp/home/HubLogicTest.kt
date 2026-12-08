@@ -21,7 +21,7 @@ class HubLogicTest {
         assertEquals(listOf(t(R.string.hub_group_daily), t(R.string.hub_group_play), t(R.string.hub_group_plan), t(R.string.hub_group_reward)), groups.map { it.label })
         assertEquals(
             listOf(
-                listOf(HubTarget.DAILY, HubTarget.STREAK, HubTarget.PET),
+                listOf(HubTarget.DAILY, HubTarget.STREAK, HubTarget.PET, HubTarget.THANKS),
                 listOf(HubTarget.QUIZ, HubTarget.GAMES),
                 listOf(HubTarget.LISTS, HubTarget.DREAMS, HubTarget.ADVENTURES, HubTarget.COUNTDOWN),
                 listOf(HubTarget.POINTS, HubTarget.VOUCHERS)
@@ -38,6 +38,15 @@ class HubLogicTest {
         assertEquals(t(R.string.hub_chip_open), rows(ben.copy(dailyOpen = true)).getValue(HubTarget.DAILY).chip)
         assertEquals(t(R.string.hub_daily_open), rows(ben.copy(dailyOpen = true)).getValue(HubTarget.DAILY).sub)
         assertNull(rows(ben).getValue(HubTarget.DAILY).chip)
+    }
+
+    @Test fun `das Dankbarkeitsglas zeigt Neu, solange ein Zettel an mich gefaltet ist`() {
+        val fresh = rows(ben.copy(thanksUnread = 2)).getValue(HubTarget.THANKS)
+        assertEquals(t(R.string.hub_chip_new), fresh.chip)
+        assertEquals(t(R.string.thanks_new_from, "Ben"), fresh.sub)
+        val quiet = rows(ben).getValue(HubTarget.THANKS)
+        assertNull(quiet.chip)
+        assertEquals(t(R.string.thanks_list_subtitle), quiet.sub)
     }
 
     @Test fun `der Streak nennt die Tage, und nur eine welkende Pflanze bekommt ein Kennzeichen`() {

@@ -135,7 +135,9 @@ data class RoomState(
     // Namensschilder an den Möbeln, die gerade zu sehen sind (Kennungen siehe ROOM_TAGS); leer = keine
     val tags: Set<String> = emptySet(),
     // Abenteuer-Vorschläge der anderen Person, die auf mich warten (die Karte am Rucksack trägt dann einen rosé Punkt)
-    val adventureWaiting: Int = 0
+    val adventureWaiting: Int = 0,
+    // Danke-Zettel an mich, die noch gefaltet sind (ein rosé Zettel lehnt dann am Glas auf dem Kühlschrank)
+    val thanksUnread: Int = 0
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
@@ -420,7 +422,7 @@ fun LivingRoomScene(
             actions = mapOf(
                 "lamp_me" to use("lamp_me", onMyLamp), "lamp_partner" to use("lamp_partner", onPartnerLamp), "plant" to use("plant", onPlant),
                 "shelf" to use("shelf", onShelf), "chair" to use("chair", onChair), "piggy" to use("piggy", onPoints), "frame" to use("frame", onFrame),
-                "bird" to use("bird", onReview), "calendar" to use("calendar", onCountdown)
+                "bird" to use("bird", onReview), "calendar" to use("calendar", onCountdown), "backpack" to use("backpack", onBackpack)
             ),
             ids = if (state.countdown is CountdownCalendar.Hidden) ROOM_TAG_IDS - "calendar" else ROOM_TAG_IDS
         )

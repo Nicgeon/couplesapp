@@ -206,6 +206,20 @@ Die Abenteuer-Karten (Roadmap Punkt 23) stehen als Rucksack im Wohnzimmer der Ap
 
 Die Karten eines Zeitraums werden beim ersten Abruf gezogen und gespeichert (`adventure_hands`): gemischt je Paar und Zeitraum, nie Erlebtes oder Laufendes, zuerst Karten, die noch nie zu sehen waren. Alles andere schickt der anderen Person die stille Meldung `adventure`/`changed`. Rate-Limits: 120 Änderungen je Stunde und 120 Abrufe je zehn Minuten und Person. Export: `adventures.json`. Löschen: `deleteAdventureData` bei Konto- und Paarlöschung. Prüfen: `AdventureMathTest`, `e2e/adventure_e2e.py`.
 
+## Dankbarkeitsglas
+
+Das Dankbarkeitsglas (Roadmap Punkt 24) steht in der Küche der App auf dem Kühlschrank. Tabelle `thanks_notes`, Regeln in `ThanksMath` (`routes/ThanksRoutes.kt`, getestet in `ThanksMathTest`). Bewusst nie gezählt und ohne Punkte; Meldungen tragen nie den Text eines Zettels.
+
+| Aufruf | Zweck |
+|---|---|
+| `GET /thanks` | Das Glas: alle Zettel beider (`notes`, neueste zuerst, höchstens 300; je Zettel `mine`, `read`, `heart`, `color`, `createdAt`), `unread` (Zettel an mich, noch gefaltet), `textMax`, `perDay`, `writtenToday`, `colors`. Den Text eines Zettels an mich liefert der Server erst nach dem Auffalten (vorher leer) |
+| `POST /thanks` `{"text":"≤140","color"?}` | Zettel ins Glas legen (Farbe `honey`, `rose`, `sage`, `sky` oder `lilac`); höchstens zehn je Person und Tag (sonst 429); zählt für den Streak; Meldung `thanks`/`note` |
+| `POST /thanks/{id}/read` | Zettel an mich auffalten (eigener: 409); die schreibende Person bekommt die stille Meldung `thanks`/`changed` |
+| `POST /thanks/{id}/heart` | ein Herz zurück (faltet mit auf, einmal je Zettel); Meldung `thanks`/`heart` |
+| `DELETE /thanks/{id}` | eigenen Zettel zurücknehmen, solange er noch gefaltet ist (aufgefaltet: 409, fremder: 404); stille Meldung `changed` |
+
+`GET /review/week` und `GET /review/talk` tragen die Zettel der Woche als `thanks` (eigene immer, an mich nur aufgefaltete; `text`, `color`, `mine`, `day`, `heart`). Rate-Limits: 60 Schreibvorgänge je Stunde und 120 Abrufe je zehn Minuten und Person. Export: `thanks.json` (Zettel an mich erst nach dem Auffalten mit Text). Löschen: `deleteThanksData` bei Konto- und Paarlöschung. Prüfen: `ThanksMathTest`, `e2e/thanks_e2e.py`.
+
 ## Wochengespräch
 
 Das Wochengespräch (Roadmap Punkt 22) gehört zum Wochenrückblick. Je Paar, Woche (Montag) und Person ein Brief in `week_talks`; Regeln in `WeekTalkMath` (`routes/WeekTalkRoutes.kt`). Das Gespräch einer Woche ist offen ab Sonntag 18 Uhr dieser Woche (`STREAK_ZONE`) bis zum Sonntag darauf um 18 Uhr; es ist also immer genau eines offen. Bewusst ohne Punkte; Meldungen tragen nie einen Text aus dem Brief.

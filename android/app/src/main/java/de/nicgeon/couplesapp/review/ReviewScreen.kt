@@ -406,6 +406,7 @@ private fun LetterBody(d: ReviewWeek, c: Ink, myName: String, partnerName: Strin
 
     LetterListsAndCountdown(d, c)
     LetterTalk(d, c, partnerName)
+    LetterThanks(d, c)
 
     // P.S. und Gruß
     if (d.starter.isNotBlank()) {
@@ -499,6 +500,15 @@ internal fun LetterTalk(d: ReviewWeek, c: Ink, partnerName: String) {
     if (theirs.wish.isNotBlank()) Text(t(R.string.talk_letter_partner_wish, partnerName, theirs.wish), color = c.soft, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 4.dp))
     val dates = de.nicgeon.couplesapp.talk.TalkLogic.dates(talk)
     if (dates.isNotEmpty()) Text(t(R.string.talk_letter_dates, dates.joinToString(" · ")), color = c.soft, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 4.dp))
+}
+
+/** Die Danke-Zettel der Woche im Brief (eigene und aufgefaltete), mit einem Satz zur Zahl für beide zusammen. */
+@Composable
+internal fun LetterThanks(d: ReviewWeek, c: Ink) {
+    if (d.thanks.isEmpty()) return
+    Label(t(R.string.letter_thanks_title), c)
+    Prose(AnnotatedString(tPlural(R.plurals.thanks_letter_count, d.thanks.size)), c)
+    d.thanks.forEach { Hand("– ${it.text}", c.ink1, 23, modifier = Modifier.padding(top = 6.dp)) }
 }
 
 @Composable

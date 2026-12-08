@@ -54,7 +54,7 @@ CouplesApp soll euch im Alltag näher zusammenbringen, nicht mehr Zeit am Handy 
 - **Gemeinsam statt gegeneinander:** Was ihr pflegt, gehört euch beiden (Haustier, Zuhause). Zuneigung soll keinen Preis haben; gewetteifert wird nur im Spiel.
 - **Neues zu zweit:** Langeweile schadet Beziehungen auf Dauer mehr als Streit. Die App soll zu gemeinsamen Erlebnissen außerhalb des Bildschirms anregen.
 
-Was als Nächstes kommt, damit die App das noch besser kann (auf Gesten antworten, Dankbarkeitsglas, gute Nachrichten teilen, unterscheidbare Benachrichtigungen und mehr), steht im Plan in [`ROADMAP.md`](ROADMAP.md#langlebigkeit-plan-nach-der-recherche-november-2026).
+Was als Nächstes kommt, damit die App das noch besser kann (auf Gesten antworten, gute Nachrichten teilen, unterscheidbare Benachrichtigungen und mehr), steht im Plan in [`ROADMAP.md`](ROADMAP.md#langlebigkeit-plan-nach-der-recherche-november-2026).
 
 ---
 
@@ -122,6 +122,7 @@ Die Startseite ist ein **Wohnzimmer mit einer Küche** (durch die Tür wechseln,
 | **Listen** | Gemeinsame Listen (Einkauf, Wünsche, Filme …). |
 | **Countdowns** | Tage bis zum Jahrestag oder zu anderen Terminen; kurz vor dem Jahrestag wird das Zuhause geschmückt (abschaltbar). |
 | **Abenteuer-Karten** | Vor dem Regal steht ein gepackter Rucksack: alle zwei Wochen drei Ideen für etwas Neues zu zweit (Neues lernen, Draußen, Kochen, Kultur, kleiner Nervenkitzel, zu Hause). Einer schlägt vor, der andere sagt „Bin dabei“; mit Termin als Countdown und, erlebt, als Foto in der Zeitleiste, Stempel im Abenteuer-Pass und Punkte fürs Sparschwein. Eigene Karten gehen auch. |
+| **Dankbarkeitsglas** | Auf dem Kühlschrank steht ein Glas mit gefalteten Zetteln: ein kurzes Danke ohne Anlass, auf buntem Papier. Die andere Person faltet es auf und schickt ein Herz zurück; ältere Zettel lassen sich zum Wiederlesen ziehen. Nichts wird gezählt, die Meldung trägt nie den Text. |
 | **Pinnwand: Träume und Ziele** | In der Küche hängt eure Pinnwand: gemeinsame Träume (dieses Jahr, in fünf Jahren, irgendwann), die ihr plant (als Countdown) und als erlebt in die Zeitleiste holt; persönliche Ziele ohne Frist, bei denen der andere anfeuert; am Jahrestag ein kleines Jahresgespräch. |
 | **Sparschwein, Shop und Wunschzettel** | Was ihr zusammen macht (euer gemeinsamer Tag, Fragen, Quiz, Spiele), füllt ein gemeinsames Sparschwein; davon richtet ihr euer Zuhause ein. Auf dem Wunschzettel stehen kleine Wünsche ohne Preis, die der andere erfüllt, auch als Gutschein. |
 | **Erinnerungen** | Eure Fotos (aus der App oder aus Immich) als Zeitleiste mit Meilensteinen. |

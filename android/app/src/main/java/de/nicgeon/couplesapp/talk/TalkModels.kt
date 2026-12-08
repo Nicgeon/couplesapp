@@ -21,7 +21,9 @@ data class WeekTalk(
     val partnerSealed: Boolean = false,
     val partner: TalkAnswers? = null,
     val ideas: List<String> = emptyList(),
-    val textMax: Int = 200
+    val textMax: Int = 200,
+    /** Die Danke-Zettel der Woche: stehen bei offenen Briefen mit im Gespräch */
+    val thanks: List<de.nicgeon.couplesapp.thanks.WeekThanks> = emptyList()
 )
 
 /** Speichern (Entwurf) oder versiegeln; ein versiegelter Brief bleibt versiegelt, auch wenn man ihn bis zum Öffnen noch ändert. */

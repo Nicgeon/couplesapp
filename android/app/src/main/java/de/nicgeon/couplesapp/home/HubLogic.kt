@@ -7,7 +7,7 @@ import de.nicgeon.couplesapp.countdown.relativeDays
 
 /** Wohin eine Zeile der Verteiler-Seiten führt. */
 internal enum class HubTarget {
-    DAILY, STREAK, PET, QUIZ, GAMES, LISTS, COUNTDOWN, POINTS, VOUCHERS, DREAMS, ADVENTURES,
+    DAILY, STREAK, PET, QUIZ, GAMES, LISTS, COUNTDOWN, POINTS, VOUCHERS, DREAMS, ADVENTURES, THANKS,
     MEMORIES, MEMORY_SETTINGS, REVIEW, MOOD_HISTORY, GAMES_HISTORY,
 
     // Die Zeilen des Kontos nutzen dieselben Zeilen wie die Verteiler (siehe `AccountScreen`); `HomeScreen.openFromHub` bekommt sie nie zu sehen
@@ -35,7 +35,9 @@ internal data class HubFacts(
     val vouchersToConfirm: Int = 0,
     val reviewNew: Boolean = false,
     /** Abenteuer-Vorschläge der anderen Person, die auf mich warten */
-    val adventureWaiting: Int = 0
+    val adventureWaiting: Int = 0,
+    /** Danke-Zettel an mich, die noch gefaltet sind */
+    val thanksUnread: Int = 0
 )
 
 /** Eine Zeile: [sub] nennt den Stand in einer Zeile, [chip] ist ein kurzes Kennzeichen bei Offenem (sonst null). */
@@ -85,7 +87,12 @@ internal fun togetherGroups(f: HubFacts): List<HubGroup> {
             t(R.string.hub_group_daily), listOf(
                 HubRow(HubTarget.DAILY, t(R.string.daily_title), if (f.dailyOpen) t(R.string.hub_daily_open) else t(R.string.daily_list_subtitle), if (f.dailyOpen) t(R.string.hub_chip_open) else null),
                 HubRow(HubTarget.STREAK, t(R.string.home_streak), streakSub, if (f.plantWilt in 1..2) t(R.string.hub_chip_wilting) else null),
-                HubRow(HubTarget.PET, t(R.string.common_haustier), petSub, petChip)
+                HubRow(HubTarget.PET, t(R.string.common_haustier), petSub, petChip),
+                HubRow(
+                    HubTarget.THANKS, t(R.string.thanks_title),
+                    if (f.thanksUnread > 0) t(R.string.thanks_new_from, name) else t(R.string.thanks_list_subtitle),
+                    if (f.thanksUnread > 0) t(R.string.hub_chip_new) else null
+                )
             )
         ),
         HubGroup(

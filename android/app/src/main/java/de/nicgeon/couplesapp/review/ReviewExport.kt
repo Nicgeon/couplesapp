@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.i18n.AppLocale
 import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.core.i18n.tPlural
 import de.nicgeon.couplesapp.core.network.ReviewWeek
 import de.nicgeon.couplesapp.core.theme.MoodFamily
 import de.nicgeon.couplesapp.core.theme.moodColorOf
@@ -276,6 +277,13 @@ object ReviewExport {
             if (theirs.wish.isNotBlank()) text(t(R.string.talk_letter_partner_wish, partnerName, theirs.wish), body, gap = 2f)
             val dates = de.nicgeon.couplesapp.talk.TalkLogic.dates(talk)
             if (dates.isNotEmpty()) text(t(R.string.talk_letter_dates, dates.joinToString(" · ")), body, gap = 2f)
+            y += 10f
+        }
+        // Die Danke-Zettel der Woche, nur mit Zustimmung
+        if (includePrivate && w.thanks.isNotEmpty()) {
+            text(t(R.string.letter_thanks_title), head, gap = 4f)
+            text(tPlural(R.plurals.thanks_letter_count, w.thanks.size), body, gap = 2f)
+            w.thanks.forEach { text("– ${it.text}", handText(if (it.mine) ink1 else ink2), gap = 2f) }
             y += 10f
         }
         if (includePrivate && photo != null) {

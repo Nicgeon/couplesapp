@@ -34,6 +34,7 @@ import de.nicgeon.couplesapp.core.theme.CouplesExtras
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import de.nicgeon.couplesapp.core.theme.LocalCouplesUi
 import de.nicgeon.couplesapp.points.ShopLook
+import de.nicgeon.couplesapp.thanks.drawThanksJar
 import kotlin.math.min
 
 /**
@@ -49,6 +50,8 @@ fun KitchenScene(
     onGames: () -> Unit = {},
     /** Pinnwand zwischen Fenster und Theke: Träume und Ziele */
     onBoard: () -> Unit = {},
+    /** Das Dankbarkeitsglas auf dem Kühlschrank */
+    onThanks: () -> Unit = {},
     onDoor: () -> Unit,
     /** Platz oben für Karte und Raumwechsler: die Szene schrumpft nur, soweit er nicht ohnehin frei ist */
     topInset: androidx.compose.ui.unit.Dp = 0.dp,
@@ -97,6 +100,13 @@ fun KitchenScene(
             description = if (state.dailyOpen) t(R.string.daily_note_open) else t(R.string.kitchen_fridge_desc), onClick = use("fridge", onFridge)
         ) { withTransform({ translate(-12f, -268f) }) { drawFridge(extras, state.dailyOpen, notePulse) } }
 
+        // Dankbarkeitsglas auf dem Kühlschrank, rechts neben der Uhr (kommt nach dem Kühlschrank, damit ein Tippen hier das Glas trifft)
+        RoomObject(
+            THANKS_JAR_X, THANKS_JAR_Y, de.nicgeon.couplesapp.thanks.JAR_W, de.nicgeon.couplesapp.thanks.JAR_H, s, originX, originY,
+            description = if (state.thanksUnread > 0) t(R.string.thanks_jar_scene_new, state.partnerName) else t(R.string.thanks_jar_scene),
+            onClick = use("thanks", onThanks), pulseKey = state.thanksUnread
+        ) { drawThanksJar(extras.isDark, state.thanksUnread > 0) }
+
         // Pinnwand zwischen Fenster und Arbeitsplatte: Träume und Ziele
         RoomObject(
             BOARD_X - 6f, BOARD_Y - 4f, BOARD_W + 12f, BOARD_H + 8f, s, originX, originY,
@@ -141,13 +151,17 @@ fun KitchenScene(
             room = 1, visible = state.tags, partnerName = state.partnerName, s = s, originX = originX, originY = originY,
             actions = mapOf(
                 "fridge" to use("fridge", onFridge), "jar" to use("jar", onJar), "games" to use("games", onGames), "table" to use("table", onTable),
-                "board" to use("board", onBoard)
+                "board" to use("board", onBoard), "thanks" to use("thanks", onThanks)
             )
         )
     }
 }
 
 private const val KITCHEN_FLOOR_Y = 570f
+
+/** Das Dankbarkeitsglas (Ursprung in Entwurfskoordinaten): auf dem Kühlschrank rechts neben der Uhr, der Körper bei x 80 bis 118, unten bei y 276. */
+internal const val THANKS_JAR_X = 76f
+internal const val THANKS_JAR_Y = 216f
 
 /** Ein kleines Spielbrett (4 × 4 Felder, ein rotes und ein gelbes Teil) auf der linken Tischhälfte; steht für die Minispiele. Der Tisch beginnt bei (95, 622). */
 private fun DrawScope.drawGameBoard(dark: Boolean) {

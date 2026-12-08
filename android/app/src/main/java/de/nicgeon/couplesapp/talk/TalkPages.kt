@@ -324,6 +324,7 @@ internal fun TalkOpenPage(
                 }
             }
         }
+        if (talk.thanks.isNotEmpty()) de.nicgeon.couplesapp.thanks.WeekThanksSection(talk.thanks, partnerName, myInitial)
         ErrorLine(error)
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(e.sage.copy(alpha = if (e.isDark) 0.22f else 0.16f)).padding(16.dp),

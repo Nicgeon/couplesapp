@@ -488,6 +488,24 @@ class ApiClient(
         client.post("$baseUrl/adventures/$id/$action") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.adventure.AdventureDateRequest(date, photoId)) }.body()
     }
 
+    // --- Dankbarkeitsglas ---
+
+    suspend fun thanks(token: String): Result<de.nicgeon.couplesapp.thanks.ThanksOverview> = runCatching { client.get("$baseUrl/thanks") { auth(token) }.body() }
+
+    suspend fun writeThanks(token: String, text: String, color: String): Result<de.nicgeon.couplesapp.thanks.ThanksOverview> = runCatching {
+        client.post("$baseUrl/thanks") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.thanks.ThanksRequest(text, color)) }.body()
+    }
+
+    /** Ein Schritt an einem Zettel an mich: `read` (auffalten, erst dann kommt der Text) oder `heart`. */
+    suspend fun thanksAction(token: String, id: String, action: String): Result<de.nicgeon.couplesapp.thanks.ThanksOverview> = runCatching {
+        client.post("$baseUrl/thanks/$id/$action") { auth(token) }.body()
+    }
+
+    /** Den eigenen Zettel zurücknehmen, solange er noch nicht aufgefaltet ist. */
+    suspend fun withdrawThanks(token: String, id: String): Result<de.nicgeon.couplesapp.thanks.ThanksOverview> = runCatching {
+        client.delete("$baseUrl/thanks/$id") { auth(token) }.body()
+    }
+
     // --- Wochengespräch ---
 
     /** Das Wochengespräch einer Woche; ohne [week] das gerade offene. */

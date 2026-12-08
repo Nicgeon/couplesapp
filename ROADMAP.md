@@ -359,8 +359,10 @@ Was eine Beziehung auf Dauer lebendig hält und wie CouplesApp dabei abschneidet
 - Alle ein bis zwei Wochen drei Karten; einer schlägt vor, der andere nimmt an (das Muster der Fotoquelle). Geplant wird über einen Countdown, danach kommt ein Foto in die Erinnerungen und ein Moment in die Zeitleiste. Eigene Karten möglich.
 - Nie Pflicht, nichts läuft ab, kein Verlust.
 
-### 24. Dankbarkeitsglas (M, Design) – offen
+### 24. Dankbarkeitsglas (M, Design) – ✅ umgesetzt
 **Stärkt:** Dank ohne Gegenwert (Prinzip 3), Leitlinien 9 und 10.
+
+**Stand (08.12.2026):** Ein Einmachglas mit Korken, rosé Schleife und gefalteten Zetteln steht in der Küche auf dem Kühlschrank neben der Uhr (Schild „Danke-Glas“, Zeile in der Liste und im Verteiler „Ihr zwei“, Gruppe Täglich). „Danke sagen“: ein Zettel bis 140 Zeichen auf Papier in fünf Farben, mit drei Anfängen zum Antippen, höchstens zehn am Tag. Die andere Person sieht „Ein neuer Zettel von …“ (Heute-Karte und ein rosé Zettel am Glas, bis er aufgefaltet ist; den Text liefert der Server erst beim Auffalten) und kann mit einem Herz antworten („… hat sich gefreut“). Entscheidungen des Nutzers: der eigene Zettel lässt sich zurücknehmen, solange er noch gefaltet ist; „Einen Zettel ziehen“ holt einen älteren Zettel zum Wiederlesen (am liebsten älter als 30 Tage). „Aus dem Glas“ zeigt alle Zettel beider, neueste zuerst, ohne Zahl je Person; das Glas füllt sich sichtbar. Im Wochengespräch (Briefe offen) „Eure Zettel dieser Woche“, im Brief der Woche „Aus dem Dankbarkeitsglas“ (im PDF nur mit „Antworten und Foto“). Ohne Punkte; ein Zettel zählt für den Streak wie eine Berührung. Meldungen ohne Text (Schalter „Dankbarkeitsglas“ in der Gruppe Stimmung und Berührungen), Export `thanks.json`.
 - Ein neues Möbel in der Küche (ein Glas mit Zetteln) samt Zeile in der Liste und Schild.
 - Ein kurzer Dank (begrenzte Länge) landet als Zettel beim anderen; der kann mit einem Herz antworten. Nie gezählt, nie verglichen, keine Punkte.
 - Meldung ohne Text („Ben hat dir einen Danke-Zettel geschrieben“); die Zettel der Woche im Wochengespräch und im Rückblick.

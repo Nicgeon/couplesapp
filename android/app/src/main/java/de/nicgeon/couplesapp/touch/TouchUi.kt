@@ -35,6 +35,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.Handshake
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -304,6 +306,15 @@ private fun TouchSheet(c: TouchController, viewModel: AppViewModel, token: Strin
                 { Icon(Icons.Outlined.WbSunny, contentDescription = null, tint = honey(dark), modifier = Modifier.size(30.dp)) }, honey(dark),
                 t(R.string.goodnews_compose_title), t(R.string.goodnews_touch_desc, partnerName), "goodnews"
             ) { viewModel.goodNewsCompose = de.nicgeon.couplesapp.goodnews.GoodNewsDraft() }
+            // Ruhig darunter, keine Berührung: wenn es gerade knirscht (Auszeit, versöhnen, sanft anfangen; Roadmap Punkt 26)
+            androidx.compose.material3.TextButton(
+                onClick = { c.sheetOpen = false; viewModel.requestTarget(de.nicgeon.couplesapp.widget.WidgetTarget.QUARREL) },
+                modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)
+            ) {
+                Icon(Icons.Outlined.Handshake, contentDescription = null, modifier = Modifier.size(20.dp))
+                androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+                Text(t(R.string.quarrel_touch_link))
+            }
             if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
     }

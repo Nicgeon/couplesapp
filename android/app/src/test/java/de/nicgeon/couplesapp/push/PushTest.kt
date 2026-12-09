@@ -596,3 +596,35 @@ class PushGoodNewsTest {
         assertEquals(target, PushHandler.openFor(ev("""{"type":"good_news","action":"reply"}""")))
     }
 }
+
+class PushQuarrelTest {
+    @org.junit.Before fun strings() = de.nicgeon.couplesapp.TestStrings.install()
+
+    private fun ev(json: String) = PushPayload.parse(json)!!
+
+    @Test fun `Wenn's knirscht - feste Saetze, nie der Text`() {
+        assertEquals("Ben braucht kurz Ruhe und kommt in 25 Minuten zurück.", ev("""{"type":"quarrel","action":"pause","minutes":"25","name":"Ben"}""").body())
+        assertEquals("Ben braucht kurz Ruhe.", ev("""{"type":"quarrel","action":"pause","name":"Ben"}""").body())
+        assertEquals("Ben ist wieder bereit.", ev("""{"type":"quarrel","action":"back","name":"Ben"}""").body())
+        assertEquals("Ben reicht dir die Hand", ev("""{"type":"quarrel","action":"hand","name":"Ben","text":"GEHEIM"}""").body())
+        assertEquals("Ben antwortet: „Ich brauche noch ein bisschen“", ev("""{"type":"quarrel","action":"reply","reply":"later","name":"Ben"}""").body())
+        assertEquals("Dein Schatz reicht dir die Hand", ev("""{"type":"quarrel","action":"hand"}""").body())
+        assertEquals("Neues bei „Wenn’s knirscht“", ev("""{"type":"quarrel","action":"zukunft"}""").body())
+    }
+
+    @Test fun `Wenn's knirscht - nur gueltige Minuten und feste Antworten kommen an`() {
+        assertEquals(25, ev("""{"type":"quarrel","action":"pause","minutes":25}""").minutes)
+        assertEquals(0, ev("""{"type":"quarrel","action":"pause","minutes":"9999"}""").minutes)
+        assertEquals(0, ev("""{"type":"quarrel","action":"pause","minutes":"-5"}""").minutes)
+        assertEquals(0, ev("""{"type":"quarrel","action":"pause","minutes":"bald"}""").minutes)
+        assertEquals("yes", ev("""{"type":"quarrel","action":"reply","reply":"yes"}""").reply)
+        assertEquals(null, ev("""{"type":"quarrel","action":"reply","reply":"Du bist doof"}""").reply)
+        // eine unbekannte Antwort zeigt nur die allgemeine Meldung
+        assertEquals("Neues bei „Wenn’s knirscht“", ev("""{"type":"quarrel","action":"reply","reply":"Du bist doof","name":"Ben"}""").body())
+    }
+
+    @Test fun `Wenn's knirscht - fuehrt auf die Seite`() {
+        val target = de.nicgeon.couplesapp.notify.NotifOpen.target(de.nicgeon.couplesapp.widget.WidgetTarget.QUARREL)
+        for (a in listOf("pause", "back", "hand", "reply")) assertEquals(target, PushHandler.openFor(ev("""{"type":"quarrel","action":"$a"}""")))
+    }
+}

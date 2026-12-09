@@ -6,7 +6,7 @@ import de.nicgeon.couplesapp.core.i18n.tPlural
 import de.nicgeon.couplesapp.games.GameKind
 
 /** Was die „Heute“-Karte nennen kann. Die Reihenfolge ist die Rangfolge: das Erste, was offen ist, steht auf der Karte, der Rest hinter „+n“. */
-enum class TodayKind { GOOD_NEWS, GAME, DAILY, THANKS, PET, STREAK, REVIEW, WEEK_TALK, ADVENTURE, YEAR_TALK, VOUCHER, COUNTDOWN }
+enum class TodayKind { QUARREL, GOOD_NEWS, GAME, DAILY, THANKS, PET, STREAK, REVIEW, WEEK_TALK, ADVENTURE, YEAR_TALK, VOUCHER, COUNTDOWN }
 
 /** Was gerade offen ist, nur als Zustände und Zahlen (nie Inhalte von Antworten, Gutscheinen oder Spielen). */
 data class TodayInput(
@@ -39,7 +39,9 @@ data class TodayInput(
     /** Danke-Zettel an mich, die noch gefaltet im Glas liegen */
     val thanksUnread: Int = 0,
     /** Gute Nachrichten an mich, die auf meine Antwort warten (antworten ist wichtiger als senden, deshalb ganz vorn) */
-    val goodNewsWaiting: Int = 0
+    val goodNewsWaiting: Int = 0,
+    /** Sätze der anderen Person, die die Hand reichen und auf meine Antwort warten („Wenn’s knirscht“; noch vor allem anderen) */
+    val quarrelWaiting: Int = 0
 )
 
 /** Ein Eintrag der Karte: [room] ist der Raum, in dem das Ziel als Möbel steht (0 Wohnzimmer, 1 Küche, -1 ohne Möbel), für den Punkt am Raumwechsler. */
@@ -48,6 +50,7 @@ data class TodayEntry(val kind: TodayKind, val title: String, val sub: String, v
 /** Alles, was offen ist, nach Rangfolge sortiert; leer, wenn nichts ansteht. */
 fun todayEntries(input: TodayInput): List<TodayEntry> = buildList {
     val name = input.partnerName.ifBlank { t(R.string.common_partner) }
+    if (input.quarrelWaiting > 0) add(TodayEntry(TodayKind.QUARREL, t(R.string.quarrel_hand_from, name), t(R.string.today_quarrel_sub), -1))
     if (input.goodNewsWaiting > 0) add(TodayEntry(TodayKind.GOOD_NEWS, t(R.string.today_goodnews_title, name), t(R.string.today_goodnews_sub), -1))
     val games = input.gameInvites + input.gameTurns
     if (games > 0) {

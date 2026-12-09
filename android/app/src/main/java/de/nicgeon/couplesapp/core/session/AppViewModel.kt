@@ -270,6 +270,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Wie viele gute Nachrichten an mich noch auf meine Antwort warten (Heute-Karte, Verteiler); geladen beim Start und bei jeder Meldung dazu. */
     var goodNewsWaiting by mutableStateOf(0)
 
+    /** „Wenn’s knirscht“: wie viele Sätze der anderen Person noch auf meine Antwort warten (Heute-Karte, Verteiler); geladen beim Start und bei jeder Meldung dazu. */
+    var quarrelWaiting by mutableStateOf(0)
+
     /** Offenes Schreib-Blatt „Freu dich mit mir!“ (null = zu); der `HomeScreen` zeigt es über allen Seiten. */
     var goodNewsCompose by mutableStateOf<de.nicgeon.couplesapp.goodnews.GoodNewsDraft?>(null)
 
@@ -724,6 +727,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         adventureWaiting = 0
         thanksUnread = 0
         goodNewsWaiting = 0
+        quarrelWaiting = 0
         goodNewsCompose = null
         goodNewsFocus = false
         viewModelScope.launch {
@@ -746,6 +750,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 de.nicgeon.couplesapp.memories.PhotoLoader.clear(getApplication())
                 // Der Merkzettel der Mitteilungen gehört zur Sitzung (die Prüfung selbst tut ohne Login nichts)
                 de.nicgeon.couplesapp.notify.NotifStore(getApplication()).clearState()
+                // Keine Erinnerung an eine Auszeit für die nächste Person auf dem Gerät
+                runCatching { de.nicgeon.couplesapp.quarrel.QuarrelReminder.cancelAll(getApplication()) }
                 // Nichts vom Paar bleibt auf dem Startbildschirm stehen: die Widgets zeigen wieder „Bitte in der App einloggen“
                 runCatching {
                     de.nicgeon.couplesapp.widget.WidgetStore(getApplication()).clear()

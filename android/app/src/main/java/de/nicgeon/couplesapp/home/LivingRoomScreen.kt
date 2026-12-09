@@ -115,6 +115,7 @@ fun LivingRoomScreen(
     onOpenAdventures: () -> Unit = {},
     onOpenThanks: () -> Unit = {},
     onOpenGoodNews: () -> Unit = {},
+    onOpenQuarrel: () -> Unit = {},
     onOpenCountdown: () -> Unit = {},
     onOpenPoints: () -> Unit = {},
     onOpenMoodHistory: () -> Unit = {},
@@ -228,7 +229,8 @@ fun LivingRoomScreen(
             weekTalkWaiting = de.nicgeon.couplesapp.talk.TalkLogic.partnerWaiting(viewModel.weekTalk),
             adventureWaiting = viewModel.adventureWaiting,
             thanksUnread = viewModel.thanksUnread,
-            goodNewsWaiting = viewModel.goodNewsWaiting
+            goodNewsWaiting = viewModel.goodNewsWaiting,
+            quarrelWaiting = viewModel.quarrelWaiting
         )
     )
     var showToday by remember { mutableStateOf(false) }
@@ -236,6 +238,7 @@ fun LivingRoomScreen(
     val openEntry: (TodayEntry) -> Unit = { entry ->
         showToday = false
         when (entry.kind) {
+            TodayKind.QUARREL -> onOpenQuarrel()
             TodayKind.GOOD_NEWS -> onOpenGoodNews()
             TodayKind.GAME -> onOpenGames()
             TodayKind.DAILY -> onOpenDaily()

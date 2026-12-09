@@ -26,10 +26,10 @@ class TodayLogicTest {
         val all = ben.copy(
             gameInvites = 1, gameTurns = 1, dailyOpen = true, petName = "Mimi", petStatus = "HUNGRY", plantWilt = 1, reviewNew = true,
             vouchersToConfirm = 1, countdownDays = 0, countdownName = "Urlaub", yearTalkYears = 3, weekTalkWaiting = true, adventureWaiting = 1,
-            thanksUnread = 2, goodNewsWaiting = 1
+            thanksUnread = 2, goodNewsWaiting = 1, quarrelWaiting = 1
         )
         assertEquals(
-            listOf(TodayKind.GOOD_NEWS, TodayKind.GAME, TodayKind.DAILY, TodayKind.THANKS, TodayKind.PET, TodayKind.STREAK, TodayKind.REVIEW, TodayKind.WEEK_TALK, TodayKind.ADVENTURE, TodayKind.YEAR_TALK, TodayKind.VOUCHER, TodayKind.COUNTDOWN),
+            listOf(TodayKind.QUARREL, TodayKind.GOOD_NEWS, TodayKind.GAME, TodayKind.DAILY, TodayKind.THANKS, TodayKind.PET, TodayKind.STREAK, TodayKind.REVIEW, TodayKind.WEEK_TALK, TodayKind.ADVENTURE, TodayKind.YEAR_TALK, TodayKind.VOUCHER, TodayKind.COUNTDOWN),
             kinds(all)
         )
         assertEquals(TodayKind.entries, kinds(all))
@@ -69,6 +69,16 @@ class TodayLogicTest {
         assertEquals(-1, e.room)
         assertEquals(listOf(TodayKind.GOOD_NEWS), kinds(ben.copy(goodNewsWaiting = 3)))
         assertTrue(todayEntries(ben.copy(goodNewsWaiting = 0)).isEmpty())
+    }
+
+    @Test fun `eine gereichte Hand steht noch vor allem anderen, ohne Raum und ohne Zahl, nie mit dem Satz`() {
+        val e = todayEntries(ben.copy(quarrelWaiting = 2, goodNewsWaiting = 1, gameTurns = 1)).first()
+        assertEquals(TodayKind.QUARREL, e.kind)
+        assertEquals("Ben reicht dir die Hand", e.title)
+        assertEquals("Ein Satz wartet auf deine Antwort", e.sub)
+        assertEquals(-1, e.room)
+        assertEquals(listOf(TodayKind.QUARREL), kinds(ben.copy(quarrelWaiting = 3)))
+        assertTrue(todayEntries(ben.copy(quarrelWaiting = 0)).isEmpty())
     }
 
     @Test fun `das Jahresgespraech steht in der Kueche mit den Jahren`() {

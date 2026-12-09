@@ -536,6 +536,32 @@ class ApiClient(
         client.get("$baseUrl/goodnews/$id/video") { auth(token); timeout { requestTimeoutMillis = 180_000; socketTimeoutMillis = 120_000 } }.body<ByteArray>()
     }
 
+    // --- Wenn’s knirscht ---
+
+    suspend fun quarrel(token: String): Result<de.nicgeon.couplesapp.quarrel.QuarrelOverview> = runCatching { client.get("$baseUrl/quarrel") { auth(token) }.body() }
+
+    /** Eine Auszeit nehmen (20, 25 oder 30 Minuten); die andere Person bekommt nur den festen Satz mit den Minuten. */
+    suspend fun startQuarrelPause(token: String, minutes: Int): Result<de.nicgeon.couplesapp.quarrel.QuarrelOverview> = runCatching {
+        client.post("$baseUrl/quarrel/pause") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.quarrel.QuarrelPauseRequest(minutes)) }.body()
+    }
+
+    /** „Ich bin schon so weit“: die eigene Auszeit endet früher. */
+    suspend fun endQuarrelPause(token: String): Result<de.nicgeon.couplesapp.quarrel.QuarrelOverview> = runCatching { client.delete("$baseUrl/quarrel/pause") { auth(token) }.body() }
+
+    /** Einen Satz schicken, der die Hand reicht (eigener Text, höchstens 300 Zeichen). */
+    suspend fun sendReconcile(token: String, text: String): Result<de.nicgeon.couplesapp.quarrel.QuarrelOverview> = runCatching {
+        client.post("$baseUrl/quarrel/reconcile") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.quarrel.ReconcileRequest(text)) }.body()
+    }
+
+    suspend fun readReconcile(token: String, id: String): Result<de.nicgeon.couplesapp.quarrel.QuarrelOverview> = runCatching {
+        client.post("$baseUrl/quarrel/reconcile/$id/read") { auth(token) }.body()
+    }
+
+    /** Auf einen Satz antworten: einer der festen Schlüssel `yes`, `later`, `thanks`. */
+    suspend fun replyReconcile(token: String, id: String, reply: String): Result<de.nicgeon.couplesapp.quarrel.QuarrelOverview> = runCatching {
+        client.post("$baseUrl/quarrel/reconcile/$id/reply") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.quarrel.ReconcileReplyRequest(reply)) }.body()
+    }
+
     // --- Wochengespräch ---
 
     /** Das Wochengespräch einer Woche; ohne [week] das gerade offene. */

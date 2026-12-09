@@ -145,6 +145,7 @@ object ExportBuilder {
         files += "adventures.json" to pretty(adventures(coupleId, userId, language))
         files += "thanks.json" to pretty(thanks(coupleId, userId))
         files += "good-news.json" to pretty(goodNews(coupleId, userId))
+        files += "reconcile.json" to pretty(reconcile(coupleId, userId, language))
         files += "pet.json" to pretty(pet(coupleId, userId))
         files += "streak.json" to pretty(activeDays(userId, partnerId))
         files += "activity.json" to pretty(activity(events, userId))
@@ -382,6 +383,20 @@ object ExportBuilder {
                     put("by", who(r[g.fromId], me)); put("text", r[g.text]); put("mood", str(r[g.mood])); put("sharedAt", r[g.createdAt].toString())
                     put("openedAt", str(r[g.readAt]?.toString())); put("reply", str(r[g.reply])); put("repliedAt", str(r[g.replyAt]?.toString()))
                     put("videoUntil", str(r[g.videoExpiresAt]?.toString()))
+                })
+            }
+        }
+    }
+
+    /** „Wenn’s knirscht“: die Sätze, die die Hand reichen, mit der festen Antwort (in der Sprache der Person). Auszeiten liegen nie auf dem Server. */
+    private fun reconcile(coupleId: UUID, me: UUID, language: String): JsonElement {
+        val n = com.couplesapp.models.ReconcileNotes
+        val rows = transaction { n.select { n.coupleId eq coupleId }.orderBy(n.createdAt, SortOrder.ASC).toList() }
+        return buildJsonArray {
+            rows.forEach { r ->
+                add(buildJsonObject {
+                    put("by", who(r[n.fromId], me)); put("text", r[n.text]); put("sentAt", r[n.createdAt].toString()); put("seenAt", str(r[n.readAt]?.toString()))
+                    put("reply", str(com.couplesapp.routes.QuarrelMath.replyText(r[n.reply], language))); put("repliedAt", str(r[n.replyAt]?.toString()))
                 })
             }
         }
@@ -651,6 +666,7 @@ object ExportBuilder {
             appendLine("adventures.json      Eure Abenteuer: gemerkte, vorgeschlagene, geplante und erlebte Karten und welche Karten ihr wann bekommen habt")
             appendLine("thanks.json          Eure Danke-Zettel aus dem Dankbarkeitsglas (Zettel an dich, die du noch nicht aufgefaltet hast, ohne Text)")
             appendLine("good-news.json       Eure guten Nachrichten mit Antworten (Videos verschwinden nach 24 Stunden und sind nicht enthalten)")
+            appendLine("reconcile.json       Die Sätze aus „Wenn’s knirscht“, die einander die Hand reichen, mit Antwort (Auszeiten werden nicht gespeichert)")
             appendLine("pet.json             Euer Haustier")
             appendLine("streak.json          Tage, an denen jemand von euch etwas getan hat")
             appendLine("activity.json        Alles, was in der App passiert ist (wer, was, wann), ohne Inhalte von Nachrichten; ältere Einträge als etwa 13 Monate fallen aus dem Protokoll")
@@ -686,6 +702,7 @@ object ExportBuilder {
             appendLine("adventures.json      Your adventures: saved, suggested, planned and lived cards, and which cards you were dealt when")
             appendLine("thanks.json          Your thank-you notes from the gratitude jar (notes to you that you have not unfolded yet, without text)")
             appendLine("good-news.json       Your good news with replies (videos disappear after 24 hours and are not included)")
+            appendLine("reconcile.json       The messages from “When things get rough” that reach out to each other, with replies (time-outs are not stored)")
             appendLine("pet.json             Your pet")
             appendLine("streak.json          Days on which one of you did something")
             appendLine("activity.json        Everything that happened in the app (who, what, when), without message contents; entries older than about 13 months drop out of the log")

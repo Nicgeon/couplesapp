@@ -21,7 +21,7 @@ class HubLogicTest {
         assertEquals(listOf(t(R.string.hub_group_daily), t(R.string.hub_group_play), t(R.string.hub_group_plan), t(R.string.hub_group_reward)), groups.map { it.label })
         assertEquals(
             listOf(
-                listOf(HubTarget.DAILY, HubTarget.STREAK, HubTarget.PET, HubTarget.THANKS, HubTarget.GOOD_NEWS),
+                listOf(HubTarget.DAILY, HubTarget.STREAK, HubTarget.PET, HubTarget.THANKS, HubTarget.GOOD_NEWS, HubTarget.QUARREL),
                 listOf(HubTarget.QUIZ, HubTarget.GAMES),
                 listOf(HubTarget.LISTS, HubTarget.DREAMS, HubTarget.ADVENTURES, HubTarget.COUNTDOWN),
                 listOf(HubTarget.POINTS, HubTarget.VOUCHERS)
@@ -56,6 +56,15 @@ class HubLogicTest {
         val quiet = rows(ben).getValue(HubTarget.GOOD_NEWS)
         assertNull(quiet.chip)
         assertEquals(t(R.string.goodnews_list_subtitle), quiet.sub)
+    }
+
+    @Test fun `Wenn's knirscht zeigt Neu, solange ein Satz an mich auf Antwort wartet`() {
+        val fresh = rows(ben.copy(quarrelWaiting = 1)).getValue(HubTarget.QUARREL)
+        assertEquals(t(R.string.hub_chip_new), fresh.chip)
+        assertEquals("Ben reicht dir die Hand", fresh.sub)
+        val quiet = rows(ben).getValue(HubTarget.QUARREL)
+        assertNull(quiet.chip)
+        assertEquals(t(R.string.quarrel_list_subtitle), quiet.sub)
     }
 
     @Test fun `der Streak nennt die Tage, und nur eine welkende Pflanze bekommt ein Kennzeichen`() {

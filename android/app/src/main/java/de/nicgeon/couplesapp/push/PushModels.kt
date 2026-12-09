@@ -51,6 +51,7 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
     DREAMS("dreams", R.string.push_dreams_generic), // Pinnwand: added, lived, goal_done, cheer (still: changed), siehe PushEvent.dreamsBody // der Text hängt an der Aktion (surprise, surprise_opened, wish_fulfilled), siehe PushEvent.pointsBody
     THANKS("thanks", R.string.push_thanks_generic), // Dankbarkeitsglas: note (neuer Zettel), heart (Herz zurück), still: changed; nie der Text eines Zettels
     GOOD_NEWS("good_news", R.string.push_goodnews_generic), // Gute Nachricht: new (neue Nachricht), reply (Antwort), still: changed (gelesen); nie der Text
+    QUARREL("quarrel", R.string.push_quarrel_generic), // Wenn’s knirscht: pause (mit Minuten), back, hand, reply (fester Schlüssel), still: changed; nie der Text eines Satzes
     ADVENTURE("adventure", R.string.push_adventure_generic), // Abenteuer: proposed, accepted, lived (still: changed); nie der Text einer Karte
     WEEK_TALK("week_talk", R.string.push_week_talk_generic), // Wochengespräch: sealed (die andere Person hat versiegelt), open (beide Briefe offen); nie ein Text aus dem Brief
     COUNTDOWN("countdown", R.string.push_countdown_soon_body); // Titel und Text hängen an der Stufe (d30, d7, d1, d0) und der Art (Jahrestag oder eigener Termin), siehe PushEvent.title und body
@@ -80,7 +81,11 @@ data class PushEvent(
     /** Bei Punkte-Meldungen die Zahl (Geschenk, Abzug); nie ein Grund oder Angebotsname. */
     val amount: Int = 0,
     /** Beim Anfeuern auf der Pinnwand die feste Reaktion (`can`, `proud`, `help`); nie der Text des Ziels. */
-    val cheer: String? = null
+    val cheer: String? = null,
+    /** Bei einer Auszeit („Wenn’s knirscht“) ihre Dauer in Minuten; 0 sonst. */
+    val minutes: Int = 0,
+    /** Bei einer Antwort auf einen Satz, der die Hand reicht, der feste Schlüssel (`yes`, `later`, `thanks`); nie ein freier Text. */
+    val reply: String? = null
 ) {
     /** Zum Entdoppeln: dieselbe Gutschein-Meldung nicht zweimal zeigen. Null bei Ereignissen ohne feste Kennung. */
     val key: String? get() = voucherId?.let { "${type?.wire ?: "unknown"}:$it" }
@@ -102,6 +107,7 @@ data class PushEvent(
         type == PushEventType.ADVENTURE -> adventureBody(name)
         type == PushEventType.THANKS -> thanksBody(name)
         type == PushEventType.GOOD_NEWS -> goodNewsBody(name)
+        type == PushEventType.QUARREL -> quarrelBody(name)
         type == PushEventType.PHOTO_SOURCE -> photoSourceBody(name)
         type == PushEventType.GAME -> gameBody(name)
         else -> namedBody() ?: t(textRes)
@@ -150,6 +156,18 @@ data class PushEvent(
             "new" -> t(R.string.push_goodnews_new, n)
             "reply" -> t(R.string.push_goodnews_reply, n)
             else -> t(R.string.push_goodnews_generic)
+        }
+    }
+
+    /** Wenn’s knirscht: Auszeit mit Minuten, wieder bereit, eine Hand gereicht, die feste Antwort; nie der Text eines Satzes. */
+    private fun quarrelBody(name: String?): String {
+        val n = name ?: t(R.string.push_partner_fallback)
+        return when (action) {
+            "pause" -> if (minutes > 0) t(R.string.push_quarrel_pause, n, minutes) else t(R.string.push_quarrel_pause_plain, n)
+            "back" -> t(R.string.push_quarrel_back, n)
+            "hand" -> t(R.string.push_quarrel_hand, n)
+            "reply" -> de.nicgeon.couplesapp.quarrel.QuarrelLogic.replyLabel(reply)?.let { t(R.string.push_quarrel_reply, n, t(it)) } ?: t(R.string.push_quarrel_generic)
+            else -> t(R.string.push_quarrel_generic)
         }
     }
 
@@ -293,7 +311,9 @@ object PushPayload {
             kind = get("kind")?.takeIf { it.length <= 20 }, years = get("years")?.toIntOrNull()?.coerceIn(0, 999) ?: 0,
             name = get("name")?.let(::cleanName), mood = get("mood")?.takeIf { MOOD_CODE.matches(it) },
             amount = get("amount")?.toIntOrNull()?.coerceIn(0, 9_999) ?: 0,
-            cheer = get("cheer")?.takeIf { it in setOf("can", "proud", "help") }
+            cheer = get("cheer")?.takeIf { it in setOf("can", "proud", "help") },
+            minutes = get("minutes")?.toIntOrNull()?.takeIf { it in 1..60 } ?: 0,
+            reply = get("reply")?.takeIf { it in setOf("yes", "later", "thanks") }
         )
     }
 

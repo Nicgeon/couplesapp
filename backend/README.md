@@ -235,6 +235,21 @@ Das Dankbarkeitsglas (Roadmap Punkt 24) steht in der Küche der App auf dem Küh
 
 Der stündliche Lauf (`CleanupScheduler`, Kurzname `stories`) löscht abgelaufene Stories (Datei weg, Text und Antwort bleiben), nicht geteilte Uploads und verwaiste Dateien. Die Zeitleiste zeigt Nachrichten als Moment `good_news` (nur Text, Gefühl und Antwort). Rate-Limits: 60 Schreibvorgänge je Stunde, 240 Abrufe je zehn Minuten, 12 Video-Uploads und 60 Video-Abrufe je Stunde und Person. Export: `good-news.json` (ohne Videos). Löschen: `deleteGoodNewsData` bei Konto- und Paarlöschung (samt Dateien). Prüfen: `GoodNewsMathTest`, `e2e/goodnews_e2e.py`.
 
+## Wenn’s knirscht
+
+Streithilfe (Roadmap Punkt 26): Auszeit nehmen, versöhnen, sanft anfangen (das Letzte nur auf dem Gerät). Tabelle `reconcile_notes`, Regeln in `QuarrelMath` (`routes/QuarrelRoutes.kt`, getestet in `QuarrelMathTest`). Bewusst ohne Punkte, ohne Streak und ohne Ereignisprotokoll: nichts davon erscheint im Rückblick, in der Zeitleiste oder einer Statistik. Laufende Auszeiten liegen nur im Speicher, bis sie vorbei sind (nach einem Neustart weg; die Erinnerung am Ende stellt jedes Handy selbst). Meldungen tragen nie einen Text, nur feste Bausteine.
+
+| Aufruf | Zweck |
+|---|---|
+| `GET /quarrel` | `myPause` und `partnerPause` (je `mine`, `minutes`, `startedAt`, `endsAt`, nur solange sie läuft), `notes` (die letzten 30 Sätze beider, neueste zuerst; je Satz `mine`, `read`, `reply`, `replyAt`), `waiting` (an mich, ohne Antwort), `textMax` 300, `perDay` 10, `sentToday`, `minutes` [20, 25, 30], `replies` [`yes`, `later`, `thanks`] |
+| `POST /quarrel/pause` `{"minutes":20\|25\|30}` | Auszeit nehmen (sonst 400; höchstens sechs je Stunde); Meldung `quarrel`/`pause` mit `minutes` |
+| `DELETE /quarrel/pause` | „Ich bin schon so weit“: die Auszeit endet früher; lief sie noch, Meldung `quarrel`/`back` (das Handy der anderen Person nimmt seine Erinnerung zurück) |
+| `POST /quarrel/reconcile` `{"text":"≤300"}` | Einen Satz schicken, der die Hand reicht; höchstens zehn je Person und Tag (sonst 429); Meldung `quarrel`/`hand` |
+| `POST /quarrel/reconcile/{id}/read` | Satz an mich gesehen (eigener: 409); die schreibende Person bekommt die stille Meldung `quarrel`/`changed` |
+| `POST /quarrel/reconcile/{id}/reply` `{"reply":"yes\|later\|thanks"}` | Feste Antwort, einmal je Satz und nur auf Sätze an mich (sonst 409, unbekannte Antwort 400); Meldung `quarrel`/`reply` mit dem Schlüssel |
+
+Der stündliche Lauf (`CleanupScheduler`, Kurzname `pauses`) vergisst abgelaufene Auszeiten (die Seite räumt beim Lesen ohnehin auf). Rate-Limits: 60 Schreibvorgänge je Stunde, sechs Auszeiten je Stunde, 240 Abrufe je zehn Minuten und Person. Export: `reconcile.json` (die Sätze beider mit der Antwort als Satz in der Sprache der Person). Löschen: `deleteQuarrelData` bei Konto- und Paarlöschung (samt laufender Auszeiten). Prüfen: `QuarrelMathTest`, `e2e/quarrel_e2e.py`.
+
 ## Wochengespräch
 
 Das Wochengespräch (Roadmap Punkt 22) gehört zum Wochenrückblick. Je Paar, Woche (Montag) und Person ein Brief in `week_talks`; Regeln in `WeekTalkMath` (`routes/WeekTalkRoutes.kt`). Das Gespräch einer Woche ist offen ab Sonntag 18 Uhr dieser Woche (`STREAK_ZONE`) bis zum Sonntag darauf um 18 Uhr; es ist also immer genau eines offen. Bewusst ohne Punkte; Meldungen tragen nie einen Text aus dem Brief.

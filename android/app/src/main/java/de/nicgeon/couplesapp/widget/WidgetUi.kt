@@ -104,7 +104,8 @@ object WidgetTarget {
     const val THANKS = "thanks"
     /** Die guten Nachrichten (Meldungen zu neuen Nachrichten und Antworten; öffnet die neueste, die auf mich wartet) */
     const val GOOD_NEWS = "good_news"
-    val ALL = setOf(HOME, MOOD, STREAK, PET, DAILY, COUNTDOWN, QUIZ, KITCHEN, TOUCH, MEMORIES, POINTS, REVIEW, DREAMS, WEEK_TALK, ADVENTURES, THANKS, GOOD_NEWS)
+    const val QUARREL = "quarrel"
+    val ALL = setOf(HOME, MOOD, STREAK, PET, DAILY, COUNTDOWN, QUIZ, KITCHEN, TOUCH, MEMORIES, POINTS, REVIEW, DREAMS, WEEK_TALK, ADVENTURES, THANKS, GOOD_NEWS, QUARREL)
     fun isValid(target: String?): Boolean = target != null && target in ALL
 }
 

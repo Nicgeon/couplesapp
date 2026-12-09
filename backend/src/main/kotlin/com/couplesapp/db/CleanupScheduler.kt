@@ -45,7 +45,8 @@ object CleanupScheduler {
         Job("review", "Wochenrückblick") { com.couplesapp.routes.weeklyReviewTickAll() },
         Job("countdowns", "Countdowns") { com.couplesapp.routes.countdownTickAll() },
         Job("games", "Alte Spiele aufräumen") { com.couplesapp.routes.deleteStaleGames() },
-        Job("stories", "Abgelaufene Video-Stories löschen") { com.couplesapp.routes.expireStories() }
+        Job("stories", "Abgelaufene Video-Stories löschen") { com.couplesapp.routes.expireStories() },
+        Job("pauses", "Abgelaufene Auszeiten vergessen") { com.couplesapp.routes.sweepQuarrelPauses() }
     )
 
     /** Führt die Arbeiten einmal aus ([keys] null = alle); gibt die Namen der ausgeführten zurück. */

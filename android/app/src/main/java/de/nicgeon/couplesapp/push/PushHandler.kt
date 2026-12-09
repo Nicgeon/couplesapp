@@ -88,6 +88,7 @@ object PushHandler {
             PushEventType.ADVENTURE -> NotifOpen.target(WidgetTarget.ADVENTURES)
             PushEventType.THANKS -> NotifOpen.target(WidgetTarget.THANKS)
             PushEventType.GOOD_NEWS -> NotifOpen.target(WidgetTarget.GOOD_NEWS)
+            PushEventType.QUARREL -> NotifOpen.target(WidgetTarget.QUARREL)
             PushEventType.PHOTO_SOURCE -> NotifOpen.action(ACTION_OPEN_PHOTO_SOURCE)
             PushEventType.GAME -> NotifOpen.action(ACTION_OPEN_GAMES)
             PushEventType.PARTNER_QUIZ -> NotifOpen.target(WidgetTarget.QUIZ)
@@ -117,6 +118,11 @@ object PushHandler {
         PushBus.emit(event)
         // Neue Stimmung, Frage, Haustier, Countdown …: die Widgets laden gleich nach, unabhängig davon, ob die Mitteilung gezeigt wird
         if (event.type?.isVoucher != true) de.nicgeon.couplesapp.widget.WidgetRefresh.request(context)
+        // Eine Auszeit der anderen Person: die sanfte Erinnerung an ihrem Ende stellt dieses Handy selbst (auch bei offener App); „wieder bereit“ nimmt sie zurück
+        if (event.type == PushEventType.QUARREL) when (event.action) {
+            "pause" -> if (event.minutes > 0) de.nicgeon.couplesapp.quarrel.QuarrelReminder.schedule(context, false, java.time.Instant.now().plusSeconds(event.minutes * 60L))
+            "back" -> de.nicgeon.couplesapp.quarrel.QuarrelReminder.cancel(context, false)
+        }
         val store = NotifStore(context.applicationContext)
         // Der Zustellweg ist eine eigene, ausdrückliche Wahl: Er hängt nicht am Schalter der lokalen Erinnerungen.
         // Welche Arten gemeldet werden, bestimmen die Schalter; die Android-Erlaubnis prüft Notifier.post.
@@ -143,6 +149,8 @@ object PushHandler {
             PushEventType.THANKS -> prefs.thanks && event.action != "changed"
             // gelesen (changed) ist still: die Seite lädt nur nach
             PushEventType.GOOD_NEWS -> prefs.goodNews && event.action != "changed"
+            // gelesen (changed) ist still: die Seite lädt nur nach
+            PushEventType.QUARREL -> prefs.quarrel && event.action != "changed"
             // Der Jahrestag hat seinen eigenen Schalter (er gilt auch für die Tage davor), eigene Termine den Schalter „Countdowns“
             PushEventType.COUNTDOWN -> if (event.isAnniversary) prefs.anniversary else prefs.countdown
             PushEventType.STREAK_COMPLETE, PushEventType.STREAK_STATE -> prefs.streak

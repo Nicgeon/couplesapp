@@ -2626,4 +2626,27 @@
         <item quantity="one">One note went into the jar this week.</item>
         <item quantity="other">%d notes went into the jar this week.</item>
     </plurals>
+    <string name="daily_repeat_label">From back then</string>
+    <string name="daily_repeat_asked">Asked before on %1$s.</string>
+    <string name="daily_repeat_before_title">Your answer from back then</string>
+    <string name="daily_repeat_before_text">You’ll see what you both wrote in %1$s as soon as you’ve answered today. That keeps your answer fresh.</string>
+    <string name="daily_repeat_pair_title">Then and now</string>
+    <string name="daily_repeat_then">Then · %1$s</string>
+    <string name="daily_repeat_now">Now</string>
+    <string name="daily_repeat_you">You</string>
+    <string name="daily_repeat_pending">Not answered yet</string>
+    <string name="daily_repeat_none">No answer back then</string>
+    <string name="daily_repeat_talk_title">What has changed?</string>
+    <string name="daily_repeat_talk_text">Talk about it tonight: what has stayed, what is new, and what surprised you?</string>
+    <string name="daily_repeat_edit">Edit today’s answer</string>
+    <string name="daily_repeat_chip">Asked again</string>
+    <string name="daily_repeat_first">First asked on %1$s</string>
+    <string name="today_daily_repeat_title">A question from back then</string>
+    <string name="today_daily_repeat_sub">How would you answer today?</string>
+    <string name="push_daily_repeat">A question from back then is back. How do you answer today?</string>
+    <string name="hub_daily_repeat">A question from back then</string>
+    <plurals name="daily_repeat_ago">
+        <item quantity="one">Asked before on %2$s, a month ago.</item>
+        <item quantity="other">Asked before on %2$s, %1$d months ago.</item>
+    </plurals>
 </resources>

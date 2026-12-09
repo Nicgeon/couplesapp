@@ -242,6 +242,7 @@ data class PushEvent(
                 "hug_wait" -> R.string.push_touch_hug_wait
                 else -> R.string.push_touch_kiss
             }
+            PushEventType.DAILY_NEW -> if (action == "repeat") R.string.push_daily_repeat else type.text
             PushEventType.PET_STATE -> when (action) {
                 "hungry" -> R.string.push_pet_hungry
                 "sad" -> R.string.push_pet_sad

@@ -37,7 +37,9 @@ import java.util.UUID
 data class MomentDto(
     val kind: String, val day: String, val code: String? = null, val n: Int = 0,
     val text: String? = null, val myAnswer: String? = null, val partnerAnswer: String? = null, val askedBy: String? = null,
-    val petName: String? = null, val result: String? = null, val photoId: String? = null
+    val petName: String? = null, val result: String? = null, val photoId: String? = null,
+    /** Bei einer Frage von damals (Punkt 28) der Tag, an dem sie zuerst gestellt wurde */
+    val repeatOf: String? = null
 )
 
 @Serializable
@@ -104,7 +106,8 @@ private fun momentsOf(coupleId: UUID, viewerId: UUID, partnerId: UUID, language:
         out += MomentDto(
             kind = "daily", day = d[CoupleDailyQuestions.day].toString(),
             text = ownQuestionText(ownId) ?: questionTextFor(d[CoupleDailyQuestions.questionKey], language),
-            myAnswer = mine, partnerAnswer = byUser[partnerId], askedBy = ownQuestionAskedBy(ownId, viewerId)
+            myAnswer = mine, partnerAnswer = byUser[partnerId], askedBy = ownQuestionAskedBy(ownId, viewerId),
+            repeatOf = repeatOriginDay(d[CoupleDailyQuestions.repeatOf])
         )
     }
 

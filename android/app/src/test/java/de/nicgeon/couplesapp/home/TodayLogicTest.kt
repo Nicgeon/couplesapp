@@ -136,4 +136,16 @@ class TodayLogicTest {
     @Test fun `ohne Namen steht das Wort Partner`() {
         assertEquals(t(R.string.today_game_turn, t(R.string.common_partner)), todayEntries(TodayInput(partnerName = " ", gameTurns = 1)).single().title)
     }
+
+    @Test fun `Eine Frage von damals hat ihren eigenen Satz`() {
+        val plain = todayEntries(TodayInput("Ben", dailyOpen = true)).single()
+        assertEquals("Frage des Tages", plain.title)
+        assertEquals(false, plain.repeat)
+        val repeat = todayEntries(TodayInput("Ben", dailyOpen = true, dailyRepeat = true)).single()
+        assertEquals(TodayKind.DAILY, repeat.kind)
+        assertEquals("Eine Frage von damals", repeat.title)
+        assertEquals("Wie würdest du heute antworten?", repeat.sub)
+        assertEquals(true, repeat.repeat)
+        assertEquals(emptyList<TodayEntry>(), todayEntries(TodayInput("Ben", dailyRepeat = true)))
+    }
 }

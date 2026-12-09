@@ -254,7 +254,9 @@ data class MomentItem(
     /** Bei Partien (kind "game", code = Art): der Ausgang aus Sicht der Person: win, lose, draw oder done. */
     val result: String? = null,
     /** Bei erlebten Träumen (kind "dream", code = Art): das Foto der Erinnerungen, falls eines gewählt wurde. */
-    val photoId: String? = null
+    val photoId: String? = null,
+    /** Bei einer Frage von damals (kind "daily"): der Tag, an dem sie zuerst gefragt wurde. */
+    val repeatOf: String? = null
 )
 
 /** Ein Tag im Stimmungsverlauf: das letzte Gefühl, das jede Person an diesem Tag gesetzt hat (null: nichts gesetzt). */
@@ -328,8 +330,14 @@ data class DailyQuestion(
     val partnerAnsweredAt: String? = null,
     /** Eine eigene Frage des Paars; [askedBy] „me“ oder „partner“ */
     val own: Boolean = false,
-    val askedBy: String? = null
+    val askedBy: String? = null,
+    /** Eine Frage von damals (Roadmap Punkt 28): der erste Tag und, sobald ich heute geantwortet habe, die Antworten von damals */
+    val repeat: DailyRepeatInfo? = null
 )
+
+/** Die Frage zuerst gefragt am [day]; die alten Antworten liefert der Server erst nach meiner heutigen, damit sie frisch bleibt. */
+@Serializable
+data class DailyRepeatInfo(val day: String, val myAnswer: String? = null, val partnerAnswer: String? = null)
 
 @Serializable
 data class DailyAnswerBody(val text: String)
@@ -343,7 +351,9 @@ data class DailyHistoryItem(
     val partnerAnswered: Boolean = false,
     val partnerAnswer: String? = null,
     val own: Boolean = false,
-    val askedBy: String? = null
+    val askedBy: String? = null,
+    /** Eine Frage von damals: der Tag, an dem sie zuerst gefragt wurde */
+    val repeatOf: String? = null
 )
 
 @Serializable

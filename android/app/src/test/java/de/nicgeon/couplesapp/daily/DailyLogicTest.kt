@@ -36,4 +36,19 @@ class DailyLogicTest {
         assertEquals(0, ownQuestionsLeft(5, 5))
         assertEquals(0, ownQuestionsLeft(9, 5))
     }
+
+    @Test fun `Fragen von damals nennen die Monate seit dem ersten Fragen, gerundet`() {
+        assertEquals(9, repeatMonths("2026-03-12", "2026-12-08"))
+        assertEquals(8, repeatMonths("2026-03-12", "2026-11-20"))
+        assertEquals(6, repeatMonths("2026-06-01", "2026-12-01"))
+        assertEquals(1, repeatMonths("2026-12-01", "2026-12-05"))
+        assertNull(repeatMonths("kaputt", "2026-12-05"))
+    }
+
+    @Test fun `Stufe einer Frage von damals`() {
+        assertEquals(RepeatStage.ANSWER, repeatStage(null, null))
+        assertEquals(RepeatStage.ANSWER, repeatStage(null, "x"))
+        assertEquals(RepeatStage.WAITING, repeatStage("ich", null))
+        assertEquals(RepeatStage.BOTH, repeatStage("ich", "du"))
+    }
 }

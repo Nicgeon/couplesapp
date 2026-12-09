@@ -141,7 +141,8 @@ fun LivingRoomScreen(
     val points = viewModel.pointsSummary
     val streak = rememberStreak(viewModel.apiClient, token, moodStamps)
     val frameImage = rememberFramePhoto(viewModel, token)
-    val dailyOpen = rememberDailyOpen(viewModel, token)
+    val dailyStatus = rememberDailyStatus(viewModel, token)
+    val dailyOpen = dailyStatus.open
     // Der nächste Countdown für den Abreißkalender (der Jahrestag ist immer dabei); die Tage rechnet das Gerät nach seiner Uhr
     val today = de.nicgeon.couplesapp.countdown.rememberToday()
     val countdownItems = de.nicgeon.couplesapp.countdown.rememberHomeCountdowns(viewModel, token, partner.partnerId)
@@ -219,7 +220,7 @@ fun LivingRoomScreen(
     val entries = todayEntries(
         TodayInput(
             partnerName = partnerName, gameInvites = openGames.invites, gameTurns = openGames.turns, gameKind = openGames.kind,
-            dailyOpen = dailyOpen, petName = pet?.name, petStatus = pet?.status ?: "OK", plantWilt = state.plantWilt, reviewNew = state.reviewNew,
+            dailyOpen = dailyOpen, dailyRepeat = dailyStatus.repeat, petName = pet?.name, petStatus = pet?.status ?: "OK", plantWilt = state.plantWilt, reviewNew = state.reviewNew,
             vouchersToConfirm = vouchersToConfirm, countdownDays = nextCountdown?.days, countdownName = nextCountdown?.name,
             countdownDismissed = viewModel.countdownBannerDismissed == bannerKey && bannerKey != null,
             yearTalkYears = viewModel.yearTalk?.takeIf { it.due && !it.done }?.years ?: 0,
@@ -613,15 +614,22 @@ private fun rememberFramePhoto(viewModel: AppViewModel, token: String): androidx
     return image
 }
 
-/** Ob die heutige Frage des Tages noch auf meine Antwort wartet (bei jedem Betreten der Startseite neu geprüft). */
+/** Stand der heutigen Frage des Tages: wartet sie auf meine Antwort, und ist sie eine Frage von damals? */
+internal data class DailyStatus(val open: Boolean = false, val repeat: Boolean = false)
+
+/** Holt den Stand der heutigen Frage bei jedem Betreten der Startseite neu. */
 @androidx.compose.runtime.Composable
-internal fun rememberDailyOpen(viewModel: AppViewModel, token: String): Boolean {
-    var open by remember { mutableStateOf(false) }
+internal fun rememberDailyStatus(viewModel: AppViewModel, token: String): DailyStatus {
+    var status by remember { mutableStateOf(DailyStatus()) }
     LaunchedEffect(token) {
-        viewModel.apiClient.dailyQuestion(token).onSuccess { open = it.myAnswer == null }
+        viewModel.apiClient.dailyQuestion(token).onSuccess { status = DailyStatus(it.myAnswer == null, it.repeat != null) }
     }
-    return open
+    return status
 }
+
+/** Ob die heutige Frage des Tages noch auf meine Antwort wartet. */
+@androidx.compose.runtime.Composable
+internal fun rememberDailyOpen(viewModel: AppViewModel, token: String): Boolean = rememberDailyStatus(viewModel, token).open
 
 /** Offene Spiele für die Heute-Karte: Einladungen an mich und Partien, in denen ich dran bin; [kind] nur, wenn es genau eine solche Partie gibt. */
 internal class OpenGames(val invites: Int = 0, val turns: Int = 0, val kind: String? = null)

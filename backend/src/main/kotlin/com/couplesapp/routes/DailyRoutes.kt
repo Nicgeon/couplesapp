@@ -57,8 +57,14 @@ data class DailyQuestionResponse(
     val partnerAnsweredAt: String? = null,
     /** Eine eigene Frage des Paars; [askedBy] sagt, wer sie geschrieben hat ("me" | "partner") */
     val own: Boolean = false,
-    val askedBy: String? = null
+    val askedBy: String? = null,
+    /** Eine Frage von damals (Punkt 28): wann sie zuerst gestellt wurde und, sobald man heute selbst geantwortet hat, die Antworten von damals */
+    val repeat: DailyRepeatView? = null
 )
+
+/** Die Antworten von damals; [myAnswer] und [partnerAnswer] stehen erst da, wenn man heute selbst geantwortet hat (damit die neue Antwort frisch bleibt). */
+@Serializable
+data class DailyRepeatView(val day: String, val myAnswer: String? = null, val partnerAnswer: String? = null)
 
 @Serializable
 data class DailyAnswerRequest(val text: String)
@@ -82,18 +88,32 @@ data class DailyHistoryItem(
     val partnerAnswered: Boolean = false,
     val partnerAnswer: String? = null,
     val own: Boolean = false,
-    val askedBy: String? = null
+    val askedBy: String? = null,
+    /** Bei einer Frage von damals: der Tag, an dem sie zuerst gestellt wurde */
+    val repeatOf: String? = null
 )
 
 @Serializable
 data class DailyHistoryResponse(val items: List<DailyHistoryItem>, val hasMore: Boolean)
 
-private data class CoupleDay(val id: UUID, val day: LocalDate, val questionKey: String, val ownId: UUID? = null) {
+private data class CoupleDay(val id: UUID, val day: LocalDate, val questionKey: String, val ownId: UUID? = null, val repeatOf: UUID? = null) {
     companion object
 }
 
 private fun CoupleDay.Companion.from(row: org.jetbrains.exposed.sql.ResultRow) =
-    CoupleDay(row[CoupleDailyQuestions.id].value, row[CoupleDailyQuestions.day], row[CoupleDailyQuestions.questionKey], row[CoupleDailyQuestions.ownQuestionId])
+    CoupleDay(row[CoupleDailyQuestions.id].value, row[CoupleDailyQuestions.day], row[CoupleDailyQuestions.questionKey], row[CoupleDailyQuestions.ownQuestionId], row[CoupleDailyQuestions.repeatOf])
+
+/** Die früheren Tage eines Paars für [DailyRepeat] (mit der Angabe, ob beide geantwortet haben). */
+private fun pastDays(coupleId: UUID, before: LocalDate): List<DailyRepeat.Past> {
+    val rows = CoupleDailyQuestions.select { (CoupleDailyQuestions.coupleId eq coupleId) and (CoupleDailyQuestions.day less before) }.toList()
+    if (rows.isEmpty()) return emptyList()
+    val answered = DailyAnswers.select { DailyAnswers.coupleDayId inList rows.map { it[CoupleDailyQuestions.id].value } }
+        .groupBy({ it[DailyAnswers.coupleDayId] }, { it[DailyAnswers.userId] }).mapValues { it.value.toSet().size }
+    return rows.map {
+        val id = it[CoupleDailyQuestions.id].value
+        DailyRepeat.Past(id, it[CoupleDailyQuestions.day], it[CoupleDailyQuestions.questionKey], (answered[id] ?: 0) >= 2, it[CoupleDailyQuestions.ownQuestionId] != null, it[CoupleDailyQuestions.repeatOf])
+    }
+}
 
 /**
  * Welche Frage dieses Paar heute bekommt: zuerst eine eigene, die ein Partner geschrieben hat (die am längsten wartende, nie an zwei Tagen hintereinander,
@@ -116,6 +136,16 @@ private fun ensureDay(coupleId: UUID, day: LocalDate): CoupleDay = transaction {
         }.insertedCount > 0
         // Nur wer die Zeile wirklich angelegt hat, verbraucht die Frage (ein gleichzeitiger zweiter Abruf lässt sie stehen)
         if (inserted) CoupleQuestions.update({ CoupleQuestions.id eq own.id }) { it[usedDay] = day }
+        return@transaction load()!!
+    }
+    // Etwa einmal im Monat eine Frage von damals (Punkt 28)
+    DailyRepeat.pick(day, pastDays(coupleId, day))?.let { past ->
+        CoupleDailyQuestions.insertIgnore {
+            it[CoupleDailyQuestions.coupleId] = coupleId
+            it[CoupleDailyQuestions.day] = day
+            it[questionKey] = past.key
+            it[repeatOf] = past.id
+        }
         return@transaction load()!!
     }
     val used = CoupleDailyQuestions.select { (CoupleDailyQuestions.coupleId eq coupleId) and (CoupleDailyQuestions.questionKey neq DailyOwn.KEY) }
@@ -174,8 +204,22 @@ private fun view(coupleId: UUID, viewerId: UUID, partnerId: UUID, cd: CoupleDay,
         partnerAnswer = if (mine != null) theirs?.get(DailyAnswers.text) else null,
         partnerAnsweredAt = if (mine != null) theirs?.get(DailyAnswers.updatedAt)?.toString() else null,
         own = cd.ownId != null,
-        askedBy = ownQuestionAskedBy(cd.ownId, viewerId)
+        askedBy = ownQuestionAskedBy(cd.ownId, viewerId),
+        repeat = cd.repeatOf?.let { repeatView(it, viewerId, partnerId, answered = mine != null) }
     )
+}
+
+/** Die Antworten vom Tag [originalId]; ohne die heutige eigene Antwort nur der Tag. Null, wenn es den Tag nicht mehr gibt. */
+private fun repeatView(originalId: UUID, viewerId: UUID, partnerId: UUID, answered: Boolean): DailyRepeatView? = transaction {
+    val day = CoupleDailyQuestions.select { CoupleDailyQuestions.id eq originalId }.singleOrNull()?.get(CoupleDailyQuestions.day) ?: return@transaction null
+    if (!answered) return@transaction DailyRepeatView(day.toString())
+    val then = DailyAnswers.select { DailyAnswers.coupleDayId eq originalId }.associate { it[DailyAnswers.userId] to it[DailyAnswers.text] }
+    DailyRepeatView(day.toString(), then[viewerId], then[partnerId])
+}
+
+/** Der Tag, an dem eine wiederholte Frage zuerst gestellt wurde (für Verlauf, Zeitleiste und Export). */
+internal fun repeatOriginDay(originalId: UUID?): String? = originalId?.let { id ->
+    transaction { CoupleDailyQuestions.select { CoupleDailyQuestions.id eq id }.singleOrNull()?.get(CoupleDailyQuestions.day)?.toString() }
 }
 
 /** Löscht alle Fragen-Tage und Antworten eines Paars (Konto- und Paarlöschung). */
@@ -204,7 +248,8 @@ fun dailyTickAll() {
             val first = transaction {
                 CoupleDailyQuestions.update({ (CoupleDailyQuestions.id eq cd.id) and (CoupleDailyQuestions.notified eq false) }) { it[notified] = true } > 0
             }
-            if (first) listOf(a, b).forEach { PushDispatcher.notify(it, "daily_new") }
+            // Bei einer Frage von damals ein eigener Satz („Eine Frage von damals ist zurück“), weiter ohne Inhalt
+            if (first) listOf(a, b).forEach { if (cd.repeatOf != null) PushDispatcher.notify(it, "daily_new", "action" to "repeat") else PushDispatcher.notify(it, "daily_new") }
         }
     }
 }
@@ -323,7 +368,7 @@ fun Route.dailyRoutes() {
             }
             val items = rows.take(limit).map { cd ->
                 val v = view(partner.coupleId, userId, partner.partnerId, cd, language)
-                DailyHistoryItem(v.day, v.category, v.text, v.myAnswer, v.partnerAnswered, v.partnerAnswer, v.own, v.askedBy)
+                DailyHistoryItem(v.day, v.category, v.text, v.myAnswer, v.partnerAnswered, v.partnerAnswer, v.own, v.askedBy, v.repeat?.day)
             }
             call.respond(DailyHistoryResponse(items, rows.size > limit))
         }

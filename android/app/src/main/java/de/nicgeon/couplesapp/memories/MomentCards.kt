@@ -109,10 +109,12 @@ fun MomentCard(m: MomentItem, partnerName: String, expanded: Boolean, onToggle: 
                     Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = extras.honey, modifier = Modifier.size(18.dp))
                     Text(
                         listOfNotNull(dayLabel(m.day), when (m.askedBy) { "me" -> t(R.string.daily_own_label_me); "partner" -> t(R.string.daily_own_label_partner, partnerName); else -> null }).joinToString(" · "),
-                        style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant
+                        style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f, fill = false)
                     )
+                    if (m.repeatOf != null) de.nicgeon.couplesapp.daily.RepeatChip(t(R.string.daily_repeat_chip))
                 }
                 Text(m.text.orEmpty(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                m.repeatOf?.let { Text(t(R.string.daily_repeat_first, dayLabel(it)), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant) }
                 m.myAnswer?.let { Text(t(R.string.daily_history_you, it), style = MaterialTheme.typography.bodyMedium, maxLines = lines, overflow = TextOverflow.Ellipsis) }
                 m.partnerAnswer?.let { Text(t(R.string.daily_history_partner, partnerName, it), style = MaterialTheme.typography.bodyMedium, maxLines = lines, overflow = TextOverflow.Ellipsis) }
             }

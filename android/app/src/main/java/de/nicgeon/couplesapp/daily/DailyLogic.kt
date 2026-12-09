@@ -18,3 +18,21 @@ fun cleanOwnQuestion(raw: String, max: Int = 200): String {
 
 /** Wie viele Fragen noch Platz haben, bevor die Grenze der wartenden erreicht ist. */
 fun ownQuestionsLeft(waiting: Int, max: Int): Int = (max - waiting).coerceAtLeast(0)
+
+/** Wie viele Monate zwischen dem ersten Fragen ([origin]) und heute ([day]) liegen, auf ganze gerundet (ab 15 Tagen aufgerundet), mindestens einer; null bei unlesbaren Daten. */
+fun repeatMonths(origin: String, day: String): Int? = runCatching {
+    val from = java.time.LocalDate.parse(origin)
+    val to = java.time.LocalDate.parse(day)
+    val whole = java.time.temporal.ChronoUnit.MONTHS.between(from, to)
+    val rest = java.time.temporal.ChronoUnit.DAYS.between(from.plusMonths(whole), to)
+    (whole + if (rest >= 15) 1 else 0).toInt().coerceAtLeast(1)
+}.getOrNull()
+
+/** Wie weit eine Frage von damals ist: noch nicht beantwortet, beantwortet und die andere Person fehlt noch, oder beide haben geantwortet. */
+enum class RepeatStage { ANSWER, WAITING, BOTH }
+
+fun repeatStage(myAnswer: String?, partnerAnswer: String?): RepeatStage = when {
+    myAnswer == null -> RepeatStage.ANSWER
+    partnerAnswer == null -> RepeatStage.WAITING
+    else -> RepeatStage.BOTH
+}

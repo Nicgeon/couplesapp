@@ -2626,4 +2626,27 @@
         <item quantity="one">Diese Woche lag ein Zettel im Glas.</item>
         <item quantity="other">Diese Woche lagen %d Zettel im Glas.</item>
     </plurals>
+    <string name="daily_repeat_label">Von damals</string>
+    <string name="daily_repeat_asked">Schon einmal gefragt am %1$s.</string>
+    <string name="daily_repeat_before_title">Antwort von damals</string>
+    <string name="daily_repeat_before_text">Was ihr im %1$s geschrieben habt, seht ihr, sobald du heute geantwortet hast. So bleibt deine Antwort frisch.</string>
+    <string name="daily_repeat_pair_title">Damals und heute</string>
+    <string name="daily_repeat_then">Damals · %1$s</string>
+    <string name="daily_repeat_now">Heute</string>
+    <string name="daily_repeat_you">Du</string>
+    <string name="daily_repeat_pending">Antwortet noch</string>
+    <string name="daily_repeat_none">Damals ohne Antwort</string>
+    <string name="daily_repeat_talk_title">Was hat sich verändert?</string>
+    <string name="daily_repeat_talk_text">Redet heute Abend darüber: Was ist geblieben, was ist neu, und was hat euch überrascht?</string>
+    <string name="daily_repeat_edit">Heutige Antwort ändern</string>
+    <string name="daily_repeat_chip">Wiederholt</string>
+    <string name="daily_repeat_first">Zuerst gefragt am %1$s</string>
+    <string name="today_daily_repeat_title">Eine Frage von damals</string>
+    <string name="today_daily_repeat_sub">Wie würdest du heute antworten?</string>
+    <string name="push_daily_repeat">Eine Frage von damals ist zurück. Wie antwortest du heute?</string>
+    <string name="hub_daily_repeat">Eine Frage von damals</string>
+    <plurals name="daily_repeat_ago">
+        <item quantity="one">Schon einmal gefragt am %2$s, vor einem Monat.</item>
+        <item quantity="other">Schon einmal gefragt am %2$s, vor %1$d Monaten.</item>
+    </plurals>
 </resources>

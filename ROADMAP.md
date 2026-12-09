@@ -386,8 +386,10 @@ Was eine Beziehung auf Dauer lebendig hält und wie CouplesApp dabei abschneidet
 - Bei belastenden Gefühlen kann man angeben, was gerade hilft (zuhören, ablenken, anpacken, Ruhe); der andere sieht es an der Lampe.
 - Reaktionen auf die Antwort zur Frage des Tages („Das wusste ich nicht“, Herz, „Erzähl mehr“); der Absender sieht, dass geantwortet wurde.
 
-### 28. Fragen nach einem Jahr wiederholen (S bis M, Design) – offen
+### 28. Fragen nach einem Jahr wiederholen (S bis M, Design) – ✅ umgesetzt
 **Stärkt:** einander auf dem Laufenden halten (Prinzip 5), Leitlinie 11.
+
+**Stand (09.12.2026):** Höchstens alle 30 Tage ist die Frage des Tages eine „Frage von damals“: eine Frage aus dem Pool, die beide vor sechs bis zwölf Monaten beantwortet haben, die älteste zuerst und jede nur einmal (eigene Fragen nie, und nicht, wenn derselbe Schlüssel inzwischen schon wieder gefragt wurde; `DailyRepeat` im Backend, rein und getestet). Die Karte trägt „Von damals“ und „Schon einmal gefragt am …, vor n Monaten“. Vor der eigenen Antwort ein Hinweis, dass die alten Antworten danach kommen (der Server liefert sie erst dann); danach „Damals und heute“ je Person nebeneinander, damals auf Papier in Handschrift, die heutige Antwort der anderen Person verdeckt, bis sie geantwortet hat; haben beide geantwortet, die Karte „Was hat sich verändert?“. Verlauf und Zeitleiste zeigen das Zeichen „Wiederholt“ und den ersten Tag, die Heute-Karte „Eine Frage von damals“ in Türkis, die Morgenmeldung `daily_new` mit Aktion `repeat` einen eigenen Satz. Im Export steht bei der Frage `repeatOf` (Tag des ersten Fragens). Ohne Punkte, ohne Vergleich.
 - Etwa einmal im Monat kommt als Frage des Tages eine, die ihr vor sechs bis zwölf Monaten beantwortet habt.
 - Nach dem Antworten stehen die Antworten von damals und heute nebeneinander („Was hat sich verändert?“). Die Daten liegen schon vor.
 

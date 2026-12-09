@@ -113,7 +113,7 @@ Die Startseite ist ein **Wohnzimmer mit einer Küche** (durch die Tür wechseln,
 | Funktion | Was sie tut |
 |---|---|
 | **Stimmung** | Du wählst eines von 43 Gefühlen, dein Partner sieht es sofort (Lampe im Zimmer, Meldung). Der Stimmungsverlauf zeigt Wochen und Monate als Farbstreifen. |
-| **Frage des Tages** | Jeden Morgen eine neue Frage. Ihr seht die Antwort des anderen erst, wenn ihr selbst geantwortet habt. Ihr könnt auch eigene Fragen stellen. |
+| **Frage des Tages** | Jeden Morgen eine neue Frage. Ihr seht die Antwort des anderen erst, wenn ihr selbst geantwortet habt. Ihr könnt auch eigene Fragen stellen. Etwa einmal im Monat kommt eine Frage von vor sechs bis zwölf Monaten zurück: Nach dem Antworten stehen damals und heute nebeneinander. |
 | **Quiz** | Quizze, bei denen ihr einander erratet oder vergleicht; auch eigene. |
 | **Minispiele** | Tic-Tac-Toe, Vier gewinnt, Memory, Schiffe versenken, Wörter-Duell, Zeichnen, Wahrheit oder Pflicht und „Wer kennt wen besser?“; auf dem Küchentisch. Eine Einladung kommt als Meldung. |
 | **Haustier** | Füttern, spielen, streicheln. Es kommt als Baby zu euch und wächst über Jungtier und Erwachsen bis Alt; je mehr ihr euch kümmert, desto schneller (kleiner wird es nie). Es bewegt sich in jeder Pose (aus mit „Bewegung reduzieren“). Kümmert ihr euch nicht, wird es traurig und läuft im Extremfall weg. |

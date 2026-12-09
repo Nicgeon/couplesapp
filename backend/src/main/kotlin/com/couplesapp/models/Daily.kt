@@ -40,6 +40,8 @@ object CoupleDailyQuestions : UUIDTable("couple_daily_questions") {
     val ownQuestionId = uuid("own_question_id").nullable()
     // Ob die Morgen-Meldung schon rausgegangen ist
     val notified = bool("notified").default(false)
+    /** Eine Frage von damals (Roadmap Punkt 28): die Kennung des Tages, an dem das Paar sie zuerst beantwortet hat; null bei einer neuen Frage. */
+    val repeatOf = uuid("repeat_of").nullable()
     val createdAt = timestamp("created_at").defaultExpression(CurrentTimestamp())
 
     init {

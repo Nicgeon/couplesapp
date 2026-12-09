@@ -16,6 +16,8 @@ data class TodayInput(
     val gameTurns: Int = 0,
     val gameKind: String? = null,
     val dailyOpen: Boolean = false,
+    /** Die offene Frage ist eine Frage von damals (Roadmap Punkt 28) */
+    val dailyRepeat: Boolean = false,
     val petName: String? = null,
     /** "OK", "HUNGRY", "SAD" oder "AWAY" */
     val petStatus: String = "OK",
@@ -39,7 +41,7 @@ data class TodayInput(
 )
 
 /** Ein Eintrag der Karte: [room] ist der Raum, in dem das Ziel als Möbel steht (0 Wohnzimmer, 1 Küche), für den Punkt am Raumwechsler. */
-data class TodayEntry(val kind: TodayKind, val title: String, val sub: String, val room: Int)
+data class TodayEntry(val kind: TodayKind, val title: String, val sub: String, val room: Int, val repeat: Boolean = false)
 
 /** Alles, was offen ist, nach Rangfolge sortiert; leer, wenn nichts ansteht. */
 fun todayEntries(input: TodayInput): List<TodayEntry> = buildList {
@@ -50,7 +52,10 @@ fun todayEntries(input: TodayInput): List<TodayEntry> = buildList {
         val kind = input.gameKind?.let { GameKind.fromWire(it) }
         add(TodayEntry(TodayKind.GAME, title, if (games == 1 && kind != null) t(kind.title) else tPlural(R.plurals.today_games_open, games), 1))
     }
-    if (input.dailyOpen) add(TodayEntry(TodayKind.DAILY, t(R.string.today_daily_title), t(R.string.today_daily_sub), 1))
+    if (input.dailyOpen) {
+        if (input.dailyRepeat) add(TodayEntry(TodayKind.DAILY, t(R.string.today_daily_repeat_title), t(R.string.today_daily_repeat_sub), 1, repeat = true))
+        else add(TodayEntry(TodayKind.DAILY, t(R.string.today_daily_title), t(R.string.today_daily_sub), 1))
+    }
     if (input.thanksUnread > 0) add(TodayEntry(TodayKind.THANKS, t(R.string.today_thanks_title, name), t(R.string.today_thanks_sub), 1))
     val pet = input.petName ?: t(R.string.common_haustier)
     when (input.petStatus) {

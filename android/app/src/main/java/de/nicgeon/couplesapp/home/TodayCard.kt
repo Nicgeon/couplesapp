@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material.icons.outlined.QuestionAnswer
+import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -65,10 +66,12 @@ import de.nicgeon.couplesapp.core.theme.CouplesTheme
 internal class TodayLook(val icon: ImageVector, val bg: Color, val fg: Color)
 
 @Composable
-private fun todayLook(kind: TodayKind): TodayLook {
+private fun todayLook(entry: TodayEntry): TodayLook {
     val e = CouplesTheme.extras
     val onStrong = if (e.isDark) Color(0xFF241A4D) else Color.White
-    return when (kind) {
+    // Eine Frage von damals in Türkis mit Pfeilkreis wie das Zeichen auf der Seite
+    if (entry.repeat) return de.nicgeon.couplesapp.core.theme.softTones().let { TodayLook(Icons.Outlined.Repeat, it.teal, if (e.isDark) Color(0xFF12302F) else Color.White) }
+    return when (entry.kind) {
         TodayKind.GAME -> TodayLook(Icons.Outlined.SportsEsports, e.violet, e.onViolet)
         TodayKind.DAILY -> TodayLook(Icons.Outlined.QuestionAnswer, e.honey, Color(0xFF251B3A))
         TodayKind.PET -> TodayLook(Icons.Outlined.Pets, e.rose, onStrong)
@@ -125,7 +128,7 @@ internal fun TodayCard(entries: List<TodayEntry>, onOpen: (TodayEntry) -> Unit, 
                         .padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    TodayTile(todayLook(first.kind), 36.dp, 13.dp, 20.dp)
+                    TodayTile(todayLook(first), 36.dp, 13.dp, 20.dp)
                     Column(Modifier.weight(1f)) {
                         Text(first.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(first.sub, fontSize = 12.sp, lineHeight = 15.sp, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -172,7 +175,7 @@ internal fun TodaySheetContent(entries: List<TodayEntry>, onOpen: (TodayEntry) -
                 Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TodayTile(todayLook(entry.kind), 44.dp, 16.dp, 24.dp)
+                TodayTile(todayLook(entry), 44.dp, 16.dp, 24.dp)
                 Column(Modifier.weight(1f)) {
                     Text(entry.title, fontWeight = FontWeight.Bold, fontSize = 15.5.sp, lineHeight = 19.sp)
                     Text(entry.sub, fontSize = 13.sp, lineHeight = 16.sp, color = scheme.onSurfaceVariant)

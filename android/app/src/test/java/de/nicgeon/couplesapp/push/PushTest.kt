@@ -455,6 +455,7 @@ class PushNamedTextTest {
         assertEquals("Euer Tag ist erfüllt: Die Pflanze wächst weiter 🌱", ev("""{"type":"streak_complete","name":"Ben"}""").body())
         assertEquals("Euer Haustier hat Hunger. Kümmert euch bald!", ev("""{"type":"pet_state","action":"hungry","name":"Ben"}""").body())
         assertEquals("Neue Frage des Tages", ev("""{"type":"daily_new","name":"Ben"}""").body())
+        assertEquals("Eine Frage von damals ist zurück. Wie antwortest du heute?", ev("""{"type":"daily_new","action":"repeat"}""").body())
         // Gutscheine: BonBon kennt keine Namen
         assertEquals("Dir wurde ein Gutschein geschenkt 🎁", ev("""{"type":"voucher_received","name":"Ben"}""").body())
     }

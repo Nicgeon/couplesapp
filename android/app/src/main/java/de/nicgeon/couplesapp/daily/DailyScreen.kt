@@ -60,6 +60,7 @@ import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.data.Resource
 import de.nicgeon.couplesapp.core.i18n.AppLocale
 import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.core.i18n.tPlural
 import de.nicgeon.couplesapp.core.network.DailyHistoryItem
 import de.nicgeon.couplesapp.core.network.DailyQuestion
 import de.nicgeon.couplesapp.core.network.PartnerStatus
@@ -70,7 +71,6 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.time.format.TextStyle
 
 private const val MAX_LEN = 1000
 
@@ -85,10 +85,7 @@ private fun categoryLabel(category: String): String = when (category) {
     else -> t(R.string.daily_cat_daily)
 }
 
-private fun monthLabel(iso: String): String = runCatching {
-    val d = LocalDate.parse(iso)
-    d.month.getDisplayName(TextStyle.FULL_STANDALONE, AppLocale.locale()) + " " + d.year
-}.getOrDefault("")
+private fun monthLabel(iso: String): String = monthYear(iso)
 
 private fun dateLabel(iso: String, long: Boolean = true): String = runCatching {
     val d = LocalDate.parse(iso)
@@ -153,7 +150,7 @@ fun DailyScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun TodayTab(question: DailyQuestion?, loadError: String, partnerName: String, onSend: (String, (String) -> Unit) -> Unit) {
+internal fun TodayTab(question: DailyQuestion?, loadError: String, partnerName: String, onSend: (String, (String) -> Unit) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (question == null) {
             Text(
@@ -187,7 +184,12 @@ private fun TodayTab(question: DailyQuestion?, loadError: String, partnerName: S
             if (question.myAnswer == null && question.partnerAnswered) {
                 Notice(Icons.Filled.Lock, t(R.string.daily_partner_answered_title, partnerName), t(R.string.daily_partner_answered_text))
             }
+            if (question.myAnswer == null) question.repeat?.let { RepeatBeforeNotice(it.day) }
             if (editing) TextButton(onClick = { editing = false }, modifier = Modifier.align(Alignment.End)) { Text(t(R.string.common_abbrechen)) }
+        } else if (question.repeat != null) {
+            // Frage von damals: damals und heute nebeneinander statt der Sprechblasen
+            RepeatPairs(question, partnerName, onEdit = { editing = true })
+            if (question.partnerAnswer == null) Notice(Icons.Filled.Schedule, t(R.string.daily_waiting_title, partnerName), t(R.string.daily_waiting_text))
         } else {
             question.partnerAnswer?.let { Bubble(partnerName, it, mine = false) }
             Bubble(t(R.string.common_du), question.myAnswer, mine = true, onEdit = { editing = true })
@@ -202,7 +204,8 @@ private fun QuestionCard(q: DailyQuestion, partnerName: String) {
     Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 22.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
+                if (q.repeat != null) RepeatChip(t(R.string.daily_repeat_label), onSurface = true)
+                else Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
                     Text(ownQuestionLabel(q.own, q.askedBy, partnerName) ?: categoryLabel(q.category), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
                 }
                 Text(dateLabel(q.day), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -211,6 +214,14 @@ private fun QuestionCard(q: DailyQuestion, partnerName: String) {
                 q.text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, lineHeight = 31.sp,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
+            q.repeat?.let { r ->
+                val first = dateLabel(r.day, long = false)
+                val months = repeatMonths(r.day, q.day)
+                Text(
+                    if (months != null) tPlural(R.plurals.daily_repeat_ago, months, first) else t(R.string.daily_repeat_asked, first),
+                    style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
         }
     }
 }
@@ -302,7 +313,7 @@ private fun HistoryTab(viewModel: AppViewModel, token: String, partnerName: Stri
 }
 
 @Composable
-private fun HistoryEntry(item: DailyHistoryItem, partnerName: String, open: Boolean, onToggle: () -> Unit) {
+internal fun HistoryEntry(item: DailyHistoryItem, partnerName: String, open: Boolean, onToggle: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val hidden = item.myAnswer == null && item.partnerAnswered
     Surface(
@@ -312,8 +323,12 @@ private fun HistoryEntry(item: DailyHistoryItem, partnerName: String, open: Bool
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable(role = Role.Button, onClick = onToggle)
     ) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(listOfNotNull(dateLabel(item.day), ownQuestionLabel(item.own, item.askedBy, partnerName)).joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(listOfNotNull(dateLabel(item.day), ownQuestionLabel(item.own, item.askedBy, partnerName)).joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f, fill = false))
+                if (item.repeatOf != null) RepeatChip(t(R.string.daily_repeat_chip))
+            }
             Text(item.text, style = MaterialTheme.typography.titleMedium)
+            item.repeatOf?.let { Text(t(R.string.daily_repeat_first, dateLabel(it, long = false)), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant) }
             if (open || item.myAnswer != null) {
                 item.myAnswer?.let { Text(t(R.string.daily_history_you, it), style = MaterialTheme.typography.bodyMedium) }
                 item.partnerAnswer?.let { Text(t(R.string.daily_history_partner, partnerName, it), style = MaterialTheme.typography.bodyMedium) }

@@ -193,6 +193,8 @@ object ExportBuilder {
                     put("question", text)
                     // Bei einer eigenen Frage: wer sie geschrieben hat
                     if (ownId != null) put("askedBy", who(com.couplesapp.routes.ownQuestionAuthor(ownId) ?: me, me))
+                    // Eine Frage von damals: der Tag, an dem sie zuerst gestellt wurde
+                    com.couplesapp.routes.repeatOriginDay(d[CoupleDailyQuestions.repeatOf])?.let { put("repeatOf", it) }
                     put("myAnswer", str(mine?.get(DailyAnswers.text)))
                     put("myAnsweredAt", str(mine?.get(DailyAnswers.updatedAt)?.toString()))
                     put("partnerAnswered", theirs != null)

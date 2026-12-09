@@ -6,4 +6,6 @@
     <cache-path name="export" path="export/" />
     <!-- Die geladene App-Aktualisierung (APK) für den Paket-Installer von Android -->
     <cache-path name="update" path="update/" />
+    <!-- Ein Video für eine gute Nachricht, das die Kamera-App hierher aufnimmt (wird danach verkleinert und gelöscht) -->
+    <cache-path name="story" path="story/" />
 </paths>

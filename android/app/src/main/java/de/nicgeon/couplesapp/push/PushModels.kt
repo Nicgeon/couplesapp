@@ -50,6 +50,7 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
     POINTS("points", R.string.push_points_generic),
     DREAMS("dreams", R.string.push_dreams_generic), // Pinnwand: added, lived, goal_done, cheer (still: changed), siehe PushEvent.dreamsBody // der Text hängt an der Aktion (surprise, surprise_opened, wish_fulfilled), siehe PushEvent.pointsBody
     THANKS("thanks", R.string.push_thanks_generic), // Dankbarkeitsglas: note (neuer Zettel), heart (Herz zurück), still: changed; nie der Text eines Zettels
+    GOOD_NEWS("good_news", R.string.push_goodnews_generic), // Gute Nachricht: new (neue Nachricht), reply (Antwort), still: changed (gelesen); nie der Text
     ADVENTURE("adventure", R.string.push_adventure_generic), // Abenteuer: proposed, accepted, lived (still: changed); nie der Text einer Karte
     WEEK_TALK("week_talk", R.string.push_week_talk_generic), // Wochengespräch: sealed (die andere Person hat versiegelt), open (beide Briefe offen); nie ein Text aus dem Brief
     COUNTDOWN("countdown", R.string.push_countdown_soon_body); // Titel und Text hängen an der Stufe (d30, d7, d1, d0) und der Art (Jahrestag oder eigener Termin), siehe PushEvent.title und body
@@ -100,6 +101,7 @@ data class PushEvent(
         type == PushEventType.WEEK_TALK -> weekTalkBody(name)
         type == PushEventType.ADVENTURE -> adventureBody(name)
         type == PushEventType.THANKS -> thanksBody(name)
+        type == PushEventType.GOOD_NEWS -> goodNewsBody(name)
         type == PushEventType.PHOTO_SOURCE -> photoSourceBody(name)
         type == PushEventType.GAME -> gameBody(name)
         else -> namedBody() ?: t(textRes)
@@ -138,6 +140,16 @@ data class PushEvent(
             "note" -> t(R.string.push_thanks_note, n)
             "heart" -> t(R.string.push_thanks_heart, n)
             else -> t(R.string.push_thanks_generic)
+        }
+    }
+
+    /** Gute Nachricht: eine neue an mich oder eine Antwort auf meine; nie der Text. */
+    private fun goodNewsBody(name: String?): String {
+        val n = name ?: t(R.string.push_partner_fallback)
+        return when (action) {
+            "new" -> t(R.string.push_goodnews_new, n)
+            "reply" -> t(R.string.push_goodnews_reply, n)
+            else -> t(R.string.push_goodnews_generic)
         }
     }
 

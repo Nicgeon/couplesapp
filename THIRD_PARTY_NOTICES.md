@@ -16,7 +16,7 @@ Alle drei stehen unter der **SIL Open Font License 1.1**. Die Lizenztexte liegen
 
 | Komponente | Lizenz |
 |---|---|
-| AndroidX (Compose, Material 3, Material-Icons, Activity, Core, Lifecycle, Navigation, DataStore, Room, WorkManager, Glance) | Apache-2.0 |
+| AndroidX (Compose, Material 3, Material-Icons, Activity, Core, Lifecycle, Navigation, DataStore, Room, WorkManager, Glance, Media3 mit ExoPlayer und Transformer) | Apache-2.0 |
 | Kotlin, kotlinx.serialization, kotlinx.coroutines | Apache-2.0 |
 | Ktor Client (mit OkHttp) | Apache-2.0 |
 | UnifiedPush-Connector (`org.unifiedpush.android:connector`) | Apache-2.0 |

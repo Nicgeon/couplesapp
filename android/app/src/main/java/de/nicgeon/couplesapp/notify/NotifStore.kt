@@ -46,7 +46,9 @@ data class NotifPrefs(
     /** Meldungen der Abenteuer: Vorschlag, Zusage, erlebt (nie mit dem Text der Karte) */
     val adventures: Boolean = true,
     /** Meldungen des Dankbarkeitsglases: neuer Zettel, Herz zurück (nie mit dem Text) */
-    val thanks: Boolean = true
+    val thanks: Boolean = true,
+    /** Meldungen der guten Nachrichten: neue Nachricht, Antwort (nie mit dem Text) */
+    val goodNews: Boolean = true
 )
 
 /** Merkt sich, was schon gemeldet wurde, damit nichts doppelt kommt. Wird beim Abmelden geleert. */
@@ -81,6 +83,7 @@ class NotifStore(private val context: Context) : PushPrefsStore {
         val DREAMS = booleanPreferencesKey("dreams")
         val ADVENTURES = booleanPreferencesKey("adventures")
         val THANKS = booleanPreferencesKey("thanks")
+        val GOOD_NEWS = booleanPreferencesKey("good_news")
 
         val S_MOOD_AT = stringPreferencesKey("s_mood_at")
         val S_QUIZ_TOTAL = intPreferencesKey("s_quiz_total")
@@ -108,14 +111,14 @@ class NotifStore(private val context: Context) : PushPrefsStore {
             enabled = p[K.ENABLED] ?: d.enabled, streak = p[K.STREAK] ?: d.streak, partnerMood = p[K.MOOD] ?: d.partnerMood,
             partnerQuiz = p[K.QUIZ] ?: d.partnerQuiz, vouchers = p[K.VOUCHERS] ?: d.vouchers, pet = p[K.PET] ?: d.pet, daily = p[K.DAILY] ?: d.daily, review = p[K.REVIEW] ?: d.review, touch = p[K.TOUCH] ?: d.touch,
             anniversary = p[K.ANNIVERSARY] ?: d.anniversary, countdown = p[K.COUNTDOWN] ?: d.countdown, streakHour = p[K.STREAK_HOUR] ?: d.streakHour,
-            lockNames = p[K.LOCK_NAMES] ?: d.lockNames, points = p[K.POINTS] ?: d.points, lists = p[K.LISTS] ?: d.lists, memories = p[K.MEMORIES] ?: d.memories, games = p[K.GAMES] ?: d.games, dreams = p[K.DREAMS] ?: d.dreams, adventures = p[K.ADVENTURES] ?: d.adventures, thanks = p[K.THANKS] ?: d.thanks
+            lockNames = p[K.LOCK_NAMES] ?: d.lockNames, points = p[K.POINTS] ?: d.points, lists = p[K.LISTS] ?: d.lists, memories = p[K.MEMORIES] ?: d.memories, games = p[K.GAMES] ?: d.games, dreams = p[K.DREAMS] ?: d.dreams, adventures = p[K.ADVENTURES] ?: d.adventures, thanks = p[K.THANKS] ?: d.thanks, goodNews = p[K.GOOD_NEWS] ?: d.goodNews
         )
     }
 
     suspend fun savePrefs(n: NotifPrefs) {
         context.notifDataStore.edit {
             it[K.ENABLED] = n.enabled; it[K.STREAK] = n.streak; it[K.MOOD] = n.partnerMood; it[K.QUIZ] = n.partnerQuiz
-            it[K.VOUCHERS] = n.vouchers; it[K.PET] = n.pet; it[K.DAILY] = n.daily; it[K.REVIEW] = n.review; it[K.TOUCH] = n.touch; it[K.ANNIVERSARY] = n.anniversary; it[K.COUNTDOWN] = n.countdown; it[K.STREAK_HOUR] = n.streakHour; it[K.LOCK_NAMES] = n.lockNames; it[K.POINTS] = n.points; it[K.LISTS] = n.lists; it[K.MEMORIES] = n.memories; it[K.GAMES] = n.games; it[K.DREAMS] = n.dreams; it[K.ADVENTURES] = n.adventures; it[K.THANKS] = n.thanks
+            it[K.VOUCHERS] = n.vouchers; it[K.PET] = n.pet; it[K.DAILY] = n.daily; it[K.REVIEW] = n.review; it[K.TOUCH] = n.touch; it[K.ANNIVERSARY] = n.anniversary; it[K.COUNTDOWN] = n.countdown; it[K.STREAK_HOUR] = n.streakHour; it[K.LOCK_NAMES] = n.lockNames; it[K.POINTS] = n.points; it[K.LISTS] = n.lists; it[K.MEMORIES] = n.memories; it[K.GAMES] = n.games; it[K.DREAMS] = n.dreams; it[K.ADVENTURES] = n.adventures; it[K.THANKS] = n.thanks; it[K.GOOD_NEWS] = n.goodNews
         }
     }
 

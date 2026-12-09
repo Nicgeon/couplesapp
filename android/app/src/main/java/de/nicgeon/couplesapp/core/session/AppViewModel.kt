@@ -267,6 +267,23 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Wie viele Danke-Zettel an mich noch gefaltet im Glas liegen (Heute-Karte, Glas, Verteiler); geladen beim Start und bei jeder Meldung dazu. */
     var thanksUnread by mutableStateOf(0)
 
+    /** Wie viele gute Nachrichten an mich noch auf meine Antwort warten (Heute-Karte, Verteiler); geladen beim Start und bei jeder Meldung dazu. */
+    var goodNewsWaiting by mutableStateOf(0)
+
+    /** Offenes Schreib-Blatt „Freu dich mit mir!“ (null = zu); der `HomeScreen` zeigt es über allen Seiten. */
+    var goodNewsCompose by mutableStateOf<de.nicgeon.couplesapp.goodnews.GoodNewsDraft?>(null)
+
+    /** Zählt geteilte gute Nachrichten hoch, damit die offene Seite neu lädt. */
+    var goodNewsVersion by mutableStateOf(0)
+
+    /** Die Seite der guten Nachrichten soll gleich die neueste öffnen, die auf mich wartet (Heute-Karte, Meldung). */
+    var goodNewsFocus by mutableStateOf(false)
+        private set
+
+    fun requestGoodNewsFocus() { goodNewsFocus = true }
+
+    fun consumeGoodNewsFocus(): Boolean = goodNewsFocus.also { goodNewsFocus = false }
+
     /** Das gerade offene Wochengespräch (für die Heute-Karte, nur Zustände): geladen beim Start, bei jeder Meldung dazu und von der Seite selbst. */
     var weekTalk by mutableStateOf<de.nicgeon.couplesapp.talk.WeekTalk?>(null)
 
@@ -706,6 +723,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         weekTalk = null
         adventureWaiting = 0
         thanksUnread = 0
+        goodNewsWaiting = 0
+        goodNewsCompose = null
+        goodNewsFocus = false
         viewModelScope.launch {
             // Erst die BonBon-Sitzung beenden und den Gutschein-Cache leeren (liest das Token noch),
             // dann die Login-Daten löschen.

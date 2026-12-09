@@ -144,6 +144,7 @@ object ExportBuilder {
         files += "week-talks.json" to pretty(weekTalks(coupleId, userId))
         files += "adventures.json" to pretty(adventures(coupleId, userId, language))
         files += "thanks.json" to pretty(thanks(coupleId, userId))
+        files += "good-news.json" to pretty(goodNews(coupleId, userId))
         files += "pet.json" to pretty(pet(coupleId, userId))
         files += "streak.json" to pretty(activeDays(userId, partnerId))
         files += "activity.json" to pretty(activity(events, userId))
@@ -366,6 +367,21 @@ object ExportBuilder {
                     put("text", if (mine || read) JsonPrimitive(r[com.couplesapp.models.ThanksNotes.text]) else JsonNull)
                     put("color", r[com.couplesapp.models.ThanksNotes.color]); put("writtenAt", r[com.couplesapp.models.ThanksNotes.createdAt].toString())
                     put("unfoldedAt", str(r[com.couplesapp.models.ThanksNotes.readAt]?.toString())); put("heartAt", str(r[com.couplesapp.models.ThanksNotes.heartAt]?.toString()))
+                })
+            }
+        }
+    }
+
+    /** Gute Nachrichten beider mit Gefühl, Zeiten und der Antwort; Videos der Stories nur als Hinweis (sie verschwinden nach 24 Stunden). */
+    private fun goodNews(coupleId: UUID, me: UUID): JsonElement {
+        val g = com.couplesapp.models.GoodNews
+        val rows = transaction { g.select { g.coupleId eq coupleId }.orderBy(g.createdAt, SortOrder.ASC).toList() }
+        return buildJsonArray {
+            rows.forEach { r ->
+                add(buildJsonObject {
+                    put("by", who(r[g.fromId], me)); put("text", r[g.text]); put("mood", str(r[g.mood])); put("sharedAt", r[g.createdAt].toString())
+                    put("openedAt", str(r[g.readAt]?.toString())); put("reply", str(r[g.reply])); put("repliedAt", str(r[g.replyAt]?.toString()))
+                    put("videoUntil", str(r[g.videoExpiresAt]?.toString()))
                 })
             }
         }
@@ -634,6 +650,7 @@ object ExportBuilder {
             appendLine("week-talks.json      Eure Wochengespräche: dein Brief jeder Woche und der der anderen Person, sobald ihr beide versiegelt hattet")
             appendLine("adventures.json      Eure Abenteuer: gemerkte, vorgeschlagene, geplante und erlebte Karten und welche Karten ihr wann bekommen habt")
             appendLine("thanks.json          Eure Danke-Zettel aus dem Dankbarkeitsglas (Zettel an dich, die du noch nicht aufgefaltet hast, ohne Text)")
+            appendLine("good-news.json       Eure guten Nachrichten mit Antworten (Videos verschwinden nach 24 Stunden und sind nicht enthalten)")
             appendLine("pet.json             Euer Haustier")
             appendLine("streak.json          Tage, an denen jemand von euch etwas getan hat")
             appendLine("activity.json        Alles, was in der App passiert ist (wer, was, wann), ohne Inhalte von Nachrichten; ältere Einträge als etwa 13 Monate fallen aus dem Protokoll")
@@ -668,6 +685,7 @@ object ExportBuilder {
             appendLine("week-talks.json      Your weekly talks: your letter for each week, and the other person's once you had both sealed yours")
             appendLine("adventures.json      Your adventures: saved, suggested, planned and lived cards, and which cards you were dealt when")
             appendLine("thanks.json          Your thank-you notes from the gratitude jar (notes to you that you have not unfolded yet, without text)")
+            appendLine("good-news.json       Your good news with replies (videos disappear after 24 hours and are not included)")
             appendLine("pet.json             Your pet")
             appendLine("streak.json          Days on which one of you did something")
             appendLine("activity.json        Everything that happened in the app (who, what, when), without message contents; entries older than about 13 months drop out of the log")

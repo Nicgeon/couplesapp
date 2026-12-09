@@ -506,6 +506,36 @@ class ApiClient(
         client.delete("$baseUrl/thanks/$id") { auth(token) }.body()
     }
 
+    // --- Gute Nachrichten ---
+
+    suspend fun goodNews(token: String): Result<de.nicgeon.couplesapp.goodnews.GoodNewsOverview> = runCatching { client.get("$baseUrl/goodnews") { auth(token) }.body() }
+
+    /** Eine gute Nachricht teilen; [videoId] aus [uploadGoodNewsVideo], wenn eine Story dabei ist. */
+    suspend fun shareGoodNews(token: String, text: String, mood: String?, videoId: String?): Result<de.nicgeon.couplesapp.goodnews.GoodNewsOverview> = runCatching {
+        client.post("$baseUrl/goodnews") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.goodnews.GoodNewsRequest(text, mood, videoId)) }.body()
+    }
+
+    /** Lädt das verkleinerte Video (MP4) hoch; es wartet 30 Minuten auf die Nachricht. */
+    suspend fun uploadGoodNewsVideo(token: String, mp4: ByteArray): Result<de.nicgeon.couplesapp.goodnews.GoodNewsVideoUpload> = runCatching {
+        client.post("$baseUrl/goodnews/video") {
+            auth(token); contentType(ContentType("video", "mp4")); setBody(mp4)
+            timeout { requestTimeoutMillis = 180_000; socketTimeoutMillis = 120_000 }
+        }.body()
+    }
+
+    suspend fun readGoodNews(token: String, id: String): Result<de.nicgeon.couplesapp.goodnews.GoodNewsOverview> = runCatching {
+        client.post("$baseUrl/goodnews/$id/read") { auth(token) }.body()
+    }
+
+    suspend fun replyGoodNews(token: String, id: String, text: String): Result<de.nicgeon.couplesapp.goodnews.GoodNewsOverview> = runCatching {
+        client.post("$baseUrl/goodnews/$id/reply") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.goodnews.GoodNewsReplyRequest(text)) }.body()
+    }
+
+    /** Das Video einer laufenden Story. */
+    suspend fun goodNewsVideo(token: String, id: String): Result<ByteArray> = runCatching {
+        client.get("$baseUrl/goodnews/$id/video") { auth(token); timeout { requestTimeoutMillis = 180_000; socketTimeoutMillis = 120_000 } }.body<ByteArray>()
+    }
+
     // --- Wochengespräch ---
 
     /** Das Wochengespräch einer Woche; ohne [week] das gerade offene. */

@@ -149,6 +149,9 @@ private fun momentsOf(coupleId: UUID, viewerId: UUID, partnerId: UUID, language:
     // Erlebte Abenteuer (Text der Karte in der Sprache der App, Art und Foto)
     out += adventureMoments(coupleId, language)
 
+    // Gute Nachrichten (Text, Gefühl, wer sie geteilt hat, die Antwort; das Video der Story nie)
+    out += goodNewsMoments(coupleId, viewerId)
+
     // Gespielte Partien (nur Art, Ausgang und Tag; die letzten 500 reichen für die Zeitleiste, der ganze Verlauf steht bei den Minispielen)
     gameResultsOf(coupleId, limit = 500).forEach { r ->
         out += MomentDto(

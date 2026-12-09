@@ -114,6 +114,7 @@ fun LivingRoomScreen(
     onOpenWeekTalk: () -> Unit = {},
     onOpenAdventures: () -> Unit = {},
     onOpenThanks: () -> Unit = {},
+    onOpenGoodNews: () -> Unit = {},
     onOpenCountdown: () -> Unit = {},
     onOpenPoints: () -> Unit = {},
     onOpenMoodHistory: () -> Unit = {},
@@ -226,7 +227,8 @@ fun LivingRoomScreen(
             yearTalkYears = viewModel.yearTalk?.takeIf { it.due && !it.done }?.years ?: 0,
             weekTalkWaiting = de.nicgeon.couplesapp.talk.TalkLogic.partnerWaiting(viewModel.weekTalk),
             adventureWaiting = viewModel.adventureWaiting,
-            thanksUnread = viewModel.thanksUnread
+            thanksUnread = viewModel.thanksUnread,
+            goodNewsWaiting = viewModel.goodNewsWaiting
         )
     )
     var showToday by remember { mutableStateOf(false) }
@@ -234,6 +236,7 @@ fun LivingRoomScreen(
     val openEntry: (TodayEntry) -> Unit = { entry ->
         showToday = false
         when (entry.kind) {
+            TodayKind.GOOD_NEWS -> onOpenGoodNews()
             TodayKind.GAME -> onOpenGames()
             TodayKind.DAILY -> onOpenDaily()
             TodayKind.PET -> onOpenPet()
@@ -458,6 +461,8 @@ fun LivingRoomScreen(
                 // Optimistisch: Repository schreibt sofort lokal, egal ob on- oder offline - der Picker kann sich sofort schließen.
                 showPicker = false
                 viewModel.rememberMood(moodId)
+                // Nach einem Gefühl der Freude: „Freu dich mit mir!“ anbieten (Roadmap Punkt 25), „Nur die Stimmung“ schließt es wieder
+                if (de.nicgeon.couplesapp.goodnews.GoodNewsLogic.offersAfterMood(moodId)) viewModel.goodNewsCompose = de.nicgeon.couplesapp.goodnews.GoodNewsDraft(moodId)
                 scope.launch {
                     moodRepository.setMood(token, moodId)
                         .onFailure { moodError = it.message ?: "" }

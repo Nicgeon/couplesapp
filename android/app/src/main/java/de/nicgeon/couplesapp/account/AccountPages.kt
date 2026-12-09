@@ -264,6 +264,7 @@ internal fun NotificationsPage(viewModel: AppViewModel, partner: PartnerResponse
                 SwitchRow(t(R.string.daily_title), t(R.string.account_daily_switch_hint), prefs.daily) { update(prefs.copy(daily = it)) }
                 SwitchRow(t(R.string.touch_sheet_title), t(R.string.account_touch_switch_hint), prefs.touch) { update(prefs.copy(touch = it)) }
                 SwitchRow(t(R.string.thanks_title), t(R.string.notif_thanks_hint), prefs.thanks) { update(prefs.copy(thanks = it)) }
+                SwitchRow(t(R.string.goodnews_title), t(R.string.notif_goodnews_hint), prefs.goodNews) { update(prefs.copy(goodNews = it)) }
                 SwitchRow(t(R.string.review_title), t(R.string.account_review_switch_hint), prefs.review) { update(prefs.copy(review = it)) }
                 SwitchRow(t(R.string.account_jahrestag), t(R.string.account_am_jahrestag_den_ihr_im), prefs.anniversary) { update(prefs.copy(anniversary = it)) }
                 SwitchRow(t(R.string.countdown_title), t(R.string.account_countdown_switch_hint), prefs.countdown) { update(prefs.copy(countdown = it)) }

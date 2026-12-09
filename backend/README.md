@@ -220,6 +220,21 @@ Das Dankbarkeitsglas (Roadmap Punkt 24) steht in der Küche der App auf dem Küh
 
 `GET /review/week` und `GET /review/talk` tragen die Zettel der Woche als `thanks` (eigene immer, an mich nur aufgefaltete; `text`, `color`, `mine`, `day`, `heart`). Rate-Limits: 60 Schreibvorgänge je Stunde und 120 Abrufe je zehn Minuten und Person. Export: `thanks.json` (Zettel an mich erst nach dem Auffalten mit Text). Löschen: `deleteThanksData` bei Konto- und Paarlöschung. Prüfen: `ThanksMathTest`, `e2e/thanks_e2e.py`.
 
+## Gute Nachrichten
+
+„Freu dich mit mir!“ (Roadmap Punkt 25): eine kurze gute Nachricht an die andere Person, auf Wunsch mit einem Video als Story, das nach 24 Stunden verschwindet. Tabelle `good_news`, Regeln in `GoodNewsMath` (`routes/GoodNewsRoutes.kt`, getestet in `GoodNewsMathTest`), MP4-Prüfung in `photos/Mp4Info.kt`. Ohne Punkte; Meldungen tragen nie den Text.
+
+| Aufruf | Zweck |
+|---|---|
+| `GET /goodnews` | Alle Nachrichten beider (`items`, neueste zuerst; je Nachricht `mine`, `mood`, `read`, `reply`, `replyAt`, `video` mit `bytes` und `expiresAt`, solange die Story läuft), `unread`, `unanswered` (an mich, ohne Antwort), `textMax` 200, `replyMax` 300, `perDay` 10, `sentToday`, `videoMaxSeconds` 20, `videoMaxBytes` |
+| `POST /goodnews/video` (Rumpf: MP4) | Video vorab hochladen (höchstens 12 MB und 20 Sekunden, geprüft am `mvhd`, sonst 400/413; Speicher des Paars wie bei Fotos, sonst 507); verschlüsselt abgelegt, Antwort `{"videoId"}`. Wird es nicht binnen 30 Minuten geteilt, löscht es der stündliche Lauf |
+| `POST /goodnews` `{"text":"≤200","mood"?,"videoId"?}` | Nachricht teilen, `mood` ist ein Gefühl der Freude oder leer; mit `videoId` läuft die Story 24 Stunden. Höchstens zehn je Person und Tag (sonst 429); zählt für den Streak; Meldung `good_news`/`new` |
+| `POST /goodnews/{id}/read` | Nachricht an mich gelesen; die schreibende Person bekommt die stille Meldung `good_news`/`changed` |
+| `POST /goodnews/{id}/reply` `{"text":"≤300"}` | Antworten, einmal je Nachricht und nur auf Nachrichten an mich (sonst 409); zählt für den Streak; Meldung `good_news`/`reply` |
+| `GET /goodnews/{id}/video` | Das Video (MP4), solange die Story läuft (danach 410) |
+
+Der stündliche Lauf (`CleanupScheduler`, Kurzname `stories`) löscht abgelaufene Stories (Datei weg, Text und Antwort bleiben), nicht geteilte Uploads und verwaiste Dateien. Die Zeitleiste zeigt Nachrichten als Moment `good_news` (nur Text, Gefühl und Antwort). Rate-Limits: 60 Schreibvorgänge je Stunde, 240 Abrufe je zehn Minuten, 12 Video-Uploads und 60 Video-Abrufe je Stunde und Person. Export: `good-news.json` (ohne Videos). Löschen: `deleteGoodNewsData` bei Konto- und Paarlöschung (samt Dateien). Prüfen: `GoodNewsMathTest`, `e2e/goodnews_e2e.py`.
+
 ## Wochengespräch
 
 Das Wochengespräch (Roadmap Punkt 22) gehört zum Wochenrückblick. Je Paar, Woche (Montag) und Person ein Brief in `week_talks`; Regeln in `WeekTalkMath` (`routes/WeekTalkRoutes.kt`). Das Gespräch einer Woche ist offen ab Sonntag 18 Uhr dieser Woche (`STREAK_ZONE`) bis zum Sonntag darauf um 18 Uhr; es ist also immer genau eines offen. Bewusst ohne Punkte; Meldungen tragen nie einen Text aus dem Brief.

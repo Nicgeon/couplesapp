@@ -577,3 +577,22 @@ class PushThanksTest {
         assertEquals(de.nicgeon.couplesapp.notify.NotifOpen.target(de.nicgeon.couplesapp.widget.WidgetTarget.THANKS), PushHandler.openFor(ev("""{"type":"thanks","action":"heart"}""")))
     }
 }
+
+class PushGoodNewsTest {
+    @org.junit.Before fun strings() = de.nicgeon.couplesapp.TestStrings.install()
+
+    private fun ev(json: String) = PushPayload.parse(json)!!
+
+    @Test fun `Gute Nachricht - nie der Text`() {
+        assertEquals("Ben hat eine gute Nachricht für dich", ev("""{"type":"good_news","action":"new","name":"Ben","text":"GEHEIM"}""").body())
+        assertEquals("Ben hat auf deine gute Nachricht geantwortet", ev("""{"type":"good_news","action":"reply","name":"Ben"}""").body())
+        assertEquals("Dein Schatz hat eine gute Nachricht für dich", ev("""{"type":"good_news","action":"new"}""").body())
+        assertEquals("Eine gute Nachricht", ev("""{"type":"good_news","action":"zukunft"}""").body())
+    }
+
+    @Test fun `Gute Nachricht - fuehrt zu den guten Nachrichten`() {
+        val target = de.nicgeon.couplesapp.notify.NotifOpen.target(de.nicgeon.couplesapp.widget.WidgetTarget.GOOD_NEWS)
+        assertEquals(target, PushHandler.openFor(ev("""{"type":"good_news","action":"new"}""")))
+        assertEquals(target, PushHandler.openFor(ev("""{"type":"good_news","action":"reply"}""")))
+    }
+}

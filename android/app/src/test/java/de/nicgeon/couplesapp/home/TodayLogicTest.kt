@@ -26,10 +26,10 @@ class TodayLogicTest {
         val all = ben.copy(
             gameInvites = 1, gameTurns = 1, dailyOpen = true, petName = "Mimi", petStatus = "HUNGRY", plantWilt = 1, reviewNew = true,
             vouchersToConfirm = 1, countdownDays = 0, countdownName = "Urlaub", yearTalkYears = 3, weekTalkWaiting = true, adventureWaiting = 1,
-            thanksUnread = 2
+            thanksUnread = 2, goodNewsWaiting = 1
         )
         assertEquals(
-            listOf(TodayKind.GAME, TodayKind.DAILY, TodayKind.THANKS, TodayKind.PET, TodayKind.STREAK, TodayKind.REVIEW, TodayKind.WEEK_TALK, TodayKind.ADVENTURE, TodayKind.YEAR_TALK, TodayKind.VOUCHER, TodayKind.COUNTDOWN),
+            listOf(TodayKind.GOOD_NEWS, TodayKind.GAME, TodayKind.DAILY, TodayKind.THANKS, TodayKind.PET, TodayKind.STREAK, TodayKind.REVIEW, TodayKind.WEEK_TALK, TodayKind.ADVENTURE, TodayKind.YEAR_TALK, TodayKind.VOUCHER, TodayKind.COUNTDOWN),
             kinds(all)
         )
         assertEquals(TodayKind.entries, kinds(all))
@@ -59,6 +59,16 @@ class TodayLogicTest {
         // mehrere Zettel: trotzdem nur ein Eintrag, ohne Zahl
         assertEquals(listOf(TodayKind.THANKS), kinds(ben.copy(thanksUnread = 3)))
         assertTrue(todayEntries(ben.copy(thanksUnread = 0)).isEmpty())
+    }
+
+    @Test fun `eine gute Nachricht wartet auf Antwort ganz vorn, ohne Raum und ohne Zahl`() {
+        val e = todayEntries(ben.copy(goodNewsWaiting = 1, gameTurns = 1)).first()
+        assertEquals(TodayKind.GOOD_NEWS, e.kind)
+        assertEquals("Ben hat eine gute Nachricht", e.title)
+        assertEquals("Frag nach und freu dich mit", e.sub)
+        assertEquals(-1, e.room)
+        assertEquals(listOf(TodayKind.GOOD_NEWS), kinds(ben.copy(goodNewsWaiting = 3)))
+        assertTrue(todayEntries(ben.copy(goodNewsWaiting = 0)).isEmpty())
     }
 
     @Test fun `das Jahresgespraech steht in der Kueche mit den Jahren`() {

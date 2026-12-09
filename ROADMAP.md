@@ -367,8 +367,10 @@ Was eine Beziehung auf Dauer lebendig hält und wie CouplesApp dabei abschneidet
 - Ein kurzer Dank (begrenzte Länge) landet als Zettel beim anderen; der kann mit einem Herz antworten. Nie gezählt, nie verglichen, keine Punkte.
 - Meldung ohne Text („Ben hat dir einen Danke-Zettel geschrieben“); die Zettel der Woche im Wochengespräch und im Rückblick.
 
-### 25. Gute Nachricht teilen (M, Design) – offen
+### 25. Gute Nachricht teilen (M, Design) – ✅ umgesetzt
 **Stärkt:** sich mitfreuen (Prinzip 2), Leitlinie 9.
+
+**Stand (09.12.2026):** „Freu dich mit mir!“ ist ein Blatt über allen Seiten: Nach einem Gefühl aus dem Bereich Freude bietet es das Stimmungsblatt an (oben „Gerade gesetzt · Stolz · Leuchtet“, unten „Nur die Stimmung“), außerdem steht es als fünfte Zeile im Berühren-Blatt und auf der Seite „Gute Nachrichten“ (Verteiler „Ihr zwei“, Gruppe Täglich). Text bis 200 Zeichen mit drei Anfängen zum Antippen, höchstens zehn am Tag. Auf Wunsch des Nutzers kann ein kurzes Video als **Story** dazu: höchstens 20 Sekunden, aus der Kamera-App (ohne Kamera-Recht der App) oder der Galerie, auf dem Gerät auf 720p verkleinert (Media3 Transformer, etwa 2,5 Mbit/s), verschlüsselt gespeichert wie Fotos und nach 24 Stunden gelöscht (stündlich, `debug tick --only stories`); abgespielt wird erst nach einem Tippen. Die andere Person sieht die Nachricht groß, darunter „Frag nach“ mit vier Anstößen („Wie hat sich das angefühlt?“, „Wie feiern wir das?“, „Erzähl mir alles!“, „Was war das Schwerste daran?“), die vorn in die Antwort kommen, und eine Antwort bis 300 Zeichen (eine je Nachricht). Die Heute-Karte nennt eine Nachricht, die auf meine Antwort wartet, ganz vorn (antworten ist wichtiger als senden). In der Zeitleiste bleibt nur der Text samt Antwort (Moment `good_news`, Filter Meilensteine). Ohne Punkte; Teilen und Antworten zählen für den Streak. Meldungen `good_news` (`new`, `reply`, still `changed`) ohne Text, Schalter „Gute Nachrichten“ (Gruppe Stimmung und Berührungen), Export `good-news.json` (ohne Video).
 - „Freu dich mit mir!“: eine kurze gute Nachricht, auch direkt aus dem Stimmungsblatt bei freudigen Gefühlen.
 - Beim anderen Antwort-Anstöße, die nachfragen statt nur nicken („Wie hat sich das angefühlt?“, „Wie feiern wir das?“), dazu eigener Text.
 - Moment in der Zeitleiste; Meldung ohne Text.

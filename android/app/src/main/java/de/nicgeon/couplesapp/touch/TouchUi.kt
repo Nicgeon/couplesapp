@@ -32,6 +32,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -274,13 +277,13 @@ private fun TouchSheet(c: TouchController, viewModel: AppViewModel, token: Strin
                     }
                 }
             }
-            @Composable fun option(icon: @Composable () -> Unit, tint: Color, title: String, desc: String, kind: String) {
+            @Composable fun option(icon: @Composable () -> Unit, tint: Color, title: String, desc: String, kind: String, onClick: (() -> Unit)? = null) {
                 Surface(
                     shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable {
                         error = ""
-                        send(viewModel, token, c, kind) { error = it }
-                        if (kind != "hug") c.sheetOpen = false else c.sheetOpen = false
+                        if (onClick != null) onClick() else send(viewModel, token, c, kind) { error = it }
+                        c.sheetOpen = false
                     }
                 ) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -296,6 +299,11 @@ private fun TouchSheet(c: TouchController, viewModel: AppViewModel, token: Strin
             option({ TwoHeartsIcon(honey(dark), 30) }, honey(dark), t(R.string.touch_hug_title), t(R.string.touch_hug_desc, partnerName), "hug")
             option({ NudgeIcon(sage(dark), 30) }, sage(dark), t(R.string.touch_nudge_title), t(R.string.touch_nudge_desc), "nudge")
             option({ ThinkIcon(MaterialTheme.colorScheme.primary, 28) }, MaterialTheme.colorScheme.primary, t(R.string.touch_think_title), t(R.string.touch_think_desc), "think")
+            // Keine Berührung, aber derselbe schnelle Weg zur anderen Person: eine gute Nachricht teilen (Roadmap Punkt 25)
+            option(
+                { Icon(Icons.Outlined.WbSunny, contentDescription = null, tint = honey(dark), modifier = Modifier.size(30.dp)) }, honey(dark),
+                t(R.string.goodnews_compose_title), t(R.string.goodnews_touch_desc, partnerName), "goodnews"
+            ) { viewModel.goodNewsCompose = de.nicgeon.couplesapp.goodnews.GoodNewsDraft() }
             if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
     }

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -115,6 +116,30 @@ fun MomentCard(m: MomentItem, partnerName: String, expanded: Boolean, onToggle: 
                 }
                 Text(m.text.orEmpty(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 m.repeatOf?.let { Text(t(R.string.daily_repeat_first, dayLabel(it)), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant) }
+                m.myAnswer?.let { Text(t(R.string.daily_history_you, it), style = MaterialTheme.typography.bodyMedium, maxLines = lines, overflow = TextOverflow.Ellipsis) }
+                m.partnerAnswer?.let { Text(t(R.string.daily_history_partner, partnerName, it), style = MaterialTheme.typography.bodyMedium, maxLines = lines, overflow = TextOverflow.Ellipsis) }
+            }
+        }
+    } else if (m.kind == "good_news") {
+        // Eine gute Nachricht: nur der Text und die Antwort (die Story ist nach 24 Stunden weg), auf warmem Grund mit Sonne
+        val tones = de.nicgeon.couplesapp.core.theme.softTones()
+        val lines = if (expanded) Int.MAX_VALUE else 3
+        Surface(
+            shape = RoundedCornerShape(22.dp), color = tones.honeySoft, border = BorderStroke(1.dp, scheme.outlineVariant),
+            modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable(role = Role.Button, onClickLabel = t(R.string.moment_toggle), onClick = onToggle)
+        ) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Outlined.WbSunny, contentDescription = null, tint = tones.honeyInk, modifier = Modifier.size(18.dp))
+                    Text(
+                        listOfNotNull(
+                            if (m.askedBy == "me") t(R.string.moment_goodnews_from_me) else t(R.string.moment_goodnews_from, partnerName),
+                            de.nicgeon.couplesapp.mood.knownMoodLabel(m.code)?.lowercase(AppLocale.locale()), dayLabel(m.day)
+                        ).joinToString(" · "),
+                        style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant
+                    )
+                }
+                Text(m.text.orEmpty(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 m.myAnswer?.let { Text(t(R.string.daily_history_you, it), style = MaterialTheme.typography.bodyMedium, maxLines = lines, overflow = TextOverflow.Ellipsis) }
                 m.partnerAnswer?.let { Text(t(R.string.daily_history_partner, partnerName, it), style = MaterialTheme.typography.bodyMedium, maxLines = lines, overflow = TextOverflow.Ellipsis) }
             }

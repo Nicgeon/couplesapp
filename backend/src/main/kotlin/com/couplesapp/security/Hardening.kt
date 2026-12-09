@@ -26,7 +26,7 @@ object Hardening {
     /** Je Adresse und Minute; die App löst auf der Startseite einige Dutzend Abrufe aus, Foto-Vorschauen eingerechnet. */
     val perIp = RateLimiter(900, Duration.ofMinutes(1))
 
-    fun maxBodyFor(path: String): Long = if (path == "/photos") MAX_UPLOAD_BODY_BYTES else MAX_BODY_BYTES
+    fun maxBodyFor(path: String): Long = if (path == "/photos" || path == "/goodnews/video") MAX_UPLOAD_BODY_BYTES else MAX_BODY_BYTES
 }
 
 fun Application.installHardening() {

@@ -27,6 +27,7 @@ import com.couplesapp.routes.reviewRoutes
 import com.couplesapp.routes.weekTalkRoutes
 import com.couplesapp.routes.adventureRoutes
 import com.couplesapp.routes.thanksRoutes
+import com.couplesapp.routes.goodNewsRoutes
 import com.couplesapp.routes.listRoutes
 import com.couplesapp.routes.touchRoutes
 import com.couplesapp.routes.countdownRoutes
@@ -194,6 +195,7 @@ fun Application.module() {
             dreamsRoutes()
             adventureRoutes()
             thanksRoutes()
+            goodNewsRoutes()
         }
     }
 }

@@ -108,6 +108,7 @@ fun HomeScreen(viewModel: AppViewModel) {
             de.nicgeon.couplesapp.widget.WidgetTarget.WEEK_TALK -> TAB_WEEK_TALK.also { talkWeek = null }
             de.nicgeon.couplesapp.widget.WidgetTarget.ADVENTURES -> TAB_ADVENTURES
             de.nicgeon.couplesapp.widget.WidgetTarget.THANKS -> TAB_THANKS
+            de.nicgeon.couplesapp.widget.WidgetTarget.GOOD_NEWS -> TAB_GOOD_NEWS.also { viewModel.requestGoodNewsFocus() }
             else -> TAB_START
         })
         // Wie der Vogel auf dem Bilderrahmen: die Story der Woche, die gerade bereitliegt
@@ -220,6 +221,7 @@ fun HomeScreen(viewModel: AppViewModel) {
                     onOpenWeekTalk = { talkWeek = null; go(TAB_WEEK_TALK) },
                     onOpenAdventures = { go(TAB_ADVENTURES) },
                     onOpenThanks = { go(TAB_THANKS) },
+                    onOpenGoodNews = { viewModel.requestGoodNewsFocus(); go(TAB_GOOD_NEWS) },
                     onOpenCountdown = { go(TAB_COUNTDOWN) },
                     onOpenPoints = { go(TAB_POINTS) },
                     onOpenMoodHistory = { go(TAB_MOOD_HISTORY) },
@@ -237,6 +239,9 @@ fun HomeScreen(viewModel: AppViewModel) {
                 }
                 TAB_THANKS -> viewModel.token?.let { token ->
                     de.nicgeon.couplesapp.thanks.ThanksScreen(viewModel = viewModel, token = token, onBack = back)
+                }
+                TAB_GOOD_NEWS -> viewModel.token?.let { token ->
+                    de.nicgeon.couplesapp.goodnews.GoodNewsScreen(viewModel = viewModel, token = token, onBack = back)
                 }
                 TAB_ADVENTURES -> viewModel.token?.let { token ->
                     de.nicgeon.couplesapp.adventure.AdventureScreen(viewModel = viewModel, token = token, onBack = back)
@@ -290,16 +295,21 @@ fun HomeScreen(viewModel: AppViewModel) {
     if (!viewModel.gameFocus) RaisedTouchFab()
     // Jahres- und Wochengespräch für die Heute-Karte: beim Start und bei jeder Meldung dazu (nur Zustände; der Brief der anderen Person kommt erst,
     // wenn beide versiegelt haben)
+    val context = androidx.compose.ui.platform.LocalContext.current
     viewModel.token?.let { token ->
         LaunchedEffect(token) {
             viewModel.apiClient.dreams(token).onSuccess { viewModel.yearTalk = it.yearTalk }
             viewModel.apiClient.weekTalk(token).onSuccess { viewModel.weekTalk = it }
             viewModel.apiClient.adventures(token).onSuccess { viewModel.adventureWaiting = de.nicgeon.couplesapp.adventure.AdventureLogic.waitingForMe(it).size }
             viewModel.apiClient.thanks(token).onSuccess { viewModel.thanksUnread = it.unread }
+            viewModel.apiClient.goodNews(token).onSuccess { viewModel.goodNewsWaiting = de.nicgeon.couplesapp.goodnews.GoodNewsLogic.waiting(it).size }
+            // Geladene Stories und Arbeitsdateien, die älter als 25 Stunden sind
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { de.nicgeon.couplesapp.goodnews.StoryVideo.sweep(context) }
             de.nicgeon.couplesapp.push.PushBus.events.collect { e ->
                 if (e.type == de.nicgeon.couplesapp.push.PushEventType.DREAMS) viewModel.apiClient.dreams(token).onSuccess { viewModel.yearTalk = it.yearTalk }
                 if (e.type == de.nicgeon.couplesapp.push.PushEventType.WEEK_TALK) viewModel.apiClient.weekTalk(token).onSuccess { viewModel.weekTalk = it }
                 if (e.type == de.nicgeon.couplesapp.push.PushEventType.THANKS) viewModel.apiClient.thanks(token).onSuccess { viewModel.thanksUnread = it.unread }
+                if (e.type == de.nicgeon.couplesapp.push.PushEventType.GOOD_NEWS) viewModel.apiClient.goodNews(token).onSuccess { viewModel.goodNewsWaiting = de.nicgeon.couplesapp.goodnews.GoodNewsLogic.waiting(it).size }
                 if (e.type == de.nicgeon.couplesapp.push.PushEventType.ADVENTURE) viewModel.apiClient.adventures(token).onSuccess { viewModel.adventureWaiting = de.nicgeon.couplesapp.adventure.AdventureLogic.waitingForMe(it).size }
             }
         }
@@ -314,6 +324,8 @@ fun HomeScreen(viewModel: AppViewModel) {
     if (touch != null && touchPartnerInfo != null) {
         viewModel.token?.let { de.nicgeon.couplesapp.touch.TouchOverlays(touch, viewModel, it, touchPartnerName) }
     }
+    // „Freu dich mit mir!“ über allen Seiten (aus dem Stimmungsblatt, dem Berühren-Blatt und von der Seite der guten Nachrichten)
+    if (touchPartnerInfo != null) viewModel.token?.let { de.nicgeon.couplesapp.goodnews.GoodNewsComposeHost(viewModel, it) }
     }
     }
 }

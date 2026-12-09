@@ -43,6 +43,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -100,6 +101,7 @@ private fun hubLook(target: HubTarget): TodayLook {
         HubTarget.DREAMS -> TodayLook(Icons.Outlined.PushPin, e.rose, onStrong)
         HubTarget.ADVENTURES -> TodayLook(Icons.Outlined.Backpack, e.honey, Color(0xFF251B3A))
         HubTarget.THANKS -> TodayLook(Icons.AutoMirrored.Outlined.StickyNote2, e.rose, onStrong)
+        HubTarget.GOOD_NEWS -> TodayLook(Icons.Outlined.WbSunny, e.honey, Color(0xFF251B3A))
         HubTarget.COUNTDOWN -> TodayLook(Icons.Outlined.HourglassTop, e.dusk, onStrong)
         HubTarget.POINTS -> TodayLook(Icons.Outlined.Savings, e.honey, honeyInk)
         HubTarget.VOUCHERS -> TodayLook(Icons.Outlined.ConfirmationNumber, e.rose, onStrong)
@@ -268,6 +270,7 @@ internal fun rememberHubFacts(viewModel: AppViewModel, token: String, partnerId:
     LaunchedEffect(token) { viewModel.apiClient.pointsSummary(token).onSuccess { viewModel.pointsSummary = it } }
     LaunchedEffect(token) { runCatching { viewModel.voucherRepository.restore() } }
     LaunchedEffect(token) { viewModel.apiClient.thanks(token).onSuccess { viewModel.thanksUnread = it.unread } }
+    LaunchedEffect(token) { viewModel.apiClient.goodNews(token).onSuccess { viewModel.goodNewsWaiting = de.nicgeon.couplesapp.goodnews.GoodNewsLogic.waiting(it).size } }
     LaunchedEffect(token) { viewModel.apiClient.adventures(token).onSuccess { viewModel.adventureWaiting = de.nicgeon.couplesapp.adventure.AdventureLogic.waitingForMe(it).size } }
     val vouchers = viewModel.voucherRepository.vouchers.collectAsState(initial = emptyList()).value.count { it.can.confirm }
     LaunchedEffect(token, partnerId) {
@@ -292,7 +295,8 @@ internal fun rememberHubFacts(viewModel: AppViewModel, token: String, partnerId:
         vouchersToConfirm = vouchers,
         reviewNew = ReviewTiming.isNew(java.time.LocalDateTime.now(), viewModel.ui.reviewSeenWeek),
         adventureWaiting = viewModel.adventureWaiting,
-        thanksUnread = viewModel.thanksUnread
+        thanksUnread = viewModel.thanksUnread,
+        goodNewsWaiting = viewModel.goodNewsWaiting
     )
 }
 

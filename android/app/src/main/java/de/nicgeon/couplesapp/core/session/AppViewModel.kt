@@ -273,6 +273,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** „Wenn’s knirscht“: wie viele Sätze der anderen Person noch auf meine Antwort warten (Heute-Karte, Verteiler); geladen beim Start und bei jeder Meldung dazu. */
     var quarrelWaiting by mutableStateOf(0)
 
+    /** Gesten an der Lampe (Roadmap Punkt 27): die offene an mich (Karte auf der Startseite) und meine letzte samt Antwort; beim Start und bei jeder Meldung dazu. */
+    var gestures by mutableStateOf<de.nicgeon.couplesapp.gesture.GesturesOverview?>(null)
+
     /** Offenes Schreib-Blatt „Freu dich mit mir!“ (null = zu); der `HomeScreen` zeigt es über allen Seiten. */
     var goodNewsCompose by mutableStateOf<de.nicgeon.couplesapp.goodnews.GoodNewsDraft?>(null)
 
@@ -728,6 +731,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         thanksUnread = 0
         goodNewsWaiting = 0
         quarrelWaiting = 0
+        gestures = null
         goodNewsCompose = null
         goodNewsFocus = false
         viewModelScope.launch {

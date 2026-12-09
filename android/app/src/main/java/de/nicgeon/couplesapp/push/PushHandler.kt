@@ -89,6 +89,8 @@ object PushHandler {
             PushEventType.THANKS -> NotifOpen.target(WidgetTarget.THANKS)
             PushEventType.GOOD_NEWS -> NotifOpen.target(WidgetTarget.GOOD_NEWS)
             PushEventType.QUARREL -> NotifOpen.target(WidgetTarget.QUARREL)
+            // Eine Geste wartet oben auf der Startseite auf die Antwort; die Antwort steht im Blatt an der Lampe
+            PushEventType.GESTURE -> NotifOpen.target(WidgetTarget.HOME)
             PushEventType.PHOTO_SOURCE -> NotifOpen.action(ACTION_OPEN_PHOTO_SOURCE)
             PushEventType.GAME -> NotifOpen.action(ACTION_OPEN_GAMES)
             PushEventType.PARTNER_QUIZ -> NotifOpen.target(WidgetTarget.QUIZ)
@@ -135,6 +137,8 @@ object PushHandler {
             // Das Wochengespräch gehört zum Rückblick am Sonntag und hat dessen Schalter
             PushEventType.WEEKLY_REVIEW, PushEventType.WEEK_TALK -> prefs.review
             PushEventType.TOUCH -> prefs.touch
+            // Gesten an der Lampe sind Berührungen in Worten: derselbe Schalter
+            PushEventType.GESTURE -> prefs.touch
             // „look“ (die andere Person hat im Zimmer etwas umgestellt) und „wishes“ (der Wunschzettel hat sich geändert) sind still: die App lädt nach,
             // eine Mitteilung gibt es nicht
             PushEventType.POINTS -> prefs.points && event.action !in SILENT_POINTS

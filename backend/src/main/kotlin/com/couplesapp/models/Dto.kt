@@ -91,7 +91,9 @@ data class SetMoodRequest(val mood: String)
 data class MoodResponse(
     val userId: String,
     val mood: String,
-    val updatedAt: String
+    val updatedAt: String,
+    /** Was gerade hilft (Roadmap Punkt 27), null = nichts angegeben */
+    val help: String? = null
 )
 
 @Serializable

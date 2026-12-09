@@ -628,3 +628,40 @@ class PushQuarrelTest {
         for (a in listOf("pause", "back", "hand", "reply")) assertEquals(target, PushHandler.openFor(ev("""{"type":"quarrel","action":"$a"}""")))
     }
 }
+
+class PushGestureTest {
+    @org.junit.Before fun strings() = de.nicgeon.couplesapp.TestStrings.install()
+
+    private fun ev(json: String) = PushPayload.parse(json)!!
+
+    @Test fun `Gesten an der Lampe - feste Saetze`() {
+        assertEquals("Ben fragt: Brauchst du was?", ev("""{"type":"gesture","action":"need","name":"Ben"}""").body())
+        assertEquals("Ben sagt: Erzähl mir davon", ev("""{"type":"gesture","action":"tell","name":"Ben"}""").body())
+        assertEquals("Anna: Ruhe hilft gerade", ev("""{"type":"gesture","action":"answer","answer":"rest","name":"Anna"}""").body())
+        assertEquals("Anna: Heute Abend", ev("""{"type":"gesture","action":"answer","answer":"tonight","name":"Anna"}""").body())
+        assertEquals("Anna: Alles gut, danke", ev("""{"type":"gesture","action":"answer","answer":"fine","name":"Anna"}""").body())
+        assertEquals("Dein Schatz fragt: Brauchst du was?", ev("""{"type":"gesture","action":"need"}""").body())
+        // unbekannte Antwort oder Aktion: nur die allgemeine Meldung, nie ein mitgeschickter Text
+        assertEquals("Eine Geste an deiner Lampe", ev("""{"type":"gesture","action":"answer","answer":"Komm sofort her","name":"Anna"}""").body())
+        assertEquals("Eine Geste an deiner Lampe", ev("""{"type":"gesture","action":"zukunft","name":"Anna"}""").body())
+        assertEquals(null, ev("""{"type":"gesture","action":"answer","answer":"Komm sofort her"}""").answer)
+    }
+
+    @Test fun `Reaktion auf die Frage des Tages`() {
+        assertEquals("Ben zu deiner Antwort: Erzähl mehr", ev("""{"type":"partner_daily","action":"reaction","reaction":"more","name":"Ben"}""").body())
+        assertEquals("Ben schickt ein Herz für deine Antwort", ev("""{"type":"partner_daily","action":"reaction","reaction":"heart","name":"Ben"}""").body())
+        assertEquals("Ben hat auf deine Antwort reagiert", ev("""{"type":"partner_daily","action":"reaction","reaction":"lol","name":"Ben"}""").body())
+        assertEquals(null, ev("""{"type":"partner_daily","action":"reaction","reaction":"lol"}""").reaction)
+        // ohne Aktion bleibt es die bekannte Meldung „hat geantwortet“
+        assertEquals(PushPayload.parse("""{"type":"partner_daily","name":"Ben"}""")!!.body(), ev("""{"type":"partner_daily","name":"Ben"}""").body())
+    }
+
+    @Test fun `Gesten fuehren auf die Startseite, Reaktionen zur Frage`() {
+        val home = de.nicgeon.couplesapp.notify.NotifOpen.target(de.nicgeon.couplesapp.widget.WidgetTarget.HOME)
+        for (a in listOf("tell", "need", "answer")) assertEquals(home, PushHandler.openFor(ev("""{"type":"gesture","action":"$a"}""")))
+        assertEquals(
+            de.nicgeon.couplesapp.notify.NotifOpen.target(de.nicgeon.couplesapp.widget.WidgetTarget.DAILY),
+            PushHandler.openFor(ev("""{"type":"partner_daily","action":"reaction","reaction":"heart"}"""))
+        )
+    }
+}

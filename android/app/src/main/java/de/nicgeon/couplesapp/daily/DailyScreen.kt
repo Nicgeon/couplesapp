@@ -111,6 +111,11 @@ fun DailyScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
     LaunchedEffect(reload, token) {
         api.dailyQuestion(token).onSuccess { question = it; loadError = "" }.onFailure { loadError = it.userMessage() }
     }
+    // Antwort oder Reaktion der anderen Person, während die Seite offen ist: neu laden
+    LaunchedEffect(token) {
+        de.nicgeon.couplesapp.push.PushBus.events.collect { if (it.type == de.nicgeon.couplesapp.push.PushEventType.PARTNER_DAILY) reload++ }
+    }
+    var reacting by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -141,6 +146,18 @@ fun DailyScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
                     scope.launch {
                         api.answerDaily(token, text).onSuccess { question = it; done("") }.onFailure { done(it.userMessage()) }
                     }
+                },
+                reacting = reacting,
+                onReact = { tapped ->
+                    val q = question ?: return@TodayTab
+                    // Gleich zeigen, dann beim Server; ein zweiter Tipp auf dieselbe nimmt sie zurück
+                    val next = de.nicgeon.couplesapp.gesture.GestureLogic.toggledReaction(q.myReaction, tapped)
+                    question = q.copy(myReaction = next)
+                    reacting = true
+                    scope.launch {
+                        api.reactDaily(token, next).onSuccess { question = it }.onFailure { question = q }
+                        reacting = false
+                    }
                 })
         } else {
             HistoryTab(viewModel, token, partnerName, reload)
@@ -150,7 +167,11 @@ fun DailyScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
 }
 
 @Composable
-internal fun TodayTab(question: DailyQuestion?, loadError: String, partnerName: String, onSend: (String, (String) -> Unit) -> Unit) {
+internal fun TodayTab(
+    question: DailyQuestion?, loadError: String, partnerName: String,
+    reacting: Boolean = false, onReact: (String) -> Unit = {},
+    onSend: (String, (String) -> Unit) -> Unit
+) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (question == null) {
             Text(
@@ -189,10 +210,16 @@ internal fun TodayTab(question: DailyQuestion?, loadError: String, partnerName: 
         } else if (question.repeat != null) {
             // Frage von damals: damals und heute nebeneinander statt der Sprechblasen
             RepeatPairs(question, partnerName, onEdit = { editing = true })
+            if (question.partnerAnswer != null) de.nicgeon.couplesapp.gesture.ReactionRow(question.myReaction, partnerName, !reacting, onReact)
+            question.partnerReaction?.let { de.nicgeon.couplesapp.gesture.ReactionLine(partnerName, it, MaterialTheme.colorScheme.primary) }
             if (question.partnerAnswer == null) Notice(Icons.Filled.Schedule, t(R.string.daily_waiting_title, partnerName), t(R.string.daily_waiting_text))
         } else {
-            question.partnerAnswer?.let { Bubble(partnerName, it, mine = false) }
-            Bubble(t(R.string.common_du), question.myAnswer, mine = true, onEdit = { editing = true })
+            question.partnerAnswer?.let {
+                Bubble(partnerName, it, mine = false)
+                // Reaktionen (Roadmap Punkt 27): ein Tipp sagt, dass die Antwort angekommen ist
+                de.nicgeon.couplesapp.gesture.ReactionRow(question.myReaction, partnerName, !reacting, onReact)
+            }
+            Bubble(t(R.string.common_du), question.myAnswer, mine = true, onEdit = { editing = true }, reaction = question.partnerReaction, partnerName = partnerName)
             if (question.partnerAnswer == null) Notice(Icons.Filled.Schedule, t(R.string.daily_waiting_title, partnerName), t(R.string.daily_waiting_text))
         }
         Spacer(Modifier.height(24.dp))
@@ -227,7 +254,7 @@ private fun QuestionCard(q: DailyQuestion, partnerName: String) {
 }
 
 @Composable
-private fun Bubble(who: String, text: String, mine: Boolean, onEdit: (() -> Unit)? = null) {
+private fun Bubble(who: String, text: String, mine: Boolean, onEdit: (() -> Unit)? = null, reaction: String? = null, partnerName: String = "") {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(who, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
@@ -248,6 +275,8 @@ private fun Bubble(who: String, text: String, mine: Boolean, onEdit: (() -> Unit
                         Text(t(R.string.daily_edit), style = MaterialTheme.typography.labelLarge, color = scheme.onPrimary)
                     }
                 }
+                // Was die andere Person auf meine Antwort getippt hat
+                if (reaction != null) de.nicgeon.couplesapp.gesture.ReactionLine(partnerName, reaction, if (mine) scheme.onPrimary else scheme.onSurface)
             }
         }
     }
@@ -332,6 +361,9 @@ internal fun HistoryEntry(item: DailyHistoryItem, partnerName: String, open: Boo
             if (open || item.myAnswer != null) {
                 item.myAnswer?.let { Text(t(R.string.daily_history_you, it), style = MaterialTheme.typography.bodyMedium) }
                 item.partnerAnswer?.let { Text(t(R.string.daily_history_partner, partnerName, it), style = MaterialTheme.typography.bodyMedium) }
+                // Reaktionen als kurze Zeilen (feste Sätze)
+                item.partnerReaction?.let { de.nicgeon.couplesapp.gesture.ReactionLine(partnerName, it, scheme.onSurfaceVariant) }
+                item.myReaction?.let { de.nicgeon.couplesapp.gesture.ReactionLine(t(R.string.common_du), it, scheme.onSurfaceVariant, mine = true) }
             }
             if (hidden) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

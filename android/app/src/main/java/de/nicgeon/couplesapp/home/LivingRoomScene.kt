@@ -86,6 +86,7 @@ import de.nicgeon.couplesapp.core.i18n.tPlural
 import de.nicgeon.couplesapp.countdown.AnniversaryDeco
 import de.nicgeon.couplesapp.countdown.CountdownCalendar
 import de.nicgeon.couplesapp.R
+import de.nicgeon.couplesapp.gesture.drawHelpBadge
 
 /** Tageszeit für das Fenster in der Szene (nach der Uhrzeit des Geräts, unabhängig vom Hell/Dunkel-Theme). */
 enum class TimeOfDay {
@@ -137,7 +138,10 @@ data class RoomState(
     // Abenteuer-Vorschläge der anderen Person, die auf mich warten (die Karte am Rucksack trägt dann einen rosé Punkt)
     val adventureWaiting: Int = 0,
     // Danke-Zettel an mich, die noch gefaltet sind (ein rosé Zettel lehnt dann am Glas auf dem Kühlschrank)
-    val thanksUnread: Int = 0
+    val thanksUnread: Int = 0,
+    /** Was gerade hilft (Roadmap Punkt 27): ein kleines Zeichen an der Lampe, null ohne Angabe */
+    val myHelp: String? = null,
+    val partnerHelp: String? = null
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
@@ -241,15 +245,27 @@ fun LivingRoomScene(
                 }
         )
 
-        // Pendelleuchten: links du, rechts der Partner
+        // Pendelleuchten: links du, rechts der Partner; was gerade hilft, steht als kleines Zeichen oben rechts am Schirm (Roadmap Punkt 27)
+        val badgeFill = androidx.compose.material3.MaterialTheme.colorScheme.surface
+        val badgeTone = de.nicgeon.couplesapp.core.theme.MoodFamily.QUIET.tone(extras.isDark)
+        val myHelpPainter = state.myHelp?.let { androidx.compose.ui.graphics.vector.rememberVectorPainter(de.nicgeon.couplesapp.gesture.helpIcon(it)) }
+        val partnerHelpPainter = state.partnerHelp?.let { androidx.compose.ui.graphics.vector.rememberVectorPainter(de.nicgeon.couplesapp.gesture.helpIcon(it)) }
+        val myHelpText = de.nicgeon.couplesapp.gesture.helpsText(state.myHelp)?.let { " $it." }.orEmpty()
+        val partnerHelpText = de.nicgeon.couplesapp.gesture.helpsText(state.partnerHelp)?.let { " $it." }.orEmpty()
         RoomObject(6f, 104f, 112f, 110f, s, originX, originY,
-            description = t(R.string.home_stimmung_du_fuehlst_dich_tippen, state.myMoodLabel),
+            description = t(R.string.home_stimmung_du_fuehlst_dich_tippen, state.myMoodLabel) + myHelpText,
             onClick = use("lamp_me", onMyLamp), pulseKey = state.myMoodId, lift = false
-        ) { drawLamp(extras, myLamp.shade, myLamp.on, state.look.lamp) }
+        ) {
+            drawLamp(extras, myLamp.shade, myLamp.on, state.look.lamp)
+            myHelpPainter?.let { drawHelpBadge(it, HELP_BADGE_X, HELP_BADGE_Y, HELP_BADGE_R, badgeFill, badgeTone) }
+        }
         RoomObject(272f, 104f, 112f, 110f, s, originX, originY,
-            description = t(R.string.home_stimmung_von, state.partnerName, state.partnerMoodLabel),
+            description = t(R.string.home_stimmung_von, state.partnerName, state.partnerMoodLabel) + partnerHelpText + " " + t(R.string.gesture_lamp_tap),
             onClick = use("lamp_partner", onPartnerLamp), pulseKey = state.partnerMoodId, lift = false
-        ) { drawLamp(extras, partnerLamp.shade, partnerLamp.on, state.look.lamp) }
+        ) {
+            drawLamp(extras, partnerLamp.shade, partnerLamp.on, state.look.lamp)
+            partnerHelpPainter?.let { drawHelpBadge(it, HELP_BADGE_X, HELP_BADGE_Y, HELP_BADGE_R, badgeFill, badgeTone) }
+        }
 
         // Tür in der Mitte der Rückwand: führt in die Küche (gezeichnet im Hintergrund, hier nur die Tippfläche samt Schild)
         RoomObject(
@@ -672,6 +688,11 @@ private fun DrawScope.drawWindow(e: CouplesExtras, tod: TimeOfDay, streakDays: I
     rr(e.windowFrame, 139f, 222f, 112f, 6f)
     rr(e.windowFrame, 125f, 300f, 140f, 9f, 3f)
 }
+
+/** Lage des Zeichens „was hilft“ im Raster der Lampe (oben rechts am Schirm). */
+private const val HELP_BADGE_X = 96f
+private const val HELP_BADGE_Y = 34f
+private const val HELP_BADGE_R = 14f
 
 internal fun DrawScope.drawLamp(e: CouplesExtras, shade: Color, on: Boolean, shape: String = "dome") {
     drawLine(e.cord, Offset(56f, -104f), Offset(56f, 38f), 3f)

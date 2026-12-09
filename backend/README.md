@@ -235,6 +235,19 @@ Das Dankbarkeitsglas (Roadmap Punkt 24) steht in der Küche der App auf dem Küh
 
 Der stündliche Lauf (`CleanupScheduler`, Kurzname `stories`) löscht abgelaufene Stories (Datei weg, Text und Antwort bleiben), nicht geteilte Uploads und verwaiste Dateien. Die Zeitleiste zeigt Nachrichten als Moment `good_news` (nur Text, Gefühl und Antwort). Rate-Limits: 60 Schreibvorgänge je Stunde, 240 Abrufe je zehn Minuten, 12 Video-Uploads und 60 Video-Abrufe je Stunde und Person. Export: `good-news.json` (ohne Videos). Löschen: `deleteGoodNewsData` bei Konto- und Paarlöschung (samt Dateien). Prüfen: `GoodNewsMathTest`, `e2e/goodnews_e2e.py`.
 
+## Gesten an der Lampe
+
+Antworten auf kleine Gesten (Roadmap Punkt 27). Tabelle `lamp_gestures` (Art `tell` = „Erzähl mir davon“ oder `need` = „Brauchst du was?“, Absender, Antwort), Regeln in `GestureMath` (`routes/GestureRoutes.kt`, getestet in `GestureMathTest`). „Ich denk an dich“ ist eine Berührung (`/touch`). Bewusst ohne Punkte, ohne Streak und ohne Momente; Meldungen tragen nur feste Schlüssel.
+
+| Aufruf | Zweck |
+|---|---|
+| `GET /gestures` | `toMe` (die erste offene Geste der anderen Person, offen 24 Stunden) und `fromMe` (meine letzte, mit `answer`, sobald geantwortet); je `id`, `kind`, `createdAt`, `answer`, `answeredAt` |
+| `POST /gestures` `{"kind":"tell\|need"}` | Geste schicken (sonst 400; höchstens eine je fünf Sekunden und zwölf je Stunde); Meldung `gesture` mit Aktion `tell` oder `need` |
+| `POST /gestures/{id}/answer` `{"answer":…}` | Feste Antwort, einmal je Geste und nur auf Gesten an mich (eigene 409, schon beantwortet 409, fremdes Paar 404); `need`: `listen`, `distract`, `tackle`, `rest`, `fine`; `tell`: `tonight`, `call`, `thanks`. Eine Hilfe setzt sie zugleich an die eigene Stimmung. Meldung `gesture`/`answer` mit dem Schlüssel an den Absender |
+| `PUT /mood/help` `{"help":"listen\|distract\|tackle\|rest"\|null}` | Was gerade hilft, an der aktuellen Stimmung (`MoodResponse.help`, über `/ws/mood` live bei der anderen Person, ohne Meldung); eine neue Stimmung setzt es zurück; ohne Stimmung 404 |
+
+Je Paar bleiben die letzten 100 Gesten. Rate-Limits: 60 Antworten je Stunde, 240 Abrufe je zehn Minuten und Person. Export: `gestures.json` (Geste, Zeit, Antwort als Satz in der Sprache der Person), die Hilfe beim aktuellen Gefühl in `moods`. Löschen: `deleteGestureData` bei Konto- und Paarlöschung. Prüfen: `GestureMathTest`, `e2e/gestures_e2e.py`.
+
 ## Wenn’s knirscht
 
 Streithilfe (Roadmap Punkt 26): Auszeit nehmen, versöhnen, sanft anfangen (das Letzte nur auf dem Gerät). Tabelle `reconcile_notes`, Regeln in `QuarrelMath` (`routes/QuarrelRoutes.kt`, getestet in `QuarrelMathTest`). Bewusst ohne Punkte, ohne Streak und ohne Ereignisprotokoll: nichts davon erscheint im Rückblick, in der Zeitleiste oder einer Statistik. Laufende Auszeiten liegen nur im Speicher, bis sie vorbei sind (nach einem Neustart weg; die Erinnerung am Ende stellt jedes Handy selbst). Meldungen tragen nie einen Text, nur feste Bausteine.
@@ -483,6 +496,7 @@ Acht Spiele für zwei: `tictactoe`, `connect4`, `battleship`, `memory` (mit eure
 - Push `daily_new` (ab 9 Uhr, einmal je Tag) und `partner_daily`, nie mit Inhalt; Kontolöschung entfernt alle Antworten.
 - **Eigene Fragen der Paare:** Tabelle `couple_questions` (Text ≤200 Zeichen, Autor, `used_day`), die gestellte Frage steht in `couple_daily_questions` mit Schlüssel `own` und `own_question_id`. Welche eigene Frage heute dran ist, regelt `DailyOwn.pick`: die am längsten wartende, **nie an zwei Tagen hintereinander** (dazwischen eine aus dem Pool), und höchstens fünf wartende je Person. Wartende Fragen sieht nur, wer sie geschrieben hat (vom Partner nur die Anzahl), kein Push beim Schreiben. `GET/POST /daily/questions`, `DELETE /daily/questions/{id}` (nur eigene, noch wartende; 20 neue je Stunde). `GET /daily` und der Verlauf tragen `own` und `askedBy` (`me`/`partner`). Export: `own-questions.json` (nur die eigenen), Löschung mit `deleteDailyData`. Prüfen: `e2e/daily_e2e.py`.
 - **Fragen von damals (Roadmap Punkt 28):** Höchstens alle 30 Tage (`DailyRepeat.GAP_DAYS`) wird statt einer neuen Frage eine wiederholt, die beide vor 182 bis 365 Tagen beantwortet haben (älteste zuerst, jede höchstens einmal, nie eigene Fragen, nicht wenn derselbe Schlüssel danach schon wieder dran war; eigene Fragen gehen vor). Die neue Zeile in `couple_daily_questions` trägt `repeat_of` (Kennung des ersten Tages). `GET /daily` liefert dann `repeat` mit `day` (erster Tag) und, sobald die anfragende Person heute geantwortet hat, `myAnswer` und `partnerAnswer` von damals; Verlauf und Momente tragen `repeatOf` (Tag), der Export ebenso. Die Morgenmeldung ist `daily_new` mit `action=repeat`. Prüfen: `DailyRepeatTest`.
+- **Reaktionen (Roadmap Punkt 27):** `PUT /daily/reaction` `{"reaction":"new|heart|more"|null, "day"?}` reagiert auf die Antwort der anderen Person (erst wenn beide geantwortet haben, sonst 409; unbekannte Reaktion 400; `null` nimmt sie zurück, 60 je Stunde). Gespeichert an der Antwortzeile der anderen Person (`daily_answers.reaction`). `GET /daily` und der Verlauf tragen `myReaction` (meine Reaktion auf die andere Antwort) und `partnerReaction` (ihre auf meine). Push `partner_daily` mit Aktion `reaction` und dem Schlüssel, nur beim Setzen oder Ändern; Export bei den Fragen als Satz.
 
 ## Gutscheine (BonBon-Anbindung)
 

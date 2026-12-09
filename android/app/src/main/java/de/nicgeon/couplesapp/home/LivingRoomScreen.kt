@@ -3,9 +3,6 @@ package de.nicgeon.couplesapp.home
 import de.nicgeon.couplesapp.pairing.shownName
 import androidx.compose.ui.graphics.asImageBitmap
 import de.nicgeon.couplesapp.core.i18n.AppLocale
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.pager.HorizontalPager
@@ -69,6 +66,9 @@ import de.nicgeon.couplesapp.countdown.toCalendar
 import de.nicgeon.couplesapp.countdown.toViews
 import de.nicgeon.couplesapp.mood.MoodLiveEffect
 import de.nicgeon.couplesapp.mood.MoodPickerSheet
+import de.nicgeon.couplesapp.gesture.GestureAnswerHost
+import de.nicgeon.couplesapp.gesture.MoodHelpHost
+import de.nicgeon.couplesapp.gesture.PartnerLampHost
 import de.nicgeon.couplesapp.points.GiftSheet
 import de.nicgeon.couplesapp.points.ShopGift
 import de.nicgeon.couplesapp.points.ShopLook
@@ -78,7 +78,6 @@ import de.nicgeon.couplesapp.pet.basePose
 import de.nicgeon.couplesapp.pet.rememberHomePet
 import de.nicgeon.couplesapp.streak.StreakSheet
 import de.nicgeon.couplesapp.streak.rememberStreak
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
@@ -133,6 +132,10 @@ fun LivingRoomScreen(
     val partnerMoodResource by partnerMoodFlow.collectAsState(initial = Resource.Loading(null))
     val myMoodId = ((myMoodResource.data) as? MoodStatus.Found)?.mood?.mood
     val partnerMoodId = ((partnerMoodResource.data) as? MoodStatus.Found)?.mood?.mood
+    // Was gerade hilft (Roadmap Punkt 27): steht als kleines Zeichen an beiden Lampen
+    val myHelp = ((myMoodResource.data) as? MoodStatus.Found)?.mood?.help
+    val partnerHelp = ((partnerMoodResource.data) as? MoodStatus.Found)?.mood?.help
+    val partnerMoodAt = ((partnerMoodResource.data) as? MoodStatus.Found)?.mood?.updatedAt
     // Die eigene Stimmung steht lokal sofort da, beim Server aber erst nach der Antwort: erst deren Zeitstempel zeigt, dass der Streak neu abgefragt werden kann
     val moodStamps = listOf(
         myMoodId, ((myMoodResource.data) as? MoodStatus.Found)?.mood?.updatedAt, partnerMoodId, ((partnerMoodResource.data) as? MoodStatus.Found)?.mood?.updatedAt
@@ -175,14 +178,10 @@ fun LivingRoomScreen(
         if (viewModel.consumeStreakSheetRequest()) showStreak = true
     }
 
-    // Kurzer Hinweis mit dem Namen der Partner-Stimmung (die Szene selbst zeigt keinen Text)
-    var peek by remember { mutableStateOf(false) }
-    LaunchedEffect(peek) {
-        if (peek) {
-            delay(2500)
-            peek = false
-        }
-    }
+    // Tippen auf die Lampe der anderen Person: was sie zeigt und drei Antworten darauf (Roadmap Punkt 27)
+    var lampSheet by remember { mutableStateOf(false) }
+    // Nach einem belastenden Gefühl: „Was hilft dir gerade?“ (null = zu; sonst das Gefühl, für das gefragt wird)
+    var helpFor by remember { mutableStateOf<String?>(null) }
 
     val state = RoomState(
         myMoodId = myMoodId,
@@ -210,8 +209,15 @@ fun LivingRoomScreen(
         gifts = points?.gifts.orEmpty(),
         tags = visibleTags(viewModel.ui.roomLabels, viewModel.seenTags),
         adventureWaiting = viewModel.adventureWaiting,
-        thanksUnread = viewModel.thanksUnread
+        thanksUnread = viewModel.thanksUnread,
+        myHelp = myHelp,
+        partnerHelp = partnerHelp
     )
+    // Eine Geste der anderen Person wartet auf meine Antwort: Karte auf der Startseite (Szene unten, Liste oben)
+    val waitingGesture = de.nicgeon.couplesapp.gesture.GestureLogic.waiting(viewModel.gestures)
+    val gestureCard: @Composable (Modifier) -> Unit = { mod ->
+        waitingGesture?.let { g -> GestureAnswerHost(viewModel, token, g, partnerName.substringBefore('@'), mod) }
+    }
 
     // „Heute“: was gerade offen ist, nach Rangfolge (nur Zustände und Zahlen, nie Inhalte)
     val openGames = rememberOpenGames(viewModel, token)
@@ -276,6 +282,7 @@ fun LivingRoomScreen(
                 daysTogether = daysTogether,
                 onOpenAccount = onOpenAccount
             )
+            gestureCard(Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp))
             de.nicgeon.couplesapp.update.UpdateCardHost(viewModel.update, Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp))
             if (showBanner) {
                 CountdownTodayBanner(
@@ -286,6 +293,7 @@ fun LivingRoomScreen(
             RoomList(
                 state = state,
                 onMood = { showPicker = true },
+                onPartnerMood = { lampSheet = true },
                 onPet = onOpenPet,
                 onQuiz = onOpenQuiz,
                 onVouchers = onOpenVouchers,
@@ -341,7 +349,7 @@ fun LivingRoomScreen(
                     LivingRoomScene(
                         state = state,
                         onMyLamp = { showPicker = true },
-                        onPartnerLamp = { peek = true },
+                        onPartnerLamp = { lampSheet = true },
                         onShelf = onOpenQuiz,
                         onChair = onOpenPet,
                         onPlant = { showStreak = true },
@@ -395,6 +403,8 @@ fun LivingRoomScreen(
                     page = pagerState.currentPage, onSelect = goTo,
                     openRooms = if (todayOn) setOf(0, 1).filter { entries.hasOpenIn(it) }.toSet() else emptySet()
                 )
+                // Eine Geste wartet auf meine Antwort (Roadmap Punkt 27): oben auf der Startseite, ein Tipp auf eine feste Antwort, dann verschwindet sie
+                if (!walking) gestureCard(Modifier.padding(horizontal = 16.dp).padding(top = 10.dp))
             }
 
             // Beim ersten Mal ein Satz, wie die Szene funktioniert und wo der Rest wohnt (einmalig, ohne Bewegung)
@@ -412,25 +422,6 @@ fun LivingRoomScreen(
                     modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 14.dp).padding(top = 8.dp)
                 )
             }
-
-            AnimatedVisibility(
-                visible = peek,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = if (todayOn) 214.dp else 148.dp, end = 20.dp)
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Text(
-                        "$partnerName · ${state.partnerMoodLabel}",
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                    )
-                }
-            }
         }
     }
 
@@ -439,6 +430,19 @@ fun LivingRoomScreen(
     androidx.activity.compose.BackHandler(enabled = showToday) { showToday = false }
     if (showToday) TodaySheet(entries, onOpen = openEntry, onDismiss = { showToday = false })
     androidx.activity.compose.BackHandler(enabled = showPicker) { showPicker = false }
+    if (lampSheet) {
+        PartnerLampHost(
+            viewModel, token, partnerName.substringBefore('@'), partnerMoodId, state.partnerMoodLabel, partnerMoodAt, partnerHelp,
+            onDismiss = { lampSheet = false }
+        )
+    }
+    helpFor?.let { moodId ->
+        MoodHelpHost(
+            moodId = moodId, moodLabel = moodLabelFor(moodId), partnerName = partnerName.substringBefore('@'), initial = myHelp.takeIf { moodId == myMoodId },
+            onSave = { help -> scope.launch { moodRepository.setHelp(token, help) } },
+            onDismiss = { helpFor = null }
+        )
+    }
     if (showStreak) {
         StreakSheet(streak = streak, partnerName = partnerName.substringBefore('@'), onDismiss = { showStreak = false })
     }
@@ -460,12 +464,17 @@ fun LivingRoomScreen(
             reduceMotion = viewModel.ui.reduceMotion,
             onDismiss = { showPicker = false },
             onHistory = { showPicker = false; onOpenMoodHistory() },
+            // Bei einem belastenden Gefühl lässt sich hier jederzeit ändern, was gerade hilft
+            helpLine = if (de.nicgeon.couplesapp.gesture.GestureLogic.offersHelp(myMoodId)) (de.nicgeon.couplesapp.gesture.helpsText(myHelp) ?: "") else null,
+            onHelp = { showPicker = false; helpFor = myMoodId },
             onSelect = { moodId ->
                 // Optimistisch: Repository schreibt sofort lokal, egal ob on- oder offline - der Picker kann sich sofort schließen.
                 showPicker = false
                 viewModel.rememberMood(moodId)
                 // Nach einem Gefühl der Freude: „Freu dich mit mir!“ anbieten (Roadmap Punkt 25), „Nur die Stimmung“ schließt es wieder
                 if (de.nicgeon.couplesapp.goodnews.GoodNewsLogic.offersAfterMood(moodId)) viewModel.goodNewsCompose = de.nicgeon.couplesapp.goodnews.GoodNewsDraft(moodId)
+                // Nach einem Gefühl aus „Stille“ oder „Anspannung“: „Was hilft dir gerade?“ (Roadmap Punkt 27), „Überspringen“ schließt es
+                if (de.nicgeon.couplesapp.gesture.GestureLogic.offersHelp(moodId)) helpFor = moodId
                 scope.launch {
                     moodRepository.setMood(token, moodId)
                         .onFailure { moodError = it.message ?: "" }

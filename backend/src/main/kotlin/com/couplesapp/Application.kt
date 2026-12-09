@@ -39,6 +39,7 @@ import com.couplesapp.routes.sessionRoutes
 import com.couplesapp.routes.petRoutes
 import com.couplesapp.routes.petSocketRoutes
 import com.couplesapp.routes.quizRoutes
+import com.couplesapp.routes.gestureRoutes
 import com.couplesapp.security.BonBonSso
 import com.couplesapp.security.JwtConfig
 import com.couplesapp.security.StartupChecks
@@ -198,6 +199,7 @@ fun Application.module() {
             thanksRoutes()
             goodNewsRoutes()
             quarrelRoutes()
+            gestureRoutes()
         }
     }
 }

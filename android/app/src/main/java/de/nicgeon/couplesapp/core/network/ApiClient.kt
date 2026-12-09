@@ -562,6 +562,31 @@ class ApiClient(
         client.post("$baseUrl/quarrel/reconcile/$id/reply") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.quarrel.ReconcileReplyRequest(reply)) }.body()
     }
 
+    // --- Auf Gesten antworten (Roadmap Punkt 27) ---
+
+    /** Die offene Geste an mich und meine letzte samt Antwort. */
+    suspend fun gestures(token: String): Result<de.nicgeon.couplesapp.gesture.GesturesOverview> = runCatching { client.get("$baseUrl/gestures") { auth(token) }.body() }
+
+    /** „Erzähl mir davon“ (`tell`) oder „Brauchst du was?“ (`need`); die andere Person bekommt nur den festen Satz. */
+    suspend fun sendGesture(token: String, kind: String): Result<de.nicgeon.couplesapp.gesture.GesturesOverview> = runCatching {
+        client.post("$baseUrl/gestures") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.gesture.GestureRequest(kind)) }.body()
+    }
+
+    /** Ein Tipp auf eine feste Antwort; bei „Brauchst du was?“ steht eine der vier Hilfen danach auch an der eigenen Lampe. */
+    suspend fun answerGesture(token: String, id: String, answer: String): Result<de.nicgeon.couplesapp.gesture.GesturesOverview> = runCatching {
+        client.post("$baseUrl/gestures/$id/answer") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.gesture.GestureAnswerRequest(answer)) }.body()
+    }
+
+    /** Was gerade hilft (null nimmt es zurück); bewusst ohne Meldung, die andere Person sieht es an der Lampe. */
+    suspend fun setMoodHelp(token: String, help: String?): Result<MoodResponse> = runCatching {
+        client.put("$baseUrl/mood/help") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.gesture.MoodHelpRequest(help)) }.body()
+    }
+
+    /** Reaktion auf die Antwort der anderen Person zur Frage des Tages (null nimmt sie zurück); [day] leer = heute. */
+    suspend fun reactDaily(token: String, reaction: String?, day: String? = null): Result<DailyQuestion> = runCatching {
+        client.put("$baseUrl/daily/reaction") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.gesture.DailyReactionRequest(reaction, day)) }.body()
+    }
+
     // --- Wochengespräch ---
 
     /** Das Wochengespräch einer Woche; ohne [week] das gerade offene. */

@@ -145,12 +145,15 @@ internal fun MoodLiveEffect(apiClient: ApiClient, token: String, moodRepository:
 @Composable
 internal fun MoodPickerSheet(
     currentMood: String?, partnerName: String, recent: List<String>, reduceMotion: Boolean, onDismiss: () -> Unit, onSelect: (String) -> Unit,
-    onHistory: (() -> Unit)? = null
+    onHistory: (() -> Unit)? = null,
+    /** Bei einem belastenden Gefühl: „Ruhe hilft“ (leer = noch nichts angegeben); null blendet den Link aus. */
+    helpLine: String? = null,
+    onHelp: () -> Unit = {}
 ) {
     // Das Blatt ist hoch und scrollt; deshalb gleich ganz offen
     val sheetBg = MaterialTheme.colorScheme.surfaceContainerLow
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = sheetBg) {
-        MoodPicker(currentMood, partnerName, recent, reduceMotion, sheetBg, onSelect, onHistory = onHistory)
+        MoodPicker(currentMood, partnerName, recent, reduceMotion, sheetBg, onSelect, onHistory = onHistory, helpLine = helpLine, onHelp = onHelp)
     }
 }
 
@@ -164,7 +167,9 @@ private val SIDE = 20.dp
 @Composable
 internal fun MoodPicker(
     currentMood: String?, partnerName: String, recent: List<String>, reduceMotion: Boolean, background: Color, onSelect: (String) -> Unit, modifier: Modifier = Modifier,
-    onHistory: (() -> Unit)? = null
+    onHistory: (() -> Unit)? = null,
+    helpLine: String? = null,
+    onHelp: () -> Unit = {}
 ) {
     val families = MoodFamily.entries
     val dark = CouplesTheme.extras.isDark
@@ -196,6 +201,10 @@ internal fun MoodPicker(
                 Text(t(R.string.mood_sheet_sub, partnerName), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 3.dp))
                 // Der Verlauf gehört zur Wahl: wer sein Gefühl setzt, schaut gern zurück
                 if (onHistory != null) TextButton(onClick = onHistory, modifier = Modifier.padding(top = 2.dp).heightIn(min = 48.dp)) { Text(t(R.string.mood_history_link), fontWeight = FontWeight.Bold) }
+                // Was gerade hilft (Roadmap Punkt 27): jederzeit änderbar, solange das Gefühl belastend ist
+                if (helpLine != null) TextButton(onClick = onHelp, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(if (helpLine.isEmpty()) t(R.string.gesture_help_title) else t(R.string.gesture_help_link_set, helpLine), fontWeight = FontWeight.Bold)
+                }
             }
         }
         if (hasCard) item(key = "now") { CurrentCard(currentMood!!, partnerName, dark, Modifier.padding(horizontal = SIDE).padding(bottom = 16.dp)) }

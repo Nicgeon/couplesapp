@@ -42,6 +42,7 @@ private const val MAX_ANSWER = 1000
 
 private val answerLimiter = RateLimiter(60, Duration.ofHours(1))
 private val ownLimiter = RateLimiter(20, Duration.ofHours(1))
+private val reactionLimiter = RateLimiter(60, Duration.ofHours(1))
 
 @Serializable
 data class DailyQuestionResponse(
@@ -59,7 +60,10 @@ data class DailyQuestionResponse(
     val own: Boolean = false,
     val askedBy: String? = null,
     /** Eine Frage von damals (Punkt 28): wann sie zuerst gestellt wurde und, sobald man heute selbst geantwortet hat, die Antworten von damals */
-    val repeat: DailyRepeatView? = null
+    val repeat: DailyRepeatView? = null,
+    /** Reaktionen (Punkt 27): meine auf die Antwort der anderen Person und ihre auf meine (`new`, `heart`, `more`) */
+    val myReaction: String? = null,
+    val partnerReaction: String? = null
 )
 
 /** Die Antworten von damals; [myAnswer] und [partnerAnswer] stehen erst da, wenn man heute selbst geantwortet hat (damit die neue Antwort frisch bleibt). */
@@ -68,6 +72,10 @@ data class DailyRepeatView(val day: String, val myAnswer: String? = null, val pa
 
 @Serializable
 data class DailyAnswerRequest(val text: String)
+
+/** [reaction] null nimmt die Reaktion zurück; [day] leer = heute. */
+@Serializable
+data class DailyReactionRequest(val reaction: String? = null, val day: String? = null)
 
 @Serializable
 data class OwnQuestionRequest(val text: String)
@@ -90,7 +98,9 @@ data class DailyHistoryItem(
     val own: Boolean = false,
     val askedBy: String? = null,
     /** Bei einer Frage von damals: der Tag, an dem sie zuerst gestellt wurde */
-    val repeatOf: String? = null
+    val repeatOf: String? = null,
+    val myReaction: String? = null,
+    val partnerReaction: String? = null
 )
 
 @Serializable
@@ -205,7 +215,10 @@ private fun view(coupleId: UUID, viewerId: UUID, partnerId: UUID, cd: CoupleDay,
         partnerAnsweredAt = if (mine != null) theirs?.get(DailyAnswers.updatedAt)?.toString() else null,
         own = cd.ownId != null,
         askedBy = ownQuestionAskedBy(cd.ownId, viewerId),
-        repeat = cd.repeatOf?.let { repeatView(it, viewerId, partnerId, answered = mine != null) }
+        repeat = cd.repeatOf?.let { repeatView(it, viewerId, partnerId, answered = mine != null) },
+        // Meine Reaktion steht an der Antwort der anderen Person, ihre an meiner; beide erst, wenn ich geantwortet habe
+        myReaction = if (mine != null) theirs?.get(DailyAnswers.reaction) else null,
+        partnerReaction = mine?.get(DailyAnswers.reaction)
     )
 }
 
@@ -301,6 +314,38 @@ fun Route.dailyRoutes() {
             call.respond(view(partner.coupleId, userId, partner.partnerId, cd, Localization.languageOf(call)))
         }
 
+        // Reaktion auf die Antwort der anderen Person (Roadmap Punkt 27): ein Tipp, eine je Antwort, ersetzbar; die Meldung trägt nur den Schlüssel
+        put("/reaction") {
+            val userId = call.currentUserId()
+            val partner = findPartner(userId) ?: return@put call.respond(HttpStatusCode.BadRequest, ErrorResponse("Du brauchst einen verknüpften Partner für die Frage des Tages"))
+            reactionLimiter.hit(userId.toString())?.let { call.respondRateLimited(it); return@put }
+            val req = call.receive<DailyReactionRequest>()
+            val reaction = req.reaction?.trim()?.takeIf { it.isNotEmpty() }
+            if (!GestureMath.validReaction(reaction)) return@put call.respond(HttpStatusCode.BadRequest, ErrorResponse("Unbekannte Reaktion"))
+            val day = req.day?.let { runCatching { LocalDate.parse(it) }.getOrNull() ?: return@put call.respond(HttpStatusCode.BadRequest, ErrorResponse("Diesen Tag gibt es nicht")) }
+                ?: streakToday()
+            val couple = partner.coupleId
+            val cd = transaction {
+                CoupleDailyQuestions.select { (CoupleDailyQuestions.coupleId eq couple) and (CoupleDailyQuestions.day eq day) }.singleOrNull()?.let { CoupleDay.from(it) }
+            } ?: return@put call.respond(HttpStatusCode.NotFound, ErrorResponse("Diesen Tag gibt es nicht"))
+            val answers = transaction { DailyAnswers.select { DailyAnswers.coupleDayId eq cd.id }.associateBy { it[DailyAnswers.userId] } }
+            val theirs = answers[partner.partnerId]
+            // Reagieren geht nur auf eine Antwort, die man sieht: also erst nach der eigenen
+            if (answers[userId] == null || theirs == null) return@put call.respond(HttpStatusCode.Conflict, ErrorResponse("Reagieren geht erst, wenn ihr beide geantwortet habt"))
+            val before = theirs[DailyAnswers.reaction]
+            if (before != reaction) {
+                transaction {
+                    DailyAnswers.update({ DailyAnswers.id eq theirs[DailyAnswers.id].value }) {
+                        it[DailyAnswers.reaction] = reaction
+                        it[reactionAt] = reaction?.let { Instant.now() }
+                    }
+                }
+                // Zurücknehmen bleibt still; eine neue Reaktion meldet sich (ohne Inhalt, nur der Schlüssel)
+                if (reaction != null) PushDispatcher.notify(partner.partnerId, "partner_daily", "action" to "reaction", "reaction" to reaction, from = userId)
+            }
+            call.respond(view(couple, userId, partner.partnerId, cd, Localization.languageOf(call)))
+        }
+
         // Eigene Fragen: wer eine schreibt, sieht sie nur selbst, bis sie dran ist
         route("/questions") {
             fun ownList(userId: UUID, coupleId: UUID, partnerId: UUID): OwnQuestionsResponse = transaction {
@@ -368,7 +413,7 @@ fun Route.dailyRoutes() {
             }
             val items = rows.take(limit).map { cd ->
                 val v = view(partner.coupleId, userId, partner.partnerId, cd, language)
-                DailyHistoryItem(v.day, v.category, v.text, v.myAnswer, v.partnerAnswered, v.partnerAnswer, v.own, v.askedBy, v.repeat?.day)
+                DailyHistoryItem(v.day, v.category, v.text, v.myAnswer, v.partnerAnswered, v.partnerAnswer, v.own, v.askedBy, v.repeat?.day, v.myReaction, v.partnerReaction)
             }
             call.respond(DailyHistoryResponse(items, rows.size > limit))
         }

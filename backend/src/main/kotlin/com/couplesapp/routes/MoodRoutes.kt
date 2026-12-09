@@ -48,7 +48,8 @@ private fun moodResponseFor(userId: UUID): MoodResponse? {
     return MoodResponse(
         userId = userId.toString(),
         mood = row[Moods.mood],
-        updatedAt = row[Moods.updatedAt].toString()
+        updatedAt = row[Moods.updatedAt].toString(),
+        help = row[Moods.help]
     )
 }
 
@@ -82,6 +83,8 @@ fun Route.moodRoutes() {
                     Moods.update({ Moods.userId eq userId }) {
                         it[mood] = normalizedMood
                         it[updatedAt] = now
+                        // Eine neue Stimmung fragt neu, was hilft (Roadmap Punkt 27)
+                        it[help] = null
                     }
                 }
             }
@@ -95,6 +98,16 @@ fun Route.moodRoutes() {
                 MoodSocketRegistry.sendToUser(partnerId, Json.encodeToString(MoodResponse.serializer(), response))
             }
 
+            call.respond(response)
+        }
+
+        // Was gerade hilft (Roadmap Punkt 27): steht an der eigenen Lampe, die andere Person sieht es live; bewusst ohne Meldung (die Stimmung kam schon)
+        put("/help") {
+            val userId = call.currentUserId()
+            moodLimiter.hit(userId.toString())?.let { call.respondRateLimited(it); return@put }
+            val help = call.receive<MoodHelpRequest>().help?.trim()?.takeIf { it.isNotEmpty() }
+            if (!GestureMath.validHelp(help)) return@put call.respond(HttpStatusCode.BadRequest, ErrorResponse("Ungültige Angabe, was hilft"))
+            val response = setMoodHelp(userId, help) ?: return@put call.respond(HttpStatusCode.NotFound, ErrorResponse("Noch keine Stimmung gesetzt"))
             call.respond(response)
         }
 

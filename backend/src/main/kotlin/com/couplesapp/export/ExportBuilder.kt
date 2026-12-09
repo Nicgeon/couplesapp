@@ -131,7 +131,7 @@ object ExportBuilder {
         val events = transaction {
             Events.select { Events.coupleId eq coupleId }.orderBy(Events.createdAt, SortOrder.ASC).toList()
         }
-        files += "moods.json" to pretty(moods(userId, partnerId, events))
+        files += "moods.json" to pretty(moods(userId, partnerId, events, language))
         files += "daily-questions.json" to pretty(dailyQuestions(coupleId, userId, partnerId, language))
         files += "own-questions.json" to pretty(ownQuestions(coupleId, userId))
         files += "games.json" to pretty(games(coupleId, userId))
@@ -146,6 +146,7 @@ object ExportBuilder {
         files += "thanks.json" to pretty(thanks(coupleId, userId))
         files += "good-news.json" to pretty(goodNews(coupleId, userId))
         files += "reconcile.json" to pretty(reconcile(coupleId, userId, language))
+        files += "gestures.json" to pretty(gestures(coupleId, userId, language))
         files += "pet.json" to pretty(pet(coupleId, userId))
         files += "streak.json" to pretty(activeDays(userId, partnerId))
         files += "activity.json" to pretty(activity(events, userId))
@@ -157,9 +158,11 @@ object ExportBuilder {
         return ExportBundle(files, photos, coupleId)
     }
 
-    private fun moods(me: UUID, partnerId: UUID, events: List<ResultRow>): JsonElement {
+    private fun moods(me: UUID, partnerId: UUID, events: List<ResultRow>, language: String): JsonElement {
         val current = transaction { Moods.select { Moods.userId inList listOf(me, partnerId) }.associateBy { it[Moods.userId].value } }
-        fun cur(id: UUID): JsonElement = current[id]?.let { buildJsonObject { put("mood", it[Moods.mood]); put("updatedAt", it[Moods.updatedAt].toString()) } } ?: JsonNull
+        fun cur(id: UUID): JsonElement = current[id]?.let {
+            buildJsonObject { put("mood", it[Moods.mood]); put("updatedAt", it[Moods.updatedAt].toString()); put("helps", str(com.couplesapp.routes.GestureMath.text(it[Moods.help], language))) }
+        } ?: JsonNull
         return buildJsonObject {
             put("current", buildJsonObject { put("me", cur(me)); put("partner", cur(partnerId)) })
             putJsonArray("history") {
@@ -203,6 +206,9 @@ object ExportBuilder {
                     // Die Antwort des Partners erst, wenn man selbst geantwortet hat (wie in der App)
                     put("partnerAnswer", str(if (mine != null) theirs?.get(DailyAnswers.text) else null))
                     put("partnerAnsweredAt", str(if (mine != null) theirs?.get(DailyAnswers.updatedAt)?.toString() else null))
+                    // Reaktionen (feste Sätze): meine auf die Antwort der anderen Person, ihre auf meine
+                    put("myReaction", str(if (mine != null) com.couplesapp.routes.GestureMath.text(theirs?.get(DailyAnswers.reaction), language) else null))
+                    put("partnerReaction", str(com.couplesapp.routes.GestureMath.text(mine?.get(DailyAnswers.reaction), language)))
                 })
             }
         }
@@ -389,6 +395,20 @@ object ExportBuilder {
     }
 
     /** „Wenn’s knirscht“: die Sätze, die die Hand reichen, mit der festen Antwort (in der Sprache der Person). Auszeiten liegen nie auf dem Server. */
+    /** Gesten an der Lampe (Roadmap Punkt 27): wer gefragt hat und die Antwort, beides als fester Satz. */
+    private fun gestures(coupleId: UUID, me: UUID, language: String): JsonElement {
+        val g = com.couplesapp.models.LampGestures
+        val rows = transaction { g.select { g.coupleId eq coupleId }.orderBy(g.createdAt, SortOrder.ASC).toList() }
+        return buildJsonArray {
+            rows.forEach { r ->
+                add(buildJsonObject {
+                    put("by", who(r[g.fromId], me)); put("gesture", str(com.couplesapp.routes.GestureMath.text(r[g.kind], language))); put("sentAt", r[g.createdAt].toString())
+                    put("answer", str(com.couplesapp.routes.GestureMath.text(r[g.answer], language))); put("answeredAt", str(r[g.answeredAt]?.toString()))
+                })
+            }
+        }
+    }
+
     private fun reconcile(coupleId: UUID, me: UUID, language: String): JsonElement {
         val n = com.couplesapp.models.ReconcileNotes
         val rows = transaction { n.select { n.coupleId eq coupleId }.orderBy(n.createdAt, SortOrder.ASC).toList() }
@@ -652,8 +672,8 @@ object ExportBuilder {
         appendLine("account.json         Dein Konto (E-Mail, Name, seit wann)")
         if (paired) {
             appendLine("couple.json          Dein Partner (mit dem Spitznamen, den du ihm gegeben hast), seit wann ihr verknüpft seid und die Sprache, die ihr für Spiele mit Wörtern vorgebt")
-            appendLine("moods.json           Aktuelle Stimmung beider und der Verlauf")
-            appendLine("daily-questions.json Fragen des Tages mit den Antworten (die des Partners erst, nachdem du geantwortet hast)")
+            appendLine("moods.json           Aktuelle Stimmung beider (samt dem, was gerade hilft) und der Verlauf")
+            appendLine("daily-questions.json Fragen des Tages mit den Antworten und Reaktionen (die des Partners erst, nachdem du geantwortet hast)")
             appendLine("own-questions.json   Eigene Fragen, die du für die Frage des Tages geschrieben hast (wartende und gestellte)")
             appendLine("games.json           Eure Minispiele: Art, Ausgang und der Stand, den du in der App sehen kannst (ohne Geheimnisse deines Partners)")
             appendLine("game-history.json   Euer Verlauf: jede zu Ende gespielte Partie mit Art, Zeitpunkt und Ausgang aus deiner Sicht")
@@ -667,6 +687,7 @@ object ExportBuilder {
             appendLine("thanks.json          Eure Danke-Zettel aus dem Dankbarkeitsglas (Zettel an dich, die du noch nicht aufgefaltet hast, ohne Text)")
             appendLine("good-news.json       Eure guten Nachrichten mit Antworten (Videos verschwinden nach 24 Stunden und sind nicht enthalten)")
             appendLine("reconcile.json       Die Sätze aus „Wenn’s knirscht“, die einander die Hand reichen, mit Antwort (Auszeiten werden nicht gespeichert)")
+            appendLine("gestures.json        Gesten an der Lampe („Erzähl mir davon“, „Brauchst du was?“) mit Antwort, als feste Sätze")
             appendLine("pet.json             Euer Haustier")
             appendLine("streak.json          Tage, an denen jemand von euch etwas getan hat")
             appendLine("activity.json        Alles, was in der App passiert ist (wer, was, wann), ohne Inhalte von Nachrichten; ältere Einträge als etwa 13 Monate fallen aus dem Protokoll")
@@ -688,8 +709,8 @@ object ExportBuilder {
         appendLine("account.json         Your account (email, name, since when)")
         if (paired) {
             appendLine("couple.json          Your partner (with the nickname you gave them), since when you are connected and the language you chose for word games")
-            appendLine("moods.json           Both current moods and the history")
-            appendLine("daily-questions.json Questions of the day with the answers (your partner's only after you answered)")
+            appendLine("moods.json           Both current moods (with what helps right now) and the history")
+            appendLine("daily-questions.json Questions of the day with the answers and reactions (your partner's only after you answered)")
             appendLine("own-questions.json   Your own questions for the question of the day (waiting and asked)")
             appendLine("games.json           Your mini games: kind, outcome and the state you can see in the app (without your partner's secrets)")
             appendLine("game-history.json   Your history: every finished game with kind, time and outcome from your side")
@@ -703,6 +724,7 @@ object ExportBuilder {
             appendLine("thanks.json          Your thank-you notes from the gratitude jar (notes to you that you have not unfolded yet, without text)")
             appendLine("good-news.json       Your good news with replies (videos disappear after 24 hours and are not included)")
             appendLine("reconcile.json       The messages from “When things get rough” that reach out to each other, with replies (time-outs are not stored)")
+            appendLine("gestures.json        Gestures at the lamp (“Tell me about it”, “Do you need anything?”) with answers, as fixed phrases")
             appendLine("pet.json             Your pet")
             appendLine("streak.json          Days on which one of you did something")
             appendLine("activity.json        Everything that happened in the app (who, what, when), without message contents; entries older than about 13 months drop out of the log")

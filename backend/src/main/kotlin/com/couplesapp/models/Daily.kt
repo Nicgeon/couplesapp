@@ -56,6 +56,9 @@ object DailyAnswers : UUIDTable("daily_answers") {
     val text = varchar("text", 1000)
     val createdAt = timestamp("created_at").defaultExpression(CurrentTimestamp())
     val updatedAt = timestamp("updated_at").defaultExpression(CurrentTimestamp())
+    /** Die Reaktion der anderen Person auf diese Antwort (Roadmap Punkt 27): `new`, `heart` oder `more`; eine je Antwort, ersetzbar. */
+    val reaction = varchar("reaction", 8).nullable()
+    val reactionAt = timestamp("reaction_at").nullable()
 
     init {
         uniqueIndex(coupleDayId, userId)

@@ -56,7 +56,7 @@ class MoodRepository(
 
     suspend fun setMood(token: String, moodId: String): Result<MoodResponse> {
         // Optimistisch sofort lokal setzen, damit die UI ohne Wartezeit reagiert.
-        moodDao.upsert(MoodCacheEntity(owner = MOOD_OWNER_SELF, moodId = moodId, updatedAt = Instant.now(), pending = true))
+        moodDao.upsert(MoodCacheEntity(owner = MOOD_OWNER_SELF, moodId = moodId, updatedAt = Instant.now(), pending = true))  // eine neue Stimmung fragt neu, was hilft
 
         if (!isOnline()) {
             enqueueSync(moodId)
@@ -67,6 +67,20 @@ class MoodRepository(
             .onSuccess { moodDao.upsert(it.toEntity(MOOD_OWNER_SELF)) }
             .onFailure { enqueueSync(moodId) }
             .also { updateMoodWidget(context) }
+    }
+
+    /**
+     * Was gerade hilft (Roadmap Punkt 27): gleich an der eigenen Lampe, dann beim Server. Ohne Netz bleibt nur der lokale Stand (keine Warteschlange:
+     * eine neue Stimmung fragt ohnehin neu).
+     */
+    suspend fun setHelp(token: String, help: String?): Result<MoodResponse> {
+        moodDao.observe(MOOD_OWNER_SELF).first()?.let { moodDao.upsert(it.copy(help = help)) }
+        return apiClient.setMoodHelp(token, help).onSuccess { moodDao.upsert(it.toEntity(MOOD_OWNER_SELF)) }
+    }
+
+    /** Die Antwort auf „Brauchst du was?“ hat die Hilfe schon beim Server gesetzt: hier nur noch an der eigenen Lampe. */
+    suspend fun cacheMyHelp(help: String?) {
+        moodDao.observe(MOOD_OWNER_SELF).first()?.let { moodDao.upsert(it.copy(help = help)) }
     }
 
     private suspend fun enqueueSync(moodId: String) {

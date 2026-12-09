@@ -51,6 +51,7 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
     DREAMS("dreams", R.string.push_dreams_generic), // Pinnwand: added, lived, goal_done, cheer (still: changed), siehe PushEvent.dreamsBody // der Text hängt an der Aktion (surprise, surprise_opened, wish_fulfilled), siehe PushEvent.pointsBody
     THANKS("thanks", R.string.push_thanks_generic), // Dankbarkeitsglas: note (neuer Zettel), heart (Herz zurück), still: changed; nie der Text eines Zettels
     GOOD_NEWS("good_news", R.string.push_goodnews_generic), // Gute Nachricht: new (neue Nachricht), reply (Antwort), still: changed (gelesen); nie der Text
+    GESTURE("gesture", R.string.push_gesture_generic), // Geste an der Lampe: tell, need, answer (fester Schlüssel); nie ein Text
     QUARREL("quarrel", R.string.push_quarrel_generic), // Wenn’s knirscht: pause (mit Minuten), back, hand, reply (fester Schlüssel), still: changed; nie der Text eines Satzes
     ADVENTURE("adventure", R.string.push_adventure_generic), // Abenteuer: proposed, accepted, lived (still: changed); nie der Text einer Karte
     WEEK_TALK("week_talk", R.string.push_week_talk_generic), // Wochengespräch: sealed (die andere Person hat versiegelt), open (beide Briefe offen); nie ein Text aus dem Brief
@@ -85,7 +86,11 @@ data class PushEvent(
     /** Bei einer Auszeit („Wenn’s knirscht“) ihre Dauer in Minuten; 0 sonst. */
     val minutes: Int = 0,
     /** Bei einer Antwort auf einen Satz, der die Hand reicht, der feste Schlüssel (`yes`, `later`, `thanks`); nie ein freier Text. */
-    val reply: String? = null
+    val reply: String? = null,
+    /** Bei einer Antwort auf eine Geste an der Lampe der feste Schlüssel (`rest`, `tonight` …). */
+    val answer: String? = null,
+    /** Bei einer Reaktion auf die Antwort zur Frage des Tages der feste Schlüssel (`new`, `heart`, `more`). */
+    val reaction: String? = null
 ) {
     /** Zum Entdoppeln: dieselbe Gutschein-Meldung nicht zweimal zeigen. Null bei Ereignissen ohne feste Kennung. */
     val key: String? get() = voucherId?.let { "${type?.wire ?: "unknown"}:$it" }
@@ -108,6 +113,8 @@ data class PushEvent(
         type == PushEventType.THANKS -> thanksBody(name)
         type == PushEventType.GOOD_NEWS -> goodNewsBody(name)
         type == PushEventType.QUARREL -> quarrelBody(name)
+        type == PushEventType.GESTURE -> gestureBody(name)
+        type == PushEventType.PARTNER_DAILY && action == "reaction" -> reactionBody(name)
         type == PushEventType.PHOTO_SOURCE -> photoSourceBody(name)
         type == PushEventType.GAME -> gameBody(name)
         else -> namedBody() ?: t(textRes)
@@ -168,6 +175,30 @@ data class PushEvent(
             "hand" -> t(R.string.push_quarrel_hand, n)
             "reply" -> de.nicgeon.couplesapp.quarrel.QuarrelLogic.replyLabel(reply)?.let { t(R.string.push_quarrel_reply, n, t(it)) } ?: t(R.string.push_quarrel_generic)
             else -> t(R.string.push_quarrel_generic)
+        }
+    }
+
+    /** Gesten an der Lampe: wer fragt, und die feste Antwort („Ben: Ruhe hilft gerade“); nie ein Text. */
+    private fun gestureBody(name: String?): String {
+        val n = name ?: t(R.string.push_partner_fallback)
+        return when (action) {
+            "tell" -> t(R.string.push_gesture_tell, n)
+            "need" -> t(R.string.push_gesture_need, n)
+            "answer" -> when {
+                de.nicgeon.couplesapp.gesture.GestureLogic.isHelp(answer) -> t(R.string.push_gesture_helps, n, t(de.nicgeon.couplesapp.gesture.GestureLogic.helpLabel(answer)!!))
+                else -> de.nicgeon.couplesapp.gesture.GestureLogic.answerLabel(answer)?.let { t(R.string.push_gesture_answer, n, t(it)) } ?: t(R.string.push_gesture_generic)
+            }
+            else -> t(R.string.push_gesture_generic)
+        }
+    }
+
+    /** Reaktion auf die eigene Antwort zur Frage des Tages; das Herz als eigener Satz. */
+    private fun reactionBody(name: String?): String {
+        val n = name ?: t(R.string.push_partner_fallback)
+        return when (reaction) {
+            "heart" -> t(R.string.push_daily_reaction_heart, n)
+            null -> t(R.string.push_daily_reaction_generic, n)
+            else -> de.nicgeon.couplesapp.gesture.GestureLogic.reactionLabel(reaction)?.let { t(R.string.push_daily_reaction, n, t(it)) } ?: t(R.string.push_daily_reaction_generic, n)
         }
     }
 
@@ -313,7 +344,9 @@ object PushPayload {
             amount = get("amount")?.toIntOrNull()?.coerceIn(0, 9_999) ?: 0,
             cheer = get("cheer")?.takeIf { it in setOf("can", "proud", "help") },
             minutes = get("minutes")?.toIntOrNull()?.takeIf { it in 1..60 } ?: 0,
-            reply = get("reply")?.takeIf { it in setOf("yes", "later", "thanks") }
+            reply = get("reply")?.takeIf { it in setOf("yes", "later", "thanks") },
+            answer = get("answer")?.takeIf { de.nicgeon.couplesapp.gesture.GestureLogic.answerLabel(it) != null },
+            reaction = get("reaction")?.takeIf { it in de.nicgeon.couplesapp.gesture.GestureLogic.REACTIONS }
         )
     }
 

@@ -18,7 +18,9 @@ data class MoodCacheEntity(
     @PrimaryKey val owner: String,
     val moodId: String,
     val updatedAt: Instant,
-    val pending: Boolean = false
+    val pending: Boolean = false,
+    /** Was gerade hilft (Roadmap Punkt 27), null = nichts angegeben */
+    val help: String? = null
 )
 
 @Dao
@@ -34,11 +36,12 @@ interface MoodDao {
 }
 
 internal fun MoodCacheEntity.toStatus(): MoodStatus =
-    MoodStatus.Found(MoodResponse(userId = owner, mood = moodId, updatedAt = updatedAt.toString()))
+    MoodStatus.Found(MoodResponse(userId = owner, mood = moodId, updatedAt = updatedAt.toString(), help = help))
 
 internal fun MoodResponse.toEntity(owner: String, pending: Boolean = false) = MoodCacheEntity(
     owner = owner,
     moodId = mood,
     updatedAt = runCatching { Instant.parse(updatedAt) }.getOrDefault(Instant.now()),
-    pending = pending
+    pending = pending,
+    help = help
 )

@@ -47,6 +47,7 @@ fun deleteCoupleData(coupleId: UUID) {
         deleteThanksData(coupleId)
         deleteGoodNewsData(coupleId)
         deleteQuarrelData(coupleId)
+        deleteGestureData(coupleId)
     }
 }
 

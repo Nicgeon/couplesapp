@@ -309,6 +309,7 @@ fun HomeScreen(viewModel: AppViewModel) {
             viewModel.apiClient.thanks(token).onSuccess { viewModel.thanksUnread = it.unread }
             viewModel.apiClient.goodNews(token).onSuccess { viewModel.goodNewsWaiting = de.nicgeon.couplesapp.goodnews.GoodNewsLogic.waiting(it).size }
             viewModel.apiClient.quarrel(token).onSuccess { viewModel.quarrelWaiting = it.waiting }
+            viewModel.apiClient.gestures(token).onSuccess { viewModel.gestures = it }
             // Geladene Stories und Arbeitsdateien, die älter als 25 Stunden sind
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { de.nicgeon.couplesapp.goodnews.StoryVideo.sweep(context) }
             de.nicgeon.couplesapp.push.PushBus.events.collect { e ->
@@ -317,6 +318,7 @@ fun HomeScreen(viewModel: AppViewModel) {
                 if (e.type == de.nicgeon.couplesapp.push.PushEventType.THANKS) viewModel.apiClient.thanks(token).onSuccess { viewModel.thanksUnread = it.unread }
                 if (e.type == de.nicgeon.couplesapp.push.PushEventType.GOOD_NEWS) viewModel.apiClient.goodNews(token).onSuccess { viewModel.goodNewsWaiting = de.nicgeon.couplesapp.goodnews.GoodNewsLogic.waiting(it).size }
                 if (e.type == de.nicgeon.couplesapp.push.PushEventType.QUARREL) viewModel.apiClient.quarrel(token).onSuccess { viewModel.quarrelWaiting = it.waiting }
+                if (e.type == de.nicgeon.couplesapp.push.PushEventType.GESTURE) viewModel.apiClient.gestures(token).onSuccess { viewModel.gestures = it }
                 if (e.type == de.nicgeon.couplesapp.push.PushEventType.ADVENTURE) viewModel.apiClient.adventures(token).onSuccess { viewModel.adventureWaiting = de.nicgeon.couplesapp.adventure.AdventureLogic.waitingForMe(it).size }
             }
         }

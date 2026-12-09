@@ -50,6 +50,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
@@ -67,6 +73,8 @@ import de.nicgeon.couplesapp.core.i18n.t
 fun RoomList(
     state: RoomState,
     onMood: () -> Unit,
+    /** Die Kachel der anderen Person: das Blatt an ihrer Lampe (Antworten, Roadmap Punkt 27) */
+    onPartnerMood: () -> Unit = onMood,
     onPet: () -> Unit,
     onQuiz: () -> Unit,
     onVouchers: () -> Unit,
@@ -87,17 +95,26 @@ fun RoomList(
 ) {
     val extras = CouplesTheme.extras
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        // Stimmung: zwei Lampen nebeneinander, die Farbe zeigt die Stimmungsfamilie
-        ListCard(
-            description = t(R.string.home_stimmung_du_tippen_zum_aendern, state.myMoodLabel, state.partnerName, state.partnerMoodLabel),
-            onClick = onMood,
-            showChevron = false
+        // Stimmung: zwei Lampen nebeneinander, die Farbe zeigt die Stimmungsfamilie. Jede Kachel ist ein eigener Knopf: meine öffnet die Auswahl,
+        // die der anderen Person das Blatt mit den Antworten (wie die Lampen in der Szene); darunter steht, was gerade hilft
+        Surface(
+            shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(t(R.string.home_stimmung), style = MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    MoodTile(t(R.string.common_du), state.myMoodLabel, state.myMoodId, extras.isDark, Modifier.weight(1f))
-                    MoodTile(state.partnerName.substringBefore('@'), state.partnerMoodLabel, state.partnerMoodId, extras.isDark, Modifier.weight(1f))
+            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(t(R.string.home_stimmung), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                val myHelp = de.nicgeon.couplesapp.gesture.helpsText(state.myHelp)?.let { " $it." }.orEmpty()
+                val partnerHelp = de.nicgeon.couplesapp.gesture.helpsText(state.partnerHelp)?.let { " $it." }.orEmpty()
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
+                    MoodTile(
+                        t(R.string.common_du), state.myMoodLabel, state.myMoodId, state.myHelp, extras.isDark,
+                        t(R.string.home_stimmung_du_fuehlst_dich_tippen, state.myMoodLabel) + myHelp, onMood, Modifier.weight(1f).fillMaxHeight()
+                    )
+                    MoodTile(
+                        state.partnerName.substringBefore('@'), state.partnerMoodLabel, state.partnerMoodId, state.partnerHelp, extras.isDark,
+                        t(R.string.home_stimmung_von, state.partnerName, state.partnerMoodLabel) + partnerHelp + " " + t(R.string.gesture_lamp_tap),
+                        onPartnerMood, Modifier.weight(1f).fillMaxHeight()
+                    )
                 }
             }
         }
@@ -295,17 +312,21 @@ private fun ListLink(title: String, subtitle: String, icon: ImageVector, family:
 }
 
 @Composable
-private fun MoodTile(who: String, label: String, moodId: String?, dark: Boolean, modifier: Modifier) {
+private fun MoodTile(who: String, label: String, moodId: String?, help: String?, dark: Boolean, description: String, onClick: () -> Unit, modifier: Modifier) {
     val color: Color = moodColorOf(moodId) ?: MaterialTheme.colorScheme.outline
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = modifier.clip(MaterialTheme.shapes.large).background(color.copy(alpha = if (dark) 0.16f else 0.12f)).padding(vertical = 16.dp, horizontal = 8.dp)
+        modifier = modifier.clip(MaterialTheme.shapes.large).background(color.copy(alpha = if (dark) 0.16f else 0.12f))
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = description; role = Role.Button }
+            .padding(vertical = 16.dp, horizontal = 8.dp)
     ) {
         Icon(painter = painterResource(R.drawable.ic_lightbulb), contentDescription = null, tint = color, modifier = Modifier.size(44.dp))
         // Ein langer Name füllt die Breite der Kachel: zentriert und mit Auslassung, sonst klebt er links und wird abgeschnitten
         Text(who, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        if (help != null) de.nicgeon.couplesapp.gesture.HelpChipLine(help)
     }
 }
 

@@ -40,7 +40,7 @@ object DatabaseFactory {
                 com.couplesapp.models.PointEntries, com.couplesapp.models.ShopOffers, com.couplesapp.models.ShopPurchases, com.couplesapp.models.CoupleItems, com.couplesapp.models.CoupleLook, com.couplesapp.models.ShopGifts, com.couplesapp.models.Amends, com.couplesapp.models.Wishes,
                 com.couplesapp.models.Dreams, com.couplesapp.models.Goals, com.couplesapp.models.GoalCheers, com.couplesapp.models.YearTalks,
                 com.couplesapp.models.WeekTalks, com.couplesapp.models.Adventures, com.couplesapp.models.AdventureHands, com.couplesapp.models.ThanksNotes,
-                com.couplesapp.models.GoodNews, com.couplesapp.models.ReconcileNotes
+                com.couplesapp.models.GoodNews, com.couplesapp.models.ReconcileNotes, com.couplesapp.models.LampGestures
             )
         }
         // Der frühere Zubehör-Teppich ist jetzt der Teppich „Rosé“ der Rubrik Teppiche (einmalig, ändert danach nichts mehr)

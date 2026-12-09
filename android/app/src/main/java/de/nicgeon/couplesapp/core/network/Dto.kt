@@ -61,7 +61,9 @@ data class SetMoodRequest(val mood: String)
 data class MoodResponse(
     val userId: String,
     val mood: String,
-    val updatedAt: String
+    val updatedAt: String,
+    /** Was gerade hilft (Roadmap Punkt 27): `listen`, `distract`, `tackle`, `rest` oder null */
+    val help: String? = null
 )
 
 @Serializable
@@ -332,7 +334,10 @@ data class DailyQuestion(
     val own: Boolean = false,
     val askedBy: String? = null,
     /** Eine Frage von damals (Roadmap Punkt 28): der erste Tag und, sobald ich heute geantwortet habe, die Antworten von damals */
-    val repeat: DailyRepeatInfo? = null
+    val repeat: DailyRepeatInfo? = null,
+    /** Reaktionen (Roadmap Punkt 27): meine auf die Antwort der anderen Person, ihre auf meine (`new`, `heart`, `more`) */
+    val myReaction: String? = null,
+    val partnerReaction: String? = null
 )
 
 /** Die Frage zuerst gefragt am [day]; die alten Antworten liefert der Server erst nach meiner heutigen, damit sie frisch bleibt. */
@@ -353,7 +358,9 @@ data class DailyHistoryItem(
     val own: Boolean = false,
     val askedBy: String? = null,
     /** Eine Frage von damals: der Tag, an dem sie zuerst gefragt wurde */
-    val repeatOf: String? = null
+    val repeatOf: String? = null,
+    val myReaction: String? = null,
+    val partnerReaction: String? = null
 )
 
 @Serializable

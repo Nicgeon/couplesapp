@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Symbol der Statusleiste je Art von Mitteilung (Roadmap Punkt 30), weiße Silhouette, das System färbt sie. Gutscheine: Ticket -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M4,5h16a2,2 0 0,1 2,2v3a2,2 0 0,0 0,4v3a2,2 0 0,1 -2,2H4a2,2 0 0,1 -2,-2v-3a2,2 0 0,0 0,-4V7a2,2 0 0,1 2,-2zM14.2,7h1.6v2.2h-1.6z M14.2,10.9h1.6v2.2h-1.6z M14.2,14.8h1.6v2.2h-1.6z" />
+</vector>

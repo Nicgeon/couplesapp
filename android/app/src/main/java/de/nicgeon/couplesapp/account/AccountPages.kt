@@ -67,7 +67,7 @@ import de.nicgeon.couplesapp.core.session.AppViewModel
 import de.nicgeon.couplesapp.core.session.UiPrefs
 import de.nicgeon.couplesapp.pairing.partnerLabel
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
-import de.nicgeon.couplesapp.notify.NotifChannel
+import de.nicgeon.couplesapp.notify.NotifArea
 import de.nicgeon.couplesapp.notify.NotifPrefs
 import de.nicgeon.couplesapp.notify.NotifStore
 import de.nicgeon.couplesapp.notify.applyNotifPrefs
@@ -278,7 +278,16 @@ internal fun NotificationsPage(viewModel: AppViewModel, partner: PartnerResponse
                 SwitchRow(t(R.string.offline_title), t(R.string.notif_offline_hint), prefs.offline) { update(prefs.copy(offline = it)) }
             }
             PillButton(t(R.string.account_test_mitteilung_senden), tonal = true) {
-                Notifier.post(context, NotifChannel.REMINDER, 9000, t(R.string.account_es_funktioniert), t(R.string.account_so_sehen_mitteilungen_von_eurer))
+                Notifier.post(context, NotifArea.APP, 9000, t(R.string.account_es_funktioniert), t(R.string.account_so_sehen_mitteilungen_von_eurer))
+            }
+            // Ton, Vibration und Wichtigkeit je Bereich wählt man in den Android-Einstellungen (ein Kanal je Bereich, ab Android 8)
+            if (android.os.Build.VERSION.SDK_INT >= 26) PillButton(t(R.string.notif_system_settings), tonal = true) {
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    )
+                }
             }
         }
         Text(

@@ -8,7 +8,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.i18n.t
-import de.nicgeon.couplesapp.notify.NotifChannel
+import de.nicgeon.couplesapp.notify.NotifArea
 import de.nicgeon.couplesapp.notify.NotifOpen
 import de.nicgeon.couplesapp.notify.NotifStore
 import de.nicgeon.couplesapp.notify.Notifier
@@ -59,7 +59,7 @@ class QuarrelPauseWorker(context: Context, params: WorkerParameters) : Coroutine
         val ctx = applicationContext
         if (!NotifStore(ctx).loadPrefs().quarrel) return Result.success()
         Notifier.post(
-            ctx, NotifChannel.REMINDER, QuarrelReminder.NOTIFICATION_ID, t(R.string.app_name), t(R.string.quarrel_reminder_text),
+            ctx, NotifArea.QUARREL, QuarrelReminder.NOTIFICATION_ID, t(R.string.app_name), t(R.string.quarrel_reminder_text),
             open = NotifOpen.target(WidgetTarget.QUARREL)
         )
         return Result.success()

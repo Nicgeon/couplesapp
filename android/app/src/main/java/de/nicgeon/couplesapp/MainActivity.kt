@@ -95,6 +95,8 @@ class MainActivity : ComponentActivity() {
         AppForeground.visible = true
         // Eine Umarmungs-Meldung in der Leiste ist überholt, sobald die App wieder offen ist (die Einladung steht dann in der App)
         PushHandler.cancelHug(applicationContext)
+        // Angetippte Meldungen sind weg: ein Bündel mit nur noch einer Meldung braucht keine Zusammenfassung mehr
+        de.nicgeon.couplesapp.notify.Notifier.refreshSummaries(applicationContext)
     }
 
     override fun onStop() {

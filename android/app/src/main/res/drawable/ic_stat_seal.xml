@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Symbol der Statusleiste je Art von Mitteilung (Roadmap Punkt 30), weiße Silhouette, das System färbt sie. Wochengespräch und Rückblick: Siegel -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M6,9a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M9.2,9a2.8,2.8 0 1,0 5.6,0a2.8,2.8 0 1,0 -5.6,0z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="nonZero"
+        android:pathData="M8.2,13.8L7,21.5l5,-2.5 5,2.5 -1.2,-7.7C14.7,14.6 13.4,15 12,15s-2.7,-0.4 -3.8,-1.2z" />
+</vector>

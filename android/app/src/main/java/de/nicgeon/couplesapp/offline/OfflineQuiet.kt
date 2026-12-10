@@ -10,7 +10,7 @@ import androidx.work.workDataOf
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.i18n.tPlural
-import de.nicgeon.couplesapp.notify.NotifChannel
+import de.nicgeon.couplesapp.notify.NotifArea
 import de.nicgeon.couplesapp.notify.NotifOpen
 import de.nicgeon.couplesapp.notify.NotifStore
 import de.nicgeon.couplesapp.notify.Notifier
@@ -89,7 +89,7 @@ object OfflineQuiet {
             else -> tPlural(R.plurals.offline_done_title, minutes)
         }
         val text = t(if (early) R.string.offline_end_note_early else R.string.offline_end_note)
-        Notifier.post(context, NotifChannel.REMINDER, NOTIFICATION_ID, title, text, open = NotifOpen.target(WidgetTarget.OFFLINE), silent = true, duringOffline = true)
+        Notifier.post(context, NotifArea.OFFLINE, NOTIFICATION_ID, title, text, open = NotifOpen.target(WidgetTarget.OFFLINE), silent = true, duringOffline = true)
     }
 }
 

@@ -54,7 +54,7 @@ CouplesApp soll euch im Alltag näher zusammenbringen, nicht mehr Zeit am Handy 
 - **Gemeinsam statt gegeneinander:** Was ihr pflegt, gehört euch beiden (Haustier, Zuhause). Zuneigung soll keinen Preis haben; gewetteifert wird nur im Spiel.
 - **Neues zu zweit:** Langeweile schadet Beziehungen auf Dauer mehr als Streit. Die App soll zu gemeinsamen Erlebnissen außerhalb des Bildschirms anregen.
 
-Was als Nächstes kommt, damit die App das noch besser kann (auf Gesten antworten, gute Nachrichten teilen, unterscheidbare Benachrichtigungen und mehr), steht im Plan in [`ROADMAP.md`](ROADMAP.md#langlebigkeit-plan-nach-der-recherche-november-2026).
+Was als Nächstes kommt, damit die App das noch besser kann, steht im Plan in [`ROADMAP.md`](ROADMAP.md#langlebigkeit-plan-nach-der-recherche-november-2026).
 
 ---
 
@@ -104,7 +104,9 @@ Damit die App dich meldet, wenn dein Partner etwas getan hat (Stimmung, Antwort,
 | **UnifiedPush** | Ohne Google; die Meldung läuft Ende-zu-Ende verschlüsselt | Eine Verteil-App wie [ntfy](https://ntfy.sh) installieren (und dort einen Server wählen), dann hier **UnifiedPush** wählen und die App im Dialog auswählen. |
 | **Aus** | Wenn du nur in der offenen App Neuigkeiten sehen willst | Nichts. |
 
-Tippst du auf eine Meldung, öffnet die App gleich die passende Seite (zum Beispiel das Haustier, die Frage des Tages, die Spiele oder die Berührungs-Auswahl) und nicht nur die Startseite. Danach lässt sich pro Art von Meldung einstellen, was dich erreichen soll (Stimmung, Frage des Tages, Spiele, Berührungen …) und ob Namen auf dem Sperrbildschirm erscheinen dürfen. **Tipp zum Prüfen:** Bitte deinen Partner, eine Stimmung zu setzen, während deine App geschlossen ist. Kommt nichts an, hilft Schritt [10](#10-wenn-etwas-nicht-klappt).
+Tippst du auf eine Meldung, öffnet die App gleich die passende Seite (zum Beispiel das Haustier, die Frage des Tages, die Spiele oder die Berührungs-Auswahl) und nicht nur die Startseite. Danach lässt sich pro Art von Meldung einstellen, was dich erreichen soll (Stimmung, Frage des Tages, Spiele, Berührungen …) und ob Namen auf dem Sperrbildschirm erscheinen dürfen.
+
+Jede Art von Meldung hat ihr eigenes Symbol, ihre Farbe und ein kleines Bild (die Lampe in der Farbe der Stimmung, der Kuss, das Logo des Spiels, euer Haustier …). Manches geht direkt aus der Meldung, ohne die App zu öffnen: **Kuss zurück**, **Zurückstupsen**, **Ich denk an dich** und **Füttern**. Ton und Vibration lassen sich je Bereich in den Android-Einstellungen wählen (**Konto > Mitteilungen > Ton und Vibration je Bereich**). **Tipp zum Prüfen:** Bitte deinen Partner, eine Stimmung zu setzen, während deine App geschlossen ist. Kommt nichts an, hilft Schritt [10](#10-wenn-etwas-nicht-klappt).
 
 ### 6. Der Alltag in der App
 

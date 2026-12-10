@@ -4,7 +4,11 @@ import de.nicgeon.couplesapp.core.i18n.t
 import android.content.Context
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.notify.AppForeground
-import de.nicgeon.couplesapp.notify.NotifChannel
+import de.nicgeon.couplesapp.notify.NotifArea
+import de.nicgeon.couplesapp.notify.NotifArt
+import de.nicgeon.couplesapp.notify.NotifArtInput
+import de.nicgeon.couplesapp.notify.NotifCopy
+import de.nicgeon.couplesapp.notify.NotifLook
 import de.nicgeon.couplesapp.notify.NotifOpen
 import de.nicgeon.couplesapp.widget.WidgetTarget
 import de.nicgeon.couplesapp.notify.NotifStore
@@ -109,7 +113,7 @@ object PushHandler {
      * Zustellweg steht, deshalb immer eine kurze feste Meldung, auch bei offener App. Der Inhalt wird nicht angezeigt.
      */
     fun handleUnrecognized(context: Context) {
-        Notifier.post(context, NotifChannel.VOUCHERS, ID_PUSH + 1, t(R.string.app_name), t(R.string.push_test_received))
+        Notifier.post(context, NotifArea.APP, ID_PUSH + 1, t(R.string.app_name), t(R.string.push_test_received))
     }
 
     /**
@@ -173,30 +177,63 @@ object PushHandler {
         if (!wanted || AppForeground.visible) return
         event.key?.let { if (!store.markPushSeen(it)) return }
         val isVoucher = event.type?.isVoucher != false
-        val channel = when {
-            event.isHug -> NotifChannel.HUG
-            isVoucher -> NotifChannel.VOUCHERS
-            event.type == PushEventType.STREAK_COMPLETE || event.type == PushEventType.STREAK_STATE || event.isCountdown -> NotifChannel.REMINDER
-            else -> NotifChannel.PARTNER
-        }
         // Eine eigene ID je Art: eine neue Stimmung ersetzt die alte Meldung, statt sie zu stapeln
         // (Jahrestag und eigene Termine bekommen je eine eigene Meldung, damit sie sich nicht gegenseitig ersetzen.)
         // (Eine Umarmung hat eine feste ID: die Erinnerung ersetzt die Einladung und meldet sich dabei erneut.)
         val id = if (event.isHug) ID_HUG else ID_PUSH + 10 + (event.type?.ordinal ?: 99) + if (event.isAnniversary) 100 else 0
         // Ohne Namen in der Nutzlast (unverschlüsseltes UnifiedPush) nimmt die Meldung den Namen aus dem lokalen Zwischenspeicher
         val named = if (event.name == null && !isVoucher) event.withLocalName(localPartnerName(context)) else event
+        val look = present(context, named)
         Notifier.post(
-            context, channel, id, named.title(), named.body(),
-            // Gesperrt nur die neutrale Kurzfassung, außer man hat „Namen auf dem Sperrbildschirm“ eingeschaltet
-            publicText = if (prefs.lockNames) null else t(if (isVoucher) R.string.push_voucher_public else R.string.push_public),
+            context, look.area, id, look.title, look.copy.text, bigText = look.copy.bigText,
+            // Gesperrt nur die neutrale Kurzfassung der Art, außer man hat „Namen auf dem Sperrbildschirm“ eingeschaltet
+            publicText = if (prefs.lockNames) null else t(NotifLook.publicTextOf(event)),
             publicTitle = t(R.string.app_name),
             open = openFor(event),
             showOnLockScreen = prefs.lockNames,
             timeoutMs = if (event.isHug) HUG_TIMEOUT_MS else 0,
-            actionLabel = if (event.isHug) t(R.string.hug_join) else null,
+            actions = NotifLook.actionsOf(event),
             // Zusammen offline: „ist dabei“ kommt trotz der gerade begonnenen Ruhe an, das frühere Ende meldet sich still
             silent = event.type == PushEventType.OFFLINE && event.action == "ended",
-            duringOffline = event.type == PushEventType.OFFLINE
+            duringOffline = event.type == PushEventType.OFFLINE,
+            largeIcon = look.largeIcon,
+            bigPicture = look.bigPicture
         )
+    }
+
+    /** Wie die Meldung aussieht: Bereich, Titel (Name fett), Text und Bilder. */
+    private class Presented(val area: NotifArea, val title: CharSequence, val copy: NotifCopy, val largeIcon: android.graphics.Bitmap?, val bigPicture: android.graphics.Bitmap?)
+
+    /**
+     * Baut Titel, Text und Bilder aus der Meldung und dem, was die App schon weiß (eigene Stimmung, Haustier, Look des Paars), alles aus dem
+     * Zwischenspeicher ohne Netz. Scheitert etwas davon, bleibt die Meldung lesbar, nur ohne Bild.
+     */
+    private suspend fun present(context: Context, event: PushEvent): Presented {
+        val app = context.applicationContext
+        val area = NotifLook.areaOf(event)
+        val db = runCatching { de.nicgeon.couplesapp.core.data.AppDatabase.getInstance(app) }.getOrNull()
+        val pet = if (area == NotifArea.PET) runCatching { db?.petDao()?.get() }.getOrNull() else null
+        val myMood = if (area == NotifArea.MOOD) runCatching { db?.moodDao()?.observe(de.nicgeon.couplesapp.mood.MOOD_OWNER_SELF)?.first()?.moodId }.getOrNull() else null
+        val partnerMood = event.mood ?: if (area == NotifArea.GESTURE) runCatching { db?.moodDao()?.observe(de.nicgeon.couplesapp.mood.MOOD_OWNER_PARTNER)?.first()?.moodId }.getOrNull() else null
+        val sentence = NotifLook.sentenceOf(event, pet?.name)
+        val copy = if (event.isCountdown) NotifCopy(event.title(), sentence)
+        else NotifLook.layout(sentence, NotifLook.detailOf(event, de.nicgeon.couplesapp.mood.knownMoodLabel(myMood), pet?.hunger), event.name, t(NotifLook.publicTextOf(event)))
+        val look = if (pet != null) runCatching { de.nicgeon.couplesapp.points.ShopLook(de.nicgeon.couplesapp.widget.WidgetStore(app).load().look) }.getOrNull() else null
+        val art = NotifArtInput(
+            area = area, action = event.action, gameKind = event.kind?.takeIf { area == NotifArea.GAME }, partnerMood = partnerMood, myMood = myMood,
+            petSpecies = pet?.species, petLook = look ?: de.nicgeon.couplesapp.points.ShopLook.Default, petPhase = pet?.phase ?: de.nicgeon.couplesapp.pet.PetPhase.ADULT,
+            days = NotifLook.countdownDays(event), badge = NotifLook.badgeOf(event, sentence), partnerName = event.name
+        )
+        val large = NotifArt.largeIcon(app, art)
+        val big = if (NotifLook.hasBigPicture(event)) NotifArt.bigPicture(app, art) else null
+        return Presented(area, boldName(copy.title, event.name), copy, large, big)
+    }
+
+    /** Der Name im Titel fett („**Ben** fühlt sich verliebt“). */
+    private fun boldName(title: String, name: String?): CharSequence {
+        val range = NotifLook.nameRange(title, name) ?: return title
+        return android.text.SpannableString(title).apply {
+            setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), range.first, range.last + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
     }
 }

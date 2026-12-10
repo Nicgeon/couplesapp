@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Symbol der Statusleiste je Art von Mitteilung (Roadmap Punkt 30), weiße Silhouette, das System färbt sie. Streak und Erinnerungen: Blatt -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M5,19C5,10 11,4 20,4c0,9 -6,15 -15,15z M6.4,18.2L16.2,8.4l0.8,0.8L7.2,19z" />
+</vector>

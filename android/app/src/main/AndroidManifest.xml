@@ -68,6 +68,9 @@
         <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="vouchers" />
 
+        <!-- Schaltflächen der Mitteilungen, die ohne die App wirken (Kuss zurück, Füttern); nur die App selbst löst sie aus -->
+        <receiver android:name=".notify.NotifActionReceiver" android:exported="false" />
+
         <receiver
             android:name=".widget.MoodWidgetReceiver"
             android:exported="false"

@@ -267,6 +267,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Wie viele Danke-Zettel an mich noch gefaltet im Glas liegen (Heute-Karte, Glas, Verteiler); geladen beim Start und bei jeder Meldung dazu. */
     var thanksUnread by mutableStateOf(0)
 
+    /** Lebendige Möbel: was Pinnwand, Rucksack, Glas und Ideenglas im Zuhause zeigen (null, solange noch nicht geladen); siehe `rememberHomeScene`. */
+    var homeScene by mutableStateOf<de.nicgeon.couplesapp.home.HomeScene?>(null)
+
     /** Wie viele gute Nachrichten an mich noch auf meine Antwort warten (Heute-Karte, Verteiler); geladen beim Start und bei jeder Meldung dazu. */
     var goodNewsWaiting by mutableStateOf(0)
 
@@ -732,6 +735,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         weekTalk = null
         adventureWaiting = 0
         thanksUnread = 0
+        homeScene = null
         goodNewsWaiting = 0
         quarrelWaiting = 0
         gestures = null

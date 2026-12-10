@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -38,8 +39,8 @@ import de.nicgeon.couplesapp.thanks.drawThanksJar
 import kotlin.math.min
 
 /**
- * Die Küche (Entwurf „Wohnzimmer und Küche“): Kühlschrank mit dem Zettel der Frage des Tages, Dankbarkeitsglas und Ideenglas (Listen) auf der Arbeitsplatte,
- * Küchentisch mit dem Geschenk (Gutscheine, ein Gegenstand genügt) und die Tür zurück ins Wohnzimmer. Gleiche Entwurfsmaße wie das Wohnzimmer.
+ * Die Küche (Entwurf „Wohnzimmer und Küche“): Kühlschrank mit dem Zettel der Frage des Tages, Pinnwand, Dankbarkeitsglas und Ideenglas (Listen) auf der
+ * Arbeitsplatte, Küchentisch mit den Päckchen (Gutscheine) und dem Spielbrett, die Tür zurück ins Wohnzimmer. Gleiche Entwurfsmaße wie das Wohnzimmer.
  */
 @Composable
 fun KitchenScene(
@@ -100,40 +101,83 @@ fun KitchenScene(
             description = if (state.dailyOpen) t(R.string.daily_note_open) else t(R.string.kitchen_fridge_desc), onClick = use("fridge", onFridge)
         ) { withTransform({ translate(-12f, -268f) }) { drawFridge(extras, state.dailyOpen, notePulse) } }
 
-        // Pinnwand zwischen Fenster und Arbeitsplatte: Träume und Ziele
+        // Lebendige Möbel: was sich seit dem letzten Stand verändert hat, bewegt sich einmal (neuer Zettel, Stern, neue Idee); dazu ab und zu eine kleine
+        // Bewegung im Leerlauf. Die Werte werden nur beim Zeichnen gelesen, dann zeichnet sich nur das eine Möbel neu.
+        val scene = state.scene
+        val motion = rememberLivelyMotion(scene)
+        val ch = motion.changes
+
+        // Pinnwand zwischen Fenster und Arbeitsplatte: Träume und Ziele (ein neuer Traum pendelt am Pin aus, ein angefeuertes Ziel bekommt einen Stern)
+        val boardBeat = rememberIdleBeat(scene != null, 7_000, 13_000, 1_400)
         RoomObject(
             BOARD_X - 6f, BOARD_Y - 4f, BOARD_W + 12f, BOARD_H + 8f, s, originX, originY,
-            description = t(R.string.dreams_board_desc), onClick = use("board", onBoard)
-        ) { withTransform({ translate(-(BOARD_X - 6f), -(BOARD_Y - 4f)) }) { drawCorkboard(extras.isDark) } }
-
-        // Ideenglas auf der Arbeitsplatte: gemeinsame Listen
-        RoomObject(
-            328f, 408f, 62f, 64f, s, originX, originY,
-            description = t(R.string.lists_home_desc), onClick = use("jar", onJar)
+            description = LivelyTexts.describe(t(R.string.dreams_board_desc), LivelyTexts.board(scene?.board)), onClick = use("board", onBoard)
         ) {
-            withTransform({ translate(-328f, -408f) }) {
-                withTransform({ translate(306f, 404f); scale(0.86f, 0.86f, pivot = Offset.Zero) }) { drawIdeaJar(extras, caveat, jarLabel) }
+            translate(6f, 4f) {
+                drawLivelyBoard(
+                    extras.isDark,
+                    BoardLook(
+                        scene?.board ?: SceneBoard(), arrive = motion.dream.progress(ch.newDream, scene), cheer = motion.cheer.progress(ch.cheer, scene),
+                        idle = boardBeat.value, idleNote = boardBeat.count, loaded = scene != null
+                    )
+                )
             }
         }
 
-        // Dankbarkeitsglas auf der Arbeitsplatte, links vor dem Ideenglas (kommt nach der Pinnwand, deren unteren Rand der Korken überdeckt)
+        // Ideenglas auf der Arbeitsplatte: gemeinsame Listen (so viele Zettel wie offene Ideen, eine neue fällt hinein)
+        val ideaBeat = rememberIdleBeat((scene?.ideas ?: 0) > 0, 10_000, 18_000, 1_100)
+        RoomObject(
+            328f, 408f, 62f, 64f, s, originX, originY,
+            description = LivelyTexts.describe(t(R.string.lists_home_desc), LivelyTexts.ideas(scene?.ideas)), onClick = use("jar", onJar)
+        ) {
+            withTransform({ translate(-328f, -408f) }) {
+                withTransform({ translate(306f, 404f); scale(0.86f, 0.86f, pivot = Offset.Zero) }) {
+                    drawIdeaJar(extras, caveat, jarLabel, ideas = scene?.ideas ?: 0, drop = motion.idea.progress(ch.newIdea, scene), wobble = ideaBeat.value)
+                }
+            }
+        }
+
+        // Dankbarkeitsglas auf der Arbeitsplatte, links vor dem Ideenglas (kommt nach der Pinnwand, deren unteren Rand der Korken überdeckt);
+        // es füllt sich mit den Zetteln, ein neuer fällt hinein, und solange einer an mich gefaltet ist, wackelt der Korken öfter
+        val unread = state.thanksUnread > 0 || (scene?.thanks?.unread ?: 0) > 0
+        val jarBeat = rememberIdleBeat(true, if (unread) 4_000 else 9_000, if (unread) 6_500 else 16_000, 1_200)
         RoomObject(
             THANKS_JAR_X, THANKS_JAR_Y, de.nicgeon.couplesapp.thanks.JAR_W, de.nicgeon.couplesapp.thanks.JAR_H, s, originX, originY,
-            description = if (state.thanksUnread > 0) t(R.string.thanks_jar_scene_new, state.partnerName) else t(R.string.thanks_jar_scene),
+            description = LivelyTexts.describe(
+                if (unread) t(R.string.thanks_jar_scene_new, state.partnerName) else t(R.string.thanks_jar_scene),
+                scene?.thanks?.let { t(SceneLogic.jarFill(it.notes).text) }
+            ),
             onClick = use("thanks", onThanks), pulseKey = state.thanksUnread
-        ) { drawThanksJar(extras.isDark, state.thanksUnread > 0) }
+        ) {
+            drawThanksJar(
+                extras.isDark, unread, papers = SceneLogic.jarPapers(scene?.thanks?.notes ?: 0), drop = motion.note.progress(ch.newNote, scene), wobble = jarBeat.value
+            )
+        }
 
-        // Küchentisch mit zwei Stühlen und dem Geschenk: Gutscheine
+        // Küchentisch mit zwei Stühlen und den Päckchen: Gutscheine (je offenem Gutschein an mich ein Päckchen, wartet einer auf mich, steht der Deckel offen)
+        val giftBeat = rememberIdleBeat(state.giftsOpen > 0, if (state.giftConfirm) 4_000 else 8_000, if (state.giftConfirm) 6_000 else 14_000, 900)
+        val cake = state.deco.stage >= 3
         RoomObject(
             40f, 576f, 310f, 172f, s, originX, originY,
-            description = t(R.string.kitchen_table_desc), onClick = use("table", onTable)
-        ) { withTransform({ translate(-40f, -576f) }) { drawKitchenTable(extras.isDark, cake = state.deco.stage >= 3) } }
+            description = LivelyTexts.describe(t(R.string.kitchen_table_desc), LivelyTexts.gifts(state.giftsOpen, state.giftConfirm)), onClick = use("table", onTable)
+        ) {
+            withTransform({ translate(-40f, -576f) }) {
+                drawKitchenTable(extras.isDark, cake = cake)
+                // Am Jahrestag rücken die Päckchen nach links, damit der Kuchen daneben Platz hat
+                translate(95f + (if (cake) 76f else 100f), 622f + 22f) { drawLivelyGifts(extras.isDark, state.giftsOpen, state.giftConfirm, giftBeat.value) }
+            }
+        }
 
-        // Spielbrett auf dem Küchentisch, links neben dem Geschenk: Minispiele (kommt nach dem Tisch, damit ein Tippen hier das Brett trifft)
+        // Spielbrett auf dem Küchentisch, links neben den Päckchen: Minispiele (kommt nach dem Tisch, damit ein Tippen hier das Brett trifft).
+        // Eine Einladung liegt als Umschlag darauf, bin ich dran, schwebt mein Stein, ist die andere Person dran, steht eine Sanduhr daneben.
+        val board = state.gameBoard
+        val hover = rememberLoop(board == BoardGame.MY_TURN, 2_400)
+        val turnBeat = rememberIdleBeat(board == BoardGame.THEIR_TURN, 6_000, 10_000, 1_200)
+        val gameBeat = rememberIdleBeat(board == BoardGame.IDLE || board == BoardGame.INVITE, if (board == BoardGame.INVITE) 4_000 else 10_000, if (board == BoardGame.INVITE) 6_000 else 18_000, 900)
         RoomObject(
             98f, 596f, 66f, 62f, s, originX, originY,
-            description = t(R.string.games_board_desc), onClick = use("games", onGames)
-        ) { withTransform({ translate(-98f, -596f) }) { drawGameBoard(extras.isDark) } }
+            description = LivelyTexts.describe(t(R.string.games_board_desc), LivelyTexts.games(board, state.partnerName)), onClick = use("games", onGames)
+        ) { withTransform({ translate(-98f, -596f) }) { translate(95f, 622f) { drawLivelyGameBoard(extras.isDark, board, hover.value, turnBeat.value, gameBeat.value) } } }
 
         // Am Jahrestag selbst: Schild „n Jahre“ über der Tür und Konfetti mit Herzen (feststehend); der Kuchen steht auf dem Tisch
         val plaqueText = remember(state.deco.years) { if (state.deco.years >= 1) tPlural(R.plurals.countdown_deco_years, state.deco.years) else "" }
@@ -162,27 +206,6 @@ private const val KITCHEN_FLOOR_Y = 570f
 /** Das Dankbarkeitsglas (Ursprung in Entwurfskoordinaten): auf der Arbeitsplatte links, der Körper bei x 260 bis 298, unten auf der Platte (y 456). */
 internal const val THANKS_JAR_X = 256f
 internal const val THANKS_JAR_Y = 396f
-
-/** Ein kleines Spielbrett (4 × 4 Felder, ein rotes und ein gelbes Teil) auf der linken Tischhälfte; steht für die Minispiele. Der Tisch beginnt bei (95, 622). */
-private fun DrawScope.drawGameBoard(dark: Boolean) {
-    val k = KitchenColors(dark)
-    withTransform({ translate(95f, 622f) }) {
-        // Platte in Schrägsicht: hinten schmaler als vorn, wie die Tischplatte (Oberfläche von y = 12 bis 32)
-        drawPath(Path().apply { moveTo(25f, 10f); lineTo(64f, 10f); lineTo(70.5f, 30f); lineTo(18.5f, 30f); close() }, k.dusk)
-        for (r in 0 until 4) for (c in 0 until 4) {
-            val w = 9.2f + r * 0.8f
-            val x0 = 26f - r * 1.6f + c * w
-            val y0 = 11f + r * 4.7f
-            drawPath(
-                Path().apply { moveTo(x0 + 0.4f, y0); lineTo(x0 + w - 0.4f, y0); lineTo(x0 + w - 0.4f + 0.2f, y0 + 4.5f); lineTo(x0 + 0.4f - 0.2f, y0 + 4.5f); close() },
-                if ((r + c) % 2 == 0) k.rose else k.honey, alpha = 0.92f
-            )
-        }
-        // Zwei Spielsteine
-        drawCircle(Color(0xFFD9547E), 4f, Offset(36f, 17f)); drawCircle(Color.White, 1.2f, Offset(34.8f, 15.8f), alpha = 0.5f)
-        drawCircle(Color(0xFF7A52D6), 4.4f, Offset(52f, 25f)); drawCircle(Color.White, 1.2f, Offset(50.8f, 23.8f), alpha = 0.5f)
-    }
-}
 
 private class KitchenColors(dark: Boolean) {
     val tile1 = if (dark) Color(0xFF33285E) else Color(0xFFF3E6F7)
@@ -329,47 +352,6 @@ internal const val BOARD_Y = 340f
 internal const val BOARD_W = 120f
 internal const val BOARD_H = 62f
 
-/**
- * Die Pinnwand (Entwurf „Träume und Ziele“): Holzrahmen, Kork und vier angepinnte Zettel, einer davon ein Foto. Feststehend, ohne Bewegung.
- * Gezeichnet in Entwurfskoordinaten (die Szene verschiebt und skaliert).
- */
-internal fun DrawScope.drawCorkboard(dark: Boolean) {
-    val k = KitchenColors(dark)
-    val cork = if (dark) Color(0xFFA87A4A) else Color(0xFFDDAE73)
-    val corkDot = if (dark) Color(0xFF8E6338) else Color(0xFFC99A60)
-    val paper = if (dark) 0.92f else 1f
-    val x = BOARD_X; val y = BOARD_Y
-    rr(Color.Black, x + 2f, y + 4f, BOARD_W, BOARD_H, 7f, alpha = if (dark) 0.3f else 0.12f)
-    rr(k.wood, x, y, BOARD_W, BOARD_H, 7f)
-    rr(cork, x + 5f, y + 5f, BOARD_W - 10f, BOARD_H - 10f, 4f)
-    for ((dx, dy) in listOf(12f to 10f, 30f to 52f, 56f to 14f, 80f to 54f, 104f to 12f, 94f to 38f, 38f to 40f, 14f to 40f)) drawCircle(corkDot, 1.2f, Offset(x + dx, y + dy))
-    // Zettel in Rosé mit Zeilen
-    withTransform({ rotate(-5f, Offset(x + 26f, y + 24f)) }) {
-        rr(Color(0xFFFBE3EA), x + 11f, y + 10f, 30f, 25f, 2f, alpha = paper)
-        for ((i, w) in listOf(20f, 15f, 18f).withIndex()) drawLine(k.rose.copy(alpha = 0.7f), Offset(x + 15f, y + 17f + i * 5f), Offset(x + 15f + w, y + 17f + i * 5f), 1.5f, StrokeCap.Round)
-    }
-    drawCircle(k.rose, 3f, Offset(x + 26f, y + 11f))
-    // Foto (Polaroid) mit Himmel, Sonne und Hügel
-    withTransform({ rotate(4f, Offset(x + 62f, y + 30f)) }) {
-        rr(Color.White, x + 46f, y + 9f, 32f, 37f, 2f, alpha = paper)
-        rr(Color(0xFFBFD8F0), x + 49f, y + 12f, 26f, 21f)
-        drawCircle(Color(0xFFFBE7A8), 3.5f, Offset(x + 68f, y + 18f))
-        drawPath(Path().apply { moveTo(x + 49f, y + 33f); lineTo(x + 58f, y + 25f); lineTo(x + 65f, y + 30f); lineTo(x + 75f, y + 23f); lineTo(x + 75f, y + 33f); close() }, Color(0xFF4F8A66))
-    }
-    drawCircle(k.primary, 3f, Offset(x + 62f, y + 10f))
-    // Zettel in Salbei
-    withTransform({ rotate(-3f, Offset(x + 98f, y + 28f)) }) {
-        rr(Color(0xFFE1F1E8), x + 85f, y + 12f, 26f, 29f, 2f, alpha = paper)
-        for ((i, w) in listOf(18f, 12f, 16f).withIndex()) drawLine(k.sage.copy(alpha = 0.75f), Offset(x + 89f, y + 20f + i * 5f), Offset(x + 89f + w, y + 20f + i * 5f), 1.5f, StrokeCap.Round)
-    }
-    drawCircle(k.honey, 3f, Offset(x + 98f, y + 13f))
-    // kleiner Merkzettel unten links
-    withTransform({ rotate(6f, Offset(x + 24f, y + 46f)) }) {
-        rr(Color(0xFFFFF3DD), x + 12f, y + 39f, 24f, 14f, 2f, alpha = paper)
-        drawLine(Color(0xFFB9741A), Offset(x + 16f, y + 46f), Offset(x + 31f, y + 46f), 1.5f, StrokeCap.Round)
-    }
-}
-
 /** Kühlschrank (Entwurf, 92 x 290) mit Magneten und dem Zettel der Frage des Tages. */
 private fun DrawScope.drawFridge(e: CouplesExtras, dailyOpen: Boolean, pulse: Float) {
     val k = KitchenColors(e.isDark)
@@ -393,7 +375,7 @@ private fun DrawScope.drawFridge(e: CouplesExtras, dailyOpen: Boolean, pulse: Fl
     }
 }
 
-/** Küchentisch (Entwurf): Holzplatte mit Beinen und Querstreben, zwei Stühle in Seitenansicht, darauf das Geschenk (und am Jahrestag der Kuchen). */
+/** Küchentisch (Entwurf): Holzplatte mit Beinen und Querstreben, zwei Stühle in Seitenansicht, der Läufer (und am Jahrestag der Kuchen); die Päckchen zeichnet [drawLivelyGifts]. */
 private fun DrawScope.drawKitchenTable(dark: Boolean, cake: Boolean = false) {
     val k = KitchenColors(dark)
     withTransform({ translate(95f, 622f) }) {
@@ -419,17 +401,7 @@ private fun DrawScope.drawKitchenTable(dark: Boolean, cake: Boolean = false) {
         rr(k.wood, 18f, 86f, 164f, 5f, 2f)
         // Läufer
         drawPath(Path().apply { moveTo(70f, 12f); lineTo(130f, 12f); lineTo(134f, 32f); lineTo(66f, 32f); close() }, k.rose, alpha = 0.35f)
-        // Das Geschenk steht für die Gutscheine (ein Gegenstand genügt): mittig auf dem Läufer, am Jahrestag etwas nach links gerückt, damit der Kuchen daneben Platz hat
-        val giftX = if (cake) 76f else 100f
-        withTransform({ translate(giftX - 20f, 22f - 38f); scale(1.2f, 1.2f, pivot = Offset(20f, 38f)) }) {
-            rr(k.rose, 0f, 12f, 40f, 26f, 3f); rr(Color.White, 16f, 12f, 8f, 26f, alpha = 0.5f)
-            rr(k.honey, -3f, 2f, 46f, 12f, 3f); rr(Color.White, 16f, 2f, 8f, 12f, alpha = 0.5f)
-            drawPath(Path().apply {
-                moveTo(20f, 2f); cubicTo(12f, -10f, 0f, -2f, 10f, 4f)
-                moveTo(20f, 2f); cubicTo(28f, -10f, 40f, -2f, 30f, 4f)
-            }, k.rose, style = Stroke(3f, cap = StrokeCap.Round))
-        }
-        // Am Jahrestag selbst: der Kuchen rechts neben dem Geschenk
+        // Am Jahrestag selbst: der Kuchen rechts neben den Päckchen
         if (cake) withTransform({ translate(140f - 22f, 24f - 40f); scale(1.2f, 1.2f, pivot = Offset(22f, 40f)) }) { drawCake(dark) }
     }
 }

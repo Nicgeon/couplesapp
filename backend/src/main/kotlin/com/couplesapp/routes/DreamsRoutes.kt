@@ -143,6 +143,10 @@ private fun yearTalkOf(a: DreamAccess, viewer: UUID): YearTalkDto {
     }
 }
 
+/** Ob das Jahresgespräch gerade dran und noch nicht geführt ist (für die Rosette an der Pinnwand im Zuhause). */
+fun yearTalkDue(userId: UUID, p: PartnerInfo): Boolean =
+    yearTalkOf(DreamAccess(p.coupleId, p.partnerId, p.anniversaryDate, p.pairedAt), userId).let { it.due && !it.done }
+
 private fun dreamsOf(userId: UUID, a: DreamAccess): DreamsOverview {
     val rows = transaction { Dreams.select { Dreams.coupleId eq a.coupleId }.orderBy(Dreams.createdAt, SortOrder.ASC).toList() }
     val cdIds = rows.mapNotNull { it[Dreams.countdownId] }

@@ -2606,11 +2606,11 @@
     <string name="thanks_from">von %1$s</string>
     <string name="thanks_from_me">von dir</string>
     <string name="thanks_list_subtitle">Ein kurzes Danke, ganz ohne Anlass</string>
-    <string name="thanks_jar_scene">Dankbarkeitsglas auf dem Kühlschrank</string>
-    <string name="thanks_jar_scene_new">Dankbarkeitsglas auf dem Kühlschrank, ein neuer Zettel von %1$s</string>
+    <string name="thanks_jar_scene">Dankbarkeitsglas auf der Arbeitsplatte</string>
+    <string name="thanks_jar_scene_new">Dankbarkeitsglas auf der Arbeitsplatte, ein neuer Zettel von %1$s</string>
     <string name="tag_thanks">Danke-Glas</string>
     <string name="today_thanks_title">%1$s hat dir einen Danke-Zettel geschrieben</string>
-    <string name="today_thanks_sub">Er liegt im Glas auf dem Kühlschrank</string>
+    <string name="today_thanks_sub">Er liegt im Glas auf der Arbeitsplatte</string>
     <string name="push_thanks_generic">Neues im Dankbarkeitsglas</string>
     <string name="push_thanks_note">%1$s hat dir einen Danke-Zettel geschrieben</string>
     <string name="push_thanks_heart">%1$s hat sich über deinen Zettel gefreut</string>
@@ -3040,4 +3040,46 @@
         <item quantity="other">%d Meldungen</item>
     </plurals>
     <string name="notif_public_photos">Neues zu euren Fotos</string>
+    <!-- Lebendige Möbel: Stand der Möbel für Bildschirmleser und Listenansicht (Satzteile, beginnen klein) -->
+    <string name="lively_board_empty">noch leer</string>
+    <plurals name="lively_board_dreams">
+        <item quantity="one">ein Traum angepinnt</item>
+        <item quantity="other">%1$d Träume angepinnt</item>
+    </plurals>
+    <string name="lively_board_planned">einer mit Termin</string>
+    <string name="lively_board_lived">Erlebtes als Foto</string>
+    <string name="lively_board_cheered">ein Ziel wurde heute angefeuert</string>
+    <string name="lively_board_year">das Jahresgespräch ist dran</string>
+    <string name="lively_pack_slack">nichts geplant</string>
+    <string name="lively_pack_packed">gepackt für euer nächstes Abenteuer</string>
+    <string name="lively_pack_today">gepackt, heute geht’s los</string>
+    <plurals name="lively_pack_days">
+        <item quantity="one">gepackt, morgen geht’s los</item>
+        <item quantity="other">gepackt, in %1$d Tagen geht’s los</item>
+    </plurals>
+    <plurals name="lively_pack_patches">
+        <item quantity="one">ein Aufnäher für Erlebtes</item>
+        <item quantity="other">%1$d Aufnäher für Erlebtes</item>
+    </plurals>
+    <string name="lively_jar_empty">das Glas ist noch leer</string>
+    <string name="lively_jar_few">ein paar Zettel im Glas</string>
+    <string name="lively_jar_half">das Glas ist halb voll</string>
+    <string name="lively_jar_full">das Glas ist voll</string>
+    <plurals name="lively_ideas">
+        <item quantity="one">eine offene Idee im Glas</item>
+        <item quantity="other">%1$d offene Ideen im Glas</item>
+    </plurals>
+    <string name="lively_ideas_full">das Glas ist voller Ideen</string>
+    <plurals name="lively_candle_left">
+        <item quantity="one">noch eine Minute</item>
+        <item quantity="other">noch %1$d Minuten</item>
+    </plurals>
+    <plurals name="lively_gifts">
+        <item quantity="one">ein offener Gutschein für dich</item>
+        <item quantity="other">%1$d offene Gutscheine für dich</item>
+    </plurals>
+    <string name="lively_gifts_confirm">ein Gutschein wartet auf deine Bestätigung</string>
+    <string name="lively_games_invite">%1$s lädt dich zu einem Spiel ein</string>
+    <string name="lively_games_my_turn">du bist dran</string>
+    <string name="lively_games_their_turn">%1$s ist dran</string>
 </resources>

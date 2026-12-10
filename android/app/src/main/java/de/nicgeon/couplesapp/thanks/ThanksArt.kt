@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -108,32 +109,58 @@ private fun DrawScope.drawBow(c: Color, x: Float, y: Float, k: Float) {
 internal const val JAR_W = 48f
 internal const val JAR_H = 62f
 
-internal fun DrawScope.drawThanksJar(dark: Boolean, unread: Boolean) {
+/** Plätze der Zettel im Glas, von unten nach oben (Lage, Papier, Neigung); das Glas füllt sich in dieser Reihenfolge. */
+private val JAR_SPOTS = listOf(
+    Triple(7f to 47f, "rose", -15f), Triple(19f to 48f, "honey", 10f), Triple(30f to 46f, "sage", -8f),
+    Triple(10f to 40f, "lilac", 12f), Triple(22f to 40f, "sky", -5f), Triple(31f to 38f, "rose", 9f),
+    Triple(7f to 32f, "honey", 6f), Triple(18f to 32f, "sage", -11f), Triple(29f to 30f, "lilac", 4f),
+    Triple(12f to 24f, "sky", -7f), Triple(24f to 24f, "rose", 12f), Triple(17f to 17f, "honey", -4f)
+)
+
+/**
+ * [papers]: so viele Zettel liegen sichtbar im Glas (0 bis 12, siehe `SceneLogic.jarPapers`; nie eine Zahl), [unread]: ein neuer Zettel an mich lehnt außen.
+ * [drop]: der oberste Zettel fällt gerade hinein (0 = oben, 1 = liegt), der Korken hebt sich dafür. [wobble]: Schlag im Leerlauf (der Korken wackelt,
+ * der Zettel außen wippt).
+ */
+internal fun DrawScope.drawThanksJar(dark: Boolean, unread: Boolean, papers: Int = 7, drop: Float = 1f, wobble: Float = 0f) {
     val glass = if (dark) Color(0x47C9D6F0) else Color(0xB3FFFFFF)
     val stroke = if (dark) Color(0xFF7C70B8) else Color(0xFFB9AEDB)
     val rose = if (dark) Color(0xFFF28BA8) else Color(0xFFD9547E)
-    // Lage wie im Entwurf: Körper bei x 4 bis 42, y 20 bis 60 (in der Szene 80 bis 118 und 236 bis 276)
+    // Körper bei x 4 bis 42, y 20 bis 60
     drawOval(Color.Black.copy(alpha = 0.16f), Offset(1f, 57f), Size(44f, 6f))
     drawRoundRect(glass, Offset(4f, 20f), Size(38f, 40f), CornerRadius(9f))
-    listOf(Triple(8f to 46f, "rose", -15f), Triple(21f to 48f, "honey", 10f), Triple(31f to 43f, "sage", -8f), Triple(12f to 35f, "lilac", 12f),
-        Triple(24f to 35f, "sky", -5f), Triple(14f to 25f, "honey", 6f), Triple(28f to 26f, "rose", -10f)).forEach { (pos, color, tilt) ->
-        val (x, y) = pos
-        rotate(tilt, Offset(x + 6f, y + 4f)) {
+    val n = papers.coerceIn(0, JAR_SPOTS.size)
+    for (i in 0 until n) {
+        val (pos, color, tilt) = JAR_SPOTS[i]
+        val x = pos.first
+        var y = pos.second
+        if (i == n - 1 && drop < 1f) {
+            // Der neue Zettel fällt vom Hals bis an seinen Platz (wird zum Ende langsamer)
+            val k = ((drop - 0.12f) / 0.7f).coerceIn(0f, 1f)
+            y = 4f + (y - 4f) * (1f - (1f - k) * (1f - k))
+        }
+        rotate(tilt + if (i == n - 1 && drop < 1f) 40f * (1f - drop) else 0f, Offset(x + 6f, y + 4f)) {
             drawRoundRect(paperColor(color, dark), Offset(x, y), Size(12f, 8f), CornerRadius(1.5f))
             drawRoundRect(stroke, Offset(x, y), Size(12f, 8f), CornerRadius(1.5f), style = Stroke(0.7f))
         }
     }
-    drawHeart(rose, 29f, 55.5f, 2.5f)
+    if (n >= 3) drawHeart(rose, 29f, 55.5f, 2.5f)
     drawRoundRect(stroke, Offset(4f, 20f), Size(38f, 40f), CornerRadius(9f), style = Stroke(1.5f))
     drawLine(Color.White.copy(alpha = if (dark) 0.35f else 0.85f), Offset(8f, 25f), Offset(8f, 53f), 2f)
     drawRoundRect(glass, Offset(9f, 13f), Size(28f, 8f), CornerRadius(3f))
     drawRoundRect(stroke, Offset(9f, 13f), Size(28f, 8f), CornerRadius(3f), style = Stroke(1.5f))
-    drawRoundRect(CORK, Offset(11f, 4f), Size(24f, 10f), CornerRadius(3f))
-    drawRoundRect(CORK_EDGE, Offset(11f, 4f), Size(24f, 10f), CornerRadius(3f), style = Stroke(1.2f))
+    // Korken: hebt sich, solange ein Zettel hineinfällt, und wackelt im Leerlauf kurz
+    val lift = if (drop < 1f) (if (drop < 0.12f) drop / 0.12f else if (drop > 0.85f) (1f - drop) / 0.15f else 1f) else 0f
+    rotate(-18f * lift + 5f * de.nicgeon.couplesapp.home.damped(wobble, 2f), Offset(11f, 14f)) {
+        translate(0f, -5f * lift) {
+            drawRoundRect(CORK, Offset(11f, 4f), Size(24f, 10f), CornerRadius(3f))
+            drawRoundRect(CORK_EDGE, Offset(11f, 4f), Size(24f, 10f), CornerRadius(3f), style = Stroke(1.2f))
+        }
+    }
     drawBow(rose, 23f, 17f, 0.34f)
     if (unread) {
         // Ein neuer Zettel lehnt außen am Glas
-        rotate(12f, Offset(42f, 44f)) {
+        rotate(12f + 4f * de.nicgeon.couplesapp.home.damped(wobble, 1.5f), Offset(42f, 52f)) {
             drawRoundRect(paperColor("rose", dark), Offset(36f, 34f), Size(13f, 18f), CornerRadius(2f))
             drawRoundRect(rose, Offset(36f, 34f), Size(13f, 18f), CornerRadius(2f), style = Stroke(1.2f))
             drawHeart(rose, 42.5f, 43f, 2.6f)

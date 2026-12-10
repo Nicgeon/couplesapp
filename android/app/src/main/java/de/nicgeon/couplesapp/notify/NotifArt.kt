@@ -152,7 +152,7 @@ internal object NotifArt {
             }
             NotifArea.ADVENTURE -> {
                 val k = w * 0.7f / BACKPACK_H
-                translate((w - BACKPACK_W * k) / 2f, (w - BACKPACK_H * k) / 2f) { scale(k, k, pivot = Offset.Zero) { drawBackpack(false, false) } }
+                translate((w - BACKPACK_W * k) / 2f, (w - BACKPACK_H * k) / 2f) { scale(k, k, pivot = Offset.Zero) { drawBackpack(false, de.nicgeon.couplesapp.home.PackView(packed = true, card = true)) } }
             }
             NotifArea.POINTS -> {
                 val k = w * 0.76f / 110f

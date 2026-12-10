@@ -262,6 +262,16 @@ Handy-weg-Zeit zu zweit (Roadmap Punkt 29). Tabelle `offline_times` (fragende un
 
 Je Paar bleiben die letzten 200 Einträge. Rate-Limits: 60 Schreibvorgänge je Stunde, 240 Abrufe je zehn Minuten und Person. Export: `offline.json` (wer gefragt hat, Dauer, Stand, Beginn, Ende, Minuten zusammen, wer früher beendet hat). Löschen: `deleteOfflineData` bei Konto- und Paarlöschung. Prüfen: `OfflineMathTest`, `e2e/offline_e2e.py` (verlegt die laufende Zeit mit `debug offline --back` zurück).
 
+## Lebendige Möbel (Zuhause)
+
+Ein Abruf für das Zuhause der App: was Pinnwand, Rucksack, Dankbarkeitsglas und Ideenglas zeigen (wie voll sie sind und was wartet). Nur Arten, Stände und gedeckelte Mengen, nie Titel oder Texte; Rechnung in `HomeSceneMath` (`routes/HomeSceneMath.kt`, getestet in `HomeSceneMathTest`), Zusammentragen in `routes/HomeSceneRoutes.kt`. Speichert nichts, deshalb kein Eintrag in Export und Löschung. Spiele, Gutscheine (BonBon) und das Teelicht kennt die App schon aus ihren eigenen Abrufen.
+
+| Aufruf | Zweck |
+|---|---|
+| `GET /home/scene` | `board` (`dreams`: Arten der neuesten sechs offenen Träume, ältester zuerst; `planned`: Stelle des ersten mit Termin, sonst -1; `lived`: erlebte, höchstens 2; `goal`: ein offenes Ziel; `cheered`: heute angefeuert; `yearTalk`: Jahresgespräch dran und nicht geführt), `pack` (`waiting`: ein Vorschlag der anderen Person wartet auf mich; `accepted`; `days`: Tage bis zum nächsten Termin eines angenommenen, sonst null; `patches`: Arten der erlebten, je Art einmal, höchstens 6), `thanks` (`notes`: Zettel im Glas, höchstens 40; `unread`: gefaltete an mich), `ideas` (offene Einträge aller Listen, höchstens 10). Ohne Partner 400 |
+
+Rate-Limit: 120 Abrufe je zehn Minuten und Person. Prüfen: `HomeSceneMathTest`, `e2e/scene_e2e.py`.
+
 ## Wenn’s knirscht
 
 Streithilfe (Roadmap Punkt 26): Auszeit nehmen, versöhnen, sanft anfangen (das Letzte nur auf dem Gerät). Tabelle `reconcile_notes`, Regeln in `QuarrelMath` (`routes/QuarrelRoutes.kt`, getestet in `QuarrelMathTest`). Bewusst ohne Punkte, ohne Streak und ohne Ereignisprotokoll: nichts davon erscheint im Rückblick, in der Zeitleiste oder einer Statistik. Laufende Auszeiten liegen nur im Speicher, bis sie vorbei sind (nach einem Neustart weg; die Erinnerung am Ende stellt jedes Handy selbst). Meldungen tragen nie einen Text, nur feste Bausteine.

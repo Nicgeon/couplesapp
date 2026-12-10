@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.PathEffect
@@ -144,7 +145,17 @@ data class RoomState(
     val myHelp: String? = null,
     val partnerHelp: String? = null,
     /** Zusammen offline (Roadmap Punkt 29): die Kerze auf dem Regal brennt, solange die Zeit läuft */
-    val offlineLit: Boolean = false
+    val offlineLit: Boolean = false,
+    /** Lebendige Möbel: Stand von Pinnwand, Rucksack, Glas und Ideenglas (null = noch nicht geladen, dann wie leer) */
+    val scene: HomeScene? = null,
+    /** Was auf dem Spielbrett liegt (Einladung, ich bin dran, die andere Person ist dran) */
+    val gameBoard: BoardGame = BoardGame.IDLE,
+    /** Offene Gutscheine an mich als Päckchen auf dem Tisch (0 bis 3) und ob einer auf meine Bestätigung wartet */
+    val giftsOpen: Int = 0,
+    val giftConfirm: Boolean = false,
+    /** Wie viel vom Teelicht noch übrig ist (1 = gerade angezündet) und die Minuten bis zum Ende */
+    val offlineLeft: Float = 1f,
+    val offlineMinutesLeft: Int? = null
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
@@ -285,18 +296,35 @@ fun LivingRoomScene(
 
         // Regal (Quiz) und Sessel mit Haustier
         RoomObject(14f, 380f, 112f, 210f, s, originX, originY, description = t(R.string.common_quiz), onClick = use("shelf", onShelf)) { drawShelf(extras) }
-        // Abenteuer: ein gepackter Rucksack vor der rechten Ecke des Regals, neben der offenen Tür
+        // Abenteuer: der Rucksack vor der rechten Ecke des Regals, neben der offenen Tür. Schlaff ohne Plan, eine Karte steckt heraus, wenn ein Vorschlag
+        // auf mich wartet (dann wippt er öfter), prall gepackt für ein angenommenes Abenteuer (hüpft einmal, wenn es dazukommt), Aufnäher für Erlebtes
+        val pack = SceneLogic.pack(state.scene?.pack, state.adventureWaiting)
+        val packMotion = rememberLivelyMotion(state.scene)
+        val packBeat = rememberIdleBeat(true, if (pack.card) 3_500 else 9_000, if (pack.card) 5_000 else 15_000, 900)
         RoomObject(
             BACKPACK_X, BACKPACK_Y, de.nicgeon.couplesapp.adventure.BACKPACK_W + 4f, de.nicgeon.couplesapp.adventure.BACKPACK_H, s, originX, originY,
-            description = if (state.adventureWaiting > 0) t(R.string.adventure_pack_desc_waiting, state.partnerName) else t(R.string.adventure_pack_desc),
+            description = LivelyTexts.describe(t(R.string.adventure_pack_desc), LivelyTexts.pack(pack, state.partnerName)),
             onClick = use("backpack", onBackpack), pulseKey = state.adventureWaiting
-        ) { drawBackpack(extras.isDark, state.adventureWaiting > 0) }
-        // Zusammen offline: ein Teelicht oben auf dem Regal; es brennt still, solange ihr offline seid (die Tippfläche ist mit 50 × 48 größer als die Zeichnung)
+        ) {
+            val packed = packMotion.pack.progress(packMotion.changes.packed, state.scene)
+            // Wippen im Leerlauf (mit Karte stärker) und ein Hüpfer beim Packen
+            val sway = (if (pack.card) 5f else 3f) * damped(packBeat.value, 2f)
+            translate(0f, -6f * hop(if (packed < 1f) packed else 0f)) { drawBackpack(extras.isDark, pack, sway) }
+        }
+        // Zusammen offline: ein Teelicht oben auf dem Regal; es brennt still, solange ihr offline seid, wiegt die Flamme langsam und brennt herunter
+        // (die Tippfläche ist mit 50 × 48 größer als die Zeichnung)
+        val flame = rememberLoop(state.offlineLit, 3_000)
         RoomObject(
             CANDLE_CX - 25f, CANDLE_BOTTOM - 46f, 50f, 48f, s, originX, originY,
-            description = if (state.offlineLit) t(R.string.offline_candle_desc_lit) else t(R.string.offline_candle_desc, state.partnerName),
+            description = LivelyTexts.describe(
+                if (state.offlineLit) t(R.string.offline_candle_desc_lit) else t(R.string.offline_candle_desc, state.partnerName),
+                LivelyTexts.candle(state.offlineLit, state.offlineMinutesLeft)
+            ),
             onClick = use("candle", onCandle), pulseKey = state.offlineLit
-        ) { drawTeaLight(25f, 46f, CANDLE_SCALE, state.offlineLit, extras.isDark) }
+        ) {
+            val sway = if (state.offlineLit) 4f * kotlin.math.sin(flame.value * 2f * Math.PI.toFloat()) else 0f
+            drawTeaLight(25f, 46f, CANDLE_SCALE, state.offlineLit, extras.isDark, left = state.offlineLeft, sway = sway)
+        }
         RoomObject(CHAIR_X, 430f, 140f, 200f, s, originX, originY,
             description = state.petName?.let { t(R.string.home_haustier, it, petMoodWord(state.petPose)) } ?: t(R.string.common_haustier),
             onClick = use("chair", onChair)
@@ -524,7 +552,7 @@ internal fun DrawScope.drawLivingRoomStill(
     withTransform({ translate(6f, 104f) }) { drawLamp(e, du.shade, du.on, state.look.lamp) }
     withTransform({ translate(272f, 104f) }) { drawLamp(e, ben.shade, ben.on, state.look.lamp) }
     withTransform({ translate(14f, 380f) }) { drawShelf(e) }
-    drawTeaLight(CANDLE_CX, CANDLE_BOTTOM, CANDLE_SCALE, state.offlineLit, e.isDark)
+    drawTeaLight(CANDLE_CX, CANDLE_BOTTOM, CANDLE_SCALE, state.offlineLit, e.isDark, left = state.offlineLeft)
     withTransform({ translate(CHAIR_X, 430f) }) { drawChairModel(state.look.chair, e) }
     petImage?.let {
         drawImage(it, dstOffset = IntOffset(PET_X.roundToInt(), (PET_Y + chairPetDy(state.look.chair)).roundToInt()), dstSize = androidx.compose.ui.unit.IntSize(PET_SIZE.roundToInt(), PET_SIZE.roundToInt()))
@@ -1017,8 +1045,16 @@ private fun DrawScope.drawBird(e: CouplesExtras, rotationDeg: Float, facingRight
     }
 }
 
-/** Ideenglas mit bunten Zetteln und Herz (Entwurf „Listen-Objekt“, Variante C, ca. 60 x 56); steht neben dem Teppich. */
-internal fun DrawScope.drawIdeaJar(e: CouplesExtras, font: android.graphics.Typeface?, label: String) {
+/** Plätze der Zettel im Ideenglas (Versatz von der Mitte, Höhe) und ihre Neigung, von unten nach oben. */
+private val IDEA_SPOTS = listOf(-20f to 60f, 20f to 60f, -12f to 43f, 12f to 44f, 0f to 37f, -21f to 51f, 21f to 51f, -6f to 30f, 16f to 31f, -18f to 32f)
+private val IDEA_ROTS = listOf(-14f, 8f, -6f, 18f, -12f, 10f, -20f, 6f, 14f, -8f)
+
+/**
+ * Ideenglas mit bunten Zetteln (Entwurf „Listen-Objekt“, Variante C, ca. 60 x 56). Lebendige Möbel: so viele Zettel wie offene Einträge in euren Listen
+ * ([ideas], höchstens zehn), leer mit einem kleinen Herz, wenn alles erledigt ist; [drop] lässt den neuesten hineinfallen (0 = oben, 1 = liegt),
+ * [wobble] ist ein Schlag im Leerlauf (der Deckel wackelt kurz).
+ */
+internal fun DrawScope.drawIdeaJar(e: CouplesExtras, font: android.graphics.Typeface?, label: String, ideas: Int = 5, drop: Float = 1f, wobble: Float = 0f) {
     val dark = e.isDark
     val glass = (if (dark) Color(0xFF6F8FB5) else Color(0xFFDDEFF5)).copy(alpha = 0.55f)
     val glassEdge = if (dark) Color(0xFF9DBBDD) else Color(0xFF9CC9D8)
@@ -1035,22 +1071,28 @@ internal fun DrawScope.drawIdeaJar(e: CouplesExtras, font: android.graphics.Type
         lineTo(82f, 68f); quadraticBezierTo(90f, 68f, 90f, 62f); lineTo(90f, 40f); quadraticBezierTo(90f, 28f, 86f, 22f); close()
     }
     drawPath(body, glass)
-    // Zettel im Glas: (Farbe, dx, y, Drehung)
-    listOf(Triple(0, -18f, 36f), Triple(1, 8f, 30f), Triple(2, -6f, 46f), Triple(3, 12f, 50f), Triple(0, -14f, 56f)).forEachIndexed { i, (c, dx, y) ->
-        val rot = listOf(-18f, 14f, -6f, 22f, 10f)[i]
+    // Zettel im Glas von unten nach oben, so viele wie offene Ideen (die ersten vier so, dass das Etikett sie nicht verdeckt)
+    val n = ideas.coerceIn(0, IDEA_SPOTS.size)
+    for (i in 0 until n) {
+        val (dx, y0) = IDEA_SPOTS[i]
+        val y = if (i == n - 1 && drop < 1f) 14f + (y0 - 14f) * (1f - (1f - drop) * (1f - drop)) else y0
+        val rot = IDEA_ROTS[i] + if (i == n - 1 && drop < 1f) 50f * (1f - drop) else 0f
         withTransform({ translate(60f + dx, y); rotate(rot, Offset.Zero) }) {
-            drawRoundRect(notes[c], Offset(-8f, -6f), Size(16f, 12f), CornerRadius(1.5f))
+            drawRoundRect(notes[i % 4], Offset(-8f, -6f), Size(16f, 12f), CornerRadius(1.5f))
             drawLine(ink.copy(alpha = 0.35f), Offset(-5f, -2f), Offset(5f, -2f), 1f, StrokeCap.Round)
             drawLine(ink.copy(alpha = 0.35f), Offset(-5f, 2f), Offset(2f, 2f), 1f, StrokeCap.Round)
         }
     }
-    drawPath(Path().apply { heart(60f, 40f, 1.5f) }, rose)
+    if (n == 0) drawPath(Path().apply { heart(60f, 40f, 1.5f) }, rose.copy(alpha = 0.55f))
     drawPath(body, glassEdge, style = Stroke(2f))
     drawPath(Path().apply { moveTo(36f, 30f); quadraticBezierTo(34f, 44f, 35f, 60f) }, Color.White.copy(alpha = 0.6f), style = Stroke(3f, cap = StrokeCap.Round))
-    // Deckel
-    drawRoundRect(lid, Offset(33f, 12f), Size(54f, 11f), CornerRadius(3.5f))
-    drawRoundRect(Color.White.copy(alpha = 0.3f), Offset(33f, 12f), Size(54f, 3.5f), CornerRadius(1.7f))
-    drawRoundRect(lidDark.copy(alpha = 0.6f), Offset(33f, 19.5f), Size(54f, 3.5f), CornerRadius(1.7f))
+    // Deckel: hebt sich, solange ein Zettel hineinfällt, und wackelt im Leerlauf kurz
+    val lift = if (drop < 1f) (if (drop < 0.12f) drop / 0.12f else if (drop > 0.85f) (1f - drop) / 0.15f else 1f) else 0f
+    withTransform({ translate(0f, -4f * lift); rotate(-14f * lift + 3f * damped(wobble, 2f), Offset(33f, 22f)) }) {
+        drawRoundRect(lid, Offset(33f, 12f), Size(54f, 11f), CornerRadius(3.5f))
+        drawRoundRect(Color.White.copy(alpha = 0.3f), Offset(33f, 12f), Size(54f, 3.5f), CornerRadius(1.7f))
+        drawRoundRect(lidDark.copy(alpha = 0.6f), Offset(33f, 19.5f), Size(54f, 3.5f), CornerRadius(1.7f))
+    }
     // Etikett
     withTransform({ rotate(-3f, Offset(60f, 55f)) }) {
         drawRoundRect(paper, Offset(46f, 49f), Size(28f, 13f), CornerRadius(2f))

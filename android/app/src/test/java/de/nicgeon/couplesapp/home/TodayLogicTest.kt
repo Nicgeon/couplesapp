@@ -54,7 +54,7 @@ class TodayLogicTest {
         val e = todayEntries(ben.copy(thanksUnread = 1)).single()
         assertEquals(TodayKind.THANKS, e.kind)
         assertEquals("Ben hat dir einen Danke-Zettel geschrieben", e.title)
-        assertEquals("Er liegt im Glas auf dem Kühlschrank", e.sub)
+        assertEquals("Er liegt im Glas auf der Arbeitsplatte", e.sub)
         assertEquals(1, e.room)
         // mehrere Zettel: trotzdem nur ein Eintrag, ohne Zahl
         assertEquals(listOf(TodayKind.THANKS), kinds(ben.copy(thanksUnread = 3)))

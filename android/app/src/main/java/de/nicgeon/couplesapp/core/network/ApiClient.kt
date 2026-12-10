@@ -592,6 +592,9 @@ class ApiClient(
     /** Offene Frage, laufende und zuletzt beendete Zeit. */
     suspend fun offline(token: String): Result<de.nicgeon.couplesapp.offline.OfflineOverview> = runCatching { client.get("$baseUrl/offline") { auth(token) }.body() }
 
+    /** Lebendige Möbel: Stände von Pinnwand, Rucksack, Glas und Ideenglas (nur Arten und Mengen). */
+    suspend fun homeScene(token: String): Result<de.nicgeon.couplesapp.home.HomeScene> = runCatching { client.get("$baseUrl/home/scene") { auth(token) }.body() }
+
     /** Die andere Person fragen (30, 60 oder 90 Minuten); eine eigene offene Frage wird ersetzt. */
     suspend fun askOffline(token: String, minutes: Int): Result<de.nicgeon.couplesapp.offline.OfflineOverview> = runCatching {
         client.post("$baseUrl/offline") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.offline.OfflineRequest(minutes)) }.body()

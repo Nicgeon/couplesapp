@@ -66,6 +66,7 @@ object Texts {
             "Noch keine Stimmung gesetzt" to "No mood set yet",
             "Kein Partner verknüpft" to "No partner linked",
             "Du brauchst einen verknüpften Partner für Punkte" to "You need a linked partner for points",
+            "Du brauchst einen verknüpften Partner für das Zuhause" to "You need a linked partner for your home",
             "Ungültige Art der Buchung" to "Invalid kind of booking",
             "Die Punkte müssen zwischen 1 und 100 liegen" to "The points must be between 1 and 100",
             "Der Grund darf höchstens 60 Zeichen lang sein" to "The reason can be at most 60 characters long",

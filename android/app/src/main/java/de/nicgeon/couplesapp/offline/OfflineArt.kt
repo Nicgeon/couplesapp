@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,15 +45,21 @@ private fun candleColors(dark: Boolean) = if (dark) CandleColors(
  * Zeichnet das Teelicht mit dem Fuß bei ([cx], [bottom]) in der Größe [scale] (1 = 24 × 34 Einheiten). [lit]: die Flamme brennt und ein stiller
  * Schein liegt dahinter; aus steht nur das Glas mit der Kerze da.
  */
-fun DrawScope.drawTeaLight(cx: Float, bottom: Float, scale: Float, lit: Boolean, dark: Boolean) {
+/**
+ * Das Teelicht in Entwurfskoordinaten (Mitte des Fußes bei [cx], unten bei [bottom]). [left]: wie viel der Offline-Zeit noch bleibt (1 gerade angezündet):
+ * das Wachs brennt herunter. [sway]: Neigung der Flamme in Grad (sie wiegt sich langsam, ohne Flackern und ohne heller zu werden).
+ */
+fun DrawScope.drawTeaLight(cx: Float, bottom: Float, scale: Float, lit: Boolean, dark: Boolean, left: Float = 1f, sway: Float = 0f) {
     val c = candleColors(dark)
     translate(cx - CANDLE_W / 2f * scale, bottom - CANDLE_H * scale) {
         scale(scale, scale, pivot = Offset.Zero) {
+            // Das Wachs sinkt mit der verbleibenden Zeit (oben bei y 18, fast herunter bei 26)
+            val top = 18f + (1f - left.coerceIn(0f, 1f)) * 8f
             if (lit) {
-                // Schein: ein weicher Kreis um die Flamme, ohne Bewegung
+                // Schein: ein weicher Kreis um die Flamme, gleich hell, wandert nur mit dem Wachs
                 drawCircle(
-                    Brush.radialGradient(listOf(c.glow.copy(alpha = if (dark) 0.42f else 0.34f), c.glow.copy(alpha = 0f)), center = Offset(12f, 12f), radius = 22f),
-                    radius = 22f, center = Offset(12f, 12f)
+                    Brush.radialGradient(listOf(c.glow.copy(alpha = if (dark) 0.42f else 0.34f), c.glow.copy(alpha = 0f)), center = Offset(12f, top - 6f), radius = 22f),
+                    radius = 22f, center = Offset(12f, top - 6f)
                 )
             }
             // Fuß aus Holz
@@ -60,12 +67,12 @@ fun DrawScope.drawTeaLight(cx: Float, bottom: Float, scale: Float, lit: Boolean,
             // Glas
             drawRoundRect(c.glass, Offset(3f, 14f), Size(18f, 18f), CornerRadius(3f))
             // Kerze im Glas: Wachs mit rosé Rand
-            drawRoundRect(c.wax, Offset(5f, 18f), Size(14f, 12f), CornerRadius(2f))
-            drawRoundRect(c.rim, Offset(5f, 18f), Size(14f, 2.4f), CornerRadius(1.2f))
+            drawRoundRect(c.wax, Offset(5f, top), Size(14f, 30f - top), CornerRadius(2f))
+            drawRoundRect(c.rim, Offset(5f, top), Size(14f, 2.4f), CornerRadius(1.2f))
             drawRoundRect(c.glassEdge, Offset(3f, 14f), Size(18f, 18f), CornerRadius(3f), style = Stroke(1.2f))
             // Docht
-            drawLine(WICK, Offset(12f, 18.2f), Offset(12f, 14.8f), strokeWidth = 1.2f)
-            if (lit) {
+            drawLine(WICK, Offset(12f, top + 0.2f), Offset(12f, top - 3.2f), strokeWidth = 1.2f)
+            if (lit) rotate(sway, Offset(12f, top - 3f)) { translate(0f, top - 18f) {
                 val outer = Path().apply {
                     moveTo(12f, 3f); cubicTo(14.8f, 6.6f, 15.6f, 9.6f, 15.2f, 11.6f); cubicTo(14.8f, 13.6f, 13.4f, 14.8f, 12f, 14.8f)
                     cubicTo(10.6f, 14.8f, 9.2f, 13.6f, 8.8f, 11.6f); cubicTo(8.4f, 9.6f, 9.2f, 6.6f, 12f, 3f); close()
@@ -76,7 +83,7 @@ fun DrawScope.drawTeaLight(cx: Float, bottom: Float, scale: Float, lit: Boolean,
                     cubicTo(11.4f, 13.9f, 10.8f, 13.3f, 10.5f, 12.2f); cubicTo(10.2f, 11f, 10.6f, 9.4f, 12f, 7.6f); close()
                 }
                 drawPath(inner, FLAME_INNER)
-            }
+            } }
             // Lichtkante am Glas
             drawLine(Color.White.copy(alpha = if (dark) 0.25f else 0.7f), Offset(5.4f, 16.5f), Offset(5.4f, 27f), strokeWidth = 1f)
         }

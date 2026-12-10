@@ -182,7 +182,7 @@ fun RoomList(
         )
         ListLink(
             title = t(R.string.thanks_title),
-            subtitle = if (state.thanksUnread > 0) t(R.string.thanks_new_from, state.partnerName) else t(R.string.thanks_list_subtitle),
+            subtitle = LivelyTexts.subtitle(LivelyTexts.jar(state.scene?.thanks, state.thanksUnread, state.partnerName), t(R.string.thanks_list_subtitle)),
             icon = Icons.AutoMirrored.Outlined.StickyNote2,
             family = MoodFamily.AFFECTION,
             dark = extras.isDark,
@@ -190,7 +190,7 @@ fun RoomList(
         )
         ListLink(
             title = t(R.string.lists_title),
-            subtitle = t(R.string.lists_home_subtitle),
+            subtitle = LivelyTexts.subtitle(LivelyTexts.ideas(state.scene?.ideas), t(R.string.lists_home_subtitle)),
             icon = Icons.AutoMirrored.Outlined.ListAlt,
             family = MoodFamily.CALM,
             dark = extras.isDark,
@@ -198,7 +198,7 @@ fun RoomList(
         )
         ListLink(
             title = t(R.string.dreams_title),
-            subtitle = t(R.string.dreams_list_subtitle),
+            subtitle = LivelyTexts.subtitle(LivelyTexts.board(state.scene?.board), t(R.string.dreams_list_subtitle)),
             icon = Icons.Outlined.PushPin,
             family = MoodFamily.AFFECTION,
             dark = extras.isDark,
@@ -206,7 +206,8 @@ fun RoomList(
         )
         ListLink(
             title = t(R.string.adventure_title),
-            subtitle = if (state.adventureWaiting > 0) t(R.string.today_adventure_title, state.partnerName) else t(R.string.adventure_list_subtitle),
+            subtitle = if (state.scene == null && state.adventureWaiting == 0) t(R.string.adventure_list_subtitle)
+            else LivelyTexts.subtitle(LivelyTexts.pack(SceneLogic.pack(state.scene?.pack, state.adventureWaiting), state.partnerName), t(R.string.adventure_list_subtitle)),
             icon = Icons.Outlined.Backpack,
             family = MoodFamily.JOY,
             dark = extras.isDark,
@@ -214,7 +215,8 @@ fun RoomList(
         )
         ListLink(
             title = t(R.string.offline_title),
-            subtitle = if (state.offlineLit) t(R.string.offline_running_title) else t(R.string.offline_list_subtitle),
+            subtitle = if (state.offlineLit) LivelyTexts.candle(true, state.offlineMinutesLeft)?.let { "${t(R.string.offline_running_title)}, $it" } ?: t(R.string.offline_running_title)
+            else t(R.string.offline_list_subtitle),
             icon = de.nicgeon.couplesapp.offline.OfflineIcons.Candle,
             family = MoodFamily.JOY,
             dark = extras.isDark,
@@ -265,7 +267,7 @@ fun RoomList(
         )
         ListLink(
             title = t(R.string.games_title),
-            subtitle = t(R.string.games_list_subtitle),
+            subtitle = LivelyTexts.subtitle(LivelyTexts.games(state.gameBoard, state.partnerName), t(R.string.games_list_subtitle)),
             icon = Icons.Outlined.SportsEsports,
             family = MoodFamily.WONDER,
             dark = extras.isDark,
@@ -273,7 +275,7 @@ fun RoomList(
         )
         ListLink(
             title = t(R.string.common_gutscheine),
-            subtitle = t(R.string.home_verschenken_einloesen_bestaetigen),
+            subtitle = LivelyTexts.subtitle(LivelyTexts.gifts(state.giftsOpen, state.giftConfirm), t(R.string.home_verschenken_einloesen_bestaetigen)),
             icon = Icons.Outlined.ConfirmationNumber,
             family = MoodFamily.JOY,
             dark = extras.isDark,

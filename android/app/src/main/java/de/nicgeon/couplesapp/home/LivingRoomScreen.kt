@@ -200,6 +200,15 @@ fun LivingRoomScreen(
     // Nach einem belastenden Gefühl: „Was hilft dir gerade?“ (null = zu; sonst das Gefühl, für das gefragt wird)
     var helpFor by remember { mutableStateOf<String?>(null) }
 
+    // Lebendige Möbel: Pinnwand, Rucksack, Glas und Ideenglas zeigen ihren Stand (GET /home/scene); Spiele, Gutscheine und Kerze kennt die App schon
+    val homeScene = rememberHomeScene(viewModel, token)
+    val openGames = rememberOpenGames(viewModel, token)
+    LaunchedEffect(token) { runCatching { viewModel.voucherRepository.restore() } }
+    val vouchers = viewModel.voucherRepository.vouchers.collectAsState(initial = emptyList()).value
+    val vouchersToConfirm = vouchers.count { it.can.confirm }
+    val (giftsOpen, giftConfirm) = remember(vouchers) { SceneLogic.gifts(vouchers) }
+    val offlineMinutesLeft = offlineRun?.let { de.nicgeon.couplesapp.offline.OfflineLogic.minutesLeft(it, offlineNow) }
+
     val state = RoomState(
         myMoodId = myMoodId,
         partnerMoodId = partnerMoodId,
@@ -229,7 +238,13 @@ fun LivingRoomScreen(
         thanksUnread = viewModel.thanksUnread,
         myHelp = myHelp,
         partnerHelp = partnerHelp,
-        offlineLit = offlineRun != null
+        offlineLit = offlineRun != null,
+        scene = homeScene,
+        gameBoard = openGames.board,
+        giftsOpen = giftsOpen,
+        giftConfirm = giftConfirm,
+        offlineLeft = offlineRun?.let { SceneLogic.candleLeft(offlineMinutesLeft ?: 0, it.minutes) } ?: 1f,
+        offlineMinutesLeft = offlineMinutesLeft
     )
     // Eine Geste der anderen Person wartet auf meine Antwort: Karte auf der Startseite (Szene unten, Liste oben)
     val waitingGesture = de.nicgeon.couplesapp.gesture.GestureLogic.waiting(viewModel.gestures)
@@ -245,9 +260,6 @@ fun LivingRoomScreen(
     }
 
     // „Heute“: was gerade offen ist, nach Rangfolge (nur Zustände und Zahlen, nie Inhalte)
-    val openGames = rememberOpenGames(viewModel, token)
-    LaunchedEffect(token) { runCatching { viewModel.voucherRepository.restore() } }
-    val vouchersToConfirm = viewModel.voucherRepository.vouchers.collectAsState(initial = emptyList()).value.count { it.can.confirm }
     val todayOn = viewModel.ui.todayCard
     val nextCountdown = calendar as? CountdownCalendar.Next
     val entries = todayEntries(
@@ -262,7 +274,7 @@ fun LivingRoomScreen(
             thanksUnread = viewModel.thanksUnread,
             goodNewsWaiting = viewModel.goodNewsWaiting,
             quarrelWaiting = viewModel.quarrelWaiting,
-            offlineMinutesLeft = offlineRun?.let { de.nicgeon.couplesapp.offline.OfflineLogic.minutesLeft(it, offlineNow) }
+            offlineMinutesLeft = offlineMinutesLeft
         )
     )
     var showToday by remember { mutableStateOf(false) }
@@ -686,7 +698,10 @@ internal fun rememberDailyStatus(viewModel: AppViewModel, token: String): DailyS
 internal fun rememberDailyOpen(viewModel: AppViewModel, token: String): Boolean = rememberDailyStatus(viewModel, token).open
 
 /** Offene Spiele für die Heute-Karte: Einladungen an mich und Partien, in denen ich dran bin; [kind] nur, wenn es genau eine solche Partie gibt. */
-internal class OpenGames(val invites: Int = 0, val turns: Int = 0, val kind: String? = null)
+internal class OpenGames(val invites: Int = 0, val turns: Int = 0, val kind: String? = null, val waiting: Int = 0) {
+    /** Was auf dem Spielbrett in der Küche liegt. */
+    val board: BoardGame get() = SceneLogic.gameBoard(invites, turns, waiting)
+}
 
 /** Holt die offenen Spiele beim Betreten der Startseite und bei jeder Spiele-Meldung neu. */
 @androidx.compose.runtime.Composable
@@ -697,7 +712,8 @@ internal fun rememberOpenGames(viewModel: AppViewModel, token: String): OpenGame
             viewModel.apiClient.games(token).onSuccess { r ->
                 val invited = r.games.filter { it.invitesMe }
                 val myTurn = r.games.filter { it.isActive && it.turnMine }
-                open = OpenGames(invited.size, myTurn.size, (invited + myTurn).singleOrNull()?.kind)
+                val waiting = r.games.count { (it.isActive && !it.turnMine) || (it.isInvited && it.seat == 0) }
+                open = OpenGames(invited.size, myTurn.size, (invited + myTurn).singleOrNull()?.kind, waiting)
             }
         }
         load()

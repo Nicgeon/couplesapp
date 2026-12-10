@@ -417,6 +417,11 @@ Was eine Beziehung auf Dauer lebendig hält und wie CouplesApp dabei abschneidet
 - Eigene Kanäle je Bereich, damit sich Ton und Vibration in den Android-Einstellungen je Art wählen lassen; Meldungen derselben Art werden gebündelt.
 - Bleibt: neutrale Kurzfassung auf dem Sperrbildschirm (`NotifPrefs.lockNames`), keine Inhalte in der Nutzlast, nichts Blinkendes; Farbe nie allein, immer mit Symbol und Text.
 
+### Lebendige Möbel (M, Design) – ✅ umgesetzt
+**Wunsch des Nutzers (10.12.2026):** Die Möbel sollen zeigen, wie voll etwas ist, was da ist und was gerade möglich ist, gern mit Bewegung. Entscheidungen: alle sieben Möbel, „Mehr Bewegung“ (auch ohne Veränderung ab und zu eine kleine Bewegung).
+
+**Stand (10.12.2026):** Die Pinnwand trägt je offenem Traum einen Zettel in der Farbe seiner Art (bis sechs), einer mit Termin hat einen Kalenderzettel, Erlebtes hängt als Polaroid, ein offenes Ziel als Zielscheibe (mit Stern, wenn heute angefeuert), die Rosette zeigt das Jahresgespräch; leer ein freier Platz mit Plus. Der Rucksack ist schlaff ohne Plan, eine Karte steckt heraus, wenn ein Vorschlag wartet, prall gepackt mit Schlafsack und Anhänger (Tage bis zum Termin, am Tag selbst ein Herz) für ein angenommenes Abenteuer, Aufnäher je erlebter Art. Das Dankbarkeitsglas füllt sich mit den Zetteln (erst einzeln, voll bei 40), das Ideenglas zeigt die offenen Ideen der Listen (leer ein Herz). Das Teelicht brennt während „Zusammen offline“ herunter. Auf dem Küchentisch je offenem Gutschein an mich ein Päckchen (bis drei, ein offener Deckel, wenn einer auf meine Bestätigung wartet, sonst ein Umschlag), auf dem Spielbrett ein Umschlag bei einer Einladung, ein schwebender Stein, wenn ich dran bin, eine Sanduhr, wenn die andere Person dran ist. Bewegung bei Veränderungen (Zettel fällt ins Glas, Traum pendelt am Pin, Stern, Rucksack hüpft) und ab und zu im Leerlauf (Korken wackelt, Rucksack wippt, Zettel wippt, Flamme wiegt sich), ruhig und gedämpft, nichts blinkt; „Bewegung reduzieren“ hält alles still. Bildschirmleser und Listenansicht nennen den Stand in Worten („3 Träume angepinnt, einer mit Termin“, „das Glas ist halb voll“), nie Inhalte und nie Zahlen je Person. Backend `GET /home/scene` (speichert nichts), Spiele, Gutscheine und Kerze aus den Abrufen der App.
+
 ## Bekannte Probleme
 
 _Zurzeit keine offenen Probleme._

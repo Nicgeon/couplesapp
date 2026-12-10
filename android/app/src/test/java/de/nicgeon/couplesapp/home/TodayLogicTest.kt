@@ -26,10 +26,10 @@ class TodayLogicTest {
         val all = ben.copy(
             gameInvites = 1, gameTurns = 1, dailyOpen = true, petName = "Mimi", petStatus = "HUNGRY", plantWilt = 1, reviewNew = true,
             vouchersToConfirm = 1, countdownDays = 0, countdownName = "Urlaub", yearTalkYears = 3, weekTalkWaiting = true, adventureWaiting = 1,
-            thanksUnread = 2, goodNewsWaiting = 1, quarrelWaiting = 1
+            thanksUnread = 2, goodNewsWaiting = 1, quarrelWaiting = 1, offlineMinutesLeft = 30
         )
         assertEquals(
-            listOf(TodayKind.QUARREL, TodayKind.GOOD_NEWS, TodayKind.GAME, TodayKind.DAILY, TodayKind.THANKS, TodayKind.PET, TodayKind.STREAK, TodayKind.REVIEW, TodayKind.WEEK_TALK, TodayKind.ADVENTURE, TodayKind.YEAR_TALK, TodayKind.VOUCHER, TodayKind.COUNTDOWN),
+            listOf(TodayKind.OFFLINE, TodayKind.QUARREL, TodayKind.GOOD_NEWS, TodayKind.GAME, TodayKind.DAILY, TodayKind.THANKS, TodayKind.PET, TodayKind.STREAK, TodayKind.REVIEW, TodayKind.WEEK_TALK, TodayKind.ADVENTURE, TodayKind.YEAR_TALK, TodayKind.VOUCHER, TodayKind.COUNTDOWN),
             kinds(all)
         )
         assertEquals(TodayKind.entries, kinds(all))
@@ -79,6 +79,16 @@ class TodayLogicTest {
         assertEquals(-1, e.room)
         assertEquals(listOf(TodayKind.QUARREL), kinds(ben.copy(quarrelWaiting = 3)))
         assertTrue(todayEntries(ben.copy(quarrelWaiting = 0)).isEmpty())
+    }
+
+    @Test fun `eine laufende Offline-Zeit steht ganz vorn im Wohnzimmer, mit den Minuten`() {
+        val e = todayEntries(ben.copy(offlineMinutesLeft = 42, quarrelWaiting = 1)).first()
+        assertEquals(TodayKind.OFFLINE, e.kind)
+        assertEquals("Ihr seid offline", e.title)
+        assertEquals("noch 42 Minuten · die Kerze brennt", e.sub)
+        assertEquals(0, e.room)
+        assertEquals("noch 1 Minute · die Kerze brennt", todayEntries(ben.copy(offlineMinutesLeft = 1)).single().sub)
+        assertTrue(todayEntries(ben.copy(offlineMinutesLeft = null)).isEmpty())
     }
 
     @Test fun `das Jahresgespraech steht in der Kueche mit den Jahren`() {

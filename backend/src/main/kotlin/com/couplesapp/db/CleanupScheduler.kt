@@ -46,7 +46,8 @@ object CleanupScheduler {
         Job("countdowns", "Countdowns") { com.couplesapp.routes.countdownTickAll() },
         Job("games", "Alte Spiele aufräumen") { com.couplesapp.routes.deleteStaleGames() },
         Job("stories", "Abgelaufene Video-Stories löschen") { com.couplesapp.routes.expireStories() },
-        Job("pauses", "Abgelaufene Auszeiten vergessen") { com.couplesapp.routes.sweepQuarrelPauses() }
+        Job("pauses", "Abgelaufene Auszeiten vergessen") { com.couplesapp.routes.sweepQuarrelPauses() },
+        Job("offline", "Abgelaufene Offline-Zeiten abschließen") { com.couplesapp.routes.finishDueOffline() }
     )
 
     /** Führt die Arbeiten einmal aus ([keys] null = alle); gibt die Namen der ausgeführten zurück. */

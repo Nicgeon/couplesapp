@@ -110,6 +110,7 @@ fun HomeScreen(viewModel: AppViewModel) {
             de.nicgeon.couplesapp.widget.WidgetTarget.THANKS -> TAB_THANKS
             de.nicgeon.couplesapp.widget.WidgetTarget.GOOD_NEWS -> TAB_GOOD_NEWS.also { viewModel.requestGoodNewsFocus() }
             de.nicgeon.couplesapp.widget.WidgetTarget.QUARREL -> TAB_QUARREL
+            de.nicgeon.couplesapp.widget.WidgetTarget.OFFLINE -> TAB_OFFLINE
             else -> TAB_START
         })
         // Wie der Vogel auf dem Bilderrahmen: die Story der Woche, die gerade bereitliegt
@@ -224,6 +225,7 @@ fun HomeScreen(viewModel: AppViewModel) {
                     onOpenThanks = { go(TAB_THANKS) },
                     onOpenGoodNews = { viewModel.requestGoodNewsFocus(); go(TAB_GOOD_NEWS) },
                     onOpenQuarrel = { go(TAB_QUARREL) },
+                    onOpenOffline = { go(TAB_OFFLINE) },
                     onOpenCountdown = { go(TAB_COUNTDOWN) },
                     onOpenPoints = { go(TAB_POINTS) },
                     onOpenMoodHistory = { go(TAB_MOOD_HISTORY) },
@@ -247,6 +249,9 @@ fun HomeScreen(viewModel: AppViewModel) {
                 }
                 TAB_QUARREL -> viewModel.token?.let { token ->
                     de.nicgeon.couplesapp.quarrel.QuarrelScreen(viewModel = viewModel, token = token, onBack = back)
+                }
+                TAB_OFFLINE -> viewModel.token?.let { token ->
+                    de.nicgeon.couplesapp.offline.OfflineScreen(viewModel = viewModel, token = token, partnerName = touchPartnerName, onBack = back)
                 }
                 TAB_ADVENTURES -> viewModel.token?.let { token ->
                     de.nicgeon.couplesapp.adventure.AdventureScreen(viewModel = viewModel, token = token, onBack = back)
@@ -310,6 +315,8 @@ fun HomeScreen(viewModel: AppViewModel) {
             viewModel.apiClient.goodNews(token).onSuccess { viewModel.goodNewsWaiting = de.nicgeon.couplesapp.goodnews.GoodNewsLogic.waiting(it).size }
             viewModel.apiClient.quarrel(token).onSuccess { viewModel.quarrelWaiting = it.waiting }
             viewModel.apiClient.gestures(token).onSuccess { viewModel.gestures = it }
+            // Offline-Zeit: Einladung an mich, laufende Zeit (Kerze, Ruhe der Meldungen) und das Ende
+            viewModel.apiClient.offline(token).onSuccess { de.nicgeon.couplesapp.offline.acceptOfflineState(viewModel, context, it) }
             // Geladene Stories und Arbeitsdateien, die älter als 25 Stunden sind
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { de.nicgeon.couplesapp.goodnews.StoryVideo.sweep(context) }
             de.nicgeon.couplesapp.push.PushBus.events.collect { e ->
@@ -319,6 +326,7 @@ fun HomeScreen(viewModel: AppViewModel) {
                 if (e.type == de.nicgeon.couplesapp.push.PushEventType.GOOD_NEWS) viewModel.apiClient.goodNews(token).onSuccess { viewModel.goodNewsWaiting = de.nicgeon.couplesapp.goodnews.GoodNewsLogic.waiting(it).size }
                 if (e.type == de.nicgeon.couplesapp.push.PushEventType.QUARREL) viewModel.apiClient.quarrel(token).onSuccess { viewModel.quarrelWaiting = it.waiting }
                 if (e.type == de.nicgeon.couplesapp.push.PushEventType.GESTURE) viewModel.apiClient.gestures(token).onSuccess { viewModel.gestures = it }
+                if (e.type == de.nicgeon.couplesapp.push.PushEventType.OFFLINE) viewModel.apiClient.offline(token).onSuccess { de.nicgeon.couplesapp.offline.acceptOfflineState(viewModel, context, it) }
                 if (e.type == de.nicgeon.couplesapp.push.PushEventType.ADVENTURE) viewModel.apiClient.adventures(token).onSuccess { viewModel.adventureWaiting = de.nicgeon.couplesapp.adventure.AdventureLogic.waitingForMe(it).size }
             }
         }

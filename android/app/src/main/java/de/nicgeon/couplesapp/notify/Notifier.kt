@@ -74,9 +74,15 @@ object Notifier {
         /** > 0: die Meldung verschwindet nach dieser Zeit von selbst (z. B. wenn die Einladung abläuft) */
         timeoutMs: Long = 0, /** Beschriftung einer Schaltfläche in der Meldung, die die App wie ein Tippen öffnet (z. B. „Mitmachen“) */ actionLabel: String? = null,
         /** Ohne [publicText]: die Meldung ausdrücklich auch im gesperrten Zustand ganz zeigen (Einstellung „Namen auf dem Sperrbildschirm“) */
-        showOnLockScreen: Boolean = false
+        showOnLockScreen: Boolean = false,
+        /** Ohne Ton und Vibration (etwa das Ende von „Zusammen offline“) */
+        silent: Boolean = false,
+        /** Darf auch während „Zusammen offline“ erscheinen (nur die Mitteilungen der Offline-Zeit selbst) */
+        duringOffline: Boolean = false
     ) {
         if (!canPost(context)) return
+        // „Zusammen offline“ (Roadmap Punkt 29): Während der Zeit ruhen alle Mitteilungen der App auf diesem Handy
+        if (!duringOffline && de.nicgeon.couplesapp.offline.OfflineQuiet.holds(context)) return
         ensureChannels(context)
         val intent = open?.target?.let { de.nicgeon.couplesapp.widget.targetIntent(context, it) }
             ?: Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).apply { open?.action?.let { action = it } }
@@ -91,6 +97,7 @@ object Notifier {
             .apply {
                 if (channel == NotifChannel.HUG) { priority = NotificationCompat.PRIORITY_HIGH; setCategory(NotificationCompat.CATEGORY_MESSAGE) }
                 if (timeoutMs > 0) setTimeoutAfter(timeoutMs)
+                if (silent) setSilent(true)
                 if (actionLabel != null) addAction(0, actionLabel, tap)
                 // Sperrbildschirm: nur eine allgemeine Kurzfassung, Details erst nach dem Entsperren
                 if (publicText != null) {

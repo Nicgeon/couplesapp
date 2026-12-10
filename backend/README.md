@@ -248,6 +248,20 @@ Antworten auf kleine Gesten (Roadmap Punkt 27). Tabelle `lamp_gestures` (Art `te
 
 Je Paar bleiben die letzten 100 Gesten. Rate-Limits: 60 Antworten je Stunde, 240 Abrufe je zehn Minuten und Person. Export: `gestures.json` (Geste, Zeit, Antwort als Satz in der Sprache der Person), die Hilfe beim aktuellen Gefühl in `moods`. Löschen: `deleteGestureData` bei Konto- und Paarlöschung. Prüfen: `GestureMathTest`, `e2e/gestures_e2e.py`.
 
+## Zusammen offline
+
+Handy-weg-Zeit zu zweit (Roadmap Punkt 29). Tabelle `offline_times` (fragende und gefragte Person, Minuten, Stand `invited`/`declined`/`withdrawn`/`running`/`done`, Beginn, Ende, wer früher beendet hat), Regeln in `OfflineMath` (`routes/OfflineRoutes.kt`, getestet in `OfflineMathTest`). Während die Zeit läuft, hält `PushQuiet` (`push/PushQuiet.kt`, nur im Speicher, beim Start aus der Tabelle wiederhergestellt) alle Meldungen an beide zurück, außer denen der Art `offline`; das Ende stellt ein Zeitgeber im Prozess fest, zur Sicherheit auch der stündliche Lauf (Kurzname `offline`) und jede Abfrage. Ab 15 Minuten zählt die Zeit für den Streak beider (`recordActivity(userId, on)` mit dem Tag des Endes) und steht als Moment `offline` (mit `n` = Minuten) in der Zeitleiste. Bewusst ohne Punkte.
+
+| Aufruf | Zweck |
+|---|---|
+| `GET /offline` | `invite` (offene Frage, `mine`, `minutes`, `createdAt`, `expiresAt`; gilt eine Stunde), `running` (`mine`, `minutes`, `startedAt`, `endsAt`), `last` (die letzte beendete Zeit der vergangenen zwölf Stunden: `minutes` wirklich zusammen, `planned`, `endedAt`, `early`, `endedByMe`, `counts`), `declined` (meine letzte Frage bekam in der letzten Stunde „Nicht jetzt“), `minutes` [30, 60, 90], `countsFrom` 15 |
+| `POST /offline` `{"minutes":30\|60\|90}` | Fragen (sonst 400; höchstens sechs je Stunde); eine eigene offene Frage wird ersetzt, läuft schon eine Zeit oder wartet eine Frage der anderen Person: 409. Meldung `offline`/`invite` mit `minutes` |
+| `POST /offline/{id}/accept` | „Bin dabei“: die Zeit beginnt (eigene Frage 409, nicht mehr offen 409, fremdes Paar 404); Meldung `offline`/`start` mit `ends` (Unix-Sekunden) und `minutes` an die fragende Person, danach ruhen die Meldungen |
+| `POST /offline/{id}/decline` | „Nicht jetzt“; die fragende Person bekommt nur die stille Meldung `offline`/`changed` |
+| `DELETE /offline/{id}` | Eine eigene offene Frage zurücknehmen (stille Meldung `changed`) oder die laufende Zeit früher beenden (beide): Meldung `offline`/`ended` mit den Minuten, die es wurden |
+
+Je Paar bleiben die letzten 200 Einträge. Rate-Limits: 60 Schreibvorgänge je Stunde, 240 Abrufe je zehn Minuten und Person. Export: `offline.json` (wer gefragt hat, Dauer, Stand, Beginn, Ende, Minuten zusammen, wer früher beendet hat). Löschen: `deleteOfflineData` bei Konto- und Paarlöschung. Prüfen: `OfflineMathTest`, `e2e/offline_e2e.py` (verlegt die laufende Zeit mit `debug offline --back` zurück).
+
 ## Wenn’s knirscht
 
 Streithilfe (Roadmap Punkt 26): Auszeit nehmen, versöhnen, sanft anfangen (das Letzte nur auf dem Gerät). Tabelle `reconcile_notes`, Regeln in `QuarrelMath` (`routes/QuarrelRoutes.kt`, getestet in `QuarrelMathTest`). Bewusst ohne Punkte, ohne Streak und ohne Ereignisprotokoll: nichts davon erscheint im Rückblick, in der Zeitleiste oder einer Statistik. Laufende Auszeiten liegen nur im Speicher, bis sie vorbei sind (nach einem Neustart weg; die Erinnerung am Ende stellt jedes Handy selbst). Meldungen tragen nie einen Text, nur feste Bausteine.
@@ -549,6 +563,7 @@ docker compose exec backend debug pet    --couple du@example.org --grow-into you
 docker compose exec backend debug streak --couple du@example.org --days 29 --state open        # ok | open | wilt1 | wilt2 | crumbled, --today <mail>
 docker compose exec backend debug points --couple du@example.org --add 500                    # Sparschwein füllen (negativ: ab), ohne --add nur der Stand
 docker compose exec backend debug since  --couple du@example.org --weeks 2                     # Verbindung n Wochen zurückverlegen (Rückblick, Wochengespräch)
+docker compose exec backend debug offline --couple du@example.org --back 20                   # laufende Offline-Zeit n Minuten zurückverlegen (Streak ab 15 Minuten, Ende)
 docker compose exec backend debug tick   --only pets                                          # Meldungen zu Haustier und Streak jetzt
 docker compose exec backend debug tick   --skip decay                                         # alle stündlichen Arbeiten außer dem Absinken der Werte
 ```

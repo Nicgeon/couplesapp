@@ -55,6 +55,8 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
         val now = LocalDateTime.now()
         if (now.hour < 8 || now.hour >= 22) return Result.success()
+        // „Zusammen offline“: Erinnerungen warten, bis die Zeit um ist (der Stand bleibt unverändert, der nächste Lauf holt nach)
+        if (de.nicgeon.couplesapp.offline.OfflineQuiet.holds(ctx)) return Result.success()
         val silent = AppForeground.visible
         var state = store.loadState()
         fun emit(channel: NotifChannel, id: Int, title: String, text: String, open: NotifOpen) {
@@ -167,6 +169,13 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+        }
+
+        /** Einmal bald prüfen (nach „Zusammen offline“: was gewartet hat, kommt jetzt). */
+        fun runOnce(context: Context) {
+            val request = androidx.work.OneTimeWorkRequestBuilder<ReminderWorker>()
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
+            runCatching { WorkManager.getInstance(context.applicationContext).enqueueUniqueWork("$WORK_NAME-now", androidx.work.ExistingWorkPolicy.REPLACE, request) }
         }
 
         fun cancel(context: Context) {

@@ -21,25 +21,28 @@ internal val STREAK_ZONE: ZoneId = ZoneId.of(System.getenv("STREAK_ZONE") ?: "Eu
 
 fun streakToday(): LocalDate = LocalDate.now(STREAK_ZONE)
 
-/** Merkt, dass die Person heute etwas getan hat (Stimmung, Quiz durchgespielt, Haustier gestreichelt, Frage des Tages, ein Spielzug, eine Berührung). */
-fun recordActivity(userId: UUID) {
-    val today = streakToday()
+/**
+ * Merkt, dass die Person heute etwas getan hat (Stimmung, Quiz durchgespielt, Haustier gestreichelt, Frage des Tages, ein Spielzug, eine Berührung).
+ * [on] ist der Tag, für den es zählt (Standard heute); „Zusammen offline“ trägt eine Zeit nach, die schon gestern zu Ende ging, wenn der Server
+ * dazwischen neu gestartet ist. Dann gibt es keine Meldung „Tag geschafft“ mehr.
+ */
+fun recordActivity(userId: UUID, on: LocalDate = streakToday()) {
     val inserted = transaction {
         DailyActivities.insertIgnore {
             it[DailyActivities.userId] = userId
-            it[day] = today
+            it[DailyActivities.day] = on
         }.insertedCount > 0
     }
     // Hat damit der zweite des Paares den Tag erfüllt, bekommt der erste eine Meldung
     if (inserted) {
         findPartnerId(userId)?.let { partnerId ->
-            if (today in daysOf(partnerId)) {
-                PushDispatcher.notify(partnerId, "streak_complete")
+            if (on in daysOf(partnerId)) {
+                if (on == streakToday()) PushDispatcher.notify(partnerId, "streak_complete")
                 findPartner(userId)?.coupleId?.let { coupleId ->
-                    recordEvent(coupleId, null, "day_complete", "day" to today.toString())
+                    recordEvent(coupleId, null, "day_complete", "day" to on.toString())
                     // Der gemeinsame Tag zählt für beide
-                    PointsEngine.award(coupleId, userId, "streak:$today", PointRules.STREAK_DAY)
-                    PointsEngine.award(coupleId, partnerId, "streak:$today", PointRules.STREAK_DAY)
+                    PointsEngine.award(coupleId, userId, "streak:$on", PointRules.STREAK_DAY)
+                    PointsEngine.award(coupleId, partnerId, "streak:$on", PointRules.STREAK_DAY)
                 }
             }
         }

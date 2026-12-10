@@ -65,6 +65,9 @@ object DebugCli {
               Die Buchung steht im Verlauf als „Debug“.
           debug since --couple <mail> --weeks <n>
               Verlegt die Verbindung des Paars n Wochen zurück (1 bis 104), etwa um Rückblick und Wochengespräch früherer Wochen zu prüfen.
+          debug offline --couple <mail> --back <min>
+              Verlegt die laufende Zeit „Zusammen offline“ des Paars n Minuten zurück (1 bis 180), etwa um das Ende zu prüfen,
+              ohne zu warten; liegt das Ende dann in der Vergangenheit, schließt der Server sie beim nächsten Abruf oder Tick ab.
           debug tick [--only pets,daily,review,countdowns,decay,…] [--skip decay]
               Führt die stündlichen Arbeiten jetzt aus (Haustier- und Streak-Meldungen, Frage des Tages, Rückblick, Countdowns …).
               Schlüssel: ${CleanupScheduler.JOBS.joinToString(", ") { it.key }}
@@ -92,6 +95,7 @@ object DebugCli {
                 "streak" -> streak(coupleOf(opts), opts, out)
                 "points" -> points(coupleOf(opts), opts, out)
                 "since" -> since(coupleOf(opts), opts, out)
+                "offline" -> offline(coupleOf(opts), opts, out)
                 "tick" -> tick(opts, out)
                 else -> { out("Unbekannter Befehl „$command“.\n\n$HELP"); 1 }
             }.also { PushDispatcher.awaitPending() }
@@ -325,6 +329,21 @@ object DebugCli {
         val at = java.time.Instant.now().minus(java.time.Duration.ofDays(7 * weeks))
         transaction { Couples.update({ Couples.id eq c.id }) { it[Couples.createdAt] = at } }
         out("Verbunden seit: $at")
+        return 0
+    }
+
+    // ------------------------------------------------------------------------------------------ offline
+
+    private fun offline(c: Couple, opts: Map<String, String>, out: (String) -> Unit): Int {
+        val back = opts["back"]?.toLongOrNull()?.takeIf { it in 1..180 } ?: throw DebugError("--back <min> braucht eine Zahl von 1 bis 180")
+        val o = com.couplesapp.models.OfflineTimes
+        val row = transaction { o.select { (o.coupleId eq c.id) and (o.state eq "running") }.singleOrNull() }
+            ?: throw DebugError("Bei diesem Paar läuft gerade keine Zeit „Zusammen offline“.")
+        val shift = java.time.Duration.ofMinutes(back)
+        val started = row[o.startedAt]!!.minus(shift); val ends = row[o.endsAt]!!.minus(shift)
+        val rid = row[o.id].value
+        transaction { o.update({ o.id eq rid }) { it[o.startedAt] = started; it[o.endsAt] = ends } }
+        out("Offline seit: $started, Ende: $ends")
         return 0
     }
 

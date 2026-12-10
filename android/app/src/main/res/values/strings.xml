@@ -795,7 +795,7 @@
     <string name="streak_die_junge_pflanze">the young plant</string>
     <string name="streak_die_knospe">the bud</string>
     <string name="streak_die_pause_dieser_woche_ist">This week\'s pause has already been used.</string>
-    <string name="streak_ein_tag_zaehlt_wenn_ihr">A day counts when you both do something together: set a mood, play through a quiz, answer the daily question, pet the pet, play a game, send a touch, a thank-you note or good news, or seal your letters for the weekly talk.</string>
+    <string name="streak_ein_tag_zaehlt_wenn_ihr">A day counts when you both do something together: set a mood, play through a quiz, answer the daily question, pet the pet, play a game, send a touch, a thank-you note or good news, seal your letters for the weekly talk, or go offline together for at least 15 minutes.</string>
     <string name="streak_eine_pause_pro_woche_ist">One pause per week is free.</string>
     <string name="streak_fehlt_noch">Still missing</string>
     <string name="streak_heute_erledigt">Done today</string>
@@ -2876,4 +2876,74 @@
     <string name="daily_reaction_heart_from">%1$s sent a heart</string>
     <string name="daily_reaction_heart_mine">You sent a heart</string>
     <string name="daily_reaction_heart_cd">Send a heart</string>
+    <string name="offline_title">Offline together</string>
+    <string name="offline_sub">Phones away, time for the two of you.</string>
+    <string name="offline_list_subtitle">Phones away, time for the two of you</string>
+    <string name="offline_how_long">How long?</string>
+    <string name="offline_minutes_label">minutes</string>
+    <string name="offline_minutes_long">%1$d minutes</string>
+    <string name="offline_info_quiet">The app’s notifications rest on both phones.</string>
+    <string name="offline_info_candle">A candle burns in the living room while you’re offline.</string>
+    <string name="offline_info_early">You can stop early at any time, without consequences.</string>
+    <string name="offline_ask">Ask %1$s</string>
+    <string name="offline_ask_note">The time starts as soon as %1$s says “I’m in”.</string>
+    <string name="offline_declined">%1$s can’t right now. Maybe later.</string>
+    <string name="offline_asked_title">Your question is with %1$s</string>
+    <string name="offline_asked_sub">%1$d minutes offline as soon as %2$s says yes.</string>
+    <string name="offline_withdraw">Take back the question</string>
+    <string name="offline_invite_title">%1$s would like to go offline, with you</string>
+    <string name="offline_invite_sub">%1$d minutes · phones away</string>
+    <string name="offline_accept">I’m in</string>
+    <string name="offline_decline">Not now</string>
+    <string name="offline_running_title">You’re offline</string>
+    <string name="offline_candle_lit">A lit candle</string>
+    <string name="offline_running_text">Put your phone down, screen facing down. The app only gets in touch once the time is up.</string>
+    <string name="offline_ideas">Maybe</string>
+    <string name="offline_idea_walk">Go for a walk</string>
+    <string name="offline_idea_cook">Cook together</string>
+    <string name="offline_idea_board">A board game</string>
+    <string name="offline_idea_talk">Just talk</string>
+    <string name="offline_end_early">End early</string>
+    <string name="offline_done">Done</string>
+    <string name="offline_done_sub">That was lovely. It counts towards your streak.</string>
+    <string name="offline_done_sub_early">Lovely that you took the time. It counts towards your streak.</string>
+    <string name="offline_done_sub_short">Nice that you gave it a go. From 15 minutes on, the time also counts towards your streak.</string>
+    <string name="offline_end_note">Time’s up. Lovely that you were offline.</string>
+    <string name="offline_end_note_early">The offline time has ended, notifications are back.</string>
+    <string name="offline_hub_running">Running · %1$d min left</string>
+    <string name="offline_hub_asked">Waiting for %1$s</string>
+    <string name="offline_end_confirm_title">End the offline time?</string>
+    <string name="offline_end_confirm_text">The time then also ends for %1$s. There are no consequences.</string>
+    <string name="offline_end_confirm_yes">End</string>
+    <string name="offline_end_confirm_no">Stay offline</string>
+    <string name="offline_candle_desc">Candle: go offline together with %1$s</string>
+    <string name="offline_candle_desc_lit">The candle is lit: you’re offline right now</string>
+    <string name="push_offline_generic">News from “Offline together”</string>
+    <string name="push_offline_invite">%1$s would like to go offline with you for %2$d minutes</string>
+    <string name="push_offline_invite_plain">%1$s would like to go offline with you</string>
+    <string name="push_offline_start">%1$s is in. Phones away, the candle is lit.</string>
+    <string name="notif_offline_hint">A question whether to go offline, and the end of the time; everything stays quiet in between</string>
+    <string name="hub_chip_running">Running</string>
+    <string name="tag_offline">Offline</string>
+    <string name="moment_offline_note">Phones away, time for the two of you.</string>
+    <plurals name="offline_left">
+        <item quantity="one">%1$d min left</item>
+        <item quantity="other">%1$d min left</item>
+    </plurals>
+    <plurals name="offline_done_title">
+        <item quantity="one">%1$d minute offline together</item>
+        <item quantity="other">%1$d minutes offline together</item>
+    </plurals>
+    <plurals name="offline_done_early_title">
+        <item quantity="one">You were offline for %1$d minute</item>
+        <item quantity="other">You were offline for %1$d minutes</item>
+    </plurals>
+    <plurals name="moment_offline">
+        <item quantity="one">%1$d minute offline together</item>
+        <item quantity="other">%1$d minutes offline together</item>
+    </plurals>
+    <plurals name="today_offline_sub">
+        <item quantity="one">%1$d minute left · the candle is lit</item>
+        <item quantity="other">%1$d minutes left · the candle is lit</item>
+    </plurals>
 </resources>

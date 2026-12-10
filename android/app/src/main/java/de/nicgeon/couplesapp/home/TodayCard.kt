@@ -74,6 +74,7 @@ private fun todayLook(entry: TodayEntry): TodayLook {
     // Eine Frage von damals in Türkis mit Pfeilkreis wie das Zeichen auf der Seite
     if (entry.repeat) return de.nicgeon.couplesapp.core.theme.softTones().let { TodayLook(Icons.Outlined.Repeat, it.teal, if (e.isDark) Color(0xFF12302F) else Color.White) }
     return when (entry.kind) {
+        TodayKind.OFFLINE -> TodayLook(de.nicgeon.couplesapp.offline.OfflineIcons.Candle, e.honey, Color(0xFF251B3A))
         TodayKind.QUARREL -> TodayLook(Icons.Outlined.Handshake, e.sage, onStrong)
         TodayKind.GOOD_NEWS -> TodayLook(Icons.Outlined.WbSunny, e.honey, Color(0xFF251B3A))
         TodayKind.GAME -> TodayLook(Icons.Outlined.SportsEsports, e.violet, e.onViolet)

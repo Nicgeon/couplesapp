@@ -60,7 +60,7 @@ class NavRenderTest : RenderTestBase() {
     @Composable
     private fun Home(dark: Boolean, room: Int, input: TodayInput, tags: Set<String>, todayOn: Boolean, w: Dp, h: Dp, items: Set<String>, hint: Boolean = false) {
         val entries = todayEntries(input)
-        val state = sampleState(dark).copy(tags = tags, items = items)
+        val state = sampleState(dark).copy(tags = tags, items = items, offlineLit = input.offlineMinutesLeft != null)
         // wie in der App: die Höhe von Kopf, Karte und Raumwechsler sagt der Szene, wo die freie Wand beginnt
         var topCoverPx by remember { mutableStateOf(0) }
         val inset = if (todayOn) 76.dp else 16.dp
@@ -96,6 +96,10 @@ class NavRenderTest : RenderTestBase() {
     @Test fun navHintDark() = shot("nav_hint_dark", true, 0, hint = true)
     @Test fun navHintEnglish() = shot("nav_hint_en", false, 0, lang = "en", hint = true)
     @Test fun navHintSmall() = shot("nav_hint_small", true, 0, w = 360, h = 640, hint = true)
+
+    /** Zusammen offline: die Heute-Karte nennt die Minuten, die Kerze auf dem Regal brennt */
+    @Test fun navOfflineLight() = shot("nav_offline_light", false, 0, input = TodayInput(partnerName = "Ben", offlineMinutesLeft = 42, dailyOpen = true))
+    @Test fun navOfflineDark() = shot("nav_offline_dark", true, 0, input = TodayInput(partnerName = "Ben", offlineMinutesLeft = 42), w = 360, h = 640)
 
     @Test fun navLivingLight() = shot("nav_living_light", false, 0)
     @Test fun navLivingDark() = shot("nav_living_dark", true, 0)

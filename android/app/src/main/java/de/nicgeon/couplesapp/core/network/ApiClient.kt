@@ -587,6 +587,25 @@ class ApiClient(
         client.put("$baseUrl/daily/reaction") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.gesture.DailyReactionRequest(reaction, day)) }.body()
     }
 
+    // --- Zusammen offline (Roadmap Punkt 29) ---
+
+    /** Offene Frage, laufende und zuletzt beendete Zeit. */
+    suspend fun offline(token: String): Result<de.nicgeon.couplesapp.offline.OfflineOverview> = runCatching { client.get("$baseUrl/offline") { auth(token) }.body() }
+
+    /** Die andere Person fragen (30, 60 oder 90 Minuten); eine eigene offene Frage wird ersetzt. */
+    suspend fun askOffline(token: String, minutes: Int): Result<de.nicgeon.couplesapp.offline.OfflineOverview> = runCatching {
+        client.post("$baseUrl/offline") { auth(token); contentType(ContentType.Application.Json); setBody(de.nicgeon.couplesapp.offline.OfflineRequest(minutes)) }.body()
+    }
+
+    /** „Bin dabei“: die Zeit beginnt für beide. */
+    suspend fun acceptOffline(token: String, id: String): Result<de.nicgeon.couplesapp.offline.OfflineOverview> = runCatching { client.post("$baseUrl/offline/$id/accept") { auth(token) }.body() }
+
+    /** „Nicht jetzt“: die fragende Person erfährt es still. */
+    suspend fun declineOffline(token: String, id: String): Result<de.nicgeon.couplesapp.offline.OfflineOverview> = runCatching { client.post("$baseUrl/offline/$id/decline") { auth(token) }.body() }
+
+    /** Eigene Frage zurücknehmen oder die laufende Zeit früher beenden (ohne Folgen). */
+    suspend fun endOffline(token: String, id: String): Result<de.nicgeon.couplesapp.offline.OfflineOverview> = runCatching { client.delete("$baseUrl/offline/$id") { auth(token) }.body() }
+
     // --- Wochengespräch ---
 
     /** Das Wochengespräch einer Woche; ohne [week] das gerade offene. */

@@ -91,6 +91,8 @@ fun RoomList(
     onGames: () -> Unit = {},
     /** Ein Paket im Zimmer: auspacken oder ansehen (in der Szene liegt es auf dem Teppich) */
     onGift: (de.nicgeon.couplesapp.points.ShopGift) -> Unit = {},
+    /** Die Kerze auf dem Regal: zusammen offline */
+    onOffline: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val extras = CouplesTheme.extras
@@ -209,6 +211,14 @@ fun RoomList(
             family = MoodFamily.JOY,
             dark = extras.isDark,
             onClick = onAdventures
+        )
+        ListLink(
+            title = t(R.string.offline_title),
+            subtitle = if (state.offlineLit) t(R.string.offline_running_title) else t(R.string.offline_list_subtitle),
+            icon = de.nicgeon.couplesapp.offline.OfflineIcons.Candle,
+            family = MoodFamily.JOY,
+            dark = extras.isDark,
+            onClick = onOffline
         )
         ListLink(
             title = t(R.string.countdown_title),

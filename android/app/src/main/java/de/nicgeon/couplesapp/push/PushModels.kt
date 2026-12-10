@@ -51,6 +51,7 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
     DREAMS("dreams", R.string.push_dreams_generic), // Pinnwand: added, lived, goal_done, cheer (still: changed), siehe PushEvent.dreamsBody // der Text hängt an der Aktion (surprise, surprise_opened, wish_fulfilled), siehe PushEvent.pointsBody
     THANKS("thanks", R.string.push_thanks_generic), // Dankbarkeitsglas: note (neuer Zettel), heart (Herz zurück), still: changed; nie der Text eines Zettels
     GOOD_NEWS("good_news", R.string.push_goodnews_generic), // Gute Nachricht: new (neue Nachricht), reply (Antwort), still: changed (gelesen); nie der Text
+    OFFLINE("offline", R.string.push_offline_generic), // Zusammen offline: invite (mit Minuten), start (mit Ende), ended (früher beendet, mit Minuten), still: changed
     GESTURE("gesture", R.string.push_gesture_generic), // Geste an der Lampe: tell, need, answer (fester Schlüssel); nie ein Text
     QUARREL("quarrel", R.string.push_quarrel_generic), // Wenn’s knirscht: pause (mit Minuten), back, hand, reply (fester Schlüssel), still: changed; nie der Text eines Satzes
     ADVENTURE("adventure", R.string.push_adventure_generic), // Abenteuer: proposed, accepted, lived (still: changed); nie der Text einer Karte
@@ -83,8 +84,10 @@ data class PushEvent(
     val amount: Int = 0,
     /** Beim Anfeuern auf der Pinnwand die feste Reaktion (`can`, `proud`, `help`); nie der Text des Ziels. */
     val cheer: String? = null,
-    /** Bei einer Auszeit („Wenn’s knirscht“) ihre Dauer in Minuten; 0 sonst. */
+    /** Bei einer Auszeit („Wenn’s knirscht“) und bei „Zusammen offline“ die Dauer in Minuten; 0 sonst. */
     val minutes: Int = 0,
+    /** Bei „Zusammen offline“ (Aktion `start`) das Ende als Unix-Zeit in Sekunden; 0 sonst. */
+    val ends: Long = 0,
     /** Bei einer Antwort auf einen Satz, der die Hand reicht, der feste Schlüssel (`yes`, `later`, `thanks`); nie ein freier Text. */
     val reply: String? = null,
     /** Bei einer Antwort auf eine Geste an der Lampe der feste Schlüssel (`rest`, `tonight` …). */
@@ -114,6 +117,7 @@ data class PushEvent(
         type == PushEventType.GOOD_NEWS -> goodNewsBody(name)
         type == PushEventType.QUARREL -> quarrelBody(name)
         type == PushEventType.GESTURE -> gestureBody(name)
+        type == PushEventType.OFFLINE -> offlineBody(name)
         type == PushEventType.PARTNER_DAILY && action == "reaction" -> reactionBody(name)
         type == PushEventType.PHOTO_SOURCE -> photoSourceBody(name)
         type == PushEventType.GAME -> gameBody(name)
@@ -175,6 +179,17 @@ data class PushEvent(
             "hand" -> t(R.string.push_quarrel_hand, n)
             "reply" -> de.nicgeon.couplesapp.quarrel.QuarrelLogic.replyLabel(reply)?.let { t(R.string.push_quarrel_reply, n, t(it)) } ?: t(R.string.push_quarrel_generic)
             else -> t(R.string.push_quarrel_generic)
+        }
+    }
+
+    /** Zusammen offline: die Frage mit Minuten, „ist dabei“, früher beendet mit den Minuten (ohne Vorwurf). */
+    private fun offlineBody(name: String?): String {
+        val n = name ?: t(R.string.push_partner_fallback)
+        return when (action) {
+            "invite" -> if (minutes > 0) t(R.string.push_offline_invite, n, minutes) else t(R.string.push_offline_invite_plain, n)
+            "start" -> t(R.string.push_offline_start, n)
+            "ended" -> if (minutes > 0) de.nicgeon.couplesapp.core.i18n.tPlural(R.plurals.offline_done_early_title, minutes) else t(R.string.offline_end_note_early)
+            else -> t(R.string.push_offline_generic)
         }
     }
 
@@ -343,7 +358,8 @@ object PushPayload {
             name = get("name")?.let(::cleanName), mood = get("mood")?.takeIf { MOOD_CODE.matches(it) },
             amount = get("amount")?.toIntOrNull()?.coerceIn(0, 9_999) ?: 0,
             cheer = get("cheer")?.takeIf { it in setOf("can", "proud", "help") },
-            minutes = get("minutes")?.toIntOrNull()?.takeIf { it in 1..60 } ?: 0,
+            minutes = get("minutes")?.toIntOrNull()?.takeIf { it in 1..180 } ?: 0,
+            ends = get("ends")?.toLongOrNull()?.takeIf { it > 0 } ?: 0,
             reply = get("reply")?.takeIf { it in setOf("yes", "later", "thanks") },
             answer = get("answer")?.takeIf { de.nicgeon.couplesapp.gesture.GestureLogic.answerLabel(it) != null },
             reaction = get("reaction")?.takeIf { it in de.nicgeon.couplesapp.gesture.GestureLogic.REACTIONS }

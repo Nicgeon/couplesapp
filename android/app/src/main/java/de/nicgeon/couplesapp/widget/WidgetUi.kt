@@ -105,7 +105,9 @@ object WidgetTarget {
     /** Die guten Nachrichten (Meldungen zu neuen Nachrichten und Antworten; öffnet die neueste, die auf mich wartet) */
     const val GOOD_NEWS = "good_news"
     const val QUARREL = "quarrel"
-    val ALL = setOf(HOME, MOOD, STREAK, PET, DAILY, COUNTDOWN, QUIZ, KITCHEN, TOUCH, MEMORIES, POINTS, REVIEW, DREAMS, WEEK_TALK, ADVENTURES, THANKS, GOOD_NEWS, QUARREL)
+    /** Zusammen offline (die Frage, „ist dabei“, das Ende) */
+    const val OFFLINE = "offline"
+    val ALL = setOf(HOME, MOOD, STREAK, PET, DAILY, COUNTDOWN, QUIZ, KITCHEN, TOUCH, MEMORIES, POINTS, REVIEW, DREAMS, WEEK_TALK, ADVENTURES, THANKS, GOOD_NEWS, QUARREL, OFFLINE)
     fun isValid(target: String?): Boolean = target != null && target in ALL
 }
 

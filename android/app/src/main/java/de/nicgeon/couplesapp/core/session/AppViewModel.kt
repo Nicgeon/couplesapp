@@ -273,6 +273,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** „Wenn’s knirscht“: wie viele Sätze der anderen Person noch auf meine Antwort warten (Heute-Karte, Verteiler); geladen beim Start und bei jeder Meldung dazu. */
     var quarrelWaiting by mutableStateOf(0)
 
+    /** „Zusammen offline“ (Roadmap Punkt 29): offene Frage, laufende und zuletzt beendete Zeit; beim Start und bei jeder Meldung dazu. */
+    var offline by mutableStateOf<de.nicgeon.couplesapp.offline.OfflineOverview?>(null)
+
     /** Gesten an der Lampe (Roadmap Punkt 27): die offene an mich (Karte auf der Startseite) und meine letzte samt Antwort; beim Start und bei jeder Meldung dazu. */
     var gestures by mutableStateOf<de.nicgeon.couplesapp.gesture.GesturesOverview?>(null)
 
@@ -732,6 +735,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         goodNewsWaiting = 0
         quarrelWaiting = 0
         gestures = null
+        offline = null
         goodNewsCompose = null
         goodNewsFocus = false
         viewModelScope.launch {
@@ -756,6 +760,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 de.nicgeon.couplesapp.notify.NotifStore(getApplication()).clearState()
                 // Keine Erinnerung an eine Auszeit für die nächste Person auf dem Gerät
                 runCatching { de.nicgeon.couplesapp.quarrel.QuarrelReminder.cancelAll(getApplication()) }
+                runCatching { de.nicgeon.couplesapp.offline.OfflineQuiet.clear(getApplication()) }
                 // Nichts vom Paar bleibt auf dem Startbildschirm stehen: die Widgets zeigen wieder „Bitte in der App einloggen“
                 runCatching {
                     de.nicgeon.couplesapp.widget.WidgetStore(getApplication()).clear()

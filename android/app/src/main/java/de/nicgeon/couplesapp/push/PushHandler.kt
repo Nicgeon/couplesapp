@@ -89,6 +89,7 @@ object PushHandler {
             PushEventType.THANKS -> NotifOpen.target(WidgetTarget.THANKS)
             PushEventType.GOOD_NEWS -> NotifOpen.target(WidgetTarget.GOOD_NEWS)
             PushEventType.QUARREL -> NotifOpen.target(WidgetTarget.QUARREL)
+            PushEventType.OFFLINE -> NotifOpen.target(WidgetTarget.OFFLINE)
             // Eine Geste wartet oben auf der Startseite auf die Antwort; die Antwort steht im Blatt an der Lampe
             PushEventType.GESTURE -> NotifOpen.target(WidgetTarget.HOME)
             PushEventType.PHOTO_SOURCE -> NotifOpen.action(ACTION_OPEN_PHOTO_SOURCE)
@@ -125,6 +126,13 @@ object PushHandler {
             "pause" -> if (event.minutes > 0) de.nicgeon.couplesapp.quarrel.QuarrelReminder.schedule(context, false, java.time.Instant.now().plusSeconds(event.minutes * 60L))
             "back" -> de.nicgeon.couplesapp.quarrel.QuarrelReminder.cancel(context, false)
         }
+        // Zusammen offline: „ist dabei“ schaltet die Ruhe auf diesem Handy an und stellt die Mitteilung am Ende; früher beendet schaltet sie ab
+        if (event.type == PushEventType.OFFLINE) when (event.action) {
+            "start" -> if (event.ends > 0) de.nicgeon.couplesapp.offline.OfflineQuiet.start(context, java.time.Instant.ofEpochSecond(event.ends), event.minutes)
+            "ended" -> de.nicgeon.couplesapp.offline.OfflineQuiet.stop(context)
+        }
+        // Während der Zeit ruhen alle anderen Mitteilungen (der Server schickt ohnehin nichts; das hier fängt ab, was schon unterwegs war)
+        if (event.type != PushEventType.OFFLINE && de.nicgeon.couplesapp.offline.OfflineQuiet.holds(context)) return
         val store = NotifStore(context.applicationContext)
         // Der Zustellweg ist eine eigene, ausdrückliche Wahl: Er hängt nicht am Schalter der lokalen Erinnerungen.
         // Welche Arten gemeldet werden, bestimmen die Schalter; die Android-Erlaubnis prüft Notifier.post.
@@ -155,6 +163,8 @@ object PushHandler {
             PushEventType.GOOD_NEWS -> prefs.goodNews && event.action != "changed"
             // gelesen (changed) ist still: die Seite lädt nur nach
             PushEventType.QUARREL -> prefs.quarrel && event.action != "changed"
+            // „Nicht jetzt“ und zurückgenommen (changed) sind still
+            PushEventType.OFFLINE -> prefs.offline && event.action != "changed"
             // Der Jahrestag hat seinen eigenen Schalter (er gilt auch für die Tage davor), eigene Termine den Schalter „Countdowns“
             PushEventType.COUNTDOWN -> if (event.isAnniversary) prefs.anniversary else prefs.countdown
             PushEventType.STREAK_COMPLETE, PushEventType.STREAK_STATE -> prefs.streak
@@ -183,7 +193,10 @@ object PushHandler {
             open = openFor(event),
             showOnLockScreen = prefs.lockNames,
             timeoutMs = if (event.isHug) HUG_TIMEOUT_MS else 0,
-            actionLabel = if (event.isHug) t(R.string.hug_join) else null
+            actionLabel = if (event.isHug) t(R.string.hug_join) else null,
+            // Zusammen offline: „ist dabei“ kommt trotz der gerade begonnenen Ruhe an, das frühere Ende meldet sich still
+            silent = event.type == PushEventType.OFFLINE && event.action == "ended",
+            duringOffline = event.type == PushEventType.OFFLINE
         )
     }
 }

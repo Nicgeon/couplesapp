@@ -21,7 +21,7 @@ class HubLogicTest {
         assertEquals(listOf(t(R.string.hub_group_daily), t(R.string.hub_group_play), t(R.string.hub_group_plan), t(R.string.hub_group_reward)), groups.map { it.label })
         assertEquals(
             listOf(
-                listOf(HubTarget.DAILY, HubTarget.STREAK, HubTarget.PET, HubTarget.THANKS, HubTarget.GOOD_NEWS, HubTarget.QUARREL),
+                listOf(HubTarget.DAILY, HubTarget.STREAK, HubTarget.PET, HubTarget.THANKS, HubTarget.GOOD_NEWS, HubTarget.OFFLINE, HubTarget.QUARREL),
                 listOf(HubTarget.QUIZ, HubTarget.GAMES),
                 listOf(HubTarget.LISTS, HubTarget.DREAMS, HubTarget.ADVENTURES, HubTarget.COUNTDOWN),
                 listOf(HubTarget.POINTS, HubTarget.VOUCHERS)
@@ -65,6 +65,21 @@ class HubLogicTest {
         val quiet = rows(ben).getValue(HubTarget.QUARREL)
         assertNull(quiet.chip)
         assertEquals(t(R.string.quarrel_list_subtitle), quiet.sub)
+    }
+
+    @Test fun `Zusammen offline zeigt Laeuft, eine Frage an mich Neu und meine Frage ohne Kennzeichen`() {
+        val running = rows(ben.copy(offlineStage = de.nicgeon.couplesapp.offline.OfflineStage.RUNNING, offlineMinutesLeft = 12)).getValue(HubTarget.OFFLINE)
+        assertEquals(t(R.string.hub_chip_running), running.chip)
+        assertEquals("Läuft · noch 12 Min.", running.sub)
+        val invited = rows(ben.copy(offlineStage = de.nicgeon.couplesapp.offline.OfflineStage.INVITED)).getValue(HubTarget.OFFLINE)
+        assertEquals(t(R.string.hub_chip_new), invited.chip)
+        assertEquals("Ben möchte offline sein, mit dir", invited.sub)
+        val asked = rows(ben.copy(offlineStage = de.nicgeon.couplesapp.offline.OfflineStage.ASKED)).getValue(HubTarget.OFFLINE)
+        assertNull(asked.chip)
+        assertEquals("Wartet auf Ben", asked.sub)
+        val idle = rows(ben).getValue(HubTarget.OFFLINE)
+        assertNull(idle.chip)
+        assertEquals(t(R.string.offline_list_subtitle), idle.sub)
     }
 
     @Test fun `der Streak nennt die Tage, und nur eine welkende Pflanze bekommt ein Kennzeichen`() {

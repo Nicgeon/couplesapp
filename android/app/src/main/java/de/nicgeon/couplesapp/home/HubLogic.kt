@@ -7,7 +7,7 @@ import de.nicgeon.couplesapp.countdown.relativeDays
 
 /** Wohin eine Zeile der Verteiler-Seiten führt. */
 internal enum class HubTarget {
-    DAILY, STREAK, PET, QUIZ, GAMES, LISTS, COUNTDOWN, POINTS, VOUCHERS, DREAMS, ADVENTURES, THANKS, GOOD_NEWS, QUARREL,
+    DAILY, STREAK, PET, QUIZ, GAMES, LISTS, COUNTDOWN, POINTS, VOUCHERS, DREAMS, ADVENTURES, THANKS, GOOD_NEWS, QUARREL, OFFLINE,
     MEMORIES, MEMORY_SETTINGS, REVIEW, MOOD_HISTORY, GAMES_HISTORY,
 
     // Die Zeilen des Kontos nutzen dieselben Zeilen wie die Verteiler (siehe `AccountScreen`); `HomeScreen.openFromHub` bekommt sie nie zu sehen
@@ -41,7 +41,10 @@ internal data class HubFacts(
     /** Gute Nachrichten an mich, die auf meine Antwort warten */
     val goodNewsWaiting: Int = 0,
     /** Sätze der anderen Person („Wenn’s knirscht“), die auf meine Antwort warten */
-    val quarrelWaiting: Int = 0
+    val quarrelWaiting: Int = 0,
+    /** Zusammen offline: der Stand und, solange die Zeit läuft, die Minuten, die noch bleiben */
+    val offlineStage: de.nicgeon.couplesapp.offline.OfflineStage = de.nicgeon.couplesapp.offline.OfflineStage.IDLE,
+    val offlineMinutesLeft: Int = 0
 )
 
 /** Eine Zeile: [sub] nennt den Stand in einer Zeile, [chip] ist ein kurzes Kennzeichen bei Offenem (sonst null). */
@@ -101,6 +104,20 @@ internal fun togetherGroups(f: HubFacts): List<HubGroup> {
                     HubTarget.GOOD_NEWS, t(R.string.goodnews_title),
                     if (f.goodNewsWaiting > 0) t(R.string.today_goodnews_title, name) else t(R.string.goodnews_list_subtitle),
                     if (f.goodNewsWaiting > 0) t(R.string.hub_chip_new) else null
+                ),
+                HubRow(
+                    HubTarget.OFFLINE, t(R.string.offline_title),
+                    when (f.offlineStage) {
+                        de.nicgeon.couplesapp.offline.OfflineStage.RUNNING -> t(R.string.offline_hub_running, f.offlineMinutesLeft)
+                        de.nicgeon.couplesapp.offline.OfflineStage.INVITED -> t(R.string.offline_invite_title, name)
+                        de.nicgeon.couplesapp.offline.OfflineStage.ASKED -> t(R.string.offline_hub_asked, name)
+                        de.nicgeon.couplesapp.offline.OfflineStage.IDLE -> t(R.string.offline_list_subtitle)
+                    },
+                    when (f.offlineStage) {
+                        de.nicgeon.couplesapp.offline.OfflineStage.RUNNING -> t(R.string.hub_chip_running)
+                        de.nicgeon.couplesapp.offline.OfflineStage.INVITED -> t(R.string.hub_chip_new)
+                        else -> null
+                    }
                 ),
                 HubRow(
                     HubTarget.QUARREL, t(R.string.quarrel_title),

@@ -147,6 +147,7 @@ object ExportBuilder {
         files += "good-news.json" to pretty(goodNews(coupleId, userId))
         files += "reconcile.json" to pretty(reconcile(coupleId, userId, language))
         files += "gestures.json" to pretty(gestures(coupleId, userId, language))
+        files += "offline.json" to pretty(offline(coupleId, userId, language))
         files += "pet.json" to pretty(pet(coupleId, userId))
         files += "streak.json" to pretty(activeDays(userId, partnerId))
         files += "activity.json" to pretty(activity(events, userId))
@@ -394,7 +395,24 @@ object ExportBuilder {
         }
     }
 
-    /** „Wenn’s knirscht“: die Sätze, die die Hand reichen, mit der festen Antwort (in der Sprache der Person). Auszeiten liegen nie auf dem Server. */
+    /** Zusammen offline (Roadmap Punkt 29): wer gefragt hat, wie lange, wann es lief, wie viele Minuten es waren und wer früher aufgehört hat. */
+    private fun offline(coupleId: UUID, me: UUID, language: String): JsonElement {
+        val o = com.couplesapp.models.OfflineTimes
+        val rows = transaction { o.select { o.coupleId eq coupleId }.orderBy(o.createdAt, SortOrder.ASC).toList() }
+        return buildJsonArray {
+            rows.forEach { r ->
+                val started = r[o.startedAt]; val ended = r[o.endedAt]
+                add(buildJsonObject {
+                    put("askedBy", who(r[o.fromId], me)); put("askedAt", r[o.createdAt].toString()); put("plannedMinutes", r[o.minutes])
+                    put("state", com.couplesapp.routes.OfflineMath.stateText(r[o.state], language))
+                    put("startedAt", str(started?.toString())); put("endedAt", str(ended?.toString()))
+                    if (started != null && ended != null) put("minutesTogether", com.couplesapp.routes.OfflineMath.minutesTogether(started, ended, r[o.minutes]))
+                    put("endedEarlyBy", r[o.endedBy]?.let { who(it, me) } ?: JsonNull)
+                })
+            }
+        }
+    }
+
     /** Gesten an der Lampe (Roadmap Punkt 27): wer gefragt hat und die Antwort, beides als fester Satz. */
     private fun gestures(coupleId: UUID, me: UUID, language: String): JsonElement {
         val g = com.couplesapp.models.LampGestures
@@ -409,6 +427,7 @@ object ExportBuilder {
         }
     }
 
+    /** „Wenn’s knirscht“: die Sätze, die die Hand reichen, mit der festen Antwort (in der Sprache der Person). Auszeiten liegen nie auf dem Server. */
     private fun reconcile(coupleId: UUID, me: UUID, language: String): JsonElement {
         val n = com.couplesapp.models.ReconcileNotes
         val rows = transaction { n.select { n.coupleId eq coupleId }.orderBy(n.createdAt, SortOrder.ASC).toList() }
@@ -688,6 +707,7 @@ object ExportBuilder {
             appendLine("good-news.json       Eure guten Nachrichten mit Antworten (Videos verschwinden nach 24 Stunden und sind nicht enthalten)")
             appendLine("reconcile.json       Die Sätze aus „Wenn’s knirscht“, die einander die Hand reichen, mit Antwort (Auszeiten werden nicht gespeichert)")
             appendLine("gestures.json        Gesten an der Lampe („Erzähl mir davon“, „Brauchst du was?“) mit Antwort, als feste Sätze")
+            appendLine("offline.json         Zusammen offline: wer gefragt hat, wie lange, wann es lief und wie viele Minuten es waren")
             appendLine("pet.json             Euer Haustier")
             appendLine("streak.json          Tage, an denen jemand von euch etwas getan hat")
             appendLine("activity.json        Alles, was in der App passiert ist (wer, was, wann), ohne Inhalte von Nachrichten; ältere Einträge als etwa 13 Monate fallen aus dem Protokoll")
@@ -725,6 +745,7 @@ object ExportBuilder {
             appendLine("good-news.json       Your good news with replies (videos disappear after 24 hours and are not included)")
             appendLine("reconcile.json       The messages from “When things get rough” that reach out to each other, with replies (time-outs are not stored)")
             appendLine("gestures.json        Gestures at the lamp (“Tell me about it”, “Do you need anything?”) with answers, as fixed phrases")
+            appendLine("offline.json         Offline together: who asked, for how long, when it ran and how many minutes it was")
             appendLine("pet.json             Your pet")
             appendLine("streak.json          Days on which one of you did something")
             appendLine("activity.json        Everything that happened in the app (who, what, when), without message contents; entries older than about 13 months drop out of the log")

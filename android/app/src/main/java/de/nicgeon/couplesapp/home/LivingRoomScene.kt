@@ -86,6 +86,7 @@ import de.nicgeon.couplesapp.core.i18n.tPlural
 import de.nicgeon.couplesapp.countdown.AnniversaryDeco
 import de.nicgeon.couplesapp.countdown.CountdownCalendar
 import de.nicgeon.couplesapp.R
+import de.nicgeon.couplesapp.offline.drawTeaLight
 import de.nicgeon.couplesapp.gesture.drawHelpBadge
 
 /** Tageszeit für das Fenster in der Szene (nach der Uhrzeit des Geräts, unabhängig vom Hell/Dunkel-Theme). */
@@ -141,7 +142,9 @@ data class RoomState(
     val thanksUnread: Int = 0,
     /** Was gerade hilft (Roadmap Punkt 27): ein kleines Zeichen an der Lampe, null ohne Angabe */
     val myHelp: String? = null,
-    val partnerHelp: String? = null
+    val partnerHelp: String? = null,
+    /** Zusammen offline (Roadmap Punkt 29): die Kerze auf dem Regal brennt, solange die Zeit läuft */
+    val offlineLit: Boolean = false
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
@@ -155,6 +158,11 @@ internal const val CHAIR_X = 242f
 /** Der Rucksack der Abenteuer (Ursprung in Entwurfskoordinaten): vor dem Regal, der Körper steht bei x 100 bis 142 auf dem Boden (unten bei y 606). */
 internal const val BACKPACK_X = 92f
 internal const val BACKPACK_Y = 540f
+
+/** Das Teelicht von „Zusammen offline“ steht oben auf dem Regal, rechts (Mitte des Fußes in Entwurfskoordinaten; die Oberkante des Regals ist y 380). */
+internal const val CANDLE_CX = 112f
+internal const val CANDLE_BOTTOM = 380f
+internal const val CANDLE_SCALE = 0.9f
 
 /** Das Haustier sitzt als 100er Bild im Sessel (Ursprung in Entwurfseinheiten), der Partyhut zur Jahrestag-Dekoration richtet sich danach. */
 internal const val PET_X = CHAIR_X + 70f - 50f
@@ -197,6 +205,8 @@ fun LivingRoomScene(
     onDoor: () -> Unit = {},
     /** Der Rucksack vor dem Regal: die Abenteuer-Karten */
     onBackpack: () -> Unit = {},
+    /** Das Teelicht auf dem Regal: zusammen offline */
+    onCandle: () -> Unit = {},
     shootingStar: Boolean = false,
     onShootingStarDone: () -> Unit = {},
     /** Platz oben für Karte und Raumwechsler: die Szene schrumpft nur, soweit er nicht ohnehin frei ist */
@@ -281,6 +291,12 @@ fun LivingRoomScene(
             description = if (state.adventureWaiting > 0) t(R.string.adventure_pack_desc_waiting, state.partnerName) else t(R.string.adventure_pack_desc),
             onClick = use("backpack", onBackpack), pulseKey = state.adventureWaiting
         ) { drawBackpack(extras.isDark, state.adventureWaiting > 0) }
+        // Zusammen offline: ein Teelicht oben auf dem Regal; es brennt still, solange ihr offline seid (die Tippfläche ist mit 50 × 48 größer als die Zeichnung)
+        RoomObject(
+            CANDLE_CX - 25f, CANDLE_BOTTOM - 46f, 50f, 48f, s, originX, originY,
+            description = if (state.offlineLit) t(R.string.offline_candle_desc_lit) else t(R.string.offline_candle_desc, state.partnerName),
+            onClick = use("candle", onCandle), pulseKey = state.offlineLit
+        ) { drawTeaLight(25f, 46f, CANDLE_SCALE, state.offlineLit, extras.isDark) }
         RoomObject(CHAIR_X, 430f, 140f, 200f, s, originX, originY,
             description = state.petName?.let { t(R.string.home_haustier, it, petMoodWord(state.petPose)) } ?: t(R.string.common_haustier),
             onClick = use("chair", onChair)
@@ -438,7 +454,8 @@ fun LivingRoomScene(
             actions = mapOf(
                 "lamp_me" to use("lamp_me", onMyLamp), "lamp_partner" to use("lamp_partner", onPartnerLamp), "plant" to use("plant", onPlant),
                 "shelf" to use("shelf", onShelf), "chair" to use("chair", onChair), "piggy" to use("piggy", onPoints), "frame" to use("frame", onFrame),
-                "bird" to use("bird", onReview), "calendar" to use("calendar", onCountdown), "backpack" to use("backpack", onBackpack)
+                "bird" to use("bird", onReview), "calendar" to use("calendar", onCountdown), "backpack" to use("backpack", onBackpack),
+                "candle" to use("candle", onCandle)
             ),
             ids = if (state.countdown is CountdownCalendar.Hidden) ROOM_TAG_IDS - "calendar" else ROOM_TAG_IDS
         )
@@ -507,6 +524,7 @@ internal fun DrawScope.drawLivingRoomStill(
     withTransform({ translate(6f, 104f) }) { drawLamp(e, du.shade, du.on, state.look.lamp) }
     withTransform({ translate(272f, 104f) }) { drawLamp(e, ben.shade, ben.on, state.look.lamp) }
     withTransform({ translate(14f, 380f) }) { drawShelf(e) }
+    drawTeaLight(CANDLE_CX, CANDLE_BOTTOM, CANDLE_SCALE, state.offlineLit, e.isDark)
     withTransform({ translate(CHAIR_X, 430f) }) { drawChairModel(state.look.chair, e) }
     petImage?.let {
         drawImage(it, dstOffset = IntOffset(PET_X.roundToInt(), (PET_Y + chairPetDy(state.look.chair)).roundToInt()), dstSize = androidx.compose.ui.unit.IntSize(PET_SIZE.roundToInt(), PET_SIZE.roundToInt()))

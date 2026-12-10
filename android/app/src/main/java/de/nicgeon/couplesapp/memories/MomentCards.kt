@@ -73,6 +73,7 @@ fun momentTitle(m: MomentItem): String = when (m.kind) {
         }
     }
     "talk" -> tPlural(R.plurals.moment_year_talk, m.n)
+    "offline" -> tPlural(R.plurals.moment_offline, m.n)
     else -> m.text.orEmpty()
 }
 
@@ -84,6 +85,7 @@ fun momentNote(m: MomentItem): String? = when {
     m.kind == "dream" -> t(R.string.moment_dream_note)
     m.kind == "adventure" -> t(R.string.moment_adventure_note)
     m.kind == "talk" -> t(R.string.moment_talk_note)
+    m.kind == "offline" -> t(R.string.moment_offline_note)
     else -> null
 }
 
@@ -182,6 +184,7 @@ private fun momentIcon(m: MomentItem): Pair<ImageVector, Color> {
         m.kind == "dream" -> Icons.Outlined.PushPin to Color(0xFF1B717C)
         m.kind == "adventure" -> Icons.Outlined.Backpack to Color(0xFFB9741A)
         m.kind == "talk" -> Icons.Outlined.Forum to Color(0xFFB9741A)
+        m.kind == "offline" -> de.nicgeon.couplesapp.offline.OfflineIcons.Candle to Color(0xFFB9741A)
         m.code == "streak" -> Icons.Outlined.Spa to Color(0xFF3F8A66)
         m.code == "anniversary" -> Icons.Outlined.AutoAwesome to Color(0xFFB8325F)
         else -> Icons.Outlined.Favorite to Color(0xFFB8325F)

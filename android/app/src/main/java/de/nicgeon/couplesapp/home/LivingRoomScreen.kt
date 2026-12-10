@@ -115,6 +115,7 @@ fun LivingRoomScreen(
     onOpenThanks: () -> Unit = {},
     onOpenGoodNews: () -> Unit = {},
     onOpenQuarrel: () -> Unit = {},
+    onOpenOffline: () -> Unit = {},
     onOpenCountdown: () -> Unit = {},
     onOpenPoints: () -> Unit = {},
     onOpenMoodHistory: () -> Unit = {},
@@ -178,6 +179,22 @@ fun LivingRoomScreen(
         if (viewModel.consumeStreakSheetRequest()) showStreak = true
     }
 
+    // Zusammen offline (Roadmap Punkt 29): die Kerze im Regal brennt, solange die Zeit läuft; die Minuten der Heute-Karte laufen ohne Bewegung mit
+    val offline = viewModel.offline
+    var offlineNow by remember { mutableStateOf(java.time.Instant.now()) }
+    val offlineRun = de.nicgeon.couplesapp.offline.OfflineLogic.runningNow(offline, offlineNow)
+    LaunchedEffect(offlineRun?.id, offline?.invite?.id) {
+        while (offlineRun != null || offline?.invite != null) {
+            kotlinx.coroutines.delay(20_000)
+            offlineNow = java.time.Instant.now()
+        }
+    }
+    var offlineSheet by remember { mutableStateOf(false) }
+    val onCandle: () -> Unit = {
+        if (de.nicgeon.couplesapp.offline.OfflineLogic.stage(offline, java.time.Instant.now()) == de.nicgeon.couplesapp.offline.OfflineStage.IDLE) offlineSheet = true
+        else onOpenOffline()
+    }
+
     // Tippen auf die Lampe der anderen Person: was sie zeigt und drei Antworten darauf (Roadmap Punkt 27)
     var lampSheet by remember { mutableStateOf(false) }
     // Nach einem belastenden Gefühl: „Was hilft dir gerade?“ (null = zu; sonst das Gefühl, für das gefragt wird)
@@ -211,12 +228,20 @@ fun LivingRoomScreen(
         adventureWaiting = viewModel.adventureWaiting,
         thanksUnread = viewModel.thanksUnread,
         myHelp = myHelp,
-        partnerHelp = partnerHelp
+        partnerHelp = partnerHelp,
+        offlineLit = offlineRun != null
     )
     // Eine Geste der anderen Person wartet auf meine Antwort: Karte auf der Startseite (Szene unten, Liste oben)
     val waitingGesture = de.nicgeon.couplesapp.gesture.GestureLogic.waiting(viewModel.gestures)
     val gestureCard: @Composable (Modifier) -> Unit = { mod ->
         waitingGesture?.let { g -> GestureAnswerHost(viewModel, token, g, partnerName.substringBefore('@'), mod) }
+    }
+    // Die andere Person fragt, ob wir zusammen offline sind: dieselbe Stelle wie die Geste („Bin dabei“ beginnt die Zeit, dann öffnet sich die Seite)
+    val offlineInvite = de.nicgeon.couplesapp.offline.OfflineLogic.inviteToMe(offline, offlineNow)
+    val offlineCard: @Composable (Modifier) -> Unit = { mod ->
+        offlineInvite?.let { inv ->
+            de.nicgeon.couplesapp.offline.OfflineInviteHost(viewModel, token, inv, partnerName.substringBefore('@'), onStarted = onOpenOffline, modifier = mod)
+        }
     }
 
     // „Heute“: was gerade offen ist, nach Rangfolge (nur Zustände und Zahlen, nie Inhalte)
@@ -236,7 +261,8 @@ fun LivingRoomScreen(
             adventureWaiting = viewModel.adventureWaiting,
             thanksUnread = viewModel.thanksUnread,
             goodNewsWaiting = viewModel.goodNewsWaiting,
-            quarrelWaiting = viewModel.quarrelWaiting
+            quarrelWaiting = viewModel.quarrelWaiting,
+            offlineMinutesLeft = offlineRun?.let { de.nicgeon.couplesapp.offline.OfflineLogic.minutesLeft(it, offlineNow) }
         )
     )
     var showToday by remember { mutableStateOf(false) }
@@ -244,6 +270,7 @@ fun LivingRoomScreen(
     val openEntry: (TodayEntry) -> Unit = { entry ->
         showToday = false
         when (entry.kind) {
+            TodayKind.OFFLINE -> onOpenOffline()
             TodayKind.QUARREL -> onOpenQuarrel()
             TodayKind.GOOD_NEWS -> onOpenGoodNews()
             TodayKind.GAME -> onOpenGames()
@@ -282,6 +309,7 @@ fun LivingRoomScreen(
                 daysTogether = daysTogether,
                 onOpenAccount = onOpenAccount
             )
+            offlineCard(Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp))
             gestureCard(Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp))
             de.nicgeon.couplesapp.update.UpdateCardHost(viewModel.update, Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp))
             if (showBanner) {
@@ -309,6 +337,7 @@ fun LivingRoomScreen(
                 onPoints = onOpenPoints,
                 onGames = onOpenGames,
                 onGift = { giftSheet = it },
+                onOffline = onCandle,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
             Spacer(Modifier.height(16.dp))
@@ -360,6 +389,7 @@ fun LivingRoomScreen(
                         onGift = { giftSheet = it },
                         onDoor = { throughDoor(1) },
                         onBackpack = onOpenAdventures,
+                        onCandle = onCandle,
                         shootingStar = milestone != null && viewModel.shotMilestone != milestone &&
                             !viewModel.ui.reduceMotion && state.timeOfDay != TimeOfDay.DAY,
                         onShootingStarDone = { viewModel.shotMilestone = milestone ?: 0 },
@@ -404,6 +434,7 @@ fun LivingRoomScreen(
                     openRooms = if (todayOn) setOf(0, 1).filter { entries.hasOpenIn(it) }.toSet() else emptySet()
                 )
                 // Eine Geste wartet auf meine Antwort (Roadmap Punkt 27): oben auf der Startseite, ein Tipp auf eine feste Antwort, dann verschwindet sie
+                if (!walking) offlineCard(Modifier.padding(horizontal = 16.dp).padding(top = 10.dp))
                 if (!walking) gestureCard(Modifier.padding(horizontal = 16.dp).padding(top = 10.dp))
             }
 
@@ -430,6 +461,12 @@ fun LivingRoomScreen(
     androidx.activity.compose.BackHandler(enabled = showToday) { showToday = false }
     if (showToday) TodaySheet(entries, onOpen = openEntry, onDismiss = { showToday = false })
     androidx.activity.compose.BackHandler(enabled = showPicker) { showPicker = false }
+    if (offlineSheet) {
+        de.nicgeon.couplesapp.offline.OfflineStartSheet(
+            viewModel, token, partnerName.substringBefore('@'), onDismiss = { offlineSheet = false },
+            onAsked = { offlineSheet = false; onOpenOffline() }
+        )
+    }
     if (lampSheet) {
         PartnerLampHost(
             viewModel, token, partnerName.substringBefore('@'), partnerMoodId, state.partnerMoodLabel, partnerMoodAt, partnerHelp,

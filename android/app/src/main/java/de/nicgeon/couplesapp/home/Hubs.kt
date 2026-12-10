@@ -104,6 +104,7 @@ private fun hubLook(target: HubTarget): TodayLook {
         HubTarget.THANKS -> TodayLook(Icons.AutoMirrored.Outlined.StickyNote2, e.rose, onStrong)
         HubTarget.GOOD_NEWS -> TodayLook(Icons.Outlined.WbSunny, e.honey, Color(0xFF251B3A))
         HubTarget.QUARREL -> TodayLook(Icons.Outlined.Handshake, e.sage, onStrong)
+        HubTarget.OFFLINE -> TodayLook(de.nicgeon.couplesapp.offline.OfflineIcons.Candle, e.honey, Color(0xFF251B3A))
         HubTarget.COUNTDOWN -> TodayLook(Icons.Outlined.HourglassTop, e.dusk, onStrong)
         HubTarget.POINTS -> TodayLook(Icons.Outlined.Savings, e.honey, honeyInk)
         HubTarget.VOUCHERS -> TodayLook(Icons.Outlined.ConfirmationNumber, e.rose, onStrong)
@@ -274,6 +275,8 @@ internal fun rememberHubFacts(viewModel: AppViewModel, token: String, partnerId:
     LaunchedEffect(token) { viewModel.apiClient.thanks(token).onSuccess { viewModel.thanksUnread = it.unread } }
     LaunchedEffect(token) { viewModel.apiClient.goodNews(token).onSuccess { viewModel.goodNewsWaiting = de.nicgeon.couplesapp.goodnews.GoodNewsLogic.waiting(it).size } }
     LaunchedEffect(token) { viewModel.apiClient.quarrel(token).onSuccess { viewModel.quarrelWaiting = it.waiting } }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(token) { viewModel.apiClient.offline(token).onSuccess { de.nicgeon.couplesapp.offline.acceptOfflineState(viewModel, context, it) } }
     LaunchedEffect(token) { viewModel.apiClient.adventures(token).onSuccess { viewModel.adventureWaiting = de.nicgeon.couplesapp.adventure.AdventureLogic.waitingForMe(it).size } }
     val vouchers = viewModel.voucherRepository.vouchers.collectAsState(initial = emptyList()).value.count { it.can.confirm }
     LaunchedEffect(token, partnerId) {
@@ -300,7 +303,9 @@ internal fun rememberHubFacts(viewModel: AppViewModel, token: String, partnerId:
         adventureWaiting = viewModel.adventureWaiting,
         thanksUnread = viewModel.thanksUnread,
         goodNewsWaiting = viewModel.goodNewsWaiting,
-        quarrelWaiting = viewModel.quarrelWaiting
+        quarrelWaiting = viewModel.quarrelWaiting,
+        offlineStage = de.nicgeon.couplesapp.offline.OfflineLogic.stage(viewModel.offline),
+        offlineMinutesLeft = de.nicgeon.couplesapp.offline.OfflineLogic.minutesLeft(viewModel.offline?.running)
     )
 }
 

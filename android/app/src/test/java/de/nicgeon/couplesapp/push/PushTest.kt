@@ -665,3 +665,34 @@ class PushGestureTest {
         )
     }
 }
+
+class PushOfflineTest {
+    @org.junit.Before fun strings() = de.nicgeon.couplesapp.TestStrings.install()
+
+    private fun ev(json: String) = PushPayload.parse(json)!!
+
+    @Test fun `Zusammen offline - feste Saetze mit Minuten, ohne Vorwurf`() {
+        assertEquals("Ben möchte 60 Minuten offline sein, mit dir", ev("""{"type":"offline","action":"invite","minutes":"60","name":"Ben"}""").body())
+        assertEquals("Ben möchte offline sein, mit dir", ev("""{"type":"offline","action":"invite","name":"Ben"}""").body())
+        assertEquals("Dein Schatz möchte offline sein, mit dir", ev("""{"type":"offline","action":"invite"}""").body())
+        assertEquals("Ben ist dabei. Handys weg, die Kerze brennt.", ev("""{"type":"offline","action":"start","name":"Ben","ends":"1800000000"}""").body())
+        assertEquals("Ihr wart 25 Minuten offline", ev("""{"type":"offline","action":"ended","minutes":"25"}""").body())
+        assertEquals("Ihr wart 1 Minute offline", ev("""{"type":"offline","action":"ended","minutes":1}""").body())
+        assertEquals("Die Offline-Zeit ist beendet, die Meldungen sind wieder da.", ev("""{"type":"offline","action":"ended","minutes":"0"}""").body())
+        assertEquals("Neues bei „Zusammen offline“", ev("""{"type":"offline","action":"zukunft"}""").body())
+    }
+
+    @Test fun `Zusammen offline - das Ende kommt als Zeitpunkt, Unsinn faellt weg`() {
+        assertEquals(1800000000L, ev("""{"type":"offline","action":"start","ends":"1800000000"}""").ends)
+        assertEquals(1800000000L, ev("""{"type":"offline","action":"start","ends":1800000000}""").ends)
+        assertEquals(0L, ev("""{"type":"offline","action":"start","ends":"bald"}""").ends)
+        assertEquals(0L, ev("""{"type":"offline","action":"start","ends":"-5"}""").ends)
+        assertEquals(90, ev("""{"type":"offline","action":"invite","minutes":"90"}""").minutes)
+        assertEquals(0, ev("""{"type":"offline","action":"invite","minutes":"9999"}""").minutes)
+    }
+
+    @Test fun `Zusammen offline - fuehrt auf die Seite`() {
+        val target = de.nicgeon.couplesapp.notify.NotifOpen.target(de.nicgeon.couplesapp.widget.WidgetTarget.OFFLINE)
+        for (a in listOf("invite", "start", "ended")) assertEquals(target, PushHandler.openFor(ev("""{"type":"offline","action":"$a"}""")))
+    }
+}

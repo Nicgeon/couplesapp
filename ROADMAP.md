@@ -399,8 +399,10 @@ Was eine Beziehung auf Dauer lebendig hält und wie CouplesApp dabei abschneidet
 - Etwa einmal im Monat kommt als Frage des Tages eine, die ihr vor sechs bis zwölf Monaten beantwortet habt.
 - Nach dem Antworten stehen die Antworten von damals und heute nebeneinander („Was hat sich verändert?“). Die Daten liegen schon vor.
 
-### 29. Zusammen offline (S, Design) – offen
+### 29. Zusammen offline (S, Design) – ✅ umgesetzt
 **Stärkt:** gemeinsame Zeit ohne Bildschirm (Prinzip 4, „Handy nicht statt Partner“), Leitlinie 12.
+
+**Stand (10.12.2026):** Oben auf dem Regal im Wohnzimmer steht ein Teelicht (Entscheidung des Nutzers); ein Tipp darauf öffnet, wenn nichts offen ist, das Blatt „Zusammen offline“ mit 30, 60 oder 90 Minuten und „Ben fragen“, sonst die Seite (auch über „Ihr zwei“, Gruppe Täglich, und als Zeile der Listenansicht). Die andere Person sieht die Frage als Karte oben auf der Startseite („Bin dabei“, „Nicht jetzt“; sie gilt eine Stunde, „Nicht jetzt“ meldet nur still zurück). Mit „Bin dabei“ beginnt die Zeit: Die Kerze brennt still (kein Flackern), die Heute-Karte nennt die Minuten, und auf beiden Handys ruhen alle Meldungen der App, auch Berührungen und Erinnerungen (der Server hält Pushes zurück, `PushQuiet`; die App selbst zeigt in der Zeit auch keine eigenen Erinnerungen). Früher beenden geht jederzeit nach einer Rückfrage, ohne Folgen; ab 15 Minuten zählt die Zeit für den Streak beider und steht als Moment in der Zeitleiste (Entscheidung des Nutzers), auch wenn früher beendet. Am Ende eine stille Mitteilung auf beiden Handys und einmal die Karte „Danach“. Ohne Punkte. Export: `offline.json`.
 - Einer startet eine Handy-weg-Zeit (30, 60 oder 90 Minuten), der andere nimmt an; Meldungen ruhen auf beiden Geräten, im Wohnzimmer brennt eine Kerze.
 - Danach zählt es als gemeinsame Sache für den Streak und als Moment; ein früheres Ende hat keine Folgen.
 

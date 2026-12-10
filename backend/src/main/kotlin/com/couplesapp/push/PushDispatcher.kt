@@ -46,6 +46,8 @@ object PushDispatcher {
      * (RFC 8291). Bei unverschlüsseltem UnifiedPush setzt die App den Namen selbst aus ihrem lokalen Zwischenspeicher ein.
      */
     fun notify(userId: UUID, type: String, vararg fields: Pair<String, String>, from: UUID? = null, privateFields: Map<String, String> = emptyMap()) {
+        // „Zusammen offline“ (Roadmap Punkt 29): Während der Zeit ruhen alle Meldungen an diese Person, außer denen der Offline-Zeit
+        if (PushQuiet.holds(userId, type)) return
         val payload = JsonObject(mapOf("type" to JsonPrimitive(type)) + fields.associate { it.first to JsonPrimitive(it.second) }).toString()
         scope.launch {
             try {

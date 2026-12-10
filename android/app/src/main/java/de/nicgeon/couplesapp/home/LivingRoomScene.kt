@@ -138,7 +138,7 @@ data class RoomState(
     val tags: Set<String> = emptySet(),
     // Abenteuer-Vorschläge der anderen Person, die auf mich warten (die Karte am Rucksack trägt dann einen rosé Punkt)
     val adventureWaiting: Int = 0,
-    // Danke-Zettel an mich, die noch gefaltet sind (ein rosé Zettel lehnt dann am Glas auf dem Kühlschrank)
+    // Danke-Zettel an mich, die noch gefaltet sind (ein rosé Zettel lehnt dann am Glas auf der Arbeitsplatte)
     val thanksUnread: Int = 0,
     /** Was gerade hilft (Roadmap Punkt 27): ein kleines Zeichen an der Lampe, null ohne Angabe */
     val myHelp: String? = null,

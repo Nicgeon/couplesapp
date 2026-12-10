@@ -104,7 +104,7 @@ private fun DrawScope.drawBow(c: Color, x: Float, y: Float, k: Float) {
     drawCircle(c, 6f * k, Offset(x, y))
 }
 
-/** Das Glas der Küche in Objektkoordinaten (Breite [JAR_W], Höhe [JAR_H]): steht auf dem Kühlschrank. [unread]: ein rosé Zettel lehnt außen am Glas. */
+/** Das Glas der Küche in Objektkoordinaten (Breite [JAR_W], Höhe [JAR_H]): steht auf der Arbeitsplatte. [unread]: ein rosé Zettel lehnt außen am Glas. */
 internal const val JAR_W = 48f
 internal const val JAR_H = 62f
 

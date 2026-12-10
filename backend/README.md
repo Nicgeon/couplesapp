@@ -208,7 +208,7 @@ Die Karten eines Zeitraums werden beim ersten Abruf gezogen und gespeichert (`ad
 
 ## Dankbarkeitsglas
 
-Das Dankbarkeitsglas (Roadmap Punkt 24) steht in der Küche der App auf dem Kühlschrank. Tabelle `thanks_notes`, Regeln in `ThanksMath` (`routes/ThanksRoutes.kt`, getestet in `ThanksMathTest`). Bewusst nie gezählt und ohne Punkte; Meldungen tragen nie den Text eines Zettels.
+Das Dankbarkeitsglas (Roadmap Punkt 24) steht in der Küche der App auf der Arbeitsplatte. Tabelle `thanks_notes`, Regeln in `ThanksMath` (`routes/ThanksRoutes.kt`, getestet in `ThanksMathTest`). Bewusst nie gezählt und ohne Punkte; Meldungen tragen nie den Text eines Zettels.
 
 | Aufruf | Zweck |
 |---|---|

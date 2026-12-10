@@ -45,8 +45,8 @@ internal val ROOM_TAGS: List<RoomTagSpec> = listOf(
     RoomTagSpec("candle", 0, 157f, 368f),
     RoomTagSpec("fridge", 1, 66f, 556f),
     RoomTagSpec("jar", 1, 359f, 492f),
-    RoomTagSpec("board", 1, 322f, 404f),
-    RoomTagSpec("thanks", 1, 100f, 292f),
+    RoomTagSpec("board", 1, 338f, 404f),
+    RoomTagSpec("thanks", 1, 280f, 486f),
     RoomTagSpec("games", 1, 118f, 612f),
     RoomTagSpec("table", 1, 262f, 612f)
 )

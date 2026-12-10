@@ -52,13 +52,16 @@ class ThanksRenderTest : RenderTestBase() {
     private fun page(name: String, dark: Boolean, lang: String = "de", height: Int = 1300, content: @Composable () -> Unit) =
         render(name, dark, 390, height, frames = 3, lang = lang) { Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) { content() } }
 
-    private fun kitchen(name: String, dark: Boolean, unread: Int) = render(name, dark, 390, 768) {
-        KitchenScene(state = sampleState(dark, if (dark) TimeOfDay.NIGHT else TimeOfDay.DAY).copy(thanksUnread = unread), onFridge = {}, onJar = {}, onTable = {}, onDoor = {})
+    private fun kitchen(name: String, dark: Boolean, unread: Int, tags: Boolean = false) = render(name, dark, 390, 768) {
+        val shown = if (tags) de.nicgeon.couplesapp.home.ROOM_TAGS.filter { it.room == 1 }.map { it.id }.toSet() else emptySet()
+        KitchenScene(state = sampleState(dark, if (dark) TimeOfDay.NIGHT else TimeOfDay.DAY).copy(thanksUnread = unread, tags = shown), onFridge = {}, onJar = {}, onTable = {}, onDoor = {})
     }
 
     @Test fun kitchenLight() = kitchen("thanks_kitchen_light", false, 0)
     @Test fun kitchenLightNew() = kitchen("thanks_kitchen_light_new", false, 1)
     @Test fun kitchenDarkNew() = kitchen("thanks_kitchen_dark_new", true, 2)
+    @Test fun kitchenTagsLight() = kitchen("thanks_kitchen_tags_light", false, 1, tags = true)
+    @Test fun kitchenTagsDark() = kitchen("thanks_kitchen_tags_dark", true, 0, tags = true)
 
     @Test fun mainLight() = page("thanks_light", false) { ThanksPage(overview, "Ben", "A", day, false, "", actions) }
     @Test fun mainDark() = page("thanks_dark", true) { ThanksPage(overview, "Ben", "A", day, false, "", actions) }

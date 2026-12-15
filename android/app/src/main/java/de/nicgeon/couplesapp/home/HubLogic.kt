@@ -8,7 +8,7 @@ import de.nicgeon.couplesapp.countdown.relativeDays
 /** Wohin eine Zeile der Verteiler-Seiten führt. */
 internal enum class HubTarget {
     DAILY, STREAK, PET, QUIZ, GAMES, LISTS, COUNTDOWN, POINTS, VOUCHERS, DREAMS, ADVENTURES, THANKS, GOOD_NEWS, QUARREL, OFFLINE,
-    MEMORIES, MEMORY_SETTINGS, REVIEW, MOOD_HISTORY, GAMES_HISTORY,
+    MEMORIES, MEMORY_SETTINGS, REVIEW, WEEK_TALK, MOOD_HISTORY, GAMES_HISTORY,
 
     // Die Zeilen des Kontos nutzen dieselben Zeilen wie die Verteiler (siehe `AccountScreen`); `HomeScreen.openFromHub` bekommt sie nie zu sehen
     ACCOUNT_PROFILE, ACCOUNT_COUPLE, ACCOUNT_APPEARANCE, ACCOUNT_NOTIFICATIONS, ACCOUNT_WIDGETS, ACCOUNT_SECURITY, ACCOUNT_DATA, ACCOUNT_CONNECTION, ACCOUNT_ABOUT
@@ -44,7 +44,11 @@ internal data class HubFacts(
     val quarrelWaiting: Int = 0,
     /** Zusammen offline: der Stand und, solange die Zeit läuft, die Minuten, die noch bleiben */
     val offlineStage: de.nicgeon.couplesapp.offline.OfflineStage = de.nicgeon.couplesapp.offline.OfflineStage.IDLE,
-    val offlineMinutesLeft: Int = 0
+    val offlineMinutesLeft: Int = 0,
+    /** Das Wochengespräch, das gerade offen ist oder zuletzt war (nur Stand und Versiegelung; die Texte zeigt die Zeile nie) */
+    val weekTalk: de.nicgeon.couplesapp.talk.WeekTalk? = null,
+    /** Die Frage des Tages ist eine von damals (Roadmap Punkt 28) */
+    val dailyRepeat: Boolean = false
 )
 
 /** Eine Zeile: [sub] nennt den Stand in einer Zeile, [chip] ist ein kurzes Kennzeichen bei Offenem (sonst null). */
@@ -92,14 +96,27 @@ internal fun togetherGroups(f: HubFacts): List<HubGroup> {
     return listOf(
         HubGroup(
             t(R.string.hub_group_daily), listOf(
-                HubRow(HubTarget.DAILY, t(R.string.daily_title), if (f.dailyOpen) t(R.string.hub_daily_open) else t(R.string.daily_list_subtitle), if (f.dailyOpen) t(R.string.hub_chip_open) else null),
+                HubRow(
+                    HubTarget.DAILY, t(R.string.daily_title),
+                    when {
+                        f.dailyOpen && f.dailyRepeat -> t(R.string.hub_daily_repeat)
+                        f.dailyOpen -> t(R.string.hub_daily_open)
+                        else -> t(R.string.daily_list_subtitle)
+                    },
+                    if (f.dailyOpen) t(R.string.hub_chip_open) else null
+                ),
                 HubRow(HubTarget.STREAK, t(R.string.home_streak), streakSub, if (f.plantWilt in 1..2) t(R.string.hub_chip_wilting) else null),
                 HubRow(HubTarget.PET, t(R.string.common_haustier), petSub, petChip),
                 HubRow(
                     HubTarget.THANKS, t(R.string.thanks_title),
                     if (f.thanksUnread > 0) t(R.string.thanks_new_from, name) else t(R.string.thanks_list_subtitle),
                     if (f.thanksUnread > 0) t(R.string.hub_chip_new) else null
-                ),
+                )
+            )
+        ),
+        // Was man nicht jeden Tag braucht, aber dann füreinander: sich mitfreuen, zusammen abschalten, wenn’s knirscht
+        HubGroup(
+            t(R.string.hub_group_care), listOf(
                 HubRow(
                     HubTarget.GOOD_NEWS, t(R.string.goodnews_title),
                     if (f.goodNewsWaiting > 0) t(R.string.today_goodnews_title, name) else t(R.string.goodnews_list_subtitle),
@@ -153,11 +170,24 @@ internal fun togetherGroups(f: HubFacts): List<HubGroup> {
     )
 }
 
-/** „Erinnerungen“, Gruppe Rückblicke (die Fotos stehen groß darüber): Wochenrückblick, Stimmungsverlauf, Spielverlauf. */
+/** „Erinnerungen“, Gruppe Rückblicke (die Fotos stehen groß darüber): Wochenrückblick, Wochengespräch, Stimmungsverlauf, Spielverlauf. */
 internal fun memoryLooks(f: HubFacts): HubGroup = HubGroup(
     t(R.string.hub_group_looks), listOf(
         HubRow(HubTarget.REVIEW, t(R.string.review_title), if (f.reviewNew) t(R.string.today_review_sub) else t(R.string.review_list_subtitle), if (f.reviewNew) t(R.string.hub_chip_new) else null),
+        weekTalkRow(f),
         HubRow(HubTarget.MOOD_HISTORY, t(R.string.mood_history_title), t(R.string.mood_history_sub)),
         HubRow(HubTarget.GAMES_HISTORY, t(R.string.hub_games_history), t(R.string.hub_games_history_sub))
     )
 )
+
+/**
+ * Die Zeile „Wochengespräch“: solange man schreiben kann, wie lange es dauert (und ob die andere Person schon fertig ist), danach versiegelt
+ * oder offen; außerhalb des Fensters, wann es wieder öffnet. „Offen“ steht nur, solange mein Brief noch fehlt.
+ */
+internal fun weekTalkRow(f: HubFacts): HubRow {
+    val talk = f.weekTalk
+    val name = f.partnerName.ifBlank { t(R.string.common_partner) }
+    val sub = if (talk != null && de.nicgeon.couplesapp.talk.TalkLogic.showEntry(talk)) de.nicgeon.couplesapp.talk.TalkLogic.entrySub(talk, name) else t(R.string.hub_talk_soon)
+    val writing = talk != null && de.nicgeon.couplesapp.talk.TalkLogic.stage(talk) == de.nicgeon.couplesapp.talk.TalkStage.WRITE
+    return HubRow(HubTarget.WEEK_TALK, t(R.string.talk_title), sub, if (writing) t(R.string.hub_chip_open) else null)
+}

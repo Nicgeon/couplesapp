@@ -3,6 +3,19 @@ package de.nicgeon.couplesapp.auth
 import de.nicgeon.couplesapp.core.session.isAllowedServerUrl
 import de.nicgeon.couplesapp.core.network.userMessage
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,9 +52,12 @@ private enum class AuthMode { LOGIN, REGISTER, FORGOT_PASSWORD }
 fun AuthScreen(viewModel: AppViewModel) {
     var mode by remember { mutableStateOf(AuthMode.LOGIN) }
 
+    // Bis an den Rand gezeichnet: Statusleiste und Tastatur selbst einrechnen, und scrollen, damit bei offener Tastatur alles erreichbar bleibt
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.Top
     ) {
@@ -101,7 +117,7 @@ private fun ServerAddressField(viewModel: AppViewModel) {
     Text(
         text = if (expanded) t(R.string.auth_server_adresse_ausblenden) else t(R.string.auth_server_adresse_aendern),
         style = MaterialTheme.typography.labelMedium,
-        modifier = Modifier.clickable { expanded = !expanded }
+        modifier = Modifier.clickable(role = Role.Button) { expanded = !expanded }.heightIn(min = 48.dp).wrapContentHeight()
     )
 
     if (expanded) {
@@ -134,7 +150,9 @@ private fun LoginForm(
         value = email,
         onValueChange = { email = it },
         label = { Text(t(R.string.common_e_mail)) },
-        modifier = Modifier.fillMaxWidth()
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.EmailAddress }
     )
     Spacer_(8)
     OutlinedTextField(
@@ -142,14 +160,16 @@ private fun LoginForm(
         onValueChange = { password = it },
         label = { Text(t(R.string.common_passwort)) },
         visualTransformation = PasswordVisualTransformation(),
-        modifier = Modifier.fillMaxWidth()
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Password }
     )
     Spacer_(8)
     Text(
         text = t(R.string.auth_passwort_vergessen),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.clickable { onForgotPassword() }
+        modifier = Modifier.clickable(role = Role.Button) { onForgotPassword() }.heightIn(min = 48.dp).wrapContentHeight()
     )
     Spacer_(16)
     Button(onClick = {
@@ -181,7 +201,9 @@ private fun RegisterForm(viewModel: AppViewModel) {
         value = email,
         onValueChange = { email = it },
         label = { Text(t(R.string.common_e_mail)) },
-        modifier = Modifier.fillMaxWidth()
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.EmailAddress }
     )
     Spacer_(8)
     OutlinedTextField(
@@ -189,7 +211,9 @@ private fun RegisterForm(viewModel: AppViewModel) {
         onValueChange = { password = it },
         label = { Text(t(R.string.common_passwort)) },
         visualTransformation = PasswordVisualTransformation(),
-        modifier = Modifier.fillMaxWidth()
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.NewPassword }
     )
     Spacer_(8)
     OutlinedTextField(
@@ -197,7 +221,9 @@ private fun RegisterForm(viewModel: AppViewModel) {
         onValueChange = { passwordConfirm = it },
         label = { Text(t(R.string.auth_passwort_bestaetigen)) },
         visualTransformation = PasswordVisualTransformation(),
-        modifier = Modifier.fillMaxWidth()
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.NewPassword }
     )
     Spacer_(16)
     Button(onClick = {
@@ -239,7 +265,9 @@ private fun ForgotPasswordForm(viewModel: AppViewModel, onBackToLogin: () -> Uni
             value = email,
             onValueChange = { email = it },
             label = { Text(t(R.string.common_e_mail)) },
-            modifier = Modifier.fillMaxWidth()
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.EmailAddress }
         )
         Spacer_(16)
         Button(onClick = {
@@ -270,7 +298,9 @@ private fun ForgotPasswordForm(viewModel: AppViewModel, onBackToLogin: () -> Uni
             onValueChange = { newPassword = it },
             label = { Text(t(R.string.auth_neues_passwort)) },
             visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth()
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.NewPassword }
         )
         Spacer_(8)
         OutlinedTextField(
@@ -278,7 +308,9 @@ private fun ForgotPasswordForm(viewModel: AppViewModel, onBackToLogin: () -> Uni
             onValueChange = { newPasswordConfirm = it },
             label = { Text(t(R.string.common_neues_passwort_bestaetigen)) },
             visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth()
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.NewPassword }
         )
         Spacer_(16)
         Button(onClick = {
@@ -309,7 +341,7 @@ private fun ForgotPasswordForm(viewModel: AppViewModel, onBackToLogin: () -> Uni
     Text(
         text = t(R.string.auth_zurueck_zum_login),
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.clickable { onBackToLogin() }
+        modifier = Modifier.clickable(role = Role.Button) { onBackToLogin() }.heightIn(min = 48.dp).wrapContentHeight()
     )
 }
 

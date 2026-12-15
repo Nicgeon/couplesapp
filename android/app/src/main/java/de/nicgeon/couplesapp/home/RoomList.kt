@@ -174,7 +174,11 @@ fun RoomList(
         )
         ListLink(
             title = t(R.string.daily_title),
-            subtitle = if (state.dailyOpen) t(R.string.daily_note_open) else t(R.string.daily_list_subtitle),
+            subtitle = when {
+                state.dailyOpen && state.dailyRepeat -> t(R.string.hub_daily_repeat)
+                state.dailyOpen -> t(R.string.daily_note_open)
+                else -> t(R.string.daily_list_subtitle)
+            },
             icon = Icons.Outlined.QuestionAnswer,
             family = MoodFamily.JOY,
             dark = extras.isDark,

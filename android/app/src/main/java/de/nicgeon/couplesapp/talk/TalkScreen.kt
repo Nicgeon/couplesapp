@@ -18,6 +18,8 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -105,15 +107,18 @@ fun TalkScreen(viewModel: AppViewModel, token: String, week: String?, onBack: ()
         api.saveWeekTalk(token, TalkLogic.request(w.week, d, seal = false)).onSuccess { saved -> if (!busy) { talk = saved; if (week == null) viewModel.weekTalk = saved } }
     }
 
-    /** Beim Verlassen den letzten Stand sichern (im Scope des ViewModels, damit die Anfrage die Seite überlebt). */
-    fun leave() {
-        val d = draft; val w = talk
-        if (writing && d != null && w != null && TalkLogic.changed(d, w.mine) && (!w.mineSealed || TalkLogic.canSeal(d))) {
-            viewModel.viewModelScope.launch { api.saveWeekTalk(token, TalkLogic.request(w.week, d, seal = false)) }
+    // Beim Verlassen den letzten Stand sichern, egal auf welchem Weg (Zurück, Leiste, Meldung): im Scope des ViewModels, damit die Anfrage
+    // die Seite überlebt. Während des Versiegelns nicht, dessen Antwort zählt.
+    val latest by rememberUpdatedState(LeaveState(draft, talk, writing, busy))
+    DisposableEffect(token) {
+        onDispose {
+            val (d, w, wr, b) = latest
+            if (wr && !b && d != null && w != null && TalkLogic.changed(d, w.mine) && (!w.mineSealed || TalkLogic.canSeal(d))) {
+                viewModel.viewModelScope.launch { api.saveWeekTalk(token, TalkLogic.request(w.week, d, seal = false)) }
+            }
         }
-        onBack()
     }
-    fun back() { if (editing && stage == TalkStage.WAITING) editing = false else leave() }
+    fun back() { if (editing && stage == TalkStage.WAITING) editing = false else onBack() }
     BackHandler { back() }
 
     if (current == null || stage == null) {
@@ -168,7 +173,7 @@ fun TalkScreen(viewModel: AppViewModel, token: String, week: String?, onBack: ()
 
     when {
         writing -> TalkWritePage(current, draft ?: TalkDraft(), partnerName, busy, error, onDraft = { draft = it }, onSeal = ::seal, onBack = ::back)
-        stage == TalkStage.WAITING -> TalkWaitPage(partnerName, onEdit = if (current.open) ({ error = ""; draft = TalkLogic.draftOf(current.mine); editing = true }) else null, onBack = ::leave)
+        stage == TalkStage.WAITING -> TalkWaitPage(partnerName, onEdit = if (current.open) ({ error = ""; draft = TalkLogic.draftOf(current.mine); editing = true }) else null, onBack = onBack)
         stage == TalkStage.OPEN -> TalkOpenPage(
             current, partnerName, myInitial, showMine, dateState, busy, error,
             onToggleMine = { showMine = !showMine }, onIdeas = ::toIdeas,
@@ -176,9 +181,9 @@ fun TalkScreen(viewModel: AppViewModel, token: String, week: String?, onBack: ()
                 val dates = TalkLogic.dates(current)
                 if (dates.size > 1) chooseDate = true else planFor = dates.firstOrNull()
             },
-            onBack = ::leave
+            onBack = onBack
         )
-        else -> TalkNotOpenPage(soon = stage == TalkStage.SOON, onBack = ::leave)
+        else -> TalkNotOpenPage(soon = stage == TalkStage.SOON, onBack = onBack)
     }
 
     if (chooseDate) {
@@ -210,3 +215,6 @@ internal fun TalkChooseDate(dates: List<String>, onPick: (String) -> Unit) {
         FilledPill(t(R.string.talk_plan), Icons.Outlined.Event, Modifier.fillMaxWidth().padding(top = 8.dp), enabled = chosen != null) { chosen?.let(onPick) }
     }
 }
+
+/** Was das Sichern beim Verlassen braucht (der Stand im Moment des Verlassens). */
+private data class LeaveState(val draft: TalkDraft?, val talk: WeekTalk?, val writing: Boolean, val busy: Boolean)

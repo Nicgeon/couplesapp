@@ -92,6 +92,7 @@ internal fun returnToFor(from: Int): Int = if (isHub(from)) from else TAB_START
 /** Die Seite, die eine Zeile der Verteiler öffnet (null für die Zeilen des Kontos, die das Konto selbst öffnet). Die Streak-Karte liegt auf der Startseite. */
 internal fun hubTab(target: HubTarget): Int? = when (target) {
     HubTarget.DAILY -> TAB_DAILY
+    HubTarget.WEEK_TALK -> TAB_WEEK_TALK
     HubTarget.STREAK -> TAB_START
     HubTarget.PET -> TAB_PET
     HubTarget.QUIZ -> TAB_QUIZ

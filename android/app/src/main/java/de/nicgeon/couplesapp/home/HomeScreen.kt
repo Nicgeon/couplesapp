@@ -3,8 +3,10 @@ package de.nicgeon.couplesapp.home
 import de.nicgeon.couplesapp.pairing.shownName
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.MaterialTheme
@@ -44,9 +46,18 @@ fun HomeScreen(viewModel: AppViewModel) {
     var talkWeek by remember { mutableStateOf<String?>(null) }
     // Eine Seite, die man über einen Verteiler („Ihr zwei“, „Erinnerungen“) geöffnet hat, führt mit „Zurück“ wieder dorthin; sonst auf die Startseite
     var returnTo by remember { mutableIntStateOf(TAB_START) }
-    val open: (Int, Int) -> Unit = { tab, from -> returnTo = if (tab == TAB_START) TAB_START else returnToFor(from); selectedTab = tab }
+    // Eine Seite, die man aus einer anderen Seite heraus öffnet (Story und Wochengespräch aus dem Brief der Woche), führt mit „Zurück“ dorthin
+    var parentTab by remember { mutableStateOf<Int?>(null) }
+    val open: (Int, Int) -> Unit = { tab, from -> parentTab = null; returnTo = if (tab == TAB_START) TAB_START else returnToFor(from); selectedTab = tab }
     val go: (Int) -> Unit = { tab -> open(tab, TAB_START) }
-    val back: () -> Unit = { selectedTab = backTarget(selectedTab, returnTo); returnTo = TAB_START }
+    val child: (Int) -> Unit = { tab -> parentTab = selectedTab; selectedTab = tab }
+    // Wechselt innerhalb derselben Ebene (Story → Brief oder Gespräch): der Rückweg bleibt, außer er führte auf die Seite selbst
+    val replace: (Int) -> Unit = { tab -> if (parentTab == tab) parentTab = null; selectedTab = tab }
+    val back: () -> Unit = {
+        val parent = parentTab
+        if (parent != null) { parentTab = null; selectedTab = parent }
+        else { selectedTab = backTarget(selectedTab, returnTo); returnTo = TAB_START }
+    }
     // Eine Zeile eines Verteilers: dieselben Seiten wie die Möbel, mit dem Verteiler als Rückweg. Die Streak-Karte liegt auf der Startseite.
     val openFromHub: (Int, HubTarget) -> Unit = { hub, target ->
         // Was die Seite beim Öffnen einlösen soll (Streak-Karte, Fotoquelle, Verlauf) oder vergessen soll (die Woche der letzten Story)
@@ -55,6 +66,7 @@ fun HomeScreen(viewModel: AppViewModel) {
             HubTarget.MEMORY_SETTINGS -> viewModel.requestMemorySettings()
             HubTarget.GAMES_HISTORY -> viewModel.requestGamesHistory()
             HubTarget.REVIEW -> recapWeek = null
+            HubTarget.WEEK_TALK -> talkWeek = null
             else -> Unit
         }
         hubTab(target)?.let { open(it, hub) }
@@ -126,7 +138,7 @@ fun HomeScreen(viewModel: AppViewModel) {
 
     // „Jahrestag festlegen“ auf der Countdown-Seite führt direkt zu Konto > Paar
     LaunchedEffect(viewModel.pendingAccountPage) {
-        if (viewModel.pendingAccountPage != null) go(TAB_ACCOUNT)
+        if (viewModel.pendingAccountPage != null && selectedTab != TAB_ACCOUNT) go(TAB_ACCOUNT)
     }
 
     // Zurück führt von jeder Unterseite (Quiz, Haustier, Gutscheine, Frage des Tages, Listen, Konto ...) erst auf die Startseite und
@@ -138,9 +150,10 @@ fun HomeScreen(viewModel: AppViewModel) {
         viewModel.token?.let { token ->
             de.nicgeon.couplesapp.review.RecapScreen(
                 viewModel = viewModel, token = token, week = recapWeek,
-                onClose = { recapWeek = null; back() },
-                onDetails = { selectedTab = TAB_REVIEW },
-                onTalk = { w -> talkWeek = w; selectedTab = TAB_WEEK_TALK }
+                // Zurück zum Brief behält dessen Woche; sonst vergisst die Seite sie
+                onClose = { if (parentTab == null) recapWeek = null; back() },
+                onDetails = { replace(TAB_REVIEW) },
+                onTalk = { w -> talkWeek = w; replace(TAB_WEEK_TALK) }
             )
         }
         return
@@ -194,7 +207,12 @@ fun HomeScreen(viewModel: AppViewModel) {
             if (!viewModel.gameFocus) HomeNavBar(selected = effectiveNavSlot(selectedTab, returnTo), onSelect = { slot -> go(tabOf(slot)) })
         }
     ) { innerPadding ->
-        Column(modifier = Modifier.padding(innerPadding)) {
+        // Die App zeichnet bis an den Rand (ab Android 15 Pflicht): Dann verkleinert Android den Inhalt nicht mehr, wenn die Tastatur aufgeht.
+        // imePadding schiebt den Inhalt über die Tastatur (ohne den Platz der Leiste doppelt zu zählen), damit ein Textfeld beim Tippen sichtbar bleibt.
+        // Nicht auf der Startseite: Die Szene hat keine Textfelder und würde sonst hinter einem Blatt mit Tastatur zusammengeschoben
+        // (die Kopplung ohne Partner rechnet die Tastatur selbst ein, `PairingScreen`).
+        val ime = if (selectedTab == TAB_START) Modifier else Modifier.imePadding()
+        Column(modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).then(ime)) {
             // Sichtbar über beiden Tabs: die Screens selbst blockieren nicht,
             // zeigen aber zuletzt bekannte Daten - dieser Hinweis erklärt, warum.
             if (!isOnline) {
@@ -237,8 +255,8 @@ fun HomeScreen(viewModel: AppViewModel) {
                     val week = de.nicgeon.couplesapp.review.ReviewTiming.badgeWeek(java.time.LocalDateTime.now())?.toString()
                     de.nicgeon.couplesapp.review.ReviewScreen(
                         viewModel = viewModel, token = token, initialWeek = recapWeek ?: week, onBack = back,
-                        onStory = { w -> recapWeek = w; selectedTab = TAB_RECAP },
-                        onTalk = { w -> talkWeek = w; selectedTab = TAB_WEEK_TALK }
+                        onStory = { w -> recapWeek = w; child(TAB_RECAP) },
+                        onTalk = { w -> recapWeek = w; talkWeek = w; child(TAB_WEEK_TALK) }
                     )
                 }
                 TAB_THANKS -> viewModel.token?.let { token ->
@@ -280,7 +298,8 @@ fun HomeScreen(viewModel: AppViewModel) {
                 TAB_COUNTDOWN -> viewModel.token?.let { token ->
                     de.nicgeon.couplesapp.countdown.CountdownScreen(
                         viewModel = viewModel, token = token, onBack = back,
-                        onOpenCouple = { viewModel.requestAccountPage(de.nicgeon.couplesapp.account.ACCOUNT_PAGE_COUPLE) }
+                        // Zurück aus dem Konto führt wieder zum Countdown
+                        onOpenCouple = { viewModel.requestAccountPage(de.nicgeon.couplesapp.account.ACCOUNT_PAGE_COUPLE); child(TAB_ACCOUNT) }
                     )
                 }
                 TAB_POINTS -> viewModel.token?.let { token ->

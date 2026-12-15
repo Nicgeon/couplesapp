@@ -226,6 +226,7 @@ fun LivingRoomScreen(
         plantWilt = streak?.let { if (it.crumbled) 3 else it.wilt } ?: 0,
         frameImage = frameImage,
         dailyOpen = dailyOpen,
+        dailyRepeat = dailyStatus.repeat,
         reviewNew = de.nicgeon.couplesapp.review.ReviewTiming.isNew(java.time.LocalDateTime.now(), viewModel.ui.reviewSeenWeek),
         countdown = calendar,
         deco = deco,

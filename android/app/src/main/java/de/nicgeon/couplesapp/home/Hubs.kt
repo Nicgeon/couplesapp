@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.automirrored.outlined.StickyNote2
 import androidx.compose.material.icons.outlined.Backpack
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.EmojiEvents
@@ -109,6 +110,7 @@ private fun hubLook(target: HubTarget): TodayLook {
         HubTarget.POINTS -> TodayLook(Icons.Outlined.Savings, e.honey, honeyInk)
         HubTarget.VOUCHERS -> TodayLook(Icons.Outlined.ConfirmationNumber, e.rose, onStrong)
         HubTarget.REVIEW -> TodayLook(Icons.Outlined.MailOutline, e.rose, onStrong)
+        HubTarget.WEEK_TALK -> TodayLook(Icons.Outlined.Verified, e.rose, onStrong)
         HubTarget.MOOD_HISTORY -> TodayLook(Icons.Outlined.BarChart, e.dusk, onStrong)
         HubTarget.MEMORIES, HubTarget.MEMORY_SETTINGS -> TodayLook(Icons.Outlined.PhotoLibrary, e.rose, onStrong)
         HubTarget.ACCOUNT_PROFILE -> TodayLook(Icons.Outlined.Person, e.violet, e.onViolet)
@@ -266,13 +268,15 @@ internal fun MemoriesHubPage(looks: HubGroup, onOpen: (HubTarget) -> Unit, modif
  */
 @Composable
 internal fun rememberHubFacts(viewModel: AppViewModel, token: String, partnerId: String?, partnerName: String): HubFacts {
-    val dailyOpen = rememberDailyOpen(viewModel, token)
+    val daily = rememberDailyStatus(viewModel, token)
     val openGames = rememberOpenGames(viewModel, token)
     val pet = rememberHomePet(viewModel, token)
     val streak = rememberStreak(viewModel.apiClient, token)
     LaunchedEffect(token) { viewModel.apiClient.pointsSummary(token).onSuccess { viewModel.pointsSummary = it } }
     LaunchedEffect(token) { runCatching { viewModel.voucherRepository.restore() } }
     LaunchedEffect(token) { viewModel.apiClient.thanks(token).onSuccess { viewModel.thanksUnread = it.unread } }
+    // Das Fenster des Wochengesprächs öffnet Sonntag um 18 Uhr ohne Meldung: beim Öffnen des Verteilers frisch holen
+    LaunchedEffect(token) { viewModel.apiClient.weekTalk(token).onSuccess { viewModel.weekTalk = it } }
     LaunchedEffect(token) { viewModel.apiClient.goodNews(token).onSuccess { viewModel.goodNewsWaiting = de.nicgeon.couplesapp.goodnews.GoodNewsLogic.waiting(it).size } }
     LaunchedEffect(token) { viewModel.apiClient.quarrel(token).onSuccess { viewModel.quarrelWaiting = it.waiting } }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -288,7 +292,9 @@ internal fun rememberHubFacts(viewModel: AppViewModel, token: String, partnerId:
     val next = remember(items, today, anniversaryName) { items?.toViews(today)?.toCalendar(anniversaryName) as? CountdownCalendar.Next }
     return HubFacts(
         partnerName = partnerName,
-        dailyOpen = dailyOpen,
+        dailyOpen = daily.open,
+        dailyRepeat = daily.repeat,
+        weekTalk = viewModel.weekTalk,
         streakDays = streak?.current ?: 0,
         plantWilt = streak?.let { if (it.crumbled) 3 else it.wilt } ?: 0,
         petName = pet?.name,

@@ -123,6 +123,8 @@ data class RoomState(
     val frameImage: androidx.compose.ui.graphics.ImageBitmap? = null,
     // Heutige Frage des Tages noch unbeantwortet: Punkt auf dem Zettel
     val dailyOpen: Boolean = false,
+    /** Die offene Frage des Tages ist eine von damals (Roadmap Punkt 28) */
+    val dailyRepeat: Boolean = false,
     // Ein neuer Wochenrückblick liegt bereit: der Vogel auf dem Bilderrahmen bringt einen Brief
     val reviewNew: Boolean = false,
     // Der Abreißkalender an der Wand: nächster Termin, leeres Blatt oder (noch nicht geladen) gar nicht

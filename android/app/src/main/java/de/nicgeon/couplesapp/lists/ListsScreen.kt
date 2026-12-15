@@ -5,6 +5,8 @@ package de.nicgeon.couplesapp.lists
 import de.nicgeon.couplesapp.pairing.shownName
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -242,7 +244,7 @@ private fun NewListSheet(onDismiss: () -> Unit, create: suspend (String, String,
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(t(R.string.lists_new), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
             KINDS.forEach { k ->
                 val st = kindStyle(k); val sel = kind == k
@@ -516,7 +518,7 @@ private fun ItemSheet(viewModel: AppViewModel, token: String, listId: String, it
     ModalBottomSheet(onDismissRequest = {
         if (note.trim() != current.note.orEmpty()) scope.launch { api.patchListItem(token, listId, current.id, PatchItemBody(note = note.trim())); onDismiss() } else onDismiss()
     }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(current.text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
             val sub = buildList {
                 if (current.done && current.doneAt != null) add(if (kind == "wish") t(R.string.wish_received, dateLabel(current.doneAt)) else t(R.string.item_done_on, dateLabel(current.doneAt)))

@@ -16,12 +16,13 @@ class HubLogicTest {
     private val ben = HubFacts(partnerName = "Ben", petName = "Mimi")
     private fun rows(f: HubFacts) = togetherGroups(f).flatMap { it.rows }.associateBy { it.target }
 
-    @Test fun `Ihr zwei hat vier Gruppen in fester Reihenfolge`() {
+    @Test fun `Ihr zwei hat fuenf Gruppen in fester Reihenfolge`() {
         val groups = togetherGroups(ben)
-        assertEquals(listOf(t(R.string.hub_group_daily), t(R.string.hub_group_play), t(R.string.hub_group_plan), t(R.string.hub_group_reward)), groups.map { it.label })
+        assertEquals(listOf(t(R.string.hub_group_daily), t(R.string.hub_group_care), t(R.string.hub_group_play), t(R.string.hub_group_plan), t(R.string.hub_group_reward)), groups.map { it.label })
         assertEquals(
             listOf(
-                listOf(HubTarget.DAILY, HubTarget.STREAK, HubTarget.PET, HubTarget.THANKS, HubTarget.GOOD_NEWS, HubTarget.OFFLINE, HubTarget.QUARREL),
+                listOf(HubTarget.DAILY, HubTarget.STREAK, HubTarget.PET, HubTarget.THANKS),
+                listOf(HubTarget.GOOD_NEWS, HubTarget.OFFLINE, HubTarget.QUARREL),
                 listOf(HubTarget.QUIZ, HubTarget.GAMES),
                 listOf(HubTarget.LISTS, HubTarget.DREAMS, HubTarget.ADVENTURES, HubTarget.COUNTDOWN),
                 listOf(HubTarget.POINTS, HubTarget.VOUCHERS)
@@ -137,11 +138,40 @@ class HubLogicTest {
         assertEquals("Quiz", HubRow(HubTarget.QUIZ, "Quiz", "").description)
     }
 
-    @Test fun `Erinnerungen - drei Rueckblicke, der Wochenrueckblick ist neu, wenn er bereitliegt`() {
+    @Test fun `Erinnerungen - vier Rueckblicke, der Wochenrueckblick ist neu, wenn er bereitliegt`() {
         val g = memoryLooks(ben)
         assertEquals(t(R.string.hub_group_looks), g.label)
-        assertEquals(listOf(HubTarget.REVIEW, HubTarget.MOOD_HISTORY, HubTarget.GAMES_HISTORY), g.rows.map { it.target })
+        assertEquals(listOf(HubTarget.REVIEW, HubTarget.WEEK_TALK, HubTarget.MOOD_HISTORY, HubTarget.GAMES_HISTORY), g.rows.map { it.target })
         assertTrue(g.rows.all { it.chip == null })
         assertEquals(t(R.string.hub_chip_new), memoryLooks(ben.copy(reviewNew = true)).rows.first().chip)
+    }
+
+    @Test fun `Wochengespraech - Stand ohne Texte, offen nur solange mein Brief fehlt`() {
+        val base = de.nicgeon.couplesapp.talk.WeekTalk(week = "2026-12-07", opensAt = "2026-12-13T17:00:00Z", closesAt = "2026-12-20T17:00:00Z")
+        // Noch nicht geladen oder außerhalb des Fensters: wann es öffnet
+        assertEquals(t(R.string.hub_talk_soon), weekTalkRow(ben).sub)
+        assertEquals(t(R.string.hub_talk_soon), weekTalkRow(ben.copy(weekTalk = base)).sub)
+        // Schreiben: Dauer und Kennzeichen; ist Ben schon fertig, steht das dabei
+        val write = weekTalkRow(ben.copy(weekTalk = base.copy(open = true)))
+        assertEquals(t(R.string.talk_card_minutes), write.sub)
+        assertEquals(t(R.string.hub_chip_open), write.chip)
+        val benDone = weekTalkRow(ben.copy(weekTalk = base.copy(open = true, partnerSealed = true)))
+        assertEquals(t(R.string.talk_card_minutes) + " · " + t(R.string.talk_card_partner_done, "Ben"), benDone.sub)
+        // Versiegelt und offen: ohne Kennzeichen
+        val sealed = weekTalkRow(ben.copy(weekTalk = base.copy(open = true, mineSealed = true)))
+        assertEquals(t(R.string.talk_card_sealed), sealed.sub)
+        assertEquals(null, sealed.chip)
+        val both = weekTalkRow(ben.copy(weekTalk = base.copy(mineSealed = true, partnerSealed = true)))
+        assertEquals(t(R.string.talk_card_open), both.sub)
+        assertEquals(null, both.chip)
+        assertEquals(t(R.string.talk_title), both.title)
+    }
+
+    @Test fun `Frage des Tages - eine Frage von damals sagt das in der Zeile`() {
+        val daily = rows(ben.copy(dailyOpen = true, dailyRepeat = true))[HubTarget.DAILY]!!
+        assertEquals(t(R.string.hub_daily_repeat), daily.sub)
+        assertEquals(t(R.string.hub_chip_open), daily.chip)
+        // Beantwortet: die gewohnte Zeile, auch wenn es eine von damals war
+        assertEquals(t(R.string.daily_list_subtitle), rows(ben.copy(dailyRepeat = true))[HubTarget.DAILY]!!.sub)
     }
 }

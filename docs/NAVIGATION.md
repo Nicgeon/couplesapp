@@ -79,7 +79,7 @@ Stand: Der Entwurf für die Schritte 1 bis 4 liegt im Canvas (Abschnitte „Navi
 **Schritt 2: „Heute“-Karte (M).** Eine Karte unter der Begrüßung zeigt das Wichtigste, was gerade offen ist (Symbol, Titel, eine Zeile); rechts ein Feld „+2“ für die übrigen, das das Blatt „Heute offen“ öffnet (alle Einträge mit je einer Handlungstaste, mindestens 48 dp). Rangfolge: (1) Spiel: Einladung oder „du bist dran“, (2) Frage des Tages offen, (3) Haustier hungrig, traurig oder weg, (4) Streak welkt, (5) neuer Wochenrückblick, (6) Gutschein wartet auf dich, (7) Countdown heute oder morgen. Tippen führt auf dieselben Ziele wie die Meldungen (`PushHandler.openFor`, `WidgetTarget`). Ist nichts offen, steht eine ruhige Zeile („Heute ist alles erledigt“). Abschaltbar unter Darstellung („Heute-Karte“). Die Daten kennt die App bereits (`RoomState.dailyOpen`, `reviewNew`, Streak, Haustier-Status, Spiele über `/games`, Gutscheine über BonBon); ein Backend ist nicht nötig.
 
 **Schritt 3: Leiste mit fünf Plätzen und zwei Verteiler-Seiten (M bis L).** Leiste: **Zuhause** | **Ihr zwei** | **Berühren** (Herz-Knopf in der Mitte, jetzt mit Beschriftung) | **Erinnerungen** | **Konto**.
-- **Ihr zwei** gruppiert, was man gemeinsam tut: *Täglich* (Frage des Tages, Streak, Haustier; die Stimmung bleibt nur über die Lampen erreichbar), *Spielen* (Quiz, Minispiele), *Planen* (Listen, Countdown), *Belohnen* (Punkte und Shop, Gutscheine). Jede Zeile mit Untertitel und Kennzeichen für Offenes (Zeilen wie in `RoomList`, wiederverwendbar).
+- **Ihr zwei** gruppiert, was man gemeinsam tut: *Täglich* (Frage des Tages, Streak, Haustier, Dankbarkeitsglas; die Stimmung bleibt nur über die Lampen erreichbar), *Füreinander* (Gute Nachrichten, Zusammen offline, Wenn’s knirscht; seit Dezember 2026, vorher standen sie unter Täglich), *Spielen* (Quiz, Minispiele), *Planen* (Listen, Pinnwand, Abenteuer, Countdown), *Belohnen* (Punkte und Shop, Gutscheine). *Erinnerungen* hat unter den Fotos die Rückblicke: Wochenrückblick, Wochengespräch, Stimmungsverlauf, Spielverlauf. Jede Zeile mit Untertitel und Kennzeichen für Offenes (Zeilen wie in `RoomList`, wiederverwendbar).
 - **Erinnerungen**: Fotos und Zeitleiste groß oben (mit dem Zahnrad für die Fotoquelle, das aus dem Konto hierher zieht), darunter *Rückblicke* (Wochenrückblick, Stimmungsverlauf, Spielverlauf).
 - Die Möbel bleiben Abkürzungen mit denselben Namen. Meldungen, Widgets und Möbel führen weiter auf die Seite des Ziels; „Zurück“ führt wie bisher zuerst nach „Zuhause“.
 - „Ihr zwei“ (statt „Zusammen“) und „Erinnerungen“ sind entschieden.
@@ -122,7 +122,7 @@ Nur Punkte hat Seiten unter der Seite (Shop, Wiedergutmachung, Regeln); das Ange
 |---|---|---|
 | Spielverlauf finden | Erinnerungen > Spielverlauf | 2 |
 | Frage des Tages beantworten | Ihr zwei > Frage des Tages | 2 |
-| Punkte schenken | Ihr zwei > Punkte > Geben | 3 |
+| Wunsch auf den Wunschzettel | Ihr zwei > Punkte > Wunschzettel | 3 |
 | Wochenrückblick öffnen | Erinnerungen > Wochenrückblick | 2 |
 | Streak-Erinnerung einstellen | Konto > Mitteilungen | 2 |
 | Eigenes Quiz löschen | Ihr zwei > Quiz > (Eigene Quizze) Löschen | 3 |
@@ -130,8 +130,14 @@ Nur Punkte hat Seiten unter der Seite (Shop, Wiedergutmachung, Regeln); das Ange
 | Gutscheine im Web einrichten | Ihr zwei > Gutscheine > Gutscheine im Web | 3 |
 | Stimmung setzen | Zuhause > Lampe | 1 bis 2 |
 | Berührung senden | Berühren | 1 |
+| Wochengespräch schreiben | Erinnerungen > Wochengespräch | 2 |
+| Danke-Zettel schreiben | Ihr zwei > Danke-Glas > Einen Zettel schreiben | 3 |
+| Gute Nachricht teilen | Berühren > Freu dich mit mir! | 2 |
+| Auszeit nehmen | Ihr zwei > Wenn’s knirscht > Auszeit nehmen | 3 |
+| Zusammen offline | Ihr zwei > Zusammen offline | 2 |
+| Auf die Stimmung der anderen Person antworten | Zuhause > ihre Lampe | 1 bis 2 |
 
-Alle Aufgaben liegen bei höchstens drei Tippern. Gemessen ist nicht mit Personen, sondern am Aufbau (Test `HomeTabsTest` prüft, dass jede Zeile der Verteiler auf eine Seite des richtigen Platzes führt). Die Rückmeldung nach der Benutzung der APK ist der eigentliche Test.
+Alle Aufgaben liegen bei höchstens drei Tippern (die Zeilen ab „Wochengespräch“ kamen mit den Punkten 21 bis 29 dazu; das Wochengespräch hat seit Dezember 2026 eine eigene Zeile unter Erinnerungen, vorher lag es nur am Ende des Briefs der Woche). Gemessen ist nicht mit Personen, sondern am Aufbau (Test `HomeTabsTest` prüft, dass jede Zeile der Verteiler auf eine Seite des richtigen Platzes führt). Die Rückmeldung nach der Benutzung der APK ist der eigentliche Test.
 
 **Hinweiskarte (Schritt 6):** Beim ersten Öffnen der Startseite steht einmal eine Karte „Tippe auf ein Möbel …“ über der Leiste, ohne Bewegung; „Verstanden“ oder das Benutzen eines Möbels schließt sie für immer (`AppViewModel.navHintSeen`, nur auf dem Gerät, beim Abmelden zurückgesetzt).
 

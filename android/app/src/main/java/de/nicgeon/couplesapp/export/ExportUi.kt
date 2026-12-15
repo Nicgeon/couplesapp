@@ -330,7 +330,10 @@ fun ExportContents() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExportPasswordSheet(onDismiss: () -> Unit, onSubmit: suspend (String) -> String?) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { ExportPassword(onDismiss, onSubmit) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        // Scrollt, damit „Exportieren“ bei offener Tastatur erreichbar bleibt
+        Column(Modifier.verticalScroll(rememberScrollState())) { ExportPassword(onDismiss, onSubmit) }
+    }
 }
 
 @Composable

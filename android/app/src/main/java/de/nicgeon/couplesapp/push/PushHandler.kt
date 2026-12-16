@@ -97,6 +97,7 @@ object PushHandler {
             // Eine Geste wartet oben auf der Startseite auf die Antwort; die Antwort steht im Blatt an der Lampe
             PushEventType.GESTURE -> NotifOpen.target(WidgetTarget.HOME)
             PushEventType.PHOTO_SOURCE -> NotifOpen.action(ACTION_OPEN_PHOTO_SOURCE)
+            PushEventType.PHOTO -> NotifOpen.target(WidgetTarget.MEMORIES)
             PushEventType.GAME -> NotifOpen.action(ACTION_OPEN_GAMES)
             PushEventType.PARTNER_QUIZ -> NotifOpen.target(WidgetTarget.QUIZ)
             PushEventType.PARTNER_PET, PushEventType.PET_STATE -> NotifOpen.target(WidgetTarget.PET)
@@ -155,7 +156,7 @@ object PushHandler {
             // eine Mitteilung gibt es nicht
             PushEventType.POINTS -> prefs.points && event.action !in SILENT_POINTS
             PushEventType.PARTNER_LIST -> prefs.lists
-            PushEventType.PHOTO_SOURCE -> prefs.memories
+            PushEventType.PHOTO_SOURCE, PushEventType.PHOTO -> prefs.memories
             PushEventType.GAME -> prefs.games
             // „changed“ ist still: die Pinnwand lädt nach, eine Mitteilung gibt es nicht
             PushEventType.DREAMS -> prefs.dreams && event.action != "changed"

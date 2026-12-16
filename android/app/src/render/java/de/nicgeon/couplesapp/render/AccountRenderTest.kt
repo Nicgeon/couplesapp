@@ -73,17 +73,29 @@ class NicknameRenderTest : RenderTestBase() {
     @Test fun sheetError() = sheet("nick_sheet_error_de", false, "de", null, error = "Der Spitzname konnte nicht gespeichert werden: keine Verbindung")
 }
 
-/** Über-Seite: Version, Rundgang und die Lizenzen der drei Schriften. */
+/** Über-Seite: Wortbild, Version, Rundgang, Schriften, Bibliotheken und eigene Lizenz (ganz, deshalb sehr hoch), dazu das Blatt mit dem Lizenztext. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w390dp-h844dp-xhdpi")
+@Config(sdk = [34], qualifiers = "w390dp-h2200dp-xhdpi")
 class AboutRenderTest : RenderTestBase() {
-    private fun about(name: String, dark: Boolean, lang: String, h: Int = 1100) = render(name, dark, 390, h, frames = 4, lang = lang) {
+    private fun about(name: String, dark: Boolean, lang: String, h: Int = 2200) = render(name, dark, 390, h, frames = 4, lang = lang) {
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
             de.nicgeon.couplesapp.about.AboutScreen(onBack = { })
         }
     }
 
     @Test fun german() = about("about_de", false, "de")
+    @Test fun germanDark() = about("about_de_dark", true, "de")
     @Test fun englishDark() = about("about_en_dark", true, "en")
+
+    private fun license(name: String, which: de.nicgeon.couplesapp.about.OssLicense, dark: Boolean, lang: String) = render(name, dark, 390, 844, frames = 4, lang = lang) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val text = context.resources.openRawResource(which.raw).bufferedReader().use { it.readText() }
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxSize()) {
+            de.nicgeon.couplesapp.about.LicenseSheetContent(which, text, onClose = { }, modifier = Modifier.padding(top = 24.dp))
+        }
+    }
+
+    @Test fun apache() = license("about_license_apache", de.nicgeon.couplesapp.about.OssLicense.APACHE_2, false, "de")
+    @Test fun oflDark() = license("about_license_ofl_dark", de.nicgeon.couplesapp.about.OssLicense.OFL, true, "en")
 }

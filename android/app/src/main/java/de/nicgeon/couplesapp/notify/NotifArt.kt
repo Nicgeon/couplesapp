@@ -159,7 +159,35 @@ internal object NotifArt {
                 translate((w - 110f * k) / 2f, (w - 88f * k) / 2f) { scale(k, k, pivot = Offset.Zero) { drawPiggy(false, coin = true) } }
             }
             NotifArea.OFFLINE -> drawTeaLight(w / 2f, w * 0.82f, w * 0.62f / 34f, lit = true, dark = true)
+            NotifArea.PHOTO -> drawPolaroids(w)
             else -> drawGlyph(context, input.area, 0.56f)
+        }
+    }
+
+    /** Ein kleiner Stapel Sofortbilder mit gezeichnetem Motiv (Hügel und Sonne), nie das Foto selbst; das oberste liegt fast gerade. */
+    private fun DrawScope.drawPolaroids(w: Float) {
+        val tints = listOf(Color(0xFF7A8DD1), Color(0xFFF2B75B), Color(0xFF9DAEEA))
+        val angles = listOf(-3f, 7f, -10f)
+        val cw = w * 0.5f
+        val ch = w * 0.58f
+        val l = (w - cw) / 2f
+        val top = (w - ch) / 2f
+        for (i in 2 downTo 0) {
+            withTransform({ rotate(angles[i], pivot = Offset(w / 2f, w / 2f)) }) {
+                drawRoundRect(Color.White, Offset(l, top), Size(cw, ch), CornerRadius(w * 0.03f))
+                drawRoundRect(Color(0xFFB9AEDB), Offset(l, top), Size(cw, ch), CornerRadius(w * 0.03f), style = Stroke(w * 0.012f))
+                val pl = l + cw * 0.12f
+                val pt = top + cw * 0.12f
+                val pw = cw * 0.76f
+                val ph = ch * 0.58f
+                drawRect(tints[i], Offset(pl, pt), Size(pw, ph))
+                val hills = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(pl, pt + ph); lineTo(pl + pw * 0.35f, pt + ph * 0.5f); lineTo(pl + pw * 0.55f, pt + ph * 0.72f)
+                    lineTo(pl + pw * 0.72f, pt + ph * 0.55f); lineTo(pl + pw, pt + ph); close()
+                }
+                drawPath(hills, Color.White.copy(alpha = 0.7f))
+                drawCircle(Color(0xFFFFF3D0), radius = pw * 0.1f, center = Offset(pl + pw * 0.74f, pt + ph * 0.28f))
+            }
         }
     }
 

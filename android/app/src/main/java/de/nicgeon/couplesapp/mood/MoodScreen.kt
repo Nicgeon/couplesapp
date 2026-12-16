@@ -106,6 +106,24 @@ private fun moodOptionFor(id: String): MoodOption =
 /** Name eines Gefühls, wenn die App es kennt; null bei einem unbekannten Code (neuere Server-Version), damit Meldungen keinen Rohcode zeigen. */
 internal fun knownMoodLabel(id: String?): String? = MOOD_OPTIONS.firstOrNull { it.id == id }?.label
 
+/** Der Farbname der Lampe zum Gefühl („Himbeere“), übersetzt; null bei einem unbekannten Gefühl. */
+fun moodColorName(id: String?): String? = de.nicgeon.couplesapp.core.theme.moodColorNameOf(id)?.let { t(it) }
+
+/** Die eigene Lampe für den Bildschirmleser: Gefühl, Farbe der Lampe und wie man es ändert. */
+fun myLampDescription(id: String?, label: String): String =
+    moodColorName(id)?.let { t(R.string.home_mood_me_color, label, it) } ?: t(R.string.home_stimmung_du_fuehlst_dich_tippen, label)
+
+/** Die Lampe der anderen Person für den Bildschirmleser: Gefühl und Farbe der Lampe. */
+fun partnerLampDescription(name: String, id: String?, label: String): String =
+    moodColorName(id)?.let { t(R.string.home_mood_partner_color, name, label, it) } ?: t(R.string.home_stimmung_von, name, label)
+
+/** [text] mit [part] fett (für den Farbnamen im Satz); ohne Treffer unverändert. */
+internal fun boldPart(text: String, part: String?): androidx.compose.ui.text.AnnotatedString = androidx.compose.ui.text.buildAnnotatedString {
+    append(text)
+    val i = if (part.isNullOrEmpty()) -1 else text.indexOf(part)
+    if (i >= 0) addStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold), i, i + part!!.length)
+}
+
 /** Anzeigename einer Stimmung; ohne Stimmung ein Gedankenstrich. */
 internal fun moodLabelFor(id: String?): String = id?.let { moodOptionFor(it).label } ?: "–"
 
@@ -246,10 +264,12 @@ private fun CurrentCard(id: String, partnerName: String, dark: Boolean, modifier
     val family = moodFamilyOf(id) ?: return
     val label = moodLabelFor(id)
     val area = t(family.nameRes)
+    val colorName = moodColorName(id)
+    val sub = colorName?.let { t(R.string.mood_current_sub_color, partnerName, it) } ?: t(R.string.mood_current_sub, partnerName, label)
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(color.copy(alpha = if (dark) 0.16f else 0.20f))
             .border(1.5.dp, color.copy(alpha = 0.6f), RoundedCornerShape(26.dp)).padding(12.dp, 12.dp, 16.dp, 12.dp)
-            .semantics(mergeDescendants = true) { contentDescription = t(R.string.mood_current_label) + ": " + label + ". " + t(R.string.mood_current_sub, partnerName, label) },
+            .semantics(mergeDescendants = true) { contentDescription = t(R.string.mood_current_label) + ": " + label + ". " + sub },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Box(Modifier.size(62.dp, 70.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.4f)), contentAlignment = Alignment.BottomCenter) {
@@ -258,7 +278,7 @@ private fun CurrentCard(id: String, partnerName: String, dark: Boolean, modifier
         Column(Modifier.weight(1f)) {
             Text(t(R.string.mood_current_label).uppercase(), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-            Text(t(R.string.mood_current_sub, partnerName, label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+            Text(boldPart(sub, colorName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
         }
         Text(
             area, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,

@@ -139,6 +139,10 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
     val partnerName = (partnerResource.data as? de.nicgeon.couplesapp.core.network.PartnerStatus.Found)?.partner
         ?.shownName()?.takeIf { it.isNotEmpty() } ?: t(R.string.common_partner)
 
+    // Neue Fotos der anderen Person: die Zeitleiste lädt nach, während die Seite offen ist
+    LaunchedEffect(Unit) {
+        de.nicgeon.couplesapp.push.PushBus.events.collect { if (it.type == de.nicgeon.couplesapp.push.PushEventType.PHOTO) reload++ }
+    }
     LaunchedEffect(reload, token) {
         loading = true
         problem = ""

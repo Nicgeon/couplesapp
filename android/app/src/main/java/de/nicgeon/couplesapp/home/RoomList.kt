@@ -110,11 +110,11 @@ fun RoomList(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
                     MoodTile(
                         t(R.string.common_du), state.myMoodLabel, state.myMoodId, state.myHelp, extras.isDark,
-                        t(R.string.home_stimmung_du_fuehlst_dich_tippen, state.myMoodLabel) + myHelp, onMood, Modifier.weight(1f).fillMaxHeight()
+                        de.nicgeon.couplesapp.mood.myLampDescription(state.myMoodId, state.myMoodLabel) + myHelp, onMood, Modifier.weight(1f).fillMaxHeight()
                     )
                     MoodTile(
                         state.partnerName.substringBefore('@'), state.partnerMoodLabel, state.partnerMoodId, state.partnerHelp, extras.isDark,
-                        t(R.string.home_stimmung_von, state.partnerName, state.partnerMoodLabel) + partnerHelp + " " + t(R.string.gesture_lamp_tap),
+                        de.nicgeon.couplesapp.mood.partnerLampDescription(state.partnerName, state.partnerMoodId, state.partnerMoodLabel) + partnerHelp + " " + t(R.string.gesture_lamp_tap),
                         onPartnerMood, Modifier.weight(1f).fillMaxHeight()
                     )
                 }

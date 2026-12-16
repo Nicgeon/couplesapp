@@ -276,14 +276,14 @@ fun LivingRoomScene(
         val myHelpText = de.nicgeon.couplesapp.gesture.helpsText(state.myHelp)?.let { " $it." }.orEmpty()
         val partnerHelpText = de.nicgeon.couplesapp.gesture.helpsText(state.partnerHelp)?.let { " $it." }.orEmpty()
         RoomObject(6f, 104f, 112f, 110f, s, originX, originY,
-            description = t(R.string.home_stimmung_du_fuehlst_dich_tippen, state.myMoodLabel) + myHelpText,
+            description = de.nicgeon.couplesapp.mood.myLampDescription(state.myMoodId, state.myMoodLabel) + myHelpText,
             onClick = use("lamp_me", onMyLamp), pulseKey = state.myMoodId, lift = false
         ) {
             drawLamp(extras, myLamp.shade, myLamp.on, state.look.lamp)
             myHelpPainter?.let { drawHelpBadge(it, HELP_BADGE_X, HELP_BADGE_Y, HELP_BADGE_R, badgeFill, badgeTone) }
         }
         RoomObject(272f, 104f, 112f, 110f, s, originX, originY,
-            description = t(R.string.home_stimmung_von, state.partnerName, state.partnerMoodLabel) + partnerHelpText + " " + t(R.string.gesture_lamp_tap),
+            description = de.nicgeon.couplesapp.mood.partnerLampDescription(state.partnerName, state.partnerMoodId, state.partnerMoodLabel) + partnerHelpText + " " + t(R.string.gesture_lamp_tap),
             onClick = use("lamp_partner", onPartnerLamp), pulseKey = state.partnerMoodId, lift = false
         ) {
             drawLamp(extras, partnerLamp.shade, partnerLamp.on, state.look.lamp)

@@ -45,6 +45,7 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
     PARTNER_JOINED("partner_joined", R.string.push_partner_joined),
     PARTNER_LIST("partner_list", R.string.push_partner_list), // neuer Punkt auf einer gemeinsamen Liste; der Text des Punkts steht nie darin
     GAME("game", R.string.push_game_generic), // Minispiele; der Text hängt an der Aktion (invite, turn, finished, declined) und der Art des Spiels (kind), nie an Spielinhalten
+    PHOTO("photo", R.string.push_photos_generic), // neue Fotos in den Erinnerungen (Aktion added, mit der Anzahl count); nie das Foto oder die Bildunterschrift
     PHOTO_SOURCE("photo_source", R.string.push_photo_generic), // Vorschlag für die Fotoquelle; der Text hängt an der Aktion (proposed, accepted, declined), Adresse und Schlüssel stehen nie darin
     TOUCH("touch", R.string.push_touch_kiss), // der Text hängt an der Art (kiss, nudge, think, hug)
     POINTS("points", R.string.push_points_generic),
@@ -93,7 +94,9 @@ data class PushEvent(
     /** Bei einer Antwort auf eine Geste an der Lampe der feste Schlüssel (`rest`, `tonight` …). */
     val answer: String? = null,
     /** Bei einer Reaktion auf die Antwort zur Frage des Tages der feste Schlüssel (`new`, `heart`, `more`). */
-    val reaction: String? = null
+    val reaction: String? = null,
+    /** Bei neuen Fotos die Anzahl (gebündelt vom Server); 0 sonst. */
+    val count: Int = 0
 ) {
     /** Zum Entdoppeln: dieselbe Gutschein-Meldung nicht zweimal zeigen. Null bei Ereignissen ohne feste Kennung. */
     val key: String? get() = voucherId?.let { "${type?.wire ?: "unknown"}:$it" }
@@ -120,6 +123,7 @@ data class PushEvent(
         type == PushEventType.OFFLINE -> offlineBody(name)
         type == PushEventType.PARTNER_DAILY && action == "reaction" -> reactionBody(name)
         type == PushEventType.PHOTO_SOURCE -> photoSourceBody(name)
+        type == PushEventType.PHOTO -> photosBody(name)
         type == PushEventType.GAME -> gameBody(name)
         else -> namedBody() ?: t(textRes)
     }
@@ -249,6 +253,10 @@ data class PushEvent(
     }
 
     /** Fotoquelle: wie bei den Punkten hängt der Text an der Aktion, ohne Namen heißt der Absender „Dein Schatz“. */
+    /** Neue Fotos in den Erinnerungen: mit der Anzahl, ohne Namen „Dein Schatz“; das Foto selbst steht nie darin. */
+    private fun photosBody(name: String?): String =
+        tPlural(R.plurals.push_photos_added, count.coerceIn(1, 99), name ?: t(R.string.push_partner_fallback))
+
     private fun photoSourceBody(name: String?): String {
         val n = name ?: t(R.string.push_partner_fallback)
         return when (action) {
@@ -362,7 +370,8 @@ object PushPayload {
             ends = get("ends")?.toLongOrNull()?.takeIf { it > 0 } ?: 0,
             reply = get("reply")?.takeIf { it in setOf("yes", "later", "thanks") },
             answer = get("answer")?.takeIf { de.nicgeon.couplesapp.gesture.GestureLogic.answerLabel(it) != null },
-            reaction = get("reaction")?.takeIf { it in de.nicgeon.couplesapp.gesture.GestureLogic.REACTIONS }
+            reaction = get("reaction")?.takeIf { it in de.nicgeon.couplesapp.gesture.GestureLogic.REACTIONS },
+            count = get("count")?.toIntOrNull()?.coerceIn(0, 999) ?: 0
         )
     }
 

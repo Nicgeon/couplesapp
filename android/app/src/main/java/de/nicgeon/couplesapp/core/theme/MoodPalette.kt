@@ -69,6 +69,57 @@ fun moodFamilyOf(id: String?): MoodFamily? = id?.let { MoodFamilies[it] }
 /** Ton des Gefühls; null bei einem unbekannten Bezeichner (zum Beispiel ein neueres Gefühl vom Partner mit älterer App). */
 fun moodColorOf(id: String?): Color? = id?.let { MoodColors[it] }
 
+/** Farbname je Gefühl („Himbeere“, „Terrakotta“): steht neben dem Gefühl, nie statt seiner (Stimmungsblatt, Lampe der anderen Person, Bildschirmleser). */
+private val MoodColorNames: Map<String, Int> = mapOf(
+    "LONGING" to R.string.mood_color_longing,
+    "GRATEFUL" to R.string.mood_color_grateful,
+    "CUTE" to R.string.mood_color_cute,
+    "CUDDLY" to R.string.mood_color_cuddly,
+    "IN_LOVE" to R.string.mood_color_in_love,
+    "LOVED" to R.string.mood_color_loved,
+    "FLIRTY" to R.string.mood_color_flirty,
+    "HOPEFUL" to R.string.mood_color_hopeful,
+    "SILLY" to R.string.mood_color_silly,
+    "HAPPY" to R.string.mood_color_happy,
+    "PLAYFUL" to R.string.mood_color_playful,
+    "AMAZING" to R.string.mood_color_amazing,
+    "PROUD" to R.string.mood_color_proud,
+    "EXCITED" to R.string.mood_color_excited,
+    "MOTIVATED" to R.string.mood_color_motivated,
+    "CONFUSED" to R.string.mood_color_confused,
+    "FOCUSED" to R.string.mood_color_focused,
+    "SURPRISED" to R.string.mood_color_surprised,
+    "CURIOUS" to R.string.mood_color_curious,
+    "INSPIRED" to R.string.mood_color_inspired,
+    "ADVENTUROUS" to R.string.mood_color_adventurous,
+    "COZY" to R.string.mood_color_cozy,
+    "OKAY" to R.string.mood_color_okay,
+    "NEUTRAL" to R.string.mood_color_neutral,
+    "CONTENT" to R.string.mood_color_content,
+    "RELAXED" to R.string.mood_color_relaxed,
+    "PEACEFUL" to R.string.mood_color_peaceful,
+    "SAFE" to R.string.mood_color_safe,
+    "PENSIVE" to R.string.mood_color_pensive,
+    "EMPTY" to R.string.mood_color_empty,
+    "SAD" to R.string.mood_color_sad,
+    "LONELY" to R.string.mood_color_lonely,
+    "BORED" to R.string.mood_color_bored,
+    "TIRED" to R.string.mood_color_tired,
+    "DISAPPOINTED" to R.string.mood_color_disappointed,
+    "ANGRY" to R.string.mood_color_angry,
+    "JEALOUS" to R.string.mood_color_jealous,
+    "ANNOYED" to R.string.mood_color_annoyed,
+    "FRUSTRATED" to R.string.mood_color_frustrated,
+    "STRESSED" to R.string.mood_color_stressed,
+    "OVERWHELMED" to R.string.mood_color_overwhelmed,
+    "ANXIOUS" to R.string.mood_color_anxious,
+    "SICK" to R.string.mood_color_sick
+)
+
+/** Der Farbname des Gefühls als Textressource; null bei einem unbekannten Bezeichner. */
+@StringRes
+fun moodColorNameOf(id: String?): Int? = id?.let { MoodColorNames[it] }
+
 /** Schrift auf einem Gefühlston (gewählter Chip): dunkel, trägt auf allen 43 Tönen mit mindestens 4,5 : 1. */
 val MoodOnColor = Color(0xFF1B0B2B)
 

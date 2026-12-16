@@ -338,6 +338,7 @@ fun Route.photoRoutes() {
             try {
                 val item = resolved.source.add(bytes, caption, takenAt)
                 recordEvent(resolved.coupleId, userId, "photo_added")
+                photoNotices.added(userId)
                 call.respond(HttpStatusCode.Created, item)
             } catch (e: InvalidImageException) {
                 call.respond(HttpStatusCode.BadRequest, ErrorResponse("Dieses Bild kann nicht verwendet werden (nur JPEG oder PNG, nicht zu groß)", code = "PHOTO_INVALID"))

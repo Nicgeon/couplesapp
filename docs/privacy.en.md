@@ -1,6 +1,6 @@
 # CouplesApp privacy policy
 
-_Last updated: 15 December 2026._
+_Last updated: 16 December 2026._
 
 ## 1. Who is responsible?
 
@@ -40,7 +40,7 @@ The server software writes no content (texts, photos, moods, delivery addresses)
 
 ## 3. Disclosure to third parties
 
-- **Delivery service for live notifications (optional, off by default):** With **UnifiedPush**, the notification passes through the distributor app and the server you chose for it (e.g. ntfy). With **Google (FCM)**, Google receives the device token and the content of the notification: the type, your partner's name (the nickname you gave them, otherwise their display name) and, for mood notifications, the feeling. Free text (answers, list items, event names, photo captions, voucher titles, hints and drawings in games, letters, thank-you notes, good news, dreams, reconciliation sentences), photos and videos are never part of a notification; for games it only names the kind of game and the action. With UnifiedPush, name and feeling are only in the payload when it arrives end-to-end encrypted; otherwise the app inserts the name itself. With neither, the app checks in the background by itself.
+- **Delivery service for live notifications (optional, off by default):** With **UnifiedPush**, the notification passes through the distributor app and the server you chose for it (e.g. ntfy). With **Google (FCM)**, Google receives the device token and the content of the notification: the type, your partner's name (the nickname you gave them, otherwise their display name) for mood notifications the feeling, and for new photos their number. Free text (answers, list items, event names, photo captions, voucher titles, hints and drawings in games, letters, thank-you notes, good news, dreams, reconciliation sentences), photos and videos are never part of a notification; for games it only names the kind of game and the action. With UnifiedPush, name and feeling are only in the payload when it arrives end-to-end encrypted; otherwise the app inserts the name itself. With neither, the app checks in the background by itself.
 - **Email:** For password-reset codes the server uses the SMTP service its operator configured; it receives your address and the code.
 - **BonBon (vouchers, `https://gift.g3on.de`):** When you open vouchers, the server issues a short-lived credential containing your account ID, display name and the IDs of you and your partner. Vouchers you create there (title, description, status) are stored by BonBon. If you don't use vouchers, nothing is sent.
 - **Open-source fonts** ship with the app and are not downloaded.

@@ -77,6 +77,7 @@ class NotifRenderTest {
         ev("""{"type":"points","action":"surprise","name":"Ben"}"""),
         ev("""{"type":"week_talk","action":"sealed","name":"Ben"}"""),
         ev("""{"type":"streak_state","action":"wilt1"}"""),
+        ev("""{"type":"photo","action":"added","count":"4","name":"Ben"}"""),
         ev("""{"type":"voucher_received","voucherId":"v1"}"""),
         ev("""{"type":"touch","action":"hug","name":"Ben"}""")
     )
@@ -187,7 +188,7 @@ class NotifRenderTest {
         lang(l)
         val shown = samples().subList(from, to).map(::show)
         val w = (390 * dens).roundToInt()
-        val bmp = Bitmap.createBitmap(w, (1600 * dens).roundToInt(), Bitmap.Config.ARGB_8888)
+        val bmp = Bitmap.createBitmap(w, (1800 * dens).roundToInt(), Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.drawColor(if (dark) Color.parseColor("#0E0C14") else Color.parseColor("#E8E2EE"))
         var y = 12 * dens
@@ -195,9 +196,9 @@ class NotifRenderTest {
         save(Bitmap.createBitmap(bmp, 0, 0, w, (y + 4 * dens).roundToInt().coerceAtMost(bmp.height)), name)
     }
 
-    @Test fun shadeLight() = shade("notif_shade_light", false, "de", false, 0, 19)
-    @Test fun shadeDark() = shade("notif_shade_dark", true, "de", false, 0, 19)
-    @Test fun shadeEn() = shade("notif_shade_en", false, "en", false, 0, 19)
+    @Test fun shadeLight() = shade("notif_shade_light", false, "de", false, 0, 20)
+    @Test fun shadeDark() = shade("notif_shade_dark", true, "de", false, 0, 20)
+    @Test fun shadeEn() = shade("notif_shade_en", false, "en", false, 0, 20)
     @Test fun expandedLight() = shade("notif_expanded_light", false, "de", true, 0, 9)
     @Test fun expandedDark() = shade("notif_expanded_dark", true, "de", true, 0, 9)
     @Test fun expandedEn() = shade("notif_expanded_en", true, "en", true, 0, 9)
@@ -254,7 +255,7 @@ class NotifRenderTest {
                 a, action = when (a) { NotifArea.PET -> "hungry"; NotifArea.TOUCH -> "kiss"; else -> null },
                 gameKind = if (a == NotifArea.GAME) "battleship" else null, partnerMood = "IN_LOVE",
                 petSpecies = if (a == NotifArea.PET) "cat" else null, days = if (a == NotifArea.COUNTDOWN) 7 else if (a == NotifArea.ANNIVERSARY) 0 else null,
-                badge = if (a in setOf(NotifArea.MOOD, NotifArea.TOUCH, NotifArea.GAME, NotifArea.THANKS, NotifArea.DAILY)) "B" else null
+                badge = if (a in setOf(NotifArea.MOOD, NotifArea.TOUCH, NotifArea.GAME, NotifArea.THANKS, NotifArea.DAILY, NotifArea.PHOTO)) "B" else null
             )
         }
         val cell = 92 * dens

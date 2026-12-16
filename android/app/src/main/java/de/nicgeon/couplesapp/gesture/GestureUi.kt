@@ -152,7 +152,15 @@ fun PartnerLampContent(
             Column {
                 SectionLabel(t(R.string.gesture_lamp_label, possessiveName))
                 Text(moodLabel, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-                if (since != null) Text(t(R.string.gesture_lamp_since, since), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                // Farbe der Lampe und seit wann (Farbname fett); ohne bekanntes Gefühl nur die Zeit
+                val glow = de.nicgeon.couplesapp.mood.moodColorName(moodId)
+                val line = when {
+                    glow != null && since != null -> t(R.string.gesture_lamp_glow_since, glow, since)
+                    glow != null -> t(R.string.gesture_lamp_glow, glow)
+                    since != null -> t(R.string.gesture_lamp_since, since)
+                    else -> null
+                }
+                if (line != null) Text(de.nicgeon.couplesapp.mood.boldPart(line, glow), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
         }
         GestureLogic.helpLabel(help)?.let { label ->

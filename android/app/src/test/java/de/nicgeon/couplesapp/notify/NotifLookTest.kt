@@ -43,6 +43,8 @@ class NotifLookTest {
         assertEquals(NotifArea.ANNIVERSARY, NotifLook.areaOf(ev("""{"type":"countdown","action":"d7","kind":"anniversary"}""")))
         assertEquals(NotifArea.STREAK, NotifLook.areaOf(ev(PushEventType.STREAK_STATE, "wilt1")))
         assertEquals(NotifArea.OFFLINE, NotifLook.areaOf(ev(PushEventType.OFFLINE, "invite")))
+        assertEquals(NotifArea.PHOTO, NotifLook.areaOf(ev(PushEventType.PHOTO, "added")))
+        assertEquals(NotifArea.PHOTO, NotifLook.areaOf(ev(PushEventType.PHOTO_SOURCE, "proposed")))
     }
 
     @Test fun `Kanaele wie im Entwurf - zwoelf, feste Kennungen, der alte Sammelkanal ist weg`() {
@@ -178,6 +180,13 @@ class NotifLookTest {
         assertNull(NotifLook.detailOf(ev(PushEventType.TOUCH, "hug", "Ben"), null, null))
         assertEquals("Eine neue Partie", NotifLook.detailOf(ev(PushEventType.GAME, "invite", "Ben", "battleship"), null, null))
         assertNull(NotifLook.detailOf(ev(PushEventType.GAME, "turn", "Ben", "battleship"), null, null))
+        assertEquals("Tippe, um es anzusehen", NotifLook.detailOf(ev("""{"type":"photo","action":"added","count":"1"}"""), null, null))
+        assertEquals("Tippe, um sie anzusehen", NotifLook.detailOf(ev("""{"type":"photo","action":"added","count":"3"}"""), null, null))
+        // Ein langer Satz mit dem Namen vorn: der Name oben, der Rest darunter
+        val e = ev("""{"type":"photo","action":"added","count":"3","name":"Ben"}""")
+        val c = NotifLook.layout(NotifLook.sentenceOf(e, null), NotifLook.detailOf(e, null, null), "Ben", "Neues zu euren Fotos")
+        assertEquals("Ben", c.title)
+        assertEquals("hat 3 Fotos in eure Erinnerungen gelegt · Tippe, um sie anzusehen", c.text)
     }
 
     @Test fun `Name fett, Initiale nur, wenn es um die andere Person geht`() {

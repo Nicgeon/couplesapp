@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.mood
 
+import de.nicgeon.couplesapp.core.theme.moodColorNameOf
 import androidx.compose.ui.graphics.Color
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.theme.MoodColors
@@ -130,6 +131,23 @@ class MoodTest {
             listOf(f.nameRes, f.descRes).forEach { res -> assertTrue(de.getValue(names.getValue(res)).isNotBlank() && en.getValue(names.getValue(res)).isNotBlank()) }
         }
         assertTrue(de.containsKey("review_fam_wonder") && en.containsKey("review_fam_wonder"))
+    }
+
+    @Test
+    fun `jedes Gefuehl hat einen Farbnamen in beiden Sprachen, je Sprache verschieden`() {
+        val de = strings("values-de/strings.xml")
+        val en = strings("values/strings.xml")
+        val deNames = MOOD_OPTIONS.map { option ->
+            val res = moodColorNameOf(option.id)
+            assertNotNull(res, "${option.id} ohne Farbnamen")
+            val key = names.getValue(res!!)
+            assertTrue(en.getValue(key).isNotBlank(), "${option.id}: englischer Farbname fehlt")
+            de.getValue(key)
+        }
+        assertEquals(deNames.size, deNames.toSet().size)
+        val enNames = MOOD_OPTIONS.map { en.getValue(names.getValue(moodColorNameOf(it.id)!!)) }
+        assertEquals(enNames.size, enNames.toSet().size)
+        assertEquals(null, moodColorNameOf("GONE"))
     }
 
     // ---------------------------------------------------------------- Zuletzt

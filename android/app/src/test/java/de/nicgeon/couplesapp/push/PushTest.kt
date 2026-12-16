@@ -451,6 +451,16 @@ class PushNamedTextTest {
         assertEquals(PushEventType.PHOTO_SOURCE, PushEventType.fromWire("photo_source"))
     }
 
+    @Test fun `neue Fotos - mit Anzahl, nie das Foto oder die Bildunterschrift`() {
+        assertEquals("Ben hat ein Foto in eure Erinnerungen gelegt", ev("""{"type":"photo","action":"added","count":"1","name":"Ben"}""").body())
+        assertEquals("Ben hat 4 Fotos in eure Erinnerungen gelegt", ev("""{"type":"photo","action":"added","count":"4","name":"Ben"}""").body())
+        // ohne Namen und ohne Anzahl: „Dein Schatz“ und ein Foto; mitgeschickte Felder erscheinen nie
+        assertEquals("Dein Schatz hat ein Foto in eure Erinnerungen gelegt", ev("""{"type":"photo","action":"added","caption":"GEHEIM"}""").body())
+        assertEquals(4, ev("""{"type":"photo","count":"4"}""").count)
+        assertEquals(0, ev("""{"type":"photo","count":"viele"}""").count)
+        assertEquals(PushEventType.PHOTO, PushEventType.fromWire("photo"))
+    }
+
     @Test fun `Arten ohne Absender bleiben, auch wenn ein Name mitkommt`() {
         assertEquals("Euer Tag ist erfüllt: Die Pflanze wächst weiter 🌱", ev("""{"type":"streak_complete","name":"Ben"}""").body())
         assertEquals("Euer Haustier hat Hunger. Kümmert euch bald!", ev("""{"type":"pet_state","action":"hungry","name":"Ben"}""").body())

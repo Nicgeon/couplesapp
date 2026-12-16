@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.i18n.t
+import de.nicgeon.couplesapp.core.i18n.tPlural
 import de.nicgeon.couplesapp.push.PushEvent
 import de.nicgeon.couplesapp.push.PushEventType
 
@@ -66,7 +67,7 @@ enum class NotifArea(
     POINTS(R.drawable.ic_stat_coin, 0xFFC9852A, R.string.notif_area_points, NotifChannel.POINTS, R.string.push_points_generic, 0xFFFFF3DD),
     VOUCHER(R.drawable.ic_stat_ticket, 0xFF4F8A66, R.string.common_gutscheine, NotifChannel.VOUCHERS, R.string.push_voucher_public, 0xFFE1F1E8),
     STREAK(R.drawable.ic_stat_leaf, 0xFF3F8A66, R.string.notif_area_streak, NotifChannel.REMINDER, R.string.notif_public_streak, 0xFFE1F1E8),
-    PHOTO(R.drawable.ic_stat_notify, 0xFF5B6FB5, R.string.notif_area_photos, NotifChannel.REMINDER, R.string.notif_public_photos, 0xFFE4E8F7),
+    PHOTO(R.drawable.ic_stat_photo, 0xFF5B6FB5, R.string.notif_area_photos, NotifChannel.REMINDER, R.string.notif_public_photos, 0xFFE4E8F7),
     JOINED(R.drawable.ic_stat_touch, 0xFFD9547E, R.string.notif_area_couple, NotifChannel.REMINDER, R.string.push_public, 0xFFFBE3EA),
     /** Hinweise der App selbst (Test-Meldung, Hinweise ohne eigenen Bereich). */
     APP(R.drawable.ic_stat_notify, 0xFF7A52D6, 0, NotifChannel.REMINDER, R.string.push_public, 0xFFEDE6F7);
@@ -118,7 +119,7 @@ object NotifLook {
             PushEventType.WEEKLY_REVIEW -> NotifArea.REVIEW
             PushEventType.POINTS -> NotifArea.POINTS
             PushEventType.STREAK_COMPLETE, PushEventType.STREAK_STATE -> NotifArea.STREAK
-            PushEventType.PHOTO_SOURCE -> NotifArea.PHOTO
+            PushEventType.PHOTO_SOURCE, PushEventType.PHOTO -> NotifArea.PHOTO
             PushEventType.PARTNER_JOINED -> NotifArea.JOINED
             else -> NotifArea.APP
         }
@@ -193,6 +194,7 @@ object NotifLook {
         PushEventType.TOUCH -> actionsOf(event).firstOrNull { it.kind == NotifActionKind.SEND_TOUCH }?.let { t(R.string.notif_detail_tap, t(it.label)) }
         PushEventType.GAME -> if (event.action == "invite" && event.kind != null) t(R.string.notif_detail_new_game) else null
         PushEventType.PET_STATE -> if (event.action == "hungry" && petHunger != null) t(R.string.notif_detail_satiety, petHunger.coerceIn(0, 100)) else null
+        PushEventType.PHOTO -> tPlural(R.plurals.notif_detail_photos, event.count.coerceIn(1, 99))
         else -> null
     }
 

@@ -389,7 +389,7 @@ Wie das geht, steht in [`docs/RELEASE.md`](docs/RELEASE.md): einmalig einen Rele
 
 ```bash
 cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug     # JDK 25 für den Gradle-Daemon, siehe CLAUDE.md
-cd backend && gradle test && gradle shadowJar -x test                  # Gradle 8.x, JDK 17+
+cd backend && gradle test && gradle shadowJar -x test                  # Gradle 9.x, JDK 17+
 ```
 
 Die Firebase-Konfiguration (`android/app/google-services.json`) liegt nicht im Repo; ohne sie baut die App ohne den Google-Weg. Für einen Build mit Google-Weg die Datei aus der Firebase-Konsole nach `android/app/` legen.

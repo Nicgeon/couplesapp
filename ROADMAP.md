@@ -451,7 +451,8 @@ _Zurzeit keine offenen Probleme._
 
 ## Zukünftig
 
-### Ktor 3 und Gradle 9 im Backend (M bis L) – offen
+### Ktor 3 und Gradle 9 im Backend (M bis L) – ✅ umgesetzt (16.12.2026)
+Umgesetzt: App (Ktor-Client) und Backend (Ktor-Server) auf Ktor 3.6, Backend auf Kotlin 2.2 und Gradle 9.9 (Build-Image `gradle:9.9-jdk17`, Laufzeit Java 25). Geprüft mit allen Unit-Tests, allen e2e-Skripten, dem R8-Build und `ApiClientLiveTest` (der echte Client der App gegen das neue Backend: Registrieren, Verknüpfen, Stimmung über den WebSocket, Foto-Upload). Ursprüngliche Planung:
 App und Backend laufen auf Ktor 2.3, das nicht mehr weiterentwickelt wird; Dependabot schlägt Ktor 3 nur einzeln vor (Client-Websockets, Auth-JWT, Call-Logging), gemischte Versionen laufen aber nicht. Das Gradle-Plugin von Ktor 2.3 bringt ein altes Shadow mit, deshalb baut das Backend noch nicht mit Gradle 9 (Build-Image `gradle:8.8-jdk17`). Zusammen umstellen: alle `io.ktor`-Abhängigkeiten in App und Backend auf 3.x, Paketnamen und geänderte APIs (u. a. `CallLogging`, WebSockets, Content-Negotiation), Kotlin im Backend auf 2.x, danach Gradle 9 im Dockerfile. Dependabot stellt diese Sprünge bis dahin zurück (`.github/dependabot.yml`). Prüfung: alle Unit-Tests, alle e2e-Skripte, Render-Prüfstand, Live-Verbindungen gegen den echten Server.
 
 

@@ -29,7 +29,7 @@ import com.couplesapp.security.respondRateLimited
 import io.ktor.http.*
 import io.ktor.http.content.PartData
 import io.ktor.http.content.forEachPart
-import io.ktor.http.content.streamProvider
+import io.ktor.utils.io.readAvailable
 import io.ktor.server.application.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
@@ -70,7 +70,7 @@ internal fun resolveSource(userId: UUID): Resolved? {
     return Resolved(coupleId, OwnPhotoSource(coupleId, userId))
 }
 
-private suspend fun PipelineContext<Unit, ApplicationCall>.requireSource(): Pair<UUID, Resolved>? {
+private suspend fun io.ktor.server.routing.RoutingContext.requireSource(): Pair<UUID, Resolved>? {
     val userId = call.currentUserId()
     val resolved = resolveSource(userId)
     if (resolved == null) {
@@ -110,16 +110,15 @@ private fun proposalDto(row: org.jetbrains.exposed.sql.ResultRow, me: UUID) = Ph
 private suspend fun ApplicationCall.respondSourceProblem(e: SourceUnavailableException) =
     respond(HttpStatusCode.BadGateway, ErrorResponse(e.message ?: "Quelle nicht erreichbar", code = "SOURCE_UNAVAILABLE"))
 
-private fun readLimited(stream: java.io.InputStream): ByteArray? {
+/** Liest eine hochgeladene Datei (suspendierend, ohne den Ktor-Thread zu blockieren); null, wenn sie größer als [MAX_UPLOAD_BYTES] ist. */
+private suspend fun readLimited(channel: io.ktor.utils.io.ByteReadChannel): ByteArray? {
     val out = java.io.ByteArrayOutputStream()
     val buffer = ByteArray(16 * 1024)
-    stream.use {
-        while (true) {
-            val n = it.read(buffer)
-            if (n < 0) break
-            out.write(buffer, 0, n)
-            if (out.size() > MAX_UPLOAD_BYTES) return null
-        }
+    while (true) {
+        val n = channel.readAvailable(buffer, 0, buffer.size)
+        if (n < 0) break
+        out.write(buffer, 0, n)
+        if (out.size() > MAX_UPLOAD_BYTES) return null
     }
     return out.toByteArray()
 }
@@ -317,14 +316,14 @@ fun Route.photoRoutes() {
             var takenAt: Instant? = null
             call.receiveMultipart().forEachPart { part ->
                 when (part) {
-                    is PartData.FileItem -> if (data == null) { data = readLimited(part.streamProvider()); if (data == null) tooLarge = true }
+                    is PartData.FileItem -> if (data == null) { data = readLimited(part.provider()); if (data == null) tooLarge = true }
                     is PartData.FormItem -> when (part.name) {
                         "caption" -> caption = part.value.trim().take(MAX_CAPTION).ifEmpty { null }
                         "takenAt" -> takenAt = runCatching { Instant.parse(part.value.trim()) }.getOrNull()?.takeIf { it.isBefore(Instant.now().plusSeconds(86_400)) && it.isAfter(Instant.parse("1990-01-01T00:00:00Z")) }
                     }
                     else -> Unit
                 }
-                part.dispose()
+                part.release()
             }
             if (tooLarge) {
                 call.respond(HttpStatusCode.PayloadTooLarge, ErrorResponse("Das Foto ist zu groß (höchstens 15 MB)", code = "PHOTO_TOO_LARGE"))
@@ -376,7 +375,7 @@ fun Route.photoRoutes() {
     }
 }
 
-private suspend fun PipelineContext<Unit, ApplicationCall>.serveImage(thumb: Boolean) {
+private suspend fun io.ktor.server.routing.RoutingContext.serveImage(thumb: Boolean) {
     val (_, resolved) = requireSource() ?: return
     try {
         val content = resolved.source.content(call.parameters["id"].orEmpty(), thumb)

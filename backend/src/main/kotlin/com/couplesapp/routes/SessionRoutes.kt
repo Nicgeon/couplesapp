@@ -1,5 +1,6 @@
 package com.couplesapp.routes
 
+import io.ktor.server.request.receive
 import com.couplesapp.models.AuthResponse
 import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.SessionResponse
@@ -12,7 +13,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.*
 import io.ktor.server.auth.jwt.JWTPrincipal
 import io.ktor.server.auth.principal
-import io.ktor.server.request.receiveNullable
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
@@ -41,7 +41,7 @@ fun Route.sessionRoutes() {
                 call.respond(HttpStatusCode.Unauthorized, ErrorResponse("Konto nicht gefunden"))
                 return@post
             }
-            val device = call.receiveNullable<DeviceBody>()?.deviceName
+            val device = call.receive<DeviceBody?>()?.deviceName
             val issued = SessionService.start(userId, email, device)
             call.respond(AuthResponse(issued.accessToken, userId.toString(), email, issued.refreshToken, issued.expiresInSeconds))
         }

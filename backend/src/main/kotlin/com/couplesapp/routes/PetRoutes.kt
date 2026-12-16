@@ -272,7 +272,7 @@ private suspend fun ApplicationCall.respondDenied(denial: PetDenial, action: Pet
     }
 }
 
-private suspend fun PipelineContext<Unit, ApplicationCall>.handleAction(action: PetAction) {
+private suspend fun io.ktor.server.routing.RoutingContext.handleAction(action: PetAction) {
     val userId = call.currentUserId()
     val partnerInfo = findPartner(userId)
         ?: run {

@@ -75,7 +75,7 @@ Plan des Nutzers vom 16.12.2026: Die erste stabile Version für die Öffentlichk
 - [ ] **Standard-Server der App:** Er zeigt auf den eigenen Server (`DEFAULT_SERVER_URL`). Öffentlich sollten Fremde dort kein Konto anlegen können: `REGISTRATION_OPEN=false` auf dem Server, oder die App fragt beim ersten Start nach der Adresse.
 - [ ] **Google-Weg (FCM) in der öffentlichen APK:** Er funktioniert nur mit dem eigenen Server (das Dienstkonto muss zum Firebase-Projekt der App passen). Entweder so lassen und im README sagen, oder die öffentliche APK ohne `google-services.json` bauen (nur UnifiedPush).
 - [ ] **BonBon (Gutscheine):** eigenes, privates Repository; im README als optional beschreiben oder mit veröffentlichen.
-- [ ] **Ktor 3:** App und Backend laufen auf Ktor 2.3, das nicht mehr weiterentwickelt wird; Gradle 9 im Backend hängt daran. Vor oder nach v1.0.0 umstellen (eigener Punkt, App und Backend zusammen).
+- [x] **Ktor 3:** vor v1.0.0 (Entscheidung vom 16.12.2026), umgesetzt: App und Backend auf Ktor 3.6, Backend auf Kotlin 2.2 und Gradle 9.9.
 
 **Im Code (Claude)**
 

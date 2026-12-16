@@ -1,8 +1,7 @@
 # Dependabot hält Bibliotheken, Docker-Images und Build-Werkzeuge aktuell (Sicherheitsupdates kommen auch ohne diese Datei als Hinweis).
 # Kleine Updates kommen gebündelt als ein Pull-Request je Bereich. Vor dem Übernehmen lokal prüfen (CLAUDE.md, Abschnitt Befehle):
 # App testDebugUnitTest und lintRelease, Backend gradle test und die e2e-Skripte; oder die CI von Hand auf dem Zweig des Vorschlags starten.
-# Zurückgestellt (eigene Umstellung nötig, siehe ROADMAP „Ktor 3 und Gradle 9 im Backend“): Ktor 3 in App und Backend, Gradle 9 im Build-Image des Backends
-# (das Gradle-Plugin von Ktor 2.3 bringt ein altes Shadow mit, das unter Gradle 9 nicht mehr läuft).
+# Alle Ktor-Bibliotheken eines Moduls kommen zusammen (Gruppe ktor), weil gemischte Ktor-Versionen nicht zusammen laufen.
 version: 2
 updates:
   - package-ecosystem: gradle
@@ -10,25 +9,18 @@ updates:
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
     groups:
+      ktor: { patterns: ["io.ktor*"] }
       backend-klein: { update-types: [minor, patch] }
-    ignore:
-      - dependency-name: "io.ktor:*"
-        update-types: ["version-update:semver-major"]
   - package-ecosystem: gradle
     directory: /android
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
     groups:
+      ktor: { patterns: ["io.ktor*"] }
       app-klein: { update-types: [minor, patch] }
-    ignore:
-      - dependency-name: "io.ktor:*"
-        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /backend
     schedule: { interval: weekly }
-    ignore:
-      - dependency-name: "gradle"
-        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

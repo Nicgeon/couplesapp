@@ -1,7 +1,7 @@
 plugins {
-    kotlin("jvm") version "1.9.24"
-    kotlin("plugin.serialization") version "1.9.24"
-    id("io.ktor.plugin") version "2.3.12"
+    kotlin("jvm") version "2.2.10"
+    kotlin("plugin.serialization") version "2.2.10"
+    id("io.ktor.plugin") version "3.6.1"
 }
 
 group = "com.couplesapp"
@@ -16,18 +16,18 @@ repositories {
 }
 
 dependencies {
-    implementation("io.ktor:ktor-server-core-jvm:2.3.12")
-    implementation("io.ktor:ktor-server-netty-jvm:2.3.12")
-    implementation("io.ktor:ktor-server-content-negotiation-jvm:2.3.12")
-    implementation("io.ktor:ktor-serialization-kotlinx-json-jvm:2.3.12")
-    implementation("io.ktor:ktor-server-call-logging-jvm:2.3.12")
-    implementation("io.ktor:ktor-server-status-pages-jvm:2.3.12")
-    implementation("io.ktor:ktor-server-websockets-jvm:2.3.12")
+    implementation("io.ktor:ktor-server-core-jvm:3.6.1")
+    implementation("io.ktor:ktor-server-netty-jvm:3.6.1")
+    implementation("io.ktor:ktor-server-content-negotiation-jvm:3.6.1")
+    implementation("io.ktor:ktor-serialization-kotlinx-json-jvm:3.6.1")
+    implementation("io.ktor:ktor-server-call-logging-jvm:3.6.1")
+    implementation("io.ktor:ktor-server-status-pages-jvm:3.6.1")
+    implementation("io.ktor:ktor-server-websockets-jvm:3.6.1")
     implementation("ch.qos.logback:logback-classic:1.5.6")
 
     // Auth / JWT
-    implementation("io.ktor:ktor-server-auth-jvm:2.3.12")
-    implementation("io.ktor:ktor-server-auth-jwt-jvm:2.3.12")
+    implementation("io.ktor:ktor-server-auth-jvm:3.6.1")
+    implementation("io.ktor:ktor-server-auth-jwt-jvm:3.6.1")
 
     // Passwort-Hashing
     implementation("org.mindrot:jbcrypt:0.4")
@@ -43,6 +43,6 @@ dependencies {
     // E-Mail-Versand (Passwort-Reset)
     implementation("com.sun.mail:jakarta.mail:2.0.1")
 
-    testImplementation("io.ktor:ktor-server-tests-jvm:2.3.12")
-    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:1.9.24")
+    testImplementation("io.ktor:ktor-server-test-host-jvm:3.6.1")
+    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.2.10")
 }

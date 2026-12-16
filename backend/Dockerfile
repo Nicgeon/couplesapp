@@ -1,6 +1,6 @@
 # --- Build-Stage: baut nur das fertige JAR ---
 # Läuft immer auf der Plattform des bauenden Rechners: das JAR ist plattformunabhängig, so entstehen Images für amd64 und arm64 ohne Emulation
-FROM --platform=$BUILDPLATFORM gradle:8.8-jdk17 AS build
+FROM --platform=$BUILDPLATFORM gradle:9.9-jdk17 AS build
 WORKDIR /app
 # Gradle-Cache (Bibliotheken, Plugins) liegt in einem BuildKit-Cache und bleibt zwischen Builds erhalten
 ENV GRADLE_USER_HOME=/gradle-cache

@@ -188,7 +188,7 @@ class ApiClient(
     /** Nach einem abgelehnten WebSocket-Aufbau (abgelaufenes Token): neues Token holen. Das Ergebnis erreicht die Oberfläche über den TokenRefresher. */
     suspend fun refreshToken(failedToken: String): String? = refresher?.invoke(failedToken)
 
-    private fun deviceName(): String = listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL).filter { it.isNotBlank() }.joinToString(" ").take(100)
+    private fun deviceName(): String = listOfNotNull(android.os.Build.MANUFACTURER, android.os.Build.MODEL).filter { it.isNotBlank() }.joinToString(" ").take(100)
 
     /** Erneuerung mit dem Refresh-Token. Ohne Result-Wrapper: [RefreshResult.Rejected] nur bei 401/403 vom Server. */
     suspend fun refreshSession(refreshToken: String): RefreshResult = sessionCall {
@@ -648,7 +648,7 @@ class ApiClient(
         client.prepareGet("$baseUrl/app/update/apk") {
             auth(token)
             expectSuccess = false
-            timeout { requestTimeoutMillis = io.ktor.client.plugins.HttpTimeout.INFINITE_TIMEOUT_MS; socketTimeoutMillis = 60_000 }
+            timeout { requestTimeoutMillis = io.ktor.client.plugins.HttpTimeoutConfig.INFINITE_TIMEOUT_MS; socketTimeoutMillis = 60_000 }
             retry { noRetry() }
         }.execute { response ->
             if (!response.status.isSuccess()) {
@@ -687,7 +687,7 @@ class ApiClient(
             contentType(ContentType.Application.Json)
             setBody(ExportRequest(password, photos))
             expectSuccess = false
-            timeout { requestTimeoutMillis = io.ktor.client.plugins.HttpTimeout.INFINITE_TIMEOUT_MS; socketTimeoutMillis = 120_000 }
+            timeout { requestTimeoutMillis = io.ktor.client.plugins.HttpTimeoutConfig.INFINITE_TIMEOUT_MS; socketTimeoutMillis = 120_000 }
             retry { noRetry() }
         }.execute { response ->
             when {
@@ -1276,7 +1276,8 @@ internal object RetryPolicy {
     fun retryStatus(method: HttpMethod, status: Int): Boolean = method in repeatable && status in 500..599
 
     fun retryException(method: HttpMethod, cause: Throwable): Boolean {
-        if (cause is kotlinx.coroutines.CancellationException && cause !is io.ktor.client.plugins.HttpRequestTimeoutException) return false
+        // Abgebrochen (Seite verlassen): nie wiederholen. Zeitüberschreitungen sind seit Ktor 3 keine CancellationException mehr und gehen unten weiter.
+        if (cause is kotlinx.coroutines.CancellationException) return false
         return method in repeatable || neverSent(cause)
     }
 

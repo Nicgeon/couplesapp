@@ -53,13 +53,14 @@ import io.ktor.server.auth.*
 import io.ktor.server.auth.jwt.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
-import io.ktor.server.plugins.callloging.*
+import io.ktor.server.plugins.calllogging.*
 import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.plugins.statuspages.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.websocket.*
 import java.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 fun main(args: Array<String>) {
     // `java -jar app.jar debug …`: das Debug-Werkzeug statt des Servers (nur mit DEBUG_TOOLS=true, siehe debug/DebugCli.kt)
@@ -90,8 +91,8 @@ fun Application.module() {
     }
 
     install(WebSockets) {
-        pingPeriod = Duration.ofSeconds(15)
-        timeout = Duration.ofSeconds(30)
+        pingPeriod = 15.seconds
+        timeout = 30.seconds
         // Der Client sendet nichts Sinnvolles; kleine Frames verhindern, dass einer den Speicher füllt
         maxFrameSize = 4096
     }
@@ -125,7 +126,7 @@ fun Application.module() {
     if (!com.couplesapp.routes.registrationOpen()) environment.log.info("Registrierung geschlossen (REGISTRATION_OPEN=false): Neue Konten sind nicht möglich, Anmelden geht weiter.")
 
     CleanupScheduler.start()
-    environment.monitor.subscribe(ApplicationStopped) { CleanupScheduler.stop() }
+    monitor.subscribe(ApplicationStopped) { CleanupScheduler.stop() }
 
     install(Authentication) {
         jwt("auth-jwt") {

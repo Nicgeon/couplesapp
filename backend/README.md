@@ -591,7 +591,7 @@ docker compose exec backend debug tick   --skip decay                           
 
 ```
 backend/
-├── build.gradle.kts, settings.gradle.kts   Gradle (Kotlin 1.9, Ktor 2.3, Exposed)
+├── build.gradle.kts, settings.gradle.kts   Gradle (Kotlin 2.2, Ktor 3, Exposed)
 ├── Dockerfile                  Build-Stage mit Gradle, Laufzeit mit JRE; legt app-dist/ ins Image
 ├── docker-compose.example.yml  Vorlage: Backend + Postgres (als docker-compose.yml kopieren)
 ├── .env.example                Vorlage für alle Einstellungen (als .env kopieren)
@@ -619,9 +619,12 @@ backend/
 
 ## Wichtige Lektionen aus der Entwicklung
 
-- **Ktor 2.x hat einen Tippfehler im Package-Namen** von `CallLogging`:
-  `io.ktor.server.plugins.callloging` (ohne zweites "g"), nicht
-  `calllogging`. Erst Ktor 3.x hat das korrigiert.
+- **Umstieg auf Ktor 3 (Dezember 2026):** `CallLogging` liegt jetzt in
+  `io.ktor.server.plugins.calllogging`, Routen-Handler haben den Empfänger
+  `RoutingContext`, WebSocket-Zeiten sind `kotlin.time.Duration`, Uploads
+  liest man suspendierend über `PartData.FileItem.provider()`. Mit Ktor 3
+  baut das Backend auch unter Gradle 9 (das Plugin von Ktor 2.3 brachte ein
+  altes Shadow mit, das dort nicht mehr lief).
 - **Kotlin-Serialization-Compiler-Plugin nicht vergessen**
   (`kotlin("plugin.serialization")`) - ohne das wird `@Serializable`
   ignoriert und es kracht erst zur Laufzeit.

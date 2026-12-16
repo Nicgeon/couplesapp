@@ -65,6 +65,38 @@ Die Versionsnummer muss bei jeder Veröffentlichung **steigen** (1.0.0, 1.0.1, 1
 - [ ] Probelauf: die Release-Test-APK (`./gradlew :app:assembleReleaseTest`, mit Debug-Schlüssel signiert, installiert sich über die Debug-App) auf dem Gerät: Start, Anmelden, Wohnzimmer und Küche, Stimmung, Meldung bei geschlossener App, Widgets, Export.
 - [x] Die CI (`ci.yml`) ist grün: App-Tests, Release-Build mit R8, Lint, Backend-Tests und e2e. Sie läuft nicht mehr bei jedem Push, sondern automatisch als erster Schritt des Release-Workflows (schlägt sie fehl, entsteht kein Release) und von Hand unter Actions > CI > „Run workflow“; wer vorab wissen will, ob sie grün wird, startet sie dort selbst oder prüft lokal (`CLAUDE.md`, Abschnitt Befehle).
 
+## Vor v1.0.0 und dem Öffentlichmachen
+
+Plan des Nutzers vom 16.12.2026: Die erste stabile Version für die Öffentlichkeit heißt **v1.0.0**, und mit ihr wird der Code öffentlich. Stand der Vorbereitung:
+
+**Zu entscheiden**
+
+- [ ] **Versionen nach 1.0.0:** Vorschlag: es zählt weiter nur die letzte Stelle (1.0.1, 1.0.2 …), Vorversionen und stabile Versionen teilen sich die Reihe. Anhänge wie `1.1.0-beta.1` kann der Workflow (noch) nicht.
+- [ ] **Standard-Server der App:** Er zeigt auf den eigenen Server (`DEFAULT_SERVER_URL`). Öffentlich sollten Fremde dort kein Konto anlegen können: `REGISTRATION_OPEN=false` auf dem Server, oder die App fragt beim ersten Start nach der Adresse.
+- [ ] **Google-Weg (FCM) in der öffentlichen APK:** Er funktioniert nur mit dem eigenen Server (das Dienstkonto muss zum Firebase-Projekt der App passen). Entweder so lassen und im README sagen, oder die öffentliche APK ohne `google-services.json` bauen (nur UnifiedPush).
+- [ ] **BonBon (Gutscheine):** eigenes, privates Repository; im README als optional beschreiben oder mit veröffentlichen.
+- [ ] **Ktor 3:** App und Backend laufen auf Ktor 2.3, das nicht mehr weiterentwickelt wird; Gradle 9 im Backend hängt daran. Vor oder nach v1.0.0 umstellen (eigener Punkt, App und Backend zusammen).
+
+**Im Code (Claude)**
+
+- [ ] Eine selbst gebaute Debug-App heißt ebenfalls 1.0.0 und bekäme nach v1.0.0 die Karte „Neue Version“, die sie nicht installieren kann: Standard für lokale Builds auf eine Entwicklerversion umstellen.
+- [ ] Versionsregel in `CLAUDE.md`, README (Abschnitt „Stabile Versionen und Vorversionen“) und hier nachziehen; Einleitung der Release-Notizen für v1.0.0 (der Workflow findet keine frühere stabile Version im neuen Repository).
+- [ ] Datenschutzerklärung: Sie gilt für den Server des Entwicklers; ein Satz für alle, die selbst hosten (dann sind sie verantwortlich).
+- [ ] CI wieder bei jedem Push und Pull-Request (öffentliche Repositories haben freie Actions-Minuten).
+- [x] Dependabot-Vorschläge durchgesehen (16.12.2026), kleine Updates gebündelt.
+
+**Auf GitHub (Nutzer, diese Sitzung darf dort keine Einstellungen ändern)**
+
+- [ ] **Neues Repository statt Umschalten:** Die alte Historie hängt an Dependabot-Zweigen und Pull-Request-Refs dieses Repositorys. Deshalb: dieses Repository umbenennen (z. B. `couplesapp-privat`) oder archivieren, ein neues öffentliches `couplesapp` anlegen und nur `main` hineinschieben (`git push <neu> main`). So bleiben alle Links im README gültig. Die Historie von `main` ist geprüft: 65 Commits seit dem 28.10.2026, alle mit `Claude <noreply@anthropic.com>`, keine Schlüssel oder privaten Adressen.
+- [ ] Secrets im neuen Repository: die vier `ANDROID_*` (derselbe Schlüssel, sonst lassen sich bestehende Installationen nicht aktualisieren) und `GOOGLE_SERVICES_JSON_BASE64`.
+- [ ] Paket `couplesapp-backend` (GitHub Container Registry): dem neuen Repository Schreibzugriff geben (Package settings > Manage Actions access) und es öffentlich stellen, damit andere das Image ziehen können.
+- [ ] Einstellungen: privates Melden von Sicherheitslücken (für `SECURITY.md`), Dependabot-Hinweise und -Sicherheitsupdates, Secret Scanning mit Push-Schutz; Beschreibung und Themen; Wiki und Projects aus.
+
+**Auf dem Server und dem Gerät (Nutzer)**
+
+- [ ] `BACKEND_TAG=latest`, `SECRETS_KEY` fest gesetzt, verschlüsseltes Backup per cron, Firebase-API-Schlüssel auf Paket und SHA-1 beschränkt.
+- [ ] Probelauf der Release-APK auf dem Gerät (siehe oben).
+
 ## Für Nutzer
 
 - Die neueste APK aus den Releases laden und installieren (einmalig „Aus unbekannten Quellen installieren“ für den Browser oder die Dateien-App erlauben). Die Prüfsumme steht daneben.

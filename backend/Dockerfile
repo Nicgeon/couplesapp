@@ -13,7 +13,7 @@ RUN --mount=type=cache,target=/gradle-cache \
 
 # --- Run-Stage: nur das fertige JAR, kein Gradle/JDK-Ballast ---
 # Ohne RUN, damit die Stage für andere Plattformen keine Emulation braucht (WORKDIR legt das Foto-Verzeichnis an)
-FROM eclipse-temurin:17-jre-jammy
+FROM eclipse-temurin:25-jre-jammy
 LABEL org.opencontainers.image.source="https://github.com/Nicgeon/couplesapp" \
       org.opencontainers.image.description="Couples-App Backend" \
       org.opencontainers.image.licenses="MIT"
@@ -26,4 +26,5 @@ COPY app-dist/ /app/app-dist/
 COPY --chmod=755 debug.sh /usr/local/bin/debug
 VOLUME /data/photos
 EXPOSE 8080
-ENTRYPOINT ["java", "-Djava.awt.headless=true", "-jar", "app.jar"]
+# Java 25: Netty (Ktor 2) nutzt noch sun.misc.Unsafe und native Aufrufe; die beiden Schalter erlauben das ohne Warnungen im Log
+ENTRYPOINT ["java", "--sun-misc-unsafe-memory-access=allow", "--enable-native-access=ALL-UNNAMED", "-Djava.awt.headless=true", "-jar", "app.jar"]

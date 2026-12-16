@@ -12,9 +12,19 @@ Gebaut nach dem, was Beziehungen laut Forschung auf Dauer trägt: aufeinander ei
 
 Keine Werbung, keine Analyse- oder Absturzberichts-Dienste. Live-Meldungen laufen wahlweise über UnifiedPush (z. B. ntfy) oder Google (FCM), die Meldungen enthalten den Namen deines Partners (beim Google-Weg sieht Google ihn), aber nie freie Texte. Daten lassen sich jederzeit exportieren und löschen.
 
+<p align="center">
+  <img src="docs/images/wohnzimmer.png" width="200" alt="Startseite als Wohnzimmer im hellen Thema: Lampen für die Stimmung, Bilderrahmen, Kalender, Regal, Sessel mit Katze und Sparschwein">
+  <img src="docs/images/kueche-dunkel.png" width="200" alt="Die Küche im dunklen Thema: Kühlschrank mit der Frage des Tages, Pinnwand, Dankbarkeitsglas, Ideenglas und Küchentisch mit Spielbrett">
+  <img src="docs/images/ihr-zwei.png" width="200" alt="Der Bereich „Ihr zwei“: Frage des Tages, Streak, Haustier, Dankbarkeitsglas, gute Nachrichten, Zusammen offline und mehr">
+  <img src="docs/images/minispiele-dunkel.png" width="200" alt="Minispiele im dunklen Thema: laufende Partien, Einladungen und neue Spiele als farbige Karten">
+</p>
+
+> **In English:** CouplesApp is a calm Android app for two people: share your mood, answer a question of the day, play quizzes and small games, care for a pet and a plant together, collect memories and count down to shared dates. The home screen is a drawn living room and kitchen where every piece of furniture is a feature. The app is available in German and English; you host the server yourself (Kotlin/Ktor, Postgres, Docker Compose). Documentation in this repository is in German; the privacy policy is also available [in English](docs/privacy.en.md).
+
 ## Inhaltsverzeichnis
 
 - [Wofür die App da ist](#wofür-die-app-da-ist)
+- [Stabile Versionen und Vorversionen](#stabile-versionen-und-vorversionen)
 - [Tutorial für Nutzende](#tutorial-für-nutzende)
   1. [Was du brauchst](#1-was-du-brauchst)
   2. [App installieren](#2-app-installieren)
@@ -41,6 +51,7 @@ Keine Werbung, keine Analyse- oder Absturzberichts-Dienste. Live-Meldungen laufe
   12. [Eine eigene App-Version bauen](#12-eine-eigene-app-version-bauen)
   13. [Wenn etwas nicht klappt](#13-wenn-etwas-nicht-klappt)
 - [Weiterlesen und Mitwirken](#weiterlesen-und-mitwirken)
+  - [Aufbau des Repositorys](#aufbau-des-repositorys)
 
 ---
 
@@ -58,6 +69,19 @@ Was als Nächstes kommt, damit die App das noch besser kann, steht im Plan in [`
 
 ---
 
+## Stabile Versionen und Vorversionen
+
+Neue Versionen erscheinen unter [Releases](https://github.com/Nicgeon/couplesapp/releases), immer als signierte APK mit Prüfsumme und dazu als Server-Image.
+
+| Art | Wofür | App | Server-Image |
+|---|---|---|---|
+| **Stabile Version** (volles Release, „Latest“) | für alle, die die App einfach nutzen wollen | die neueste Version ohne Kennzeichen | `ghcr.io/nicgeon/couplesapp-backend:latest` |
+| **Vorversion** (Pre-Release) | zum Testen und für die Entwicklung; kann Fehler haben | Releases mit dem Kennzeichen „Pre-release“ | `…:beta` |
+
+Jede Version hat zusätzlich ein Image mit ihrer Nummer (z. B. `…:0.5.9`). App und Server gehören zusammen: Ein Server auf `latest` bietet der App über die Aktualisierung in der App nur stabile Versionen an, ein Server auf `beta` auch die Vorversionen. Die Versionsnummern zählen in der 0.5er-Reihe hoch (0.5.9, 0.5.10 …); was sich geändert hat, steht beim jeweiligen Release.
+
+---
+
 ## Tutorial für Nutzende
 
 Für alle, die die App einfach benutzen wollen. Den Server betreibt entweder jemand, den ihr kennt (Standard: der des Entwicklers), oder ihr selbst (dann weiter bei [Tutorial für Hostende](#tutorial-für-hostende)).
@@ -70,7 +94,7 @@ Für alle, die die App einfach benutzen wollen. Den Server betreibt entweder jem
 
 ### 2. App installieren
 
-1. Die neueste `CouplesApp-<Version>.apk` aus den [Releases](https://github.com/Nicgeon/couplesapp/releases) laden. Daneben liegt die `.sha256`-Datei mit der Prüfsumme, falls du die Datei prüfen willst.
+1. Die neueste **stabile** `CouplesApp-<Version>.apk` aus den [Releases](https://github.com/Nicgeon/couplesapp/releases) laden (die oberste ohne Kennzeichen „Pre-release“, siehe [Stabile Versionen und Vorversionen](#stabile-versionen-und-vorversionen)). Daneben liegt die `.sha256`-Datei mit der Prüfsumme, falls du die Datei prüfen willst.
 2. Die Datei öffnen und installieren. Beim ersten Mal fragt Android, ob der Browser oder die Dateien-App Apps installieren darf („Aus unbekannten Quellen installieren“): einmalig erlauben.
 3. Die App starten.
 
@@ -110,7 +134,9 @@ Jede Art von Meldung hat ihr eigenes Symbol, ihre Farbe und ein kleines Bild (di
 
 ### 6. Der Alltag in der App
 
-Die Startseite ist ein **Wohnzimmer mit einer Küche** (durch die Tür wechseln, oder nach links und rechts wischen). Jedes antippbare Möbelstück ist eine Funktion. Wer lieber eine Liste hat: **Konto > Darstellung > Startseite > Liste** zeigt dieselben Funktionen als Zeilen.
+Die Startseite ist ein **Wohnzimmer mit einer Küche** (durch die Tür wechseln, oder nach links und rechts wischen). Jedes antippbare Möbelstück ist eine Funktion; kleine Schilder nennen sie, bis du sie einmal benutzt hast, und die Karte oben zeigt, was heute offen ist. Wer lieber eine Liste hat: **Konto > Darstellung > Startseite > Liste** zeigt dieselben Funktionen als Zeilen.
+
+Unten führt die Leiste zu **Start**, **Ihr zwei** (alles, was ihr gemeinsam tut, geordnet nach Täglich, Füreinander, Spielen, Planen und Belohnen), dem Knopf **Berühren** in der Mitte, **Erinnerungen** (Zeitleiste, Rückblick, Wochengespräch, Stimmungsverlauf, Spielverlauf) und **Konto**.
 
 | Funktion | Was sie tut |
 |---|---|
@@ -124,24 +150,22 @@ Die Startseite ist ein **Wohnzimmer mit einer Küche** (durch die Tür wechseln,
 | **Listen** | Gemeinsame Listen (Einkauf, Wünsche, Filme …). |
 | **Countdowns** | Tage bis zum Jahrestag oder zu anderen Terminen; kurz vor dem Jahrestag wird das Zuhause geschmückt (abschaltbar). |
 | **Abenteuer-Karten** | Vor dem Regal steht ein gepackter Rucksack: alle zwei Wochen drei Ideen für etwas Neues zu zweit (Neues lernen, Draußen, Kochen, Kultur, kleiner Nervenkitzel, zu Hause). Einer schlägt vor, der andere sagt „Bin dabei“; mit Termin als Countdown und, erlebt, als Foto in der Zeitleiste, Stempel im Abenteuer-Pass und Punkte fürs Sparschwein. Eigene Karten gehen auch. |
-| **Dankbarkeitsglas** | Auf dem Kühlschrank steht ein Glas mit gefalteten Zetteln: ein kurzes Danke ohne Anlass, auf buntem Papier. Die andere Person faltet es auf und schickt ein Herz zurück; ältere Zettel lassen sich zum Wiederlesen ziehen. Nichts wird gezählt, die Meldung trägt nie den Text. |
+| **Dankbarkeitsglas** | In der Küche steht unter der Pinnwand ein Glas mit gefalteten Zetteln: ein kurzes Danke ohne Anlass, auf buntem Papier. Die andere Person faltet es auf und schickt ein Herz zurück; ältere Zettel lassen sich zum Wiederlesen ziehen. Nichts wird gezählt, die Meldung trägt nie den Text. |
 | **Gute Nachrichten** | „Freu dich mit mir!“: Nach einer freudigen Stimmung (oder über das Berühren-Blatt) erzählt ihr kurz, was euch freut, auf Wunsch mit einem Video bis 20 Sekunden als Story, die nach 24 Stunden verschwindet. Die andere Person fragt mit Anstößen wie „Wie hat sich das angefühlt?“ nach; in der Zeitleiste bleibt der Text. |
 | **Gesten an der Lampe** | Ein Tipp auf die Lampe der anderen Person: „Ich denk an dich“, „Erzähl mir davon“ oder „Brauchst du was?“. Die Antwort ist ein Tipp auf eine feste Antwort (zuhören, ablenken, anpacken, Ruhe …). Nach einem stillen oder angespannten Gefühl könnt ihr angeben, was gerade hilft; das steht an eurer Lampe. Auf die Antwort zur Frage des Tages reagiert ihr mit „Das wusste ich nicht“, einem Herz oder „Erzähl mehr“. |
 | **Zusammen offline** | Oben auf dem Regal steht ein Teelicht: Einer fragt nach 30, 60 oder 90 Minuten ohne Handy, der andere sagt „Bin dabei“. Dann brennt die Kerze, und die Meldungen der App ruhen auf beiden Handys. Früher aufhören geht jederzeit ohne Folgen; ab 15 Minuten zählt die Zeit für den Streak und steht in der Zeitleiste. |
 | **Wenn’s knirscht** | Hilfe, wenn es zwischen euch knirscht: eine Auszeit von 20 bis 30 Minuten, bei der die andere Person nur einen festen Satz bekommt und euch am Ende beide eine sanfte Erinnerung abholt; ein Satz, der die Hand reicht, mit drei festen Antworten; und „Sanft anfangen“, das aus Gefühl, Grund und Wunsch einen Satz in Ich-Form macht (bleibt auf dem Handy). Nichts davon steht im Rückblick, in der Zeitleiste oder einer Statistik. |
 | **Pinnwand: Träume und Ziele** | In der Küche hängt eure Pinnwand: gemeinsame Träume (dieses Jahr, in fünf Jahren, irgendwann), die ihr plant (als Countdown) und als erlebt in die Zeitleiste holt; persönliche Ziele ohne Frist, bei denen der andere anfeuert; am Jahrestag ein kleines Jahresgespräch. |
 | **Sparschwein, Shop und Wunschzettel** | Was ihr zusammen macht (euer gemeinsamer Tag, Fragen, Quiz, Spiele), füllt ein gemeinsames Sparschwein; davon richtet ihr euer Zuhause ein. Auf dem Wunschzettel stehen kleine Wünsche ohne Preis, die der andere erfüllt, auch als Gutschein. |
-| **Erinnerungen** | Eure Fotos (aus der App oder aus Immich) als Zeitleiste mit Meilensteinen. |
+| **Erinnerungen** | Eure Fotos (aus der App oder aus Immich) als Zeitleiste mit Meilensteinen, beantworteten Fragen, erlebten Träumen und Abenteuern. Legt einer neue Fotos hinein, bekommt der andere eine Meldung (mit der Anzahl, nie dem Foto). |
 | **Rückblick und Wochengespräch** | Jeden Sonntagabend ein Rückblick auf die Woche als Story und Brief. Dazu das Wochengespräch: jede Person schreibt für sich drei Dinge, die sie am anderen geschätzt hat, was gut lief, einen Wunsch und ein Date; die Briefe öffnen sich erst, wenn beide fertig sind, und dann legt ihr die Handys weg. |
 | **Gutscheine** | Gutscheine verschenken und einlösen (über den Dienst BonBon, wenn euer Server ihn anbindet). |
 
-Unter **Konto** findest du außerdem **Darstellung** (hell/dunkel, Bewegung reduzieren, Schmuck, Vibration), **Sicherheit** und **Angemeldete Geräte**.
+Unter **Konto** findest du außerdem **Darstellung** (hell/dunkel, Bewegung reduzieren, Schmuck, Vibration), **Sicherheit**, **Angemeldete Geräte** und **Über** (Version, Lizenzen der Schriften und Bibliotheken).
 
 ### 7. Widgets
 
 Acht Widgets für den Startbildschirm: Stimmung, Streak, Haustier, Countdown, Frage des Tages, Berührung, Wohnzimmer und Punkte. Lange auf eine freie Stelle des Startbildschirms tippen > **Widgets** > **CouplesApp**. Einstellungen je Widget (Aussehen, Tippziel) öffnen sich beim Platzieren; **Konto > Widgets** erklärt sie. Widgets aktualisieren sich alle 30 Minuten, nach Live-Meldungen und beim Schließen der App.
-
-**Updates:** Ab Version 0.5.1 meldet die App neue Versionen selbst, sobald euer Server aktualisiert ist (Karte auf der Startseite, auch unter **Konto > Über**). Ein Tipp lädt sie von eurem Server; Android fragt vor dem Installieren noch einmal nach.
 
 ### 8. Eure Daten
 
@@ -152,7 +176,9 @@ Acht Widgets für den Startbildschirm: Stimmung, Streak, Haustier, Countdown, Fr
 
 ### 9. Aktualisieren
 
-Die neue APK aus den [Releases](https://github.com/Nicgeon/couplesapp/releases) **über die alte** installieren; du bleibst angemeldet. Das geht nur, solange sie mit demselben Schlüssel signiert ist (alle Releases sind es). Eine App wie [Obtainium](https://obtainium.imranr.dev) kann das Repository beobachten und Updates anbieten.
+**In der App:** Ab Version 0.5.1 meldet die App neue Versionen selbst, sobald euer Server sie hat (Karte auf der Startseite, auch unter **Konto > Über**). Ein Tipp lädt sie von eurem Server, die App prüft die Prüfsumme, und Android fragt vor dem Installieren noch einmal nach (einmalig „Unbekannte Apps installieren“ für CouplesApp erlauben). Welche Versionen kommen, hängt vom Server ab: stabile oder auch Vorversionen (siehe [oben](#stabile-versionen-und-vorversionen)).
+
+**Von Hand:** Die neue APK aus den [Releases](https://github.com/Nicgeon/couplesapp/releases) **über die alte** installieren; du bleibst angemeldet. Das geht nur, solange sie mit demselben Schlüssel signiert ist (alle Releases sind es). Eine App wie [Obtainium](https://obtainium.imranr.dev) kann das Repository beobachten und Updates anbieten (für nur stabile Versionen dort Vorabversionen ausschließen).
 
 ### 10. Wenn etwas nicht klappt
 
@@ -296,6 +322,8 @@ docker compose up -d --build     # NEU BAUEN, ein Neustart reicht nicht
 docker compose logs -f backend
 ```
 
+**Oder mit dem fertigen Image** statt selbst zu bauen: In der `.env` wählt `BACKEND_TAG` den Kanal, `latest` für stabile Versionen, `beta` für Vorversionen oder eine feste Nummer wie `0.5.9`. Dann genügt `docker compose pull && docker compose up -d`. Nur das fertige Image enthält die APK für die Aktualisierung in der App. Mehr in [`docs/SERVER.md`](docs/SERVER.md).
+
 - **Bauen, nicht nur neu starten:** `docker compose restart` startet das alte Image.
 - Neue Einstellungen stehen jeweils in `.env.example`; vergleiche mit `diff .env.example .env` und übernimm Neues. Deine `.env` überschreibt ein `git pull` nie.
 - Das Schema wird beim Start automatisch ergänzt (nur Tabellen und Spalten kommen hinzu).
@@ -333,11 +361,24 @@ Wie das geht, steht in [`docs/RELEASE.md`](docs/RELEASE.md): einmalig einen Rele
 
 - [`backend/README.md`](backend/README.md): Referenz des Servers (Endpunkte, Sicherheit, Push, alle Funktionen)
 - [`docs/SERVER.md`](docs/SERVER.md): Server aktualisieren und regelmäßig pflegen
-- [`docs/RELEASE.md`](docs/RELEASE.md): App veröffentlichen in zwei Schritten (Schlüssel einmal einrichten, dann ein Klick)
+- [`docs/RELEASE.md`](docs/RELEASE.md): App veröffentlichen in zwei Schritten (Schlüssel einmal einrichten, dann ein Klick), stabile Versionen und Vorversionen
+- [`docs/NAVIGATION.md`](docs/NAVIGATION.md): wie die App aufgebaut ist (Leiste, Verteiler, Seiten) und warum
 - Datenschutz: [`docs/privacy.de.md`](docs/privacy.de.md), [`docs/privacy.en.md`](docs/privacy.en.md)
 - [`ROADMAP.md`](ROADMAP.md): Stand, Reihenfolge, Leitlinien und der Plan für die nächsten Funktionen
 - [`docs/FORSCHUNG.md`](docs/FORSCHUNG.md): was Beziehungen auf Dauer trägt, mit Quellen, und wie die App dabei abschneidet
 - [`CLAUDE.md`](CLAUDE.md): Architektur und Arbeitsweise (auch für Mitwirkende nützlich)
+
+### Aufbau des Repositorys
+
+| Ordner | Inhalt |
+|---|---|
+| [`android/`](android) | die App: Kotlin, Jetpack Compose, Room, WorkManager, Glance (Widgets); Tests unter `app/src/test`, Render-Prüfstand unter `app/src/render` |
+| [`backend/`](backend) | der Server: Ktor, Exposed, Postgres; Docker-Vorlagen, Sicherungsskript, Tests und e2e-Skripte (`backend/e2e/`) |
+| [`docs/`](docs) | Betrieb, Veröffentlichung, Navigation, Forschung, Datenschutz und die Bilder dieses README |
+| [`branding/`](branding) | App-Symbol als SVG und für Stores |
+| [`licenses/`](licenses) | Lizenztexte der mitgelieferten Schriften |
+| [`scripts/`](scripts) | Einrichtung des Release-Schlüssels |
+| [`.github/`](.github) | Prüfung (`ci.yml`), Veröffentlichung (`release.yml`), Dependabot |
 
 ### Lizenz und Sicherheit
 

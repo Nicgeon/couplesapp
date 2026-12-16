@@ -38,9 +38,18 @@ Ohne `gh` druckt das Skript die Werte und legt `keystore.base64` an; die vier Se
 
 Ohne weiteres Zutun baut die Release-App **ohne** den Google-Weg (nur UnifiedPush). Mit FCM: die Datei `google-services.json` aus der Firebase-Konsole als Text in ein fünftes Secret `GOOGLE_SERVICES_JSON_BASE64` legen (`base64 -w0 google-services.json`) und in der Google-Cloud-Konsole (APIs & Dienste > Anmeldedaten) den Android-API-Schlüssel auf das Paket `de.nicgeon.couplesapp` und den SHA-1-Fingerabdruck des Release-Zertifikats beschränken (steht in `zugangsdaten.txt`).
 
+## Stabile Versionen und Vorversionen
+
+| Art | Bedeutung | Haken **prerelease** | Image-Tag |
+|---|---|---|---|
+| **Volles Release** | stabile Version für die Öffentlichkeit; gilt auf GitHub als „Latest“ | aus | `latest` und die Nummer |
+| **Pre-Release** | Vorversion zum Testen und für die Entwicklung | an | `beta` und die Nummer |
+
+Der Normalfall während der Entwicklung ist das Pre-Release; ein volles Release entsteht, wenn ein Stand als stabil gelten soll. Die Nummern zählen in der 0.5er-Reihe hoch, nur die letzte Stelle wächst (0.5.9, 0.5.10 …), egal welche Art. Die Release-Notizen schreibt der Workflow aus den Commit-Titeln: ein volles Release fasst alles seit der letzten stabilen Version zusammen, ein Pre-Release alles seit dem letzten Release.
+
 ## Eine Version veröffentlichen
 
-1. Auf GitHub: **Actions > Release > Run workflow**, Version eintragen (z. B. `1.0.0`), starten. Mit dem Haken **prerelease** erscheint es auf GitHub als „Pre-release“ (zum Ausprobieren, es zählt dann nicht als neueste Version); ein gepushter Tag `v1.0.0` veröffentlicht immer normal.
+1. Auf GitHub: **Actions > Release > Run workflow**, Version eintragen (z. B. `0.5.11`), starten. Mit dem Haken **prerelease** erscheint es auf GitHub als „Pre-release“ (Vorversion, zählt nicht als neueste Version); ohne ihn als stabile Version. Ein gepushter Tag `v0.5.11` veröffentlicht immer als stabile Version.
 2. Danach baut der Job `docker` das Backend-Image für amd64 und arm64 und legt es unter **Packages** ab: `ghcr.io/nicgeon/couplesapp-backend:<version>`, dazu `:latest` bei einem Release und `:beta` bei einem Pre-Release (Server-Seite: `docs/SERVER.md`). Das Image ist privat wie das Repo.
 3. Nach etwa zehn Minuten steht unter **Releases**: `CouplesApp-1.0.0.apk` und die Prüfsumme `….apk.sha256`. Die `mapping.txt` von R8 (übersetzt Absturzberichte zurück) wird bewusst **nicht** veröffentlicht; wer Absturzberichte lesen will, baut dieselbe Version lokal (`./gradlew :app:assembleRelease -PversionName=1.0.0`) und nimmt `app/build/outputs/mapping/release/mapping.txt`.
 4. Die APK auf dem Gerät installieren und kurz prüfen (Anmelden, Stimmung, Meldung, Widget).

@@ -12,7 +12,7 @@ docker compose up -d --build    # bauen und neu starten
 docker compose logs -f backend  # Start prüfen
 ```
 
-**Oder ohne Bauen, mit dem fertigen Image** aus der GitHub Container Registry (entsteht bei jedem Release, für amd64 und arm64): `BACKEND_TAG` in `.env` wählt `latest` (Release), `beta` (Pre-Release) oder eine feste Version wie `0.3.0`. In einer älteren `docker-compose.yml` fehlt die Zeile `image:` des Dienstes `backend`, sie steht in der Vorlage.
+**Oder ohne Bauen, mit dem fertigen Image** aus der GitHub Container Registry (entsteht bei jedem Release, für amd64 und arm64): `BACKEND_TAG` in `.env` wählt `latest` (stabile Versionen, volle Releases), `beta` (Vorversionen zum Testen, Pre-Releases) oder eine feste Version wie `0.5.9`. Die App bekommt über die Aktualisierung in der App genau die Version, die im Image liegt. In einer älteren `docker-compose.yml` fehlt die Zeile `image:` des Dienstes `backend`, sie steht in der Vorlage.
 
 ```bash
 docker login ghcr.io -u Nicgeon   # einmalig; Passwort = Token mit dem Recht read:packages (das Repo ist privat, das Image deshalb auch)

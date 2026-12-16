@@ -590,37 +590,31 @@ docker compose exec backend debug tick   --skip decay                           
 ## Projektstruktur
 
 ```
-couples-backend/
-├── build.gradle.kts
+backend/
+├── build.gradle.kts, settings.gradle.kts   Gradle (Kotlin 1.9, Ktor 2.3, Exposed)
+├── Dockerfile                  Build-Stage mit Gradle, Laufzeit mit JRE; legt app-dist/ ins Image
 ├── docker-compose.example.yml  Vorlage: Backend + Postgres (als docker-compose.yml kopieren)
 ├── .env.example                Vorlage für alle Einstellungen (als .env kopieren)
-├── Dockerfile
-└── src/main/kotlin/com/couplesapp/
-    ├── Application.kt          Server-Setup: Routing, Auth, WebSockets, Error-Handling
-    ├── db/DatabaseFactory.kt   Postgres-Verbindung (HikariCP + Exposed)
-    ├── email/EmailSender.kt    SMTP-Versand für Passwort-Reset-Codes
-    ├── models/
-    │   ├── Dto.kt              Request-/Response-Datenklassen
-    │   ├── Users.kt            Tabellendefinition Nutzer
-    │   ├── Pairing.kt          Tabellendefinition Einladungscodes & Paare
-    │   ├── Mood.kt             Tabellendefinition Stimmungen
-    │   └── PasswordReset.kt    Tabellendefinition Reset-Codes
-    ├── security/
-    │   ├── PasswordHasher.kt   bcrypt-Hashing
-    │   ├── JwtConfig.kt        JWT erzeugen & konfigurieren
-    │   ├── BonBonSso.kt        Assertion für die BonBon-Anbindung signieren
-    │   └── CurrentUser.kt      gemeinsame currentUserId()-Funktion
-    ├── ws/MoodSocketRegistry.kt   offene WebSocket-Verbindungen pro Nutzer
-    └── routes/
-        ├── AuthRoutes.kt        /auth/register, /auth/login,
-        │                        /auth/forgot-password, /auth/reset-password
-        ├── PairingRoutes.kt     /pairing/invite, /pairing/join, /pairing/me, /pairing/nickname
-        ├── PartnerLookup.kt     gemeinsame findPartner()/findPartnerId()-Funktionen
-        ├── MoodRoutes.kt        /mood (setzen), /mood/me, /mood/partner
-        ├── MoodSocketRoutes.kt  /ws/mood (Echtzeit-Push)
-        ├── BonBonRoutes.kt      /integrations/bonbon/assertion (POST)
-        ├── AccountRoutes.kt     /account, /account/profile, /account/password
-        └── ExportRoutes.kt      /account/export (Daten-Export, ZIP als Strom; baut auf export/ExportBuilder.kt auf)
+├── update-config.sh            übernimmt neue Einstellungen in eine bestehende .env (mit --compose auch die Compose-Datei)
+├── backup.sh, debug.sh         verschlüsselte Sicherung; Debug-Werkzeug im Container (nur mit DEBUG_TOOLS=true)
+├── app-dist/                   die APK für die Aktualisierung in der App (füllt der Release-Job)
+├── e2e/                        Ende-zu-Ende-Prüfungen in Python (nur Standardbibliothek), je Feature ein Skript
+└── src/
+    ├── main/kotlin/com/couplesapp/
+    │   ├── Application.kt      Verdrahtung: Hardening, Fehlertexte, JWT-Auth, alle Routen
+    │   ├── routes/             je Feature eine Datei Route.xRoutes() und reine Rechenteile (…Math.kt, Kataloge)
+    │   ├── models/             Tabellen (Exposed) und DTOs
+    │   ├── db/                 Verbindung, Schema-Ergänzung, stündliche Arbeiten (CleanupScheduler), Fragen und Quizze
+    │   ├── games/              Regeln der Minispiele (GameEngine je Spiel, Wortlisten in zwei Sprachen)
+    │   ├── photos/             Fotoquellen (eigener Speicher, Immich), Bildverarbeitung, Verschlüsselung
+    │   ├── push/               Zustellung (UnifiedPush, FCM, Web-Push-Verschlüsselung), Ruhe bei „Zusammen offline“
+    │   ├── export/             Daten-Export als ZIP
+    │   ├── security/           Passwörter, JWT, Sitzungen, Begrenzungen, Header, BonBon-SSO
+    │   ├── ws/                 WebSocket-Register je Feature (gemeinsame SocketRegistry)
+    │   ├── i18n/               englische Fassung der Fehlertexte
+    │   ├── email/              SMTP für Passwort-Reset-Codes
+    │   └── debug/              Debug-Werkzeug (java -jar … debug …)
+    └── test/kotlin/com/couplesapp/   Unit-Tests (einige nur gegen Postgres, z. B. mit COUNTDOWN_DB_TEST=1)
 ```
 
 ## Wichtige Lektionen aus der Entwicklung

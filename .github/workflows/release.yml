@@ -42,8 +42,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Ganze Historie samt Tags: daraus entstehen die Release-Notizen
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with: { persist-credentials: false }
+        with: { persist-credentials: false, fetch-depth: 0 }
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
@@ -79,11 +80,48 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "dist/CouplesApp-${VERSION}.apk"
           (cd dist && sha256sum "CouplesApp-${VERSION}.apk" > "CouplesApp-${VERSION}.apk.sha256")
           "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "dist/CouplesApp-${VERSION}.apk" | head -5
+      # Notizen aus den Commit-Titeln: eine stabile Version fasst alles seit der letzten stabilen zusammen, eine Vorversion alles seit dem letzten Release
+      - name: Release-Notizen schreiben
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          PRERELEASE: ${{ inputs.prerelease == true }}
+        run: |
+          if [ "$PRERELEASE" = "true" ]; then
+            PREV=$(git tag --list 'v*' --sort=-v:refname | grep -vx "v$VERSION" | head -1)
+            CHANNEL=beta
+          else
+            PREV=$(gh api "repos/$REPO/releases?per_page=100" --jq '[.[] | select(.prerelease == false and .draft == false)][0].tag_name // empty')
+            CHANNEL=latest
+          fi
+          IMAGE="ghcr.io/$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')/couplesapp-backend"
+          {
+            if [ "$PRERELEASE" = "true" ]; then
+              echo "**Vorversion** zum Testen und für die Entwicklung. Sie kann Fehler haben; für den Alltag die neueste stabile Version nehmen."
+            else
+              echo "**Stabile Version** für alle."
+            fi
+            echo
+            if [ -n "$PREV" ]; then
+              echo "### Änderungen seit $PREV"
+              echo
+              CHANGES=$(git log --no-merges --format='- %s' "$PREV..HEAD" | grep -v -E '^- (Merge|Bump) ' || true)
+              echo "${CHANGES:-- nur Abhängigkeiten aktualisiert}"
+              echo
+            fi
+            echo "### Installieren"
+            echo
+            echo "- **App:** \`CouplesApp-$VERSION.apk\` laden und über die alte installieren (gleicher Schlüssel, du bleibst angemeldet). Die Prüfsumme steht in \`CouplesApp-$VERSION.apk.sha256\`."
+            echo "- **Server:** Image \`$IMAGE:$VERSION\` (Kanal \`$CHANNEL\`), dann \`docker compose pull && docker compose up -d\`. Erst den Server aktualisieren, dann die App."
+          } > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: v${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
           files: dist/*
+          body_path: ${{ runner.temp }}/notes.md
           generate_release_notes: true
           prerelease: ${{ inputs.prerelease == true }}
           fail_on_unmatched_files: true

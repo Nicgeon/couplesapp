@@ -74,18 +74,19 @@ Plan des Nutzers vom 16.12.2026: Die erste stabile Version für die Öffentlichk
 **Zu entscheiden**
 
 - [x] **Versionen nach 1.0.0:** Semantic Versioning mit `-beta.N` für Vorversionen (Entscheidung vom 16.12.2026), umgesetzt in Workflow, Versionscode und der Aktualisierung in der App.
-- [ ] **Standard-Server der App:** Er zeigt auf den eigenen Server (`DEFAULT_SERVER_URL`). Öffentlich sollten Fremde dort kein Konto anlegen können: `REGISTRATION_OPEN=false` auf dem Server, oder die App fragt beim ersten Start nach der Adresse.
-- [ ] **Google-Weg (FCM) in der öffentlichen APK:** Er funktioniert nur mit dem eigenen Server (das Dienstkonto muss zum Firebase-Projekt der App passen). Entweder so lassen und im README sagen, oder die öffentliche APK ohne `google-services.json` bauen (nur UnifiedPush).
-- [ ] **BonBon (Gutscheine):** eigenes, privates Repository; im README als optional beschreiben oder mit veröffentlichen.
+- [x] **Standard-Server der App:** Die App fragt beim ersten Start nach dem Server (Entscheidung vom 16.12.2026; Entwurf „Server beim ersten Start“ wartet auf Freigabe). Auf dem eigenen Server trotzdem `REGISTRATION_OPEN=false`, sobald alle Konten stehen.
+- [x] **Google-Weg (FCM) in der öffentlichen APK:** bleibt drin und ist im README erklärt (funktioniert nur mit dem Server des Entwicklers; sonst UnifiedPush oder eigener Build).
+- [x] **BonBon (Gutscheine):** im README als optional beschrieben, nicht veröffentlicht.
 - [x] **Ktor 3:** vor v1.0.0 (Entscheidung vom 16.12.2026), umgesetzt: App und Backend auf Ktor 3.6, Backend auf Kotlin 2.2 und Gradle 9.9.
 
 **Im Code (Claude)**
 
 - [x] Eine selbst gebaute App heißt jetzt `0.0.0-dev` und bekommt nie ein Update angeboten.
 - [x] Versionsregel in `CLAUDE.md`, README und hier nachgezogen.
-- [ ] Einleitung der Release-Notizen für v1.0.0 (`docs/releases/v1.0.0.md`; im neuen Repository findet der Workflow keine frühere Version).
-- [ ] Datenschutzerklärung: Sie gilt für den Server des Entwicklers; ein Satz für alle, die selbst hosten (dann sind sie verantwortlich).
-- [ ] CI wieder bei jedem Push und Pull-Request (öffentliche Repositories haben freie Actions-Minuten).
+- [x] Einleitung der Release-Notizen für v1.0.0 (`docs/releases/v1.0.0.md`; im neuen Repository findet der Workflow keine frühere Version).
+- [x] Datenschutzerklärung: gilt für den Server des Entwicklers; ein Absatz für alle, die selbst hosten.
+- [x] CI bei Push und Pull-Request, aber nur in einem öffentlichen Repository (im privaten überspringt sie die Jobs).
+- [ ] App fragt beim ersten Start nach dem Server (nach Freigabe des Entwurfs).
 - [x] Dependabot-Vorschläge durchgesehen (16.12.2026), kleine Updates gebündelt.
 
 **Auf GitHub (Nutzer, diese Sitzung darf dort keine Einstellungen ändern)**

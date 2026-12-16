@@ -6,9 +6,10 @@ _Stand: 16.12.2026._
 
 CouplesApp besteht aus der Android-App und einem Server (Backend), den jeder selbst betreiben kann. In der App steht unter Konto > Verbindung, mit welchem Server sie spricht.
 
-- **Der vorgegebene Server** (`https://cp-be.g3on.de`) wird betrieben von:
+- **Der Server des Entwicklers** (`https://cp-be.g3on.de`) wird betrieben von:
   Nicgeon, erreichbar per E-Mail unter info@nicgeon.de. Diese Person ist Verantwortliche im Sinne der DSGVO.
 - **Verbindest du die App mit einem anderen Server,** ist dessen Betreiber verantwortlich; diese Erklärung beschreibt dann, was die App und die Server-Software tun, nicht was der Betreiber zusätzlich einrichtet.
+- **Betreibst du selbst einen Server** für dich und andere, bist du für ihn verantwortlich. Diese Erklärung kann dir als Vorlage dienen; Name, Kontakt, Aufbewahrung der Protokolle deines Proxys und Sicherungen musst du dann selbst eintragen.
 
 Die App selbst enthält keine Werbung, keine Analyse- und keine Absturzberichts-Dienste und sendet nichts an den Entwickler.
 
@@ -36,7 +37,7 @@ Zweck ist allein der Betrieb der App für dich und deinen Partner bzw. deine Par
 | Ereignisprotokoll (Art und Zeit von Aktionen, ohne Texte) | Haustier-Verlauf, Wochenrückblick, Stimmungsverlauf, Zeitleiste | ihr beide, als Auswertung |
 | Aktualisierung: Die App fragt den Server nach der neuesten Version und lädt sie von dort | App aktuell halten; der Server speichert dazu nichts | niemand |
 
-Die Server-Software schreibt keine Inhalte (Texte, Fotos, Stimmungen, Zustelladressen) in ihr Protokoll. Ein vorgeschalteter Reverse-Proxy (z. B. Webserver) kann technisch bedingt IP-Adressen und Zeitpunkte von Anfragen protokollieren; das liegt beim Betreiber (beim vorgegebenen Server: 7 Tage). Ohne eingerichteten E-Mail-Versand (SMTP) landet der Code für das Zurücksetzen des Passworts samt Adresse im Server-Protokoll.
+Die Server-Software schreibt keine Inhalte (Texte, Fotos, Stimmungen, Zustelladressen) in ihr Protokoll. Ein vorgeschalteter Reverse-Proxy (z. B. Webserver) kann technisch bedingt IP-Adressen und Zeitpunkte von Anfragen protokollieren; das liegt beim Betreiber (beim Server des Entwicklers: 7 Tage). Ohne eingerichteten E-Mail-Versand (SMTP) landet der Code für das Zurücksetzen des Passworts samt Adresse im Server-Protokoll.
 
 ## 3. Weitergabe an Dritte
 

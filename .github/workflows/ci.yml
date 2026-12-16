@@ -1,7 +1,9 @@
 # Prüft App (Tests, Debug- und Release-Build mit R8, Lint) und Backend (Tests, e2e gegen Postgres).
-# Läuft NICHT mehr bei jedem Push oder Pull-Request (das verbrauchte die Actions-Minuten), sondern nur
-#  - als erster Schritt jedes Releases (release.yml ruft diese Datei auf) und
-#  - von Hand: auf GitHub unter Actions > CI > „Run workflow“ (Zweig wählbar, z. B. der eines Dependabot-Vorschlags).
+# Läuft
+#  - als erster Schritt jedes Releases (release.yml ruft diese Datei mit release: true auf),
+#  - von Hand: auf GitHub unter Actions > CI > „Run workflow“ (Zweig wählbar, z. B. der eines Dependabot-Vorschlags),
+#  - bei Push auf main und bei Pull-Requests, aber nur in einem öffentlichen Repository (dort sind die Actions-Minuten frei);
+#    in einem privaten werden die Jobs übersprungen. Reine Doku-Änderungen lösen nichts aus.
 # Vor einem Push also lokal prüfen (siehe CLAUDE.md, Abschnitt Befehle).
 # Gehärtet: Aktionen sind auf Commit-SHAs festgenagelt (die Versionsangabe dahinter nennt den Stand; Dependabot hebt beides gemeinsam an),
 # nur Leserechte, kein gespeichertes Git-Token im Arbeitsverzeichnis, keine Secrets in dieser Datei.
@@ -9,17 +11,30 @@ name: CI
 
 on:
   workflow_call:
+    inputs:
+      release:
+        description: "Aufruf aus release.yml: immer prüfen, auch im privaten Repository"
+        required: false
+        default: false
+        type: boolean
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", "branding/**", "licenses/**"]
+  pull_request:
+    paths-ignore: ["**.md", "docs/**", "branding/**", "licenses/**"]
 
 permissions:
   contents: read
 
+# Ein neuer Push bricht die Prüfung des vorigen ab; die Prüfung eines Releases oder ein Start von Hand bricht nie etwas ab und wird nie abgebrochen
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name }}-${{ github.ref }}-${{ inputs.release && 'release' || 'normal' }}
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 
 jobs:
   android:
+    if: ${{ inputs.release || github.event_name == 'workflow_dispatch' || !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -43,6 +58,7 @@ jobs:
           retention-days: 7
 
   backend:
+    if: ${{ inputs.release || github.event_name == 'workflow_dispatch' || !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:

@@ -2,7 +2,7 @@
 # 1.2.3 ist eine stabile Version (Release, „Latest“), 1.2.3-beta.4 eine Vorversion (Pre-Release); die Art ergibt sich allein aus dem Anhang ->
 # zuerst die vollständige Prüfung (ci.yml: App-Tests, Lint, Backend-Tests, e2e), nur wenn sie grün ist:
 # signierte APK und SHA-256-Summe als GitHub-Release (Anleitung: docs/RELEASE.md). Die mapping.txt von R8 wird bewusst nicht veröffentlicht.
-# Das ist der einzige automatische Start der Prüfung; bei normalen Pushes läuft nichts.
+# Im privaten Repository ist das der einzige automatische Start der Prüfung; im öffentlichen läuft sie zusätzlich bei Push und Pull-Request.
 # Gehärtet: Aktionen sind auf Commit-SHAs festgenagelt, Schreibrechte hat nur der Job „app“, kein gespeichertes Git-Token im Arbeitsverzeichnis.
 # Die Secrets (Schlüssel, Firebase-Konfiguration) werden nur in den Schritten gelesen, die sie brauchen.
 # Nach dem Release baut der Job „docker“ das Backend-Image (amd64 und arm64) und legt es in die GitHub Container Registry:
@@ -27,6 +27,7 @@ jobs:
   # Die ganze Prüfung vor dem Release (dieselbe Datei, die man auch von Hand starten kann)
   check:
     uses: ./.github/workflows/ci.yml
+    with: { release: true }
     permissions:
       contents: read
 

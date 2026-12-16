@@ -6,9 +6,10 @@ _Last updated: 16 December 2026._
 
 CouplesApp consists of the Android app and a server (backend) that anyone can run themselves. The app shows which server it talks to under Account > Connection.
 
-- **The default server** (`https://cp-be.g3on.de`) is operated by:
+- **The developer’s server** (`https://cp-be.g3on.de`) is operated by:
   Nicgeon, reachable by email at info@nicgeon.de. This person is the controller under the GDPR.
 - **If you connect the app to another server,** its operator is the controller. This policy then describes what the app and the server software do, not what that operator adds.
+- **If you run a server yourself** for you and others, you are responsible for it. You can use this policy as a template; fill in your own name, contact, how long your proxy keeps its logs and how you handle backups.
 
 The app contains no advertising, no analytics and no crash-reporting services, and sends nothing to the developer.
 
@@ -36,7 +37,7 @@ The only purpose is running the app for you and your partner (Art. 6(1)(b) GDPR,
 | Event log (kind and time of actions, no texts) | Pet history, weekly review, mood history, timeline | both of you, as an evaluation |
 | Updates: the app asks the server for the latest version and downloads it from there | Keeping the app up to date; the server stores nothing for this | nobody |
 
-The server software writes no content (texts, photos, moods, delivery addresses) to its log. A reverse proxy in front of it (e.g. a web server) may log IP addresses and request times; that is up to the operator (on the default server: 7 days). Without a configured mail service (SMTP), the password-reset code and address end up in the server log.
+The server software writes no content (texts, photos, moods, delivery addresses) to its log. A reverse proxy in front of it (e.g. a web server) may log IP addresses and request times; that is up to the operator (on the developer’s server: 7 days). Without a configured mail service (SMTP), the password-reset code and address end up in the server log.
 
 ## 3. Disclosure to third parties
 

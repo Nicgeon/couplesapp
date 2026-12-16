@@ -6,7 +6,7 @@ Eine kleine, ruhige App für zwei: Ihr teilt eure Stimmung, beantwortet die Frag
 
 - **`android/`**: die App (Kotlin, Jetpack Compose, ab Android 8)
 - **`backend/`**: der Server (Ktor, Postgres), den ihr selbst betreibt (Docker Compose)
-- Gutscheine kommen vom getrennten Dienst BonBon (`Nicgeon/bonbon`), die App spricht ihn direkt an
+- Optional: Gutscheine über den getrennten Dienst BonBon. Er ist nicht Teil dieses Repositorys und nicht öffentlich; ohne ihn fehlt nur die Gutschein-Funktion.
 
 Gebaut nach dem, was Beziehungen laut Forschung auf Dauer trägt: aufeinander eingehen, einander kennen, gemeinsame Rituale, Neues zu zweit (mehr unter [Wofür die App da ist](#wofür-die-app-da-ist)).
 
@@ -124,7 +124,7 @@ Damit die App dich meldet, wenn dein Partner etwas getan hat (Stimmung, Antwort,
 
 | Weg | Wann | Was du tun musst |
 |---|---|---|
-| **Google (FCM)** | Gerät mit Google-Play-Diensten; am einfachsten | Wählen und die Android-Abfrage nach Mitteilungen erlauben. Google sieht dabei den Namen deines Partners und das Gefühl, nie freie Texte. Erscheint die Auswahl nicht, hat der Server oder die App-Version keinen Google-Weg. |
+| **Google (FCM)** | Gerät mit Google-Play-Diensten; am einfachsten | Wählen und die Android-Abfrage nach Mitteilungen erlauben. Google sieht dabei den Namen deines Partners und das Gefühl, nie freie Texte. Die fertige APK aus den Releases kann den Google-Weg nur mit dem Server des Entwicklers: Der Server braucht einen Schlüssel aus demselben Firebase-Projekt wie die App. Auf einem eigenen Server erscheint die Auswahl deshalb nicht; dort UnifiedPush nehmen oder die App mit eigenem Firebase-Projekt bauen ([Schritt 12 für Hostende](#12-eine-eigene-app-version-bauen)). |
 | **UnifiedPush** | Ohne Google; die Meldung läuft Ende-zu-Ende verschlüsselt | Eine Verteil-App wie [ntfy](https://ntfy.sh) installieren (und dort einen Server wählen), dann hier **UnifiedPush** wählen und die App im Dialog auswählen. |
 | **Aus** | Wenn du nur in der offenen App Neuigkeiten sehen willst | Nichts. |
 
@@ -159,7 +159,7 @@ Unten führt die Leiste zu **Start**, **Ihr zwei** (alles, was ihr gemeinsam tut
 | **Sparschwein, Shop und Wunschzettel** | Was ihr zusammen macht (euer gemeinsamer Tag, Fragen, Quiz, Spiele), füllt ein gemeinsames Sparschwein; davon richtet ihr euer Zuhause ein. Auf dem Wunschzettel stehen kleine Wünsche ohne Preis, die der andere erfüllt, auch als Gutschein. |
 | **Erinnerungen** | Eure Fotos (aus der App oder aus Immich) als Zeitleiste mit Meilensteinen, beantworteten Fragen, erlebten Träumen und Abenteuern. Legt einer neue Fotos hinein, bekommt der andere eine Meldung (mit der Anzahl, nie dem Foto). |
 | **Rückblick und Wochengespräch** | Jeden Sonntagabend ein Rückblick auf die Woche als Story und Brief. Dazu das Wochengespräch: jede Person schreibt für sich drei Dinge, die sie am anderen geschätzt hat, was gut lief, einen Wunsch und ein Date; die Briefe öffnen sich erst, wenn beide fertig sind, und dann legt ihr die Handys weg. |
-| **Gutscheine** | Gutscheine verschenken und einlösen (über den Dienst BonBon, wenn euer Server ihn anbindet). |
+| **Gutscheine** (optional) | Gutscheine verschenken und einlösen, über den getrennten Dienst BonBon. Nur wenn euer Server ihn anbindet; sonst ist die Funktion einfach nicht da. |
 
 Unter **Konto** findest du außerdem **Darstellung** (hell/dunkel, Bewegung reduzieren, Schmuck, Vibration), **Sicherheit**, **Angemeldete Geräte** und **Über** (Version, Lizenzen der Schriften und Bibliotheken).
 
@@ -281,7 +281,7 @@ Ohne `SMTP_*` landet der Reset-Code samt Adresse im Server-Log (für einen Zwei-
 
 **UnifiedPush** geht ohne weitere Einrichtung: Jede Person wählt in der App ihre Verteil-App (z. B. ntfy) und deren Server. Der Server braucht nur ausgehenden HTTPS-Zugang.
 
-**Google (FCM)** ist optional und nur nötig, wenn ihr den Google-Weg wollt:
+**Google (FCM)** ist optional und nur nötig, wenn ihr den Google-Weg wollt. Die fertige APK aus den Releases gehört zum Firebase-Projekt des Entwicklers; mit eurem Server funktioniert der Google-Weg nur, wenn ihr die App mit eurem eigenen Firebase-Projekt baut ([Schritt 12](#12-eine-eigene-app-version-bauen)). Sonst reicht UnifiedPush.
 
 1. In der [Firebase-Konsole](https://console.firebase.google.com) ein Projekt anlegen und eine **Android-App** mit dem Paketnamen `de.nicgeon.couplesapp` hinzufügen. Die dabei erzeugte `google-services.json` kommt in die App (siehe [Schritt 12](#12-eine-eigene-app-version-bauen)).
 2. Im **selben Projekt**: Projekteinstellungen > Dienstkonten > **Neuen privaten Schlüssel generieren**. Die Datei ist ein Geheimnis (nie ins Git, nie in den Chat).
@@ -297,7 +297,7 @@ Fehlgeschlagene Zustellungen stehen im Log („Push nicht zugestellt“, „FCM:
 
 ### 9. Gutscheine (BonBon), optional
 
-Gutscheine liefert der getrennte Dienst BonBon (`Nicgeon/bonbon`). Mit `BONBON_BASE_URL` (z. B. `https://gift.deine-domain.de`) und einem gemeinsamen Geheimnis `BONBON_SSO_SECRET` (`openssl rand -base64 48`, nicht dasselbe wie `JWT_SECRET`; derselbe Wert steht in BonBon als `SSO_SHARED_SECRET`) stellt das Backend die Anmeldung für BonBon aus. Leer lassen = Funktion aus.
+Gutscheine liefert der getrennte Dienst BonBon. Er ist nicht Teil dieses Repositorys und bisher nicht öffentlich, die Funktion ist also nur dort da, wo jemand BonBon betreibt. Mit `BONBON_BASE_URL` (z. B. `https://gift.deine-domain.de`) und einem gemeinsamen Geheimnis `BONBON_SSO_SECRET` (`openssl rand -base64 48`, nicht dasselbe wie `JWT_SECRET`; derselbe Wert steht in BonBon als `SSO_SHARED_SECRET`) stellt das Backend die Anmeldung für BonBon aus. Leer lassen = Funktion aus.
 
 ### 10. Sichern
 

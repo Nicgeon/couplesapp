@@ -22,6 +22,13 @@ class AppDistTest {
         assertEquals("CouplesApp-0.5.10.apk", AppDist.newest(listOf("CouplesApp-0.5.9.apk", "CouplesApp-0.5.10.apk", "README.md", "CouplesApp-0.4.99.apk")))
         assertNull(AppDist.newest(listOf("README.md")))
         assertTrue(AppDist.Version(1, 0, 0) > AppDist.Version(0, 99, 99))
+        // Semantic Versioning: Vorversionen vor der stabilen derselben Nummer
+        assertEquals(AppDist.Version(1, 1, 0, 2), AppDist.versionOf("CouplesApp-1.1.0-beta.2.apk"))
+        assertEquals("1.1.0-beta.2", AppDist.Version(1, 1, 0, 2).toString())
+        assertTrue(AppDist.Version(1, 1, 0) > AppDist.Version(1, 1, 0, 2))
+        assertTrue(AppDist.Version(1, 1, 0, 2) > AppDist.Version(1, 1, 0, 1))
+        assertEquals("CouplesApp-1.0.0.apk", AppDist.newest(listOf("CouplesApp-1.0.0-beta.3.apk", "CouplesApp-1.0.0.apk", "CouplesApp-0.5.11.apk")))
+        assertNull(AppDist.versionOf("CouplesApp-1.0.0-rc.1.apk"))
     }
 
     @Test fun `Pruefsumme aus der Datei daneben, sonst selbst gerechnet`() {

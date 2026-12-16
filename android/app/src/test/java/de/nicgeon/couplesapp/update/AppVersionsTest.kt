@@ -15,14 +15,30 @@ class AppVersionsTest {
         assertFalse(AppVersions.isNewer("0.4.9", "0.5.0"))
     }
 
-    @Test fun `Unlesbares bietet nie etwas an, die Entwickler-Version 1_0_0 auch nicht`() {
+    @Test fun `Unlesbares bietet nie etwas an, die selbst gebaute App auch nicht`() {
         assertFalse(AppVersions.isNewer(null, "0.5.0"))
         assertFalse(AppVersions.isNewer("kaputt", "0.5.0"))
         assertFalse(AppVersions.isNewer("0.5.1", "dev"))
-        assertFalse(AppVersions.isNewer("0.5.1", "1.0.0"))
-        assertTrue(AppVersions.isNewer("v0.5.2", "0.5.1-debug"))
+        assertFalse(AppVersions.isNewer("1.0.0", "0.0.0-dev"))
+        assertFalse(AppVersions.isNewer("v0.5.2", "0.5.1-debug"))
+        assertFalse(AppVersions.isNewer("1.0.1-rc.1", "1.0.0"))
+        assertTrue(AppVersions.isNewer("v0.5.2", "0.5.1"))
         assertEquals(listOf(0, 5, 1), AppVersions.parse("0.5.1"))
+        assertEquals(listOf(1, 1, 0), AppVersions.parse("1.1.0-beta.2"))
         assertNull(AppVersions.parse("0.5"))
+    }
+
+    @Test fun `Vorversionen nach Semantic Versioning`() {
+        assertTrue(AppVersions.isNewer("1.0.0", "0.5.11"))
+        assertTrue(AppVersions.isNewer("1.1.0-beta.2", "1.1.0-beta.1"))
+        assertTrue(AppVersions.isNewer("1.1.0", "1.1.0-beta.2"))
+        assertTrue(AppVersions.isNewer("1.1.0-beta.1", "1.0.3"))
+        assertTrue(AppVersions.isNewer("1.0.0-beta.10", "1.0.0-beta.9"))
+        assertFalse(AppVersions.isNewer("1.1.0-beta.2", "1.1.0"))
+        assertFalse(AppVersions.isNewer("1.0.3", "1.1.0-beta.1"))
+        assertEquals(Int.MAX_VALUE, AppVersions.rank("1.0.0"))
+        assertEquals(3, AppVersions.rank("1.0.0-beta.3"))
+        assertNull(AppVersions.rank("0.0.0-dev"))
     }
 
     @Test fun `Fortschritt nie ganz voll, ohne Groesse unbestimmt`() {

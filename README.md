@@ -75,10 +75,10 @@ Neue Versionen erscheinen unter [Releases](https://github.com/Nicgeon/couplesapp
 
 | Art | Wofür | App | Server-Image |
 |---|---|---|---|
-| **Stabile Version** (volles Release, „Latest“) | für alle, die die App einfach nutzen wollen | die neueste Version ohne Kennzeichen | `ghcr.io/nicgeon/couplesapp-backend:latest` |
-| **Vorversion** (Pre-Release) | zum Testen und für die Entwicklung; kann Fehler haben | Releases mit dem Kennzeichen „Pre-release“ | `…:beta` |
+| **Stabile Version** (volles Release, „Latest“), z. B. `1.1.0` | für alle, die die App einfach nutzen wollen | die neueste Version ohne Kennzeichen | `ghcr.io/nicgeon/couplesapp-backend:latest` |
+| **Vorversion** (Pre-Release), z. B. `1.2.0-beta.1` | zum Testen und für die Entwicklung; kann Fehler haben | Releases mit dem Kennzeichen „Pre-release“ | `…:beta` |
 
-Jede Version hat zusätzlich ein Image mit ihrer Nummer (z. B. `…:0.5.9`). App und Server gehören zusammen: Ein Server auf `latest` bietet der App über die Aktualisierung in der App nur stabile Versionen an, ein Server auf `beta` auch die Vorversionen. Die Versionsnummern zählen in der 0.5er-Reihe hoch (0.5.9, 0.5.10 …); was sich geändert hat, steht beim jeweiligen Release.
+Die Nummern folgen [Semantic Versioning](https://semver.org/lang/de/): die letzte Stelle für Fehlerbehebungen, die mittlere für Neues, die erste für große Brüche; Vorversionen tragen `-beta.N` und kommen vor der stabilen Version derselben Nummer. Jede Version hat zusätzlich ein Image mit ihrer Nummer (z. B. `…:1.1.0`). App und Server gehören zusammen: Ein Server auf `latest` bietet der App über die Aktualisierung in der App nur stabile Versionen an, ein Server auf `beta` auch die Vorversionen. Was sich geändert hat, steht beim jeweiligen Release.
 
 ---
 
@@ -322,7 +322,7 @@ docker compose up -d --build     # NEU BAUEN, ein Neustart reicht nicht
 docker compose logs -f backend
 ```
 
-**Oder mit dem fertigen Image** statt selbst zu bauen: In der `.env` wählt `BACKEND_TAG` den Kanal, `latest` für stabile Versionen, `beta` für Vorversionen oder eine feste Nummer wie `0.5.9`. Dann genügt `docker compose pull && docker compose up -d`. Nur das fertige Image enthält die APK für die Aktualisierung in der App. Mehr in [`docs/SERVER.md`](docs/SERVER.md).
+**Oder mit dem fertigen Image** statt selbst zu bauen: In der `.env` wählt `BACKEND_TAG` den Kanal, `latest` für stabile Versionen, `beta` für Vorversionen oder eine feste Nummer wie `1.0.0`. Dann genügt `docker compose pull && docker compose up -d`. Nur das fertige Image enthält die APK für die Aktualisierung in der App. Mehr in [`docs/SERVER.md`](docs/SERVER.md).
 
 - **Bauen, nicht nur neu starten:** `docker compose restart` startet das alte Image.
 - Neue Einstellungen stehen jeweils in `.env.example`; vergleiche mit `diff .env.example .env` und übernimm Neues. Deine `.env` überschreibt ein `git pull` nie.

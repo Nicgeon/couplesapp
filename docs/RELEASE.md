@@ -40,16 +40,18 @@ Ohne weiteres Zutun baut die Release-App **ohne** den Google-Weg (nur UnifiedPus
 
 ## Stabile Versionen und Vorversionen
 
-| Art | Bedeutung | Haken **prerelease** | Image-Tag |
-|---|---|---|---|
-| **Volles Release** | stabile Version für die Öffentlichkeit; gilt auf GitHub als „Latest“ | aus | `latest` und die Nummer |
-| **Pre-Release** | Vorversion zum Testen und für die Entwicklung | an | `beta` und die Nummer |
+Ab v1.0.0 gilt [Semantic Versioning](https://semver.org/lang/de/):
 
-Der Normalfall während der Entwicklung ist das Pre-Release; ein volles Release entsteht, wenn ein Stand als stabil gelten soll. Die Nummern zählen in der 0.5er-Reihe hoch, nur die letzte Stelle wächst (0.5.9, 0.5.10 …), egal welche Art. Die Release-Notizen schreibt der Workflow aus den Commit-Titeln: ein volles Release fasst alles seit der letzten stabilen Version zusammen, ein Pre-Release alles seit dem letzten Release.
+| Art | Version | Bedeutung | Image-Tag |
+|---|---|---|---|
+| **Volles Release** | `1.2.0`, `1.2.1` … | stabile Version für die Öffentlichkeit; gilt auf GitHub als „Latest“. Patch (letzte Stelle) für Fehlerbehebungen, Minor (Mitte) für Neues, Major (vorn) für große Brüche | `latest` und die Nummer |
+| **Pre-Release** | `1.3.0-beta.1`, `1.3.0-beta.2` … | Vorversion zum Testen und für die Entwicklung, vor der stabilen Version derselben Nummer | `beta` und die Nummer |
+
+Die Art ergibt sich allein aus dem Anhang `-beta.N`. Der Normalfall während der Entwicklung ist die Vorversion; ein volles Release entsteht, wenn ein Stand als stabil gelten soll. Minor und Patch bleiben unter 100, die Beta-Nummer unter 99, weil der Versionscode der App daraus entsteht (`1.3.0-beta.2` → 1030002, `1.3.0` → 1030099; er muss mit jeder Version steigen). Bis v0.5.11 zählte nur die letzte Stelle. Die Release-Notizen schreibt der Workflow aus den Commit-Titeln: ein volles Release fasst alles seit der letzten stabilen Version zusammen, ein Pre-Release alles seit dem letzten Release. Liegt `docs/releases/v<Version>.md`, steht ihr Text als Einleitung darüber.
 
 ## Eine Version veröffentlichen
 
-1. Auf GitHub: **Actions > Release > Run workflow**, Version eintragen (z. B. `0.5.11`), starten. Mit dem Haken **prerelease** erscheint es auf GitHub als „Pre-release“ (Vorversion, zählt nicht als neueste Version); ohne ihn als stabile Version. Ein gepushter Tag `v0.5.11` veröffentlicht immer als stabile Version.
+1. Auf GitHub: **Actions > Release > Run workflow**, Version eintragen (z. B. `1.1.0-beta.1` für eine Vorversion oder `1.1.0` für eine stabile), starten. Ein gepushter Tag `v1.1.0-beta.1` oder `v1.1.0` geht genauso.
 2. Danach baut der Job `docker` das Backend-Image für amd64 und arm64 und legt es unter **Packages** ab: `ghcr.io/nicgeon/couplesapp-backend:<version>`, dazu `:latest` bei einem Release und `:beta` bei einem Pre-Release (Server-Seite: `docs/SERVER.md`). Das Image ist privat wie das Repo.
 3. Nach etwa zehn Minuten steht unter **Releases**: `CouplesApp-1.0.0.apk` und die Prüfsumme `….apk.sha256`. Die `mapping.txt` von R8 (übersetzt Absturzberichte zurück) wird bewusst **nicht** veröffentlicht; wer Absturzberichte lesen will, baut dieselbe Version lokal (`./gradlew :app:assembleRelease -PversionName=1.0.0`) und nimmt `app/build/outputs/mapping/release/mapping.txt`.
 4. Die APK auf dem Gerät installieren und kurz prüfen (Anmelden, Stimmung, Meldung, Widget).
@@ -71,7 +73,7 @@ Plan des Nutzers vom 16.12.2026: Die erste stabile Version für die Öffentlichk
 
 **Zu entscheiden**
 
-- [ ] **Versionen nach 1.0.0:** Vorschlag: es zählt weiter nur die letzte Stelle (1.0.1, 1.0.2 …), Vorversionen und stabile Versionen teilen sich die Reihe. Anhänge wie `1.1.0-beta.1` kann der Workflow (noch) nicht.
+- [x] **Versionen nach 1.0.0:** Semantic Versioning mit `-beta.N` für Vorversionen (Entscheidung vom 16.12.2026), umgesetzt in Workflow, Versionscode und der Aktualisierung in der App.
 - [ ] **Standard-Server der App:** Er zeigt auf den eigenen Server (`DEFAULT_SERVER_URL`). Öffentlich sollten Fremde dort kein Konto anlegen können: `REGISTRATION_OPEN=false` auf dem Server, oder die App fragt beim ersten Start nach der Adresse.
 - [ ] **Google-Weg (FCM) in der öffentlichen APK:** Er funktioniert nur mit dem eigenen Server (das Dienstkonto muss zum Firebase-Projekt der App passen). Entweder so lassen und im README sagen, oder die öffentliche APK ohne `google-services.json` bauen (nur UnifiedPush).
 - [ ] **BonBon (Gutscheine):** eigenes, privates Repository; im README als optional beschreiben oder mit veröffentlichen.
@@ -79,8 +81,9 @@ Plan des Nutzers vom 16.12.2026: Die erste stabile Version für die Öffentlichk
 
 **Im Code (Claude)**
 
-- [ ] Eine selbst gebaute Debug-App heißt ebenfalls 1.0.0 und bekäme nach v1.0.0 die Karte „Neue Version“, die sie nicht installieren kann: Standard für lokale Builds auf eine Entwicklerversion umstellen.
-- [ ] Versionsregel in `CLAUDE.md`, README (Abschnitt „Stabile Versionen und Vorversionen“) und hier nachziehen; Einleitung der Release-Notizen für v1.0.0 (der Workflow findet keine frühere stabile Version im neuen Repository).
+- [x] Eine selbst gebaute App heißt jetzt `0.0.0-dev` und bekommt nie ein Update angeboten.
+- [x] Versionsregel in `CLAUDE.md`, README und hier nachgezogen.
+- [ ] Einleitung der Release-Notizen für v1.0.0 (`docs/releases/v1.0.0.md`; im neuen Repository findet der Workflow keine frühere Version).
 - [ ] Datenschutzerklärung: Sie gilt für den Server des Entwicklers; ein Satz für alle, die selbst hosten (dann sind sie verantwortlich).
 - [ ] CI wieder bei jedem Push und Pull-Request (öffentliche Repositories haben freie Actions-Minuten).
 - [x] Dependabot-Vorschläge durchgesehen (16.12.2026), kleine Updates gebündelt.

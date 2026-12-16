@@ -27,17 +27,33 @@ data class AppUpdateInfo(val version: String? = null, val size: Long = 0, val sh
 
 /** Reine Regeln (getestet): Versionen vergleichen, Fortschritt, wann wieder gefragt wird. */
 object AppVersions {
-    private val SEMVER = Regex("""^\s*v?(\d{1,4})\.(\d{1,4})\.(\d{1,4})""")
+    private val SEMVER = Regex("""^\s*v?(\d{1,4})\.(\d{1,4})\.(\d{1,4})(?:-([0-9A-Za-z.]+))?\s*$""")
+    private val BETA = Regex("""beta\.(\d{1,2})""")
 
-    /** „0.5.1“ → (0, 5, 1); Anhänge wie „-debug“ zählen nicht, Unlesbares ist null. */
-    fun parse(v: String?): List<Int>? = v?.let { SEMVER.find(it) }?.destructured?.let { (a, b, c) -> listOf(a.toInt(), b.toInt(), c.toInt()) }
+    /** „0.5.1“ → (0, 5, 1); der Anhang („-beta.2“) zählt hier nicht, Unlesbares ist null. */
+    fun parse(v: String?): List<Int>? = v?.let { SEMVER.find(it) }?.destructured?.let { (a, b, c, _) -> listOf(a.toInt(), b.toInt(), c.toInt()) }
 
-    /** Ist [remote] neuer als [local]? Unlesbare Versionen nie (eine Entwickler-Version 1.0.0 bekommt deshalb kein Angebot für 0.5.x). */
+    /**
+     * Rang des Anhangs (Semantic Versioning): eine stabile Version (ohne Anhang) steht über allen Vorversionen derselben Nummer, Vorversionen
+     * zählen nach ihrer Nummer (`-beta.1` < `-beta.2`). Jeder andere Anhang (`-dev` der selbst gebauten App) ist null.
+     */
+    fun rank(v: String?): Int? {
+        val suffix = v?.let { SEMVER.find(it) }?.groupValues?.get(4) ?: return null
+        if (suffix.isEmpty()) return Int.MAX_VALUE
+        return BETA.matchEntire(suffix)?.groupValues?.get(1)?.toInt()
+    }
+
+    /**
+     * Ist [remote] neuer als [local]? Unlesbare Versionen nie, und eine selbst gebaute App (`0.0.0-dev`) bekommt nie ein Angebot (sie ließe
+     * sich mit anderem Schlüssel ohnehin nicht überinstallieren). 1.1.0-beta.2 ist neuer als 1.1.0-beta.1, 1.1.0 neuer als beide.
+     */
     fun isNewer(remote: String?, local: String?): Boolean {
         val r = parse(remote) ?: return false
         val l = parse(local) ?: return false
+        val rr = rank(remote) ?: return false
+        val lr = rank(local) ?: return false
         for (i in 0..2) if (r[i] != l[i]) return r[i] > l[i]
-        return false
+        return rr > lr
     }
 
     /** Fortschritt 0..1, nie ganz voll, solange noch geladen wird; ohne bekannte Größe null. */

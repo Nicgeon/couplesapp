@@ -26,18 +26,19 @@ import java.time.Duration
  * bekommt nie eine Version, die neuer ist als der Server, mit dem sie spricht. Wer selbst baut, legt eine APK `CouplesApp-<x.y.z>.apk` in [APP_DIST_DIR].
  */
 object AppDist {
-    private val NAME = Regex("""CouplesApp-(\d{1,4})\.(\d{1,4})\.(\d{1,4})\.apk""")
+    private val NAME = Regex("""CouplesApp-(\d{1,4})\.(\d{1,4})\.(\d{1,4})(?:-beta\.(\d{1,2}))?\.apk""")
 
-    /** Eine Version als drei Zahlen; vergleichbar. */
-    data class Version(val major: Int, val minor: Int, val patch: Int) : Comparable<Version> {
-        override fun compareTo(other: Version) = compareValuesBy(this, other, { it.major }, { it.minor }, { it.patch })
-        override fun toString() = "$major.$minor.$patch"
+    /** Eine Version nach Semantic Versioning; [beta] null = stabil (steht über allen Vorversionen derselben Nummer). Vergleichbar. */
+    data class Version(val major: Int, val minor: Int, val patch: Int, val beta: Int? = null) : Comparable<Version> {
+        override fun compareTo(other: Version) = compareValuesBy(this, other, { it.major }, { it.minor }, { it.patch }, { it.beta ?: Int.MAX_VALUE })
+        override fun toString() = "$major.$minor.$patch" + (beta?.let { "-beta.$it" } ?: "")
     }
 
     data class Apk(val file: File, val version: Version, val size: Long, val sha256: String)
 
-    /** Die Version aus dem Dateinamen `CouplesApp-0.5.1.apk`; andere Namen zählen nicht. */
-    fun versionOf(fileName: String): Version? = NAME.matchEntire(fileName)?.destructured?.let { (a, b, c) -> Version(a.toInt(), b.toInt(), c.toInt()) }
+    /** Die Version aus dem Dateinamen `CouplesApp-1.1.0.apk` oder `CouplesApp-1.1.0-beta.2.apk`; andere Namen zählen nicht. */
+    fun versionOf(fileName: String): Version? =
+        NAME.matchEntire(fileName)?.destructured?.let { (a, b, c, beta) -> Version(a.toInt(), b.toInt(), c.toInt(), beta.toIntOrNull()) }
 
     /** Von mehreren APKs gilt die mit der höchsten Version. */
     fun newest(names: List<String>): String? = names.mapNotNull { n -> versionOf(n)?.let { n to it } }.maxByOrNull { it.second }?.first

@@ -1,4 +1,5 @@
-# Veröffentlichung: auf GitHub unter Actions > Release > „Run workflow“ die Version eintragen (Haken „prerelease“ für ein Pre-Release; oder einen Tag `v1.2.3` pushen) ->
+# Veröffentlichung: auf GitHub unter Actions > Release > „Run workflow“ die Version eintragen (oder einen Tag `v1.2.3` pushen). Semantic Versioning:
+# 1.2.3 ist eine stabile Version (Release, „Latest“), 1.2.3-beta.4 eine Vorversion (Pre-Release); die Art ergibt sich allein aus dem Anhang ->
 # zuerst die vollständige Prüfung (ci.yml: App-Tests, Lint, Backend-Tests, e2e), nur wenn sie grün ist:
 # signierte APK und SHA-256-Summe als GitHub-Release (Anleitung: docs/RELEASE.md). Die mapping.txt von R8 wird bewusst nicht veröffentlicht.
 # Das ist der einzige automatische Start der Prüfung; bei normalen Pushes läuft nichts.
@@ -13,14 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version, z. B. 1.0.0 (wird als Tag v1.0.0 angelegt)"
+        description: "Version: 1.2.0 (stabil) oder 1.2.0-beta.1 (Vorversion, wird Pre-Release); Tag v<Version>"
         required: true
         type: string
-      prerelease:
-        description: "Als Pre-Release veröffentlichen (auf GitHub als „Pre-release“ gekennzeichnet, nicht als neueste Version)"
-        required: false
-        default: false
-        type: boolean
   push:
     tags: ["v*.*.*"]
 
@@ -54,8 +50,10 @@ jobs:
         run: |
           VERSION="${INPUT_VERSION:-${GITHUB_REF_NAME#v}}"
           VERSION="${VERSION#v}"
-          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then echo "::error::Ungültige Version '$VERSION' (erwartet: 1.2.3)"; exit 1; fi
+          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}(-beta\.[1-9][0-9]?)?$'; then echo "::error::Ungültige Version '$VERSION' (erwartet: 1.2.3 oder 1.2.3-beta.4)"; exit 1; fi
+          case "$VERSION" in *-beta.*) PRERELEASE=true ;; *) PRERELEASE=false ;; esac
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "PRERELEASE=$PRERELEASE" >> "$GITHUB_ENV"
       - name: Schlüssel und Firebase-Konfiguration bereitstellen
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -86,10 +84,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           OWNER: ${{ github.repository_owner }}
-          PRERELEASE: ${{ inputs.prerelease == true }}
         run: |
           if [ "$PRERELEASE" = "true" ]; then
-            PREV=$(git tag --list 'v*' --sort=-v:refname | grep -vx "v$VERSION" | head -1)
+            # Vorversionen sortieren vor der stabilen derselben Nummer (v1.1.0-beta.2 < v1.1.0)
+            PREV=$(git -c versionsort.suffix=-beta tag --list 'v*' --sort=-v:refname | grep -vx "v$VERSION" | head -1)
             CHANNEL=beta
           else
             PREV=$(gh api "repos/$REPO/releases?per_page=100" --jq '[.[] | select(.prerelease == false and .draft == false)][0].tag_name // empty')
@@ -103,6 +101,8 @@ jobs:
               echo "**Stabile Version** für alle."
             fi
             echo
+            # Eine Einleitung von Hand, wenn es für diese Version eine gibt (docs/releases/v<Version>.md)
+            if [ -f "docs/releases/v$VERSION.md" ]; then cat "docs/releases/v$VERSION.md"; echo; fi
             if [ -n "$PREV" ]; then
               echo "### Änderungen seit $PREV"
               echo
@@ -123,7 +123,7 @@ jobs:
           files: dist/*
           body_path: ${{ runner.temp }}/notes.md
           generate_release_notes: true
-          prerelease: ${{ inputs.prerelease == true }}
+          prerelease: ${{ env.PRERELEASE == 'true' }}
           fail_on_unmatched_files: true
 
   # Das Backend als Docker-Image in der GitHub Container Registry (nur nach erfolgreichem Release, Schreibrecht nur für Pakete)
@@ -140,12 +140,12 @@ jobs:
       - name: Version und Tags bestimmen
         env:
           INPUT_VERSION: ${{ inputs.version }}
-          PRERELEASE: ${{ inputs.prerelease == true }}
           OWNER: ${{ github.repository_owner }}
         run: |
           VERSION="${INPUT_VERSION:-${GITHUB_REF_NAME#v}}"
           VERSION="${VERSION#v}"
-          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then echo "::error::Ungültige Version '$VERSION'"; exit 1; fi
+          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}(-beta\.[1-9][0-9]?)?$'; then echo "::error::Ungültige Version '$VERSION'"; exit 1; fi
+          case "$VERSION" in *-beta.*) PRERELEASE=true ;; *) PRERELEASE=false ;; esac
           IMAGE="ghcr.io/$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')/couplesapp-backend"
           if [ "$PRERELEASE" = "true" ]; then CHANNEL=beta; else CHANNEL=latest; fi
           echo "TAGS=$IMAGE:$VERSION,$IMAGE:$CHANNEL" >> "$GITHUB_ENV"

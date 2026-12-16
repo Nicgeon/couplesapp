@@ -17,11 +17,17 @@ if (file("google-services.json").exists()) {
 // Ohne die Eigenschaft ändert sich am Build nichts: keine Zusatz-Abhängigkeit und keine zusätzlichen Quellen.
 val renderTest = providers.gradleProperty("renderTest").isPresent
 
-// Version: `versionName` (Standard unten) bestimmt auch den Versionscode (1.2.3 -> 10203); die CI setzt beides aus dem Tag (-PversionName=1.2.3).
-// Der Code muss mit jeder Veröffentlichung steigen, sonst lässt sich die App nicht darüber installieren.
-val appVersionName = providers.gradleProperty("versionName").getOrElse("1.0.0")
+// Version nach Semantic Versioning: `versionName` ist 1.2.3 (stabil) oder 1.2.3-beta.4 (Vorversion); die CI setzt sie aus dem Release (-PversionName=…).
+// Der Versionscode muss mit jeder Veröffentlichung steigen, auch von Vorversionen zur stabilen: Haupt * 1.000.000 + Neben * 10.000 + Patch * 100
+// + Beta-Nummer (1 bis 98), stabil + 99. So ist 1.1.0-beta.2 (1010002) < 1.1.0 (1010099) < 1.1.1-beta.1 (1010101). Eine selbst gebaute App heißt
+// 0.0.0-dev (Code 1) und bekommt in der App nie ein Update angeboten.
+val appVersionName = providers.gradleProperty("versionName").getOrElse("0.0.0-dev")
 val appVersionCode = providers.gradleProperty("versionCode").map { it.toInt() }.getOrElse(
-    appVersionName.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }.let { (it.getOrElse(0) { 0 }) * 10000 + it.getOrElse(1) { 0 } * 100 + it.getOrElse(2) { 0 } }
+    Regex("""(\d+)\.(\d+)\.(\d+)(?:-beta\.(\d+))?(-.*)?""").matchEntire(appVersionName)?.destructured?.let { (a, b, c, beta, other) ->
+        require(b.toInt() < 100 && c.toInt() < 100 && (beta.isEmpty() || beta.toInt() in 1..98)) { "Version $appVersionName passt nicht in den Versionscode" }
+        val step = when { other.isNotEmpty() -> 0; beta.isNotEmpty() -> beta.toInt(); else -> 99 }
+        maxOf(1, a.toInt() * 1_000_000 + b.toInt() * 10_000 + c.toInt() * 100 + step)
+    } ?: error("Version $appVersionName ist kein Semantic Versioning (1.2.3 oder 1.2.3-beta.4)")
 )
 
 // Release-Schlüssel: aus `keystore.properties` (neben dieser Datei, in .gitignore) oder den Umgebungsvariablen KEYSTORE_FILE,

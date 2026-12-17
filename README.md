@@ -84,7 +84,7 @@ Die Nummern folgen [Semantic Versioning](https://semver.org/lang/de/): die letzt
 
 ## Tutorial für Nutzende
 
-Für alle, die die App einfach benutzen wollen. Den Server betreibt entweder jemand, den ihr kennt (Standard: der des Entwicklers), oder ihr selbst (dann weiter bei [Tutorial für Hostende](#tutorial-für-hostende)).
+Für alle, die die App einfach benutzen wollen. Den Server betreibt entweder jemand, den ihr kennt, oder ihr selbst (dann weiter bei [Tutorial für Hostende](#tutorial-für-hostende)). Die App hat keinen eingebauten Server: Beim ersten Start fragt sie nach der Adresse.
 
 ### 1. Was du brauchst
 
@@ -100,7 +100,7 @@ Für alle, die die App einfach benutzen wollen. Den Server betreibt entweder jem
 
 ### 3. Konto anlegen und Rundgang
 
-1. Auf dem Anmeldebildschirm steht der **Server**. Der Standard passt, wenn ihr den des Entwicklers nutzt. Läuft euer Paar auf einem eigenen Server, tippst du auf **▸ Server-Adresse ändern** und trägst dessen Adresse ein (nur `https://…` ist erlaubt). Beide im Paar müssen denselben Server nutzen.
+1. Beim ersten Start fragt die App: **Mit welchem Server verbindet ihr euch?** Trag die Adresse ein, die ihr vom Betreiber habt (`https://` ergänzt die App selbst) und tippe **Weiter**. Die App prüft, ob dort wirklich ein CouplesApp-Server antwortet; wenn nicht, sagt sie, was nicht stimmt. Beide im Paar müssen denselben Server nutzen. Danach steht oben „Verbunden mit …“; **Ändern** führt zurück zur Adresse.
 2. **Konto anlegen**: Reiter **Registrieren**, E-Mail und zweimal ein Passwort. Deinen Anzeigenamen (so heißt du für deinen Partner, es sei denn, er oder sie vergibt einen Spitznamen) trägst du danach unter **Konto > Profil** ein. Wer schon ein Konto hat, nutzt den Reiter **Login**.
 3. Ein kurzer **Rundgang** richtet Sprache, Mitteilungen, Darstellung und Widgets ein und lässt dich euer Haustier wählen. Jeder Schritt lässt sich überspringen; der Rundgang startet später unter **Konto > Über** erneut.
 
@@ -184,7 +184,7 @@ Acht Widgets für den Startbildschirm: Stimmung, Streak, Haustier, Countdown, Fr
 
 | Problem | Was du tun kannst |
 |---|---|
-| „Keine Verbindung zum Server“ | Server-Adresse prüfen (Anmeldebildschirm > ▸ Server-Adresse ändern, oder **Konto > Verbindung > Verbindung testen**); nur `https://` geht. Läuft der Server? Fragt den Betreiber. |
+| „Keine Verbindung zum Server“ | Server-Adresse prüfen (Anmeldebildschirm > **Ändern** neben „Verbunden mit …“, oder **Konto > Verbindung > Verbindung testen**); nur `https://` geht. Sagt die App „kein CouplesApp-Server“, antwortet unter der Adresse etwas anderes (Tippfehler, falscher Pfad). Läuft der Server? Fragt den Betreiber. |
 | Kann mich nicht anmelden | Passwort prüfen; nach acht Fehlversuchen gilt eine kurze Pause (15 Minuten). „Passwort vergessen“ nutzen. |
 | Code ungültig oder abgelaufen | Codes gelten 15 Minuten und nur einmal. Neuen Code auf der Startseite erzeugen. Mehrere falsche Codes hintereinander sperren kurz. |
 | Keine Meldungen bei geschlossener App | In **Konto > Mitteilungen** ist ein Weg gewählt? (Standard: aus.) Android-Einstellung **Apps > CouplesApp > Mitteilungen** erlaubt? Android 13 und neuer fragen einmal nach, bei „Nicht erlauben“ dort nachholen. Bei **Google (FCM)**: Play-Dienste vorhanden, kein strenger Energiesparmodus für die App (Akku-Einstellung auf „Nicht eingeschränkt“). Bei **UnifiedPush**: Verteil-App läuft und ist nicht eingeschränkt. Nach einer Neuinstallation den Weg erneut wählen. |
@@ -270,7 +270,7 @@ Prüfe von außen: `curl https://cp.deine-domain.de/ping`. Die Live-Anzeige (Sti
 
 ### 6. Konten anlegen, Registrierung schließen
 
-1. In der App (Release-Version von GitHub) unter **▸ Server-Adresse ändern** deine Adresse eintragen, beide Konten anlegen und [verknüpfen](#4-euch-verknüpfen).
+1. In der App (Release-Version von GitHub) beim ersten Start deine Adresse eintragen (die App prüft sie über `/ping`), beide Konten anlegen und [verknüpfen](#4-euch-verknüpfen).
 2. Danach in `.env` `REGISTRATION_OPEN=false` setzen und `docker compose up -d` ausführen. Nun kann sich niemand Fremdes mehr registrieren, und keine Antwort verrät mehr, ob eine Adresse ein Konto hat. Für neue Konten öffnest du die Registrierung kurz wieder.
 
 ### 7. E-Mail für das Zurücksetzen des Passworts

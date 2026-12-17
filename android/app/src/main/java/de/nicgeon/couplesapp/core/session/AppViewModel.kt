@@ -34,8 +34,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     val networkMonitor = NetworkMonitor(application.applicationContext, viewModelScope)
 
-    var serverUrl by mutableStateOf(DEFAULT_SERVER_URL)
+    /** Adresse des Servers; leer, solange beim ersten Start noch keiner gewählt ist (es gibt keinen eingebauten Standard mehr). */
+    var serverUrl by mutableStateOf("")
         private set
+
+    /** Ob schon ein Server gewählt ist; sonst fragt die Anmeldung zuerst danach. */
+    val hasServer: Boolean get() = serverUrl.isNotEmpty()
 
     var token by mutableStateOf<String?>(null)
         private set
@@ -620,6 +624,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
             return cachedVoucherRepository!!
         }
+
+    /** Prüft, ob unter [url] ein CouplesApp-Server antwortet (für die Frage beim ersten Start); ändert nichts. */
+    suspend fun checkServer(url: String): de.nicgeon.couplesapp.auth.ServerAddress.Check {
+        val probe = ApiClient(url)
+        return try { probe.checkServer() } finally { probe.close() }
+    }
 
     fun changeServerUrl(url: String) {
         // Nur https (http nur im Debug-Build); sonst bleibt die bisherige Adresse

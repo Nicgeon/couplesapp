@@ -37,7 +37,6 @@ import androidx.glance.text.TextAlign
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.network.ApiClient
-import de.nicgeon.couplesapp.core.session.DEFAULT_SERVER_URL
 import de.nicgeon.couplesapp.core.session.SessionStore
 import de.nicgeon.couplesapp.core.session.TokenRefresher
 import de.nicgeon.couplesapp.touch.Haptics
@@ -148,9 +147,10 @@ class SendTouchAction : ActionCallback {
         val started = System.currentTimeMillis()
         val session = SessionStore(app).load()
         val token = session.token
+        val server = session.serverUrl
         // Ein Empfänger darf nur etwa zehn Sekunden arbeiten: lieber „nicht gesendet“ zeigen, als vom System beendet zu werden
-        val ok = token != null && withTimeoutOrNull(SEND_BUDGET_MS) {
-            val api = ApiClient(session.serverUrl ?: DEFAULT_SERVER_URL, refresher = { failed -> TokenRefresher.refresh(app, failed) })
+        val ok = token != null && server != null && withTimeoutOrNull(SEND_BUDGET_MS) {
+            val api = ApiClient(server, refresher = { failed -> TokenRefresher.refresh(app, failed) })
             try { api.sendTouch(token, kind).isSuccess } finally { api.close() }
         } == true
         if (ok) when (kind) { "kiss" -> Haptics.kiss(app); "nudge" -> Haptics.nudge(app); else -> Haptics.think(app) }

@@ -13,7 +13,6 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import de.nicgeon.couplesapp.core.network.ApiClient
 import de.nicgeon.couplesapp.core.network.PartnerStatus
-import de.nicgeon.couplesapp.core.session.DEFAULT_SERVER_URL
 import de.nicgeon.couplesapp.core.session.SessionStore
 import de.nicgeon.couplesapp.core.session.TokenRefresher
 import kotlinx.coroutines.async
@@ -100,7 +99,7 @@ object WidgetRefresh {
             updateAllWidgets(app)
             return
         }
-        val api = ApiClient(session.serverUrl ?: DEFAULT_SERVER_URL, refresher = { failed -> TokenRefresher.refresh(app, failed) })
+        val api = ApiClient(session.serverUrl ?: return, refresher = { failed -> TokenRefresher.refresh(app, failed) })
         try {
             val partner = api.partnerStatus(token)
             // Kein Netz oder kein Partner: gar nicht erst sieben weitere Anfragen in Zeitüberschreitungen laufen lassen

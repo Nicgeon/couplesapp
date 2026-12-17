@@ -86,7 +86,7 @@ Plan des Nutzers vom 16.12.2026: Die erste stabile Version für die Öffentlichk
 - [x] Einleitung der Release-Notizen für v1.0.0 (`docs/releases/v1.0.0.md`; im neuen Repository findet der Workflow keine frühere Version).
 - [x] Datenschutzerklärung: gilt für den Server des Entwicklers; ein Absatz für alle, die selbst hosten.
 - [x] CI bei Push und Pull-Request, aber nur in einem öffentlichen Repository (im privaten überspringt sie die Jobs).
-- [ ] App fragt beim ersten Start nach dem Server (nach Freigabe des Entwurfs).
+- [x] App fragt beim ersten Start nach dem Server (Entwurf freigegeben am 17.12.2026); bestehende Installationen behalten ihren bisherigen Server.
 - [x] Dependabot-Vorschläge durchgesehen (16.12.2026), kleine Updates gebündelt.
 
 **Auf GitHub (Nutzer, diese Sitzung darf dort keine Einstellungen ändern)**

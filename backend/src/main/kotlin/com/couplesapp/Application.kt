@@ -157,7 +157,7 @@ fun Application.module() {
     routing {
         // Health-Check: wenn das hier antwortet, läuft der Server und ist erreichbar.
         get("/ping") {
-            call.respond(PingResponse(status = "ok", message = "Couples-App-Backend läuft!"))
+            call.respond(PingResponse(status = "ok", message = "Couples-App-Backend läuft!", service = "couplesapp"))
         }
 
         authRoutes()

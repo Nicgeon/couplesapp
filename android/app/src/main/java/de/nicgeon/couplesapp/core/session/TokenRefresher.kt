@@ -34,14 +34,14 @@ object TokenRefresher {
         if (refresh == null) {
             // Altes Token ohne Refresh-Token: auf eine Sitzung umstellen, solange es noch gilt, sonst abmelden
             if (access == null) return@withLock null
-            val api = ApiClient(store.loadServerUrl())
+            val api = ApiClient(store.loadServerUrl() ?: return@withLock null)
             return@withLock when (val r = api.upgradeSession(access)) {
                 is RefreshResult.Ok -> store.saveTokens(r.auth.token, r.auth.refreshToken).also { listener?.onTokens(r.auth.token, r.auth.refreshToken) }.let { r.auth.token }
                 is RefreshResult.Rejected -> { listener?.onSessionLost(); null }
                 is RefreshResult.Failed -> null
             }
         }
-        val api = ApiClient(store.loadServerUrl())
+        val api = ApiClient(store.loadServerUrl() ?: return@withLock null)
         when (val r = api.refreshSession(refresh)) {
             is RefreshResult.Ok -> {
                 store.saveTokens(r.auth.token, r.auth.refreshToken)

@@ -13,7 +13,6 @@ import androidx.work.WorkerParameters
 import de.nicgeon.couplesapp.core.network.ApiClient
 import de.nicgeon.couplesapp.core.network.MoodStatus
 import de.nicgeon.couplesapp.core.network.PartnerStatus
-import de.nicgeon.couplesapp.core.session.DEFAULT_SERVER_URL
 import de.nicgeon.couplesapp.core.session.SessionStore
 import de.nicgeon.couplesapp.mood.moodLabelFor
 import de.nicgeon.couplesapp.push.PushHandler
@@ -51,7 +50,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         if (!prefs.enabled) return Result.success()
         val session = SessionStore(ctx).load()
         val token = session.token ?: return Result.success()
-        val api = ApiClient(session.serverUrl ?: DEFAULT_SERVER_URL, refresher = { failed -> de.nicgeon.couplesapp.core.session.TokenRefresher.refresh(ctx, failed) })
+        val api = ApiClient(session.serverUrl ?: return Result.success(), refresher = { failed -> de.nicgeon.couplesapp.core.session.TokenRefresher.refresh(ctx, failed) })
 
         val now = LocalDateTime.now()
         if (now.hour < 8 || now.hour >= 22) return Result.success()

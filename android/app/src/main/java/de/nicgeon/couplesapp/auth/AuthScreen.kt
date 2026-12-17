@@ -1,6 +1,5 @@
 package de.nicgeon.couplesapp.auth
 
-import de.nicgeon.couplesapp.core.session.isAllowedServerUrl
 import de.nicgeon.couplesapp.core.network.userMessage
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.WindowInsets
@@ -37,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -51,6 +51,8 @@ private enum class AuthMode { LOGIN, REGISTER, FORGOT_PASSWORD }
 @Composable
 fun AuthScreen(viewModel: AppViewModel) {
     var mode by remember { mutableStateOf(AuthMode.LOGIN) }
+    // Ohne gewählten Server (erster Start) zuerst die Frage danach; „Ändern“ führt dorthin zurück
+    var choosingServer by rememberSaveable { mutableStateOf(!viewModel.hasServer) }
 
     // Bis an den Rand gezeichnet: Statusleiste und Tastatur selbst einrechnen, und scrollen, damit bei offener Tastatur alles erreichbar bleibt
     Column(
@@ -58,14 +60,17 @@ fun AuthScreen(viewModel: AppViewModel) {
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Top
+            .padding(horizontal = 16.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(t(R.string.common_couples_app), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Spacer_(16)
+        AuthHeader(showTagline = choosingServer)
 
-        ServerAddressField(viewModel = viewModel)
-        Spacer_(16)
+        if (choosingServer) {
+            ServerStep(viewModel, onDone = { choosingServer = false })
+            return@Column
+        }
+
+        ConnectedChip(ServerAddress.hostOf(viewModel.serverUrl), onChange = { choosingServer = true })
 
         Card(
             shape = MaterialTheme.shapes.large,
@@ -109,31 +114,39 @@ fun AuthScreen(viewModel: AppViewModel) {
     }
 }
 
+/** Die Frage nach dem Server mit Prüfung: erst ohne Netz (Adresse, nur https), dann `GET /ping`. Gilt sie, wird sie gespeichert. */
 @Composable
-private fun ServerAddressField(viewModel: AppViewModel) {
-    var expanded by remember { mutableStateOf(false) }
-    var serverUrlInput by remember { mutableStateOf(viewModel.serverUrl) }
+private fun ServerStep(viewModel: AppViewModel, onDone: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+    var value by rememberSaveable { mutableStateOf(viewModel.serverUrl) }
+    var busy by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<ServerAddress.Check?>(null) }
 
-    Text(
-        text = if (expanded) t(R.string.auth_server_adresse_ausblenden) else t(R.string.auth_server_adresse_aendern),
-        style = MaterialTheme.typography.labelMedium,
-        modifier = Modifier.clickable(role = Role.Button) { expanded = !expanded }.heightIn(min = 48.dp).wrapContentHeight()
-    )
-
-    if (expanded) {
-        Spacer_(8)
-        OutlinedTextField(
-            value = serverUrlInput,
-            onValueChange = {
-                serverUrlInput = it
-                viewModel.changeServerUrl(it)
-            },
-            label = { Text(t(R.string.common_server_adresse)) },
-            isError = !isAllowedServerUrl(serverUrlInput),
-            supportingText = { if (!isAllowedServerUrl(serverUrlInput)) Text(t(R.string.account_url_https_only)) },
-            modifier = Modifier.fillMaxWidth()
-        )
+    fun submit() {
+        if (busy) return
+        val url = ServerAddress.normalize(value)
+        ServerAddress.precheck(url, de.nicgeon.couplesapp.BuildConfig.DEBUG)?.let { problem = it; return }
+        busy = true
+        problem = null
+        scope.launch {
+            val result = viewModel.checkServer(url!!)
+            busy = false
+            if (result == ServerAddress.Check.OK) {
+                viewModel.changeServerUrl(url)
+                onDone()
+            } else problem = result
+        }
     }
+
+    ServerStepContent(
+        value = value,
+        onValueChange = { value = it; problem = null },
+        busy = busy,
+        problem = problem,
+        onContinue = ::submit,
+        onHelp = { runCatching { uriHandler.openUri(ServerAddress.HOSTING_GUIDE) } }
+    )
 }
 
 @Composable

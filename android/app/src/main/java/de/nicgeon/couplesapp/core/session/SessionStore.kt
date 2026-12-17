@@ -8,9 +8,14 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
 
-// Auch vom Mood-Widget genutzt (das ohne AppViewModel läuft), falls die
-// Server-Adresse noch nie explizit geändert und damit nie persistiert wurde.
-const val DEFAULT_SERVER_URL = "https://cp-be.g3on.de"
+/**
+ * Bis v0.5.x hatte die App einen fest eingebauten Server und speicherte ihn nur, wenn man ihn änderte. Seit v1.0.0 fragt sie beim ersten Start
+ * nach dem Server; wer schon angemeldet war und keine Adresse gespeichert hat, war auf diesem und behält ihn ([SessionStore.load]).
+ */
+internal const val LEGACY_SERVER_URL = "https://cp-be.g3on.de"
+
+/** Die gespeicherte Adresse, sonst für eine bestehende Anmeldung aus der Zeit vor v1.0.0 der alte Standard; ohne beides keine (rein, getestet). */
+internal fun serverUrlFor(stored: String?, hasLogin: Boolean): String? = stored ?: if (hasLogin) LEGACY_SERVER_URL else null
 
 /** https immer, http nur im Debug-Build (Emulator oder lokaler Testserver). */
 fun isAllowedServerUrl(url: String): Boolean =
@@ -176,6 +181,7 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
 
 
     suspend fun load(): PersistedSession {
+        migrateServerUrl()
         val prefs = context.sessionDataStore.data.first()
         return PersistedSession(
             serverUrl = prefs[Keys.SERVER_URL],
@@ -267,8 +273,19 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
         return prefs[Keys.TOKEN]?.let { box.open(it) } to prefs[Keys.REFRESH_TOKEN]?.let { box.open(it) }
     }
 
-    /** Server-Adresse (für Erneuerung im Hintergrund). */
-    suspend fun loadServerUrl(): String = context.sessionDataStore.data.first()[Keys.SERVER_URL] ?: DEFAULT_SERVER_URL
+    /** Server-Adresse (für Erneuerung im Hintergrund); null, solange keiner gewählt ist. */
+    suspend fun loadServerUrl(): String? {
+        migrateServerUrl()
+        return context.sessionDataStore.data.first()[Keys.SERVER_URL]
+    }
+
+    /** Eine Anmeldung aus der Zeit vor v1.0.0 ohne gespeicherte Adresse bekommt den damaligen Standard fest eingetragen (einmalig). */
+    private suspend fun migrateServerUrl() {
+        val prefs = context.sessionDataStore.data.first()
+        if (prefs[Keys.SERVER_URL] != null) return
+        val url = serverUrlFor(null, prefs[Keys.TOKEN] != null || prefs[Keys.EMAIL] != null) ?: return
+        context.sessionDataStore.edit { if (it[Keys.SERVER_URL] == null) it[Keys.SERVER_URL] = url }
+    }
 
     suspend fun saveProfile(displayName: String?, notificationsEnabled: Boolean) {
         context.sessionDataStore.edit { prefs ->

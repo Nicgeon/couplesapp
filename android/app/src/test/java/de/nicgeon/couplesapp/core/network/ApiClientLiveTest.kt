@@ -31,6 +31,10 @@ class ApiClientLiveTest {
     @Test fun `App-Client und Server passen zusammen`() = runBlocking {
         assumeTrue("APP_IT_BASE_URL nicht gesetzt", base != null)
         val api = ApiClient(base!!)
+        // Die Frage nach dem Server beim ersten Start erkennt den Server, eine falsche Adresse und keinen Server
+        assertEquals(de.nicgeon.couplesapp.auth.ServerAddress.Check.OK, api.checkServer())
+        assertEquals(de.nicgeon.couplesapp.auth.ServerAddress.Check.NOT_COUPLES, ApiClient("$base/kein-server").checkServer())
+        assertEquals(de.nicgeon.couplesapp.auth.ServerAddress.Check.OFFLINE, ApiClient("http://127.0.0.1:9").checkServer())
         val stamp = System.currentTimeMillis()
         val a = api.register("it-a-$stamp@example.org", "Geheim-$stamp-Aa1!").getOrThrow()
         val b = api.register("it-b-$stamp@example.org", "Geheim-$stamp-Bb2!").getOrThrow()

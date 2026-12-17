@@ -8,7 +8,6 @@ import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.data.AppDatabase
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.network.ApiClient
-import de.nicgeon.couplesapp.core.session.DEFAULT_SERVER_URL
 import de.nicgeon.couplesapp.core.session.SessionStore
 import de.nicgeon.couplesapp.core.session.TokenRefresher
 import de.nicgeon.couplesapp.pet.toEntity
@@ -83,7 +82,7 @@ class NotifActionReceiver : BroadcastReceiver() {
     private suspend fun <T> withApi(app: Context, block: suspend (ApiClient, String) -> T): T? {
         val session = SessionStore(app).load()
         val token = session.token ?: return null
-        val api = ApiClient(session.serverUrl ?: DEFAULT_SERVER_URL, refresher = { failed -> TokenRefresher.refresh(app, failed) })
+        val api = ApiClient(session.serverUrl ?: return null, refresher = { failed -> TokenRefresher.refresh(app, failed) })
         return try { block(api, token) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null } finally { api.close() }
     }
 

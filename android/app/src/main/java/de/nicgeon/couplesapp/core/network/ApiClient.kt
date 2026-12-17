@@ -33,6 +33,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.prepareGet
 import io.ktor.client.request.preparePost
 import io.ktor.client.statement.bodyAsChannel
+import io.ktor.client.statement.bodyAsText
 import io.ktor.client.plugins.retry
 import io.ktor.utils.io.readAvailable
 import io.ktor.client.plugins.timeout
@@ -725,6 +726,25 @@ class ApiClient(
         throw e
     } catch (e: Exception) {
         Result.failure(if (e is ExportException) e else ExportException(ExportException.Kind.FAILED, 0, e.message))
+    }
+
+    /**
+     * Ob unter dieser Adresse ein CouplesApp-Server antwortet (Frage nach dem Server beim ersten Start): `GET /ping` ohne Anmeldung, kurz und ohne
+     * Wiederholung. Keine Antwort (Adresse unbekannt, Verbindung abgelehnt, Zeit abgelaufen, Zertifikat) ist [OFFLINE][ServerAddress.Check.OFFLINE],
+     * eine Antwort, die nicht von CouplesApp kommt, [NOT_COUPLES][ServerAddress.Check.NOT_COUPLES].
+     */
+    suspend fun checkServer(): de.nicgeon.couplesapp.auth.ServerAddress.Check = try {
+        val response = client.get("$baseUrl/ping") {
+            expectSuccess = false
+            timeout { requestTimeoutMillis = 10_000; connectTimeoutMillis = 8_000; socketTimeoutMillis = 8_000 }
+            retry { noRetry() }
+        }
+        val couples = response.status.isSuccess() && de.nicgeon.couplesapp.auth.ServerAddress.isCouplesPing(response.bodyAsText().take(4_000))
+        if (couples) de.nicgeon.couplesapp.auth.ServerAddress.Check.OK else de.nicgeon.couplesapp.auth.ServerAddress.Check.NOT_COUPLES
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        de.nicgeon.couplesapp.auth.ServerAddress.Check.OFFLINE
     }
 
     /** Erreichbarkeit des Servers testen; Ergebnis ist die Antwortzeit in Millisekunden. */

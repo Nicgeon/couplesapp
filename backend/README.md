@@ -39,8 +39,9 @@ Eine Schritt-für-Schritt-Anleitung zum Aufsetzen (Docker Compose, HTTPS, Backup
 
 ### Health-Check
 ```bash
-curl http://localhost:8080/ping
+curl http://localhost:8080/ping   # {"status":"ok","message":"…","service":"couplesapp"}
 ```
+Ohne Anmeldung. An `service` erkennt die App beim ersten Start, dass unter der eingegebenen Adresse ein CouplesApp-Server antwortet (ältere Server ohne das Feld erkennt sie an `message`).
 
 ### Registrieren
 ```bash

@@ -16,7 +16,6 @@ import com.google.firebase.messaging.FirebaseMessaging
 import de.nicgeon.couplesapp.core.data.AppDatabase
 import de.nicgeon.couplesapp.pairing.toResponse
 import de.nicgeon.couplesapp.core.network.ApiClient
-import de.nicgeon.couplesapp.core.session.DEFAULT_SERVER_URL
 import de.nicgeon.couplesapp.core.session.SessionStore
 import de.nicgeon.couplesapp.notify.NotifStore
 import de.nicgeon.couplesapp.voucher.VoucherRepository
@@ -133,7 +132,7 @@ class PushSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val ctx = applicationContext
         val session = SessionStore(ctx).load()
         val token = session.token ?: return Result.success()
-        val api = ApiClient(session.serverUrl ?: DEFAULT_SERVER_URL, refresher = { failed -> de.nicgeon.couplesapp.core.session.TokenRefresher.refresh(ctx, failed) })
+        val api = ApiClient(session.serverUrl ?: return Result.success(), refresher = { failed -> de.nicgeon.couplesapp.core.session.TokenRefresher.refresh(ctx, failed) })
         val db = AppDatabase.getInstance(ctx)
         val partner = db.partnerDao().observe().first()?.toResponse() ?: return Result.success()
         val store = NotifStore(ctx)

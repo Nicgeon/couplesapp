@@ -3,7 +3,8 @@ package com.couplesapp.models
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class PingResponse(val status: String, val message: String)
+/** Antwort auf `GET /ping`; an [service] erkennt die App beim ersten Start, dass unter der Adresse ein CouplesApp-Server antwortet. */
+data class PingResponse(val status: String, val message: String, val service: String)
 
 @Serializable
 data class RegisterRequest(

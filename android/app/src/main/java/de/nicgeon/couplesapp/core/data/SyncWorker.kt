@@ -9,7 +9,6 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import de.nicgeon.couplesapp.core.network.ApiClient
-import de.nicgeon.couplesapp.core.session.DEFAULT_SERVER_URL
 import de.nicgeon.couplesapp.core.session.SessionStore
 import de.nicgeon.couplesapp.mood.ACTION_SET_MOOD
 import de.nicgeon.couplesapp.mood.MOOD_OWNER_SELF
@@ -40,7 +39,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val db = AppDatabase.getInstance(applicationContext)
         val session = SessionStore(applicationContext).load()
         val token = session.token ?: return Result.success()
-        val apiClient = ApiClient(session.serverUrl ?: DEFAULT_SERVER_URL, refresher = { failed -> de.nicgeon.couplesapp.core.session.TokenRefresher.refresh(applicationContext, failed) })
+        val apiClient = ApiClient(session.serverUrl ?: return Result.success(), refresher = { failed -> de.nicgeon.couplesapp.core.session.TokenRefresher.refresh(applicationContext, failed) })
         val pendingActionDao = db.pendingActionDao()
         val moodDao = db.moodDao()
         val quizDao = db.quizDao()

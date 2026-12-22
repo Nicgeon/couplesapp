@@ -68,13 +68,16 @@ fun Application.installHardening() {
 object StartupChecks {
     const val DEV_SECRET = "dev-secret-bitte-in-produktion-aendern"
 
+    /** Beispielwerte aus Vorlagen und der Git-Historie sind öffentlich bekannt: Wer damit startet, dessen Tokens kann jeder fälschen. */
+    internal fun isPublicPlaceholder(secret: String): Boolean = secret == DEV_SECRET || secret.trim().lowercase().let { it.startsWith("bitte") || it.startsWith("change_me") || it.startsWith("changeme") }
+
     /** Gibt Warnungen zurück; wirft bei einem unbrauchbaren JWT_SECRET, außer `ALLOW_INSECURE_DEV=true` ist gesetzt. */
     fun run(env: Map<String, String?> = System.getenv()): List<String> {
         val warnings = mutableListOf<String>()
         val insecureOk = env["ALLOW_INSECURE_DEV"]?.lowercase() == "true"
         val secret = env["JWT_SECRET"]
-        if (secret.isNullOrBlank() || secret == DEV_SECRET) {
-            if (!insecureOk) error("JWT_SECRET fehlt oder ist der Entwicklungswert. Mit `openssl rand -hex 32` einen setzen (nur zum Entwickeln: ALLOW_INSECURE_DEV=true).")
+        if (secret.isNullOrBlank() || isPublicPlaceholder(secret)) {
+            if (!insecureOk) error("JWT_SECRET fehlt oder ist ein öffentlich bekannter Beispielwert. Mit `openssl rand -hex 32` einen setzen; liegen schon Fotos, den bisherigen Wert dabei als SECRETS_KEY eintragen (nur zum Entwickeln: ALLOW_INSECURE_DEV=true).")
             warnings += "JWT_SECRET ist der Entwicklungswert (ALLOW_INSECURE_DEV)."
         } else if (secret.length < 32) {
             warnings += "JWT_SECRET ist kürzer als 32 Zeichen; besser `openssl rand -hex 32` verwenden."

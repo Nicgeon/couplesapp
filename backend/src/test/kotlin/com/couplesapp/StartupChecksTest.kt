@@ -15,6 +15,9 @@ class StartupChecksTest {
         assertFailsWith<IllegalStateException> { StartupChecks.run(mapOf("DB_PASSWORD" to "x")) }
         assertFailsWith<IllegalStateException> { StartupChecks.run(mapOf("JWT_SECRET" to StartupChecks.DEV_SECRET)) }
         assertFailsWith<IllegalStateException> { StartupChecks.run(mapOf("JWT_SECRET" to "  ")) }
+        // Beispielwerte aus früheren Vorlagen stehen öffentlich in der Historie
+        assertFailsWith<IllegalStateException> { StartupChecks.run(mapOf("JWT_SECRET" to "bitte_noch_aendern_in_einen_langen_zufallsstring")) }
+        assertFailsWith<IllegalStateException> { StartupChecks.run(mapOf("JWT_SECRET" to "CHANGE_ME_0123456789012345678901234567890123")) }
     }
 
     @Test

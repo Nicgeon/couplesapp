@@ -17,9 +17,14 @@ updates:
       # Ein Kotlin-Sprung (2.2 auf 2.5) zieht Compiler-Plugins und Sprachänderungen nach sich; Fehlerkorrekturen (Patch) kommen weiter
       - dependency-name: "org.jetbrains.kotlin*"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      # Exposed 1.x ist ein größerer Umbau (Pakete und Schnittstellen)
+      # In build.gradle.kts stehen die Kotlin-Plugins kurz als kotlin("jvm"), so heißen sie auch bei Dependabot
+      - dependency-name: "jvm"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "plugin.serialization"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Schon Exposed 0.61 ändert die Abfragen (select), 1.x auch Pakete: ein eigener Umbau
       - dependency-name: "org.jetbrains.exposed*"
-        update-types: ["version-update:semver-major"]
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: gradle
     directory: /android
     schedule: { interval: weekly }

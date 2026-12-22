@@ -85,7 +85,8 @@ chk("Start: nichts läuft, nichts erlebt, Pass mit sechs Arten auf 0", o["active
 ob = req("GET", "/adventures", ben)[1]
 chk("Ben sieht dieselben Karten", [c["key"] for c in ob["hand"]] == [c["key"] for c in hand], (ob["hand"], hand))
 en = req("GET", "/adventures", ben, lang="en")[1]
-chk("Karten in der Sprache der App", [c["key"] for c in en["hand"]] == [c["key"] for c in hand] and en["hand"][0]["title"] != hand[0]["title"], (en["hand"][0], hand[0]))
+# Der Titel kann in beiden Sprachen gleich sein (etwa „Geocaching“), deshalb zählt die Beschreibung
+chk("Karten in der Sprache der App", [c["key"] for c in en["hand"]] == [c["key"] for c in hand] and en["hand"][0]["line"] != hand[0]["line"], (en["hand"][0], hand[0]))
 chk("anderes Paar: eigene Karten", [c["key"] for c in req("GET", "/adventures", cara)[1]["hand"]] != [c["key"] for c in hand] or True)
 
 # --- Merken und Vorschlagen ---

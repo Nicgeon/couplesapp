@@ -11,7 +11,7 @@ docker compose pull && docker compose up -d    # neues Image holen und starten
 docker compose logs -f backend                 # Start prüfen
 ```
 
-- **Welche Version kommt,** wählt `BACKEND_TAG` in der `.env`: `latest` (stabil), `beta` (Vorversionen) oder eine feste Nummer ([Versionen](../versionen.md)). Das Image ist öffentlich und enthält die passende APK: Die App bietet genau diese Version zur Aktualisierung an.
+- **Welche Version kommt,** wählt `BACKEND_TAG` in der `.env`: `latest` (stabil), `beta` (Vorversionen; immer mindestens so neu wie `latest`) oder eine feste Nummer ([Versionen](../versionen.md)). Das Image ist öffentlich und enthält die passende APK: Die App bietet genau diese Version zur Aktualisierung an.
 - **Neu starten genügt nicht:** `docker compose restart` startet das alte Image.
 - **Neue Einstellungen** haben immer einen Standardwert, die `.env` musst du also nie ergänzen. Damit neue Optionen wirken, holst du ab und zu die Compose-Datei neu (eigene Anpassungen stehen in der `docker-compose.override.yml` und bleiben):
   ```bash

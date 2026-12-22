@@ -54,7 +54,7 @@ Die Art ergibt sich allein aus dem Anhang `-beta.N`. Der Normalfall während der
 ## Eine Version veröffentlichen
 
 1. Auf GitHub: **Actions > Release > Run workflow**, Version eintragen (z. B. `1.1.0-beta.1` für eine Vorversion oder `1.1.0` für eine stabile), starten. Ein gepushter Tag `v1.1.0-beta.1` oder `v1.1.0` geht genauso.
-2. Danach baut der Job `docker` das Backend-Image für amd64 und arm64 und legt es unter **Packages** ab: `ghcr.io/nicgeon/couplesapp-backend:<version>`, dazu `:latest` bei einem Release und `:beta` bei einem Pre-Release (Server-Seite: [Betrieb](../hosting/betrieb.md)). Das Image ist öffentlich.
+2. Danach baut der Job `docker` das Backend-Image für amd64 und arm64 und legt es unter **Packages** ab: `ghcr.io/nicgeon/couplesapp-backend:<version>`, dazu die Kanäle: ein Pre-Release bewegt `:beta`, ein volles Release `:latest` **und** `:beta` (so bleibt der Beta-Kanal nie hinter dem stabilen zurück; Server-Seite: [Betrieb](../hosting/betrieb.md)). Das Image ist öffentlich.
 3. Nach etwa zehn Minuten steht unter **Releases**: `CouplesApp-1.0.0.apk` und die Prüfsumme `….apk.sha256`. Die `mapping.txt` von R8 (übersetzt Absturzberichte zurück) wird bewusst **nicht** veröffentlicht; wer Absturzberichte lesen will, baut dieselbe Version lokal (`./gradlew :app:assembleRelease -PversionName=1.0.0`) und nimmt `app/build/outputs/mapping/release/mapping.txt`.
 4. Die APK auf dem Gerät installieren und kurz prüfen (Anmelden, Stimmung, Meldung, Widget).
 

@@ -2,6 +2,8 @@
 # Kleine Updates kommen gebündelt als ein Pull-Request je Bereich. Vor dem Übernehmen lokal prüfen (CLAUDE.md, Abschnitt Befehle):
 # App testDebugUnitTest und lintRelease, Backend gradle test und die e2e-Skripte; oder die CI von Hand auf dem Zweig des Vorschlags starten.
 # Alle Ktor-Bibliotheken eines Moduls kommen zusammen (Gruppe ktor), weil gemischte Ktor-Versionen nicht zusammen laufen.
+# Sprünge, die einen eigenen Umbau brauchen, schlägt Dependabot nicht vor (ignore): Sie gehören als eigener Schritt in die ROADMAP.md
+# und werden von Hand gemacht; die Regel danach entfernen oder die Obergrenze anheben.
 version: 2
 updates:
   - package-ecosystem: gradle
@@ -11,6 +13,13 @@ updates:
     groups:
       ktor: { patterns: ["io.ktor*"] }
       backend-klein: { update-types: [minor, patch] }
+    ignore:
+      # Ein Kotlin-Sprung (2.2 auf 2.5) zieht Compiler-Plugins und Sprachänderungen nach sich; Fehlerkorrekturen (Patch) kommen weiter
+      - dependency-name: "org.jetbrains.kotlin*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Exposed 1.x ist ein größerer Umbau (Pakete und Schnittstellen)
+      - dependency-name: "org.jetbrains.exposed*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: gradle
     directory: /android
     schedule: { interval: weekly }
@@ -18,6 +27,12 @@ updates:
     groups:
       ktor: { patterns: ["io.ktor*"] }
       app-klein: { update-types: [minor, patch] }
+    ignore:
+      - dependency-name: "org.jetbrains.kotlin*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Neuere Compose-Versionen verlangen compileSdk 37.1 (die App baut gegen 37.0): erst mit dem Anheben des SDK-Stands
+      - dependency-name: "androidx.compose:compose-bom"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: docker
     directory: /backend
     schedule: { interval: weekly }

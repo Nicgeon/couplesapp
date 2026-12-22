@@ -1,6 +1,6 @@
 # CouplesApp privacy policy
 
-_Last updated: 16 December 2026._
+_Last updated: 22 December 2026._
 
 ## 1. Who is responsible?
 
@@ -71,7 +71,7 @@ The app stores access tokens encrypted (Android Keystore) and a cache (mood, par
 
 ## 7. Security
 
-Connections are encrypted (https). Passwords are stored only as hashes, photos and videos encrypted. The source code of app and server is kept in a private repository.
+Connections are encrypted (https). Passwords are stored only as hashes, photos and videos encrypted. The source code of app and server is public (https://github.com/Nicgeon/couplesapp).
 
 ## 8. Changes
 

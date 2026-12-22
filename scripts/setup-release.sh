@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Richtet das Signieren der App einmalig ein: erzeugt den Release-Schlüssel und trägt die GitHub-Secrets ein (Anleitung: docs/RELEASE.md).
+# Richtet das Signieren der App einmalig ein: erzeugt den Release-Schlüssel und trägt die GitHub-Secrets ein (Anleitung: docs/entwicklung/veroeffentlichen.md).
 #
 #   ./scripts/setup-release.sh
 #
@@ -13,7 +13,7 @@ OUT="${OUT:-$HOME/couplesapp-release}"
 ALIAS="couplesapp"
 JKS="$OUT/couplesapp-release.jks"
 
-command -v keytool >/dev/null || { echo "keytool nicht gefunden. Bei Android Studio: PATH um <Android Studio>/jbr/bin ergänzen (siehe docs/RELEASE.md)."; exit 1; }
+command -v keytool >/dev/null || { echo "keytool nicht gefunden. Bei Android Studio: PATH um <Android Studio>/jbr/bin ergänzen (siehe docs/entwicklung/veroeffentlichen.md)."; exit 1; }
 [ -e "$JKS" ] && { echo "$JKS gibt es schon. Nichts überschrieben. Zum Neuanlegen den Ordner zuerst verschieben."; exit 1; }
 
 mkdir -p "$OUT"; chmod 700 "$OUT"

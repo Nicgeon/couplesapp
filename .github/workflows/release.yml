@@ -1,13 +1,13 @@
 # Veröffentlichung: auf GitHub unter Actions > Release > „Run workflow“ die Version eintragen (oder einen Tag `v1.2.3` pushen). Semantic Versioning:
 # 1.2.3 ist eine stabile Version (Release, „Latest“), 1.2.3-beta.4 eine Vorversion (Pre-Release); die Art ergibt sich allein aus dem Anhang ->
 # zuerst die vollständige Prüfung (ci.yml: App-Tests, Lint, Backend-Tests, e2e), nur wenn sie grün ist:
-# signierte APK und SHA-256-Summe als GitHub-Release (Anleitung: docs/RELEASE.md). Die mapping.txt von R8 wird bewusst nicht veröffentlicht.
+# signierte APK und SHA-256-Summe als GitHub-Release (Anleitung: docs/entwicklung/veroeffentlichen.md). Die mapping.txt von R8 wird bewusst nicht veröffentlicht.
 # Im privaten Repository ist das der einzige automatische Start der Prüfung; im öffentlichen läuft sie zusätzlich bei Push und Pull-Request.
 # Gehärtet: Aktionen sind auf Commit-SHAs festgenagelt, Schreibrechte hat nur der Job „app“, kein gespeichertes Git-Token im Arbeitsverzeichnis.
 # Die Secrets (Schlüssel, Firebase-Konfiguration) werden nur in den Schritten gelesen, die sie brauchen.
 # Nach dem Release baut der Job „docker“ das Backend-Image (amd64 und arm64) und legt es in die GitHub Container Registry:
 # ghcr.io/nicgeon/couplesapp-backend:<version> und dazu :latest (Release) oder :beta (Pre-Release). Die APK des Releases liegt mit im Image (/app/app-dist):
-# Der Server bietet sie der App zur Aktualisierung an (das Repo ist privat, die App selbst kann die Releases nicht lesen).
+# Der Server bietet sie der App zur Aktualisierung an, die App bekommt so nie eine Version, die neuer ist als ihr Server.
 name: Release
 
 on:
@@ -60,7 +60,7 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           GOOGLE_SERVICES_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::Das Secret ANDROID_KEYSTORE_BASE64 fehlt (siehe docs/RELEASE.md)"; exit 1; fi
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::Das Secret ANDROID_KEYSTORE_BASE64 fehlt (siehe docs/entwicklung/veroeffentlichen.md)"; exit 1; fi
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           # Ohne google-services.json entsteht eine App ohne Google-Weg (nur UnifiedPush); mit ihr ist FCM dabei

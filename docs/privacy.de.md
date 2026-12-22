@@ -1,6 +1,6 @@
 # Datenschutzerklärung der CouplesApp
 
-_Stand: 16.12.2026._
+_Stand: 22.12.2026._
 
 ## 1. Wer ist verantwortlich?
 
@@ -71,7 +71,7 @@ Die App speichert Zugangs-Tokens verschlüsselt (Android Keystore) und einen Zwi
 
 ## 7. Sicherheit
 
-Verbindungen laufen verschlüsselt (https). Passwörter werden nur als Hash gespeichert, Fotos und Videos verschlüsselt. Der Quelltext von App und Server liegt in einem privaten Repository.
+Verbindungen laufen verschlüsselt (https). Passwörter werden nur als Hash gespeichert, Fotos und Videos verschlüsselt. Der Quelltext von App und Server ist öffentlich einsehbar (https://github.com/Nicgeon/couplesapp).
 
 ## 8. Änderungen
 

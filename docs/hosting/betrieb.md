@@ -1,50 +1,66 @@
-# Server aktualisieren und betreiben
+# Betrieb: aktualisieren, sichern, pflegen
 
-Kurzfassung für den Betrieb mit Docker Compose; Einrichtung, Sicherheit und alle Einstellungen stehen in [`backend/README.md`](../backend/README.md) (Abschnitt „Betrieb und Sicherheit“).
+[Doku-Übersicht](../README.md) · [Server aufsetzen](installation.md) · [Konfiguration](konfiguration.md) · [Hilfe](hilfe.md)
 
-## Update
+## Aktualisieren
 
 ```bash
 cd /pfad/zu/couplesapp/backend
-./backup.sh                     # vorher sichern (verschlüsselt, siehe README)
-git pull
-docker compose up -d --build    # bauen und neu starten
-docker compose logs -f backend  # Start prüfen
+./backup.sh                                    # vorher sichern
+git pull                                       # neue Vorlagen und Skripte
+docker compose pull && docker compose up -d    # neues Image holen und starten
+docker compose logs -f backend                 # Start prüfen
 ```
 
-**Oder ohne Bauen, mit dem fertigen Image** aus der GitHub Container Registry (entsteht bei jedem Release, für amd64 und arm64): `BACKEND_TAG` in `.env` wählt `latest` (stabile Versionen, volle Releases), `beta` (Vorversionen zum Testen, Pre-Releases) oder eine feste Version wie `0.5.9`. Die App bekommt über die Aktualisierung in der App genau die Version, die im Image liegt. In einer älteren `docker-compose.yml` fehlt die Zeile `image:` des Dienstes `backend`, sie steht in der Vorlage.
-
-```bash
-docker login ghcr.io -u Nicgeon   # einmalig; Passwort = Token mit dem Recht read:packages (das Repo ist privat, das Image deshalb auch)
-docker compose pull backend
-docker compose up -d
-```
-
-- **Neu bauen, nicht nur neu starten:** Ein Neustart (`restart`) startet das alte Image. Weder `down` noch `--no-cache` sind nötig; der Gradle-Cache bleibt erhalten, ein Build dauert 1 bis 2 Minuten.
+- **Welche Version kommt,** wählt `BACKEND_TAG` in der `.env`: `latest` (stabil), `beta` (Vorversionen) oder eine feste Nummer ([Versionen](../versionen.md)). Das Image ist öffentlich, eine Anmeldung an der Registry ist nicht nötig. Es enthält die passende APK: Die App bietet genau diese Version zur Aktualisierung an.
+- **Selbst bauen** statt ziehen: `docker compose up -d --build`. Ein selbst gebautes Image enthält keine APK. Weder `down` noch `--no-cache` sind nötig.
+- **Neu starten genügt nicht:** `docker compose restart` startet das alte Image.
 - **Neue Einstellungen:** Jede neue Variable steht in `.env.example` und `docker-compose.example.yml`; `.env` und `docker-compose.yml` überschreibt ein `git pull` nie. Nach dem Pull übernimmt `./update-config.sh` sie:
   - **`.env`:** Fehlende Variablen werden mit dem Wert und Kommentar der Vorlage ans Ende angehängt, deine Werte bleiben unberührt (Sicherung `.env.bak-<zeit>`). Danach die neuen Zeilen am Ende kurz prüfen.
   - **`docker-compose.yml`:** Das Skript zeigt die Unterschiede; `./update-config.sh --compose` ersetzt die Datei durch die Vorlage (Sicherung `docker-compose.yml.bak-<zeit>`). Die Vorlage nimmt alle Einstellungen aus `.env`, eigene Änderungen (andere Ports, Netze, zusätzliche Volumes) gehören deshalb in eine `docker-compose.override.yml` daneben: Compose liest sie automatisch mit, und kein Update überschreibt sie.
   - Zum Schluss prüft es mit `docker compose config`, ob alles zusammenpasst.
 - **Datenbank:** Das Schema wird beim Start automatisch ergänzt (nur Tabellen und Spalten kommen hinzu, nichts wird entfernt oder umgebaut). Ein Zurückspielen eines alten Standes ist deshalb ohne Backup nicht vorgesehen: `./backup.sh` vorher macht es möglich.
-- **Schlüssel nie ändern:** `JWT_SECRET` und `SECRETS_KEY` sichern Fotos und Zugangsdaten. Ändert sich der Schlüssel, startet das Backend nicht mehr, solange Fotos liegen (siehe README, „Datenschutz“).
 
-## Zustände zum Testen (Debug-Werkzeug)
-
-Mit `DEBUG_TOOLS=true` in `.env` (danach `docker compose up -d`) lassen sich Haustier und Streak eines Paares setzen und die stündlichen Arbeiten sofort auslösen: `docker compose exec backend debug help`. Beschreibung in `backend/README.md` („Debug-Werkzeug“). Achtung: `debug streak` schreibt die Streak-Tage des Paares neu.
-
-## Prüfen nach dem Update
+**Prüfen nach dem Update**
 
 1. `curl https://dein-server/ping` antwortet.
 2. Im Log steht „Application started“ und, falls eingerichtet, „FCM ist eingerichtet“ (sonst „FCM_SERVICE_ACCOUNT_FILE ist leer“ oder „konnte nicht gelesen werden“: Die Datei muss für den Container lesbar sein, `chmod 644`).
 3. `GET /push/status` zeigt `"fcm": true`, wenn der Google-Weg gebraucht wird.
 4. In der App anmelden und eine Stimmung setzen.
 
-## Reihenfolge mit der App
+**Reihenfolge mit der App:** Erst den Server aktualisieren, dann die neue App-Version freigeben ([Veröffentlichen](../entwicklung/veroeffentlichen.md)). Ältere Apps laufen am neuen Server weiter. Löst eine neue Funktion einen neuen Endpunkt aus, kennt ein alter Server ihn nicht; die App zeigt dann einen Fehler an der betroffenen Stelle.
 
-Erst den Server aktualisieren, dann die neue App-Version freigeben (`docs/RELEASE.md`). Ältere Apps laufen am neuen Server weiter. Löst eine neue Funktion einen neuen Endpunkt aus, kennt ein alter Server ihn nicht; die App zeigt dann einen Fehler an der betroffenen Stelle.
+## Sichern
+
+Gesichert werden die Datenbank und der Ordner `photos/`. Das Skript macht beides in eine mit AES-256 verschlüsselte Datei:
+
+```bash
+openssl rand -base64 32 > secrets/backup.key && chmod 600 secrets/backup.key   # einmalig; Schlüssel getrennt aufbewahren!
+./backup.sh                                                                     # backups/couples-<Zeit>.tar.gz.enc
+```
+
+Täglich per cron (`crontab -e`): `30 3 * * * cd /pfad/zu/couplesapp/backend && ./backup.sh`. Backups älter als 14 Tage räumt das Skript auf; lege sie zusätzlich auf einem anderen Rechner ab und probiere die Wiederherstellung einmal aus (`./backup.sh restore DATEI`, Einspielen: [`backend/README.md`](../../backend/README.md#betrieb-und-sicherheit-checkliste)).
+
+**Schlüssel nie verlieren:** Ohne `SECRETS_KEY` (oder `JWT_SECRET`, wenn kein eigener gesetzt ist) sind die Fotos nicht mehr lesbar, siehe [Schlüssel](konfiguration.md#schlüssel). Sichere `.env` und `secrets/` getrennt vom Backup.
+
+## Sicherheits-Checkliste
+
+- [ ] `JWT_SECRET`, `SECRETS_KEY` und `DB_PASSWORD` sind eigene Zufallswerte, `.env` hat die Rechte `600`
+- [ ] Nur Port 443 ist aus dem Internet erreichbar; Port 8080 ist an `127.0.0.1` gebunden oder nur für den Proxy offen
+- [ ] `TRUST_PROXY` passt (mit Proxy `true`, ohne `false`)
+- [ ] `REGISTRATION_OPEN=false`, sobald alle Konten stehen
+- [ ] `DEBUG_TOOLS`, `PUSH_ALLOW_*` und `ALLOW_INSECURE_DEV` sind nicht gesetzt
+- [ ] Backup läuft täglich, liegt auch auf einem anderen Rechner, und eine Wiederherstellung ist einmal geprobt
+- [ ] Der Server läuft mit der neuesten Version
+
+Hintergründe und Einzelheiten: [`backend/README.md`](../../backend/README.md#betrieb-und-sicherheit-checkliste).
 
 ## Regelmäßig
 
 - **Täglich:** `./backup.sh` per cron; Backups auch extern ablegen. Einmal im Quartal eine Probe-Wiederherstellung.
-- **Wöchentlich:** Dependabot-Vorschläge (Pull-Requests) prüfen: Die CI läuft nicht von selbst, sie für den Zweig des Vorschlags unter Actions > CI > „Run workflow“ starten (grün, dann mergen).
-- **Monatlich:** Basis-Images neu ziehen (`docker compose pull && docker compose up -d --build`) und den Host aktualisieren.
+- **Bei jedem Release:** aktualisieren. Sicherheitskorrekturen gibt es nur für die neueste Version.
+- **Monatlich:** Basis-Images neu ziehen (`docker compose pull && docker compose up -d`, bei eigenem Bau `--build --pull always`) und den Host aktualisieren.
+
+## Zustände zum Testen (Debug-Werkzeug)
+
+Mit `DEBUG_TOOLS=true` in `.env` (danach `docker compose up -d`) lassen sich Haustier und Streak eines Paares setzen und die stündlichen Arbeiten sofort auslösen: `docker compose exec backend debug help`. Beschreibung in [`backend/README.md`](../../backend/README.md#debug-werkzeug-zustände-zum-testen). Achtung: `debug streak` schreibt die Streak-Tage des Paares neu.

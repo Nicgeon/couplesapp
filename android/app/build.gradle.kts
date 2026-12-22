@@ -31,7 +31,7 @@ val appVersionCode = providers.gradleProperty("versionCode").map { it.toInt() }.
 )
 
 // Release-Schlüssel: aus `keystore.properties` (neben dieser Datei, in .gitignore) oder den Umgebungsvariablen KEYSTORE_FILE,
-// KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD (CI). Fehlt beides, bleibt der Release-Build unsigniert (Forks, normale Builds): Anleitung in docs/RELEASE.md.
+// KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD (CI). Fehlt beides, bleibt der Release-Build unsigniert (Forks, normale Builds): Anleitung in docs/entwicklung/veroeffentlichen.md.
 val keystoreProps = Properties().apply { file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
 fun signingValue(prop: String, env: String): String? = keystoreProps.getProperty(prop) ?: System.getenv(env)?.takeIf { it.isNotBlank() }
 val releaseKeystore = signingValue("storeFile", "KEYSTORE_FILE")

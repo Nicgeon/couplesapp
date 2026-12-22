@@ -2,6 +2,8 @@
 
 CouplesApp ist ein privates Hobbyprojekt. Es gibt keine Garantie und keinen Support-Vertrag, aber Hinweise auf Sicherheitslücken sind willkommen und werden ernst genommen.
 
+Der Code ist größtenteils mit KI entstanden (siehe [README](README.md)). Er wird automatisch getestet (auch die Trennung der Paare, Begrenzungen und Eingaben), aber eine unabhängige Sicherheitsprüfung gab es nicht. Umso willkommener ist ein zweiter Blick.
+
 ## Eine Sicherheitslücke melden
 
 **Bitte nicht öffentlich** als Issue, Pull Request oder Diskussion melden. Nutze stattdessen das private Melden von GitHub:
@@ -27,13 +29,13 @@ Im Geltungsbereich:
 Nicht im Geltungsbereich:
 
 - BonBon (eigenes Repository)
-- Fehlkonfiguration beim eigenen Betrieb (zum Beispiel fehlendes HTTPS, schwaches `JWT_SECRET`); die Empfehlungen stehen in der [Checkliste des Servers](backend/README.md#betrieb-und-sicherheit-checkliste)
+- Fehlkonfiguration beim eigenen Betrieb (zum Beispiel fehlendes HTTPS, schwaches `JWT_SECRET`); die Empfehlungen stehen in der [Checkliste des Servers](docs/hosting/betrieb.md#sicherheits-checkliste)
 - Lücken in Abhängigkeiten ohne konkreten Bezug zu diesem Projekt (bitte beim jeweiligen Projekt melden)
 - reine Überlastung durch große Mengen von Anfragen, Social Engineering und Angriffe, die den Zugriff auf ein entsperrtes Gerät voraussetzen
 
 ## Bitte nicht gegen fremde Server testen
 
-Der in der App voreingestellte Server ist ein privater Dienst. Teste nur gegen **eine eigene Instanz** (Anleitung: [README, Tutorial für Hostende](README.md#tutorial-für-hostende)). Die e2e-Skripte in `backend/e2e/` legen Wegwerf-Konten an und sind ausschließlich für Testinstanzen gedacht.
+Die Server, die im Code, in der Doku oder in Beispielen vorkommen, sind private Dienste. Teste nur gegen **eine eigene Instanz** (Anleitung: [Server aufsetzen](docs/hosting/installation.md)). Die e2e-Skripte in `backend/e2e/` legen Wegwerf-Konten an und sind ausschließlich für Testinstanzen gedacht.
 
 ## Gefundene Geheimnisse
 

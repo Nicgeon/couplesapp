@@ -3,37 +3,14 @@
 Ktor-Backend mit Postgres-Anbindung, JWT-Auth, Partner-Pairing,
 Echtzeit-Mood-Sharing (WebSocket) und Passwort-Reset per E-Mail.
 
-Eine Schritt-für-Schritt-Anleitung zum Aufsetzen (Docker Compose, HTTPS, Backups, Push, Updates) steht im
-[Tutorial für Hostende](../README.md#tutorial-für-hostende) der Haupt-README; dieses Dokument ist die Referenz dazu.
+Eine Schritt-für-Schritt-Anleitung steht in der Doku: [Server aufsetzen](../docs/hosting/installation.md),
+[Konfiguration](../docs/hosting/konfiguration.md), [Betrieb](../docs/hosting/betrieb.md). Dieses Dokument ist die Referenz dazu.
 
 ## Setup
 
-1. Ordner auf die Debian-13-VM kopieren (z. B. per `scp`/`rsync`) in dein
-   Dockge-Stacks-Verzeichnis.
-2. In Dockge: Compose-Stack starten/**deployen**.
-
-   Wichtig bei jeder Code-Änderung: **Rebuild**, nicht nur Neustart —
-   sonst läuft weiterhin das alte Docker-Image.
-
-3. Einrichtung auf dem Server (einmalig). `docker-compose.yml` und `.env` stehen in
-   `.gitignore`, ein `git pull` überschreibt sie nie; im Repo liegen nur die Vorlagen:
-   ```bash
-   cp docker-compose.example.yml docker-compose.yml
-   cp .env.example .env     # Werte eintragen
-   ```
-   Vor dem "echten" Betrieb in `.env` setzen:
-   - `JWT_SECRET` auf einen langen Zufallsstring, z. B. `openssl rand -hex 32` (Pflicht)
-   - `DB_PASSWORD` (gilt für Backend und Postgres)
-   - `SMTP_*` für echten Mailversand (siehe unten)
-
-   **Umstieg von der alten, getrackten `docker-compose.yml`:** erst die eigene Datei sichern,
-   dann pullen, dann zurückkopieren:
-   ```bash
-   cp docker-compose.yml /tmp/compose.bak && git checkout -- docker-compose.yml
-   git pull && cp /tmp/compose.bak docker-compose.yml
-   ```
-   Die alte Datei läuft weiter. Wer auf die neue Vorlage wechselt, überträgt seine Werte
-   (`JWT_SECRET`, `DB_PASSWORD`, `BONBON_*`, `SMTP_*`) in `.env`.
+Siehe [Server aufsetzen](../docs/hosting/installation.md). `docker-compose.yml` und `.env` stehen in `.gitignore`, ein `git pull`
+überschreibt sie nie; im Repo liegen nur die Vorlagen. Nach Änderungen am Code neu **bauen** (`docker compose up -d --build`), ein Neustart
+startet das alte Image.
 
 ## Endpunkte testen
 

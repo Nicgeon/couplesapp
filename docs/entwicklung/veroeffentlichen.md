@@ -1,5 +1,7 @@
 # App veröffentlichen
 
+[Doku-Übersicht](../README.md) · [Entwicklung](README.md)
+
 Die App erscheint als signierte APK in den GitHub-Releases. Du brauchst dafür **einmal** einen Release-Schlüssel (Schritt 1) und danach nur noch einen Klick auf GitHub (Schritt 2).
 
 ## Einmalig: Schlüssel einrichten
@@ -52,60 +54,31 @@ Die Art ergibt sich allein aus dem Anhang `-beta.N`. Der Normalfall während der
 ## Eine Version veröffentlichen
 
 1. Auf GitHub: **Actions > Release > Run workflow**, Version eintragen (z. B. `1.1.0-beta.1` für eine Vorversion oder `1.1.0` für eine stabile), starten. Ein gepushter Tag `v1.1.0-beta.1` oder `v1.1.0` geht genauso.
-2. Danach baut der Job `docker` das Backend-Image für amd64 und arm64 und legt es unter **Packages** ab: `ghcr.io/nicgeon/couplesapp-backend:<version>`, dazu `:latest` bei einem Release und `:beta` bei einem Pre-Release (Server-Seite: `docs/SERVER.md`). Das Image ist privat wie das Repo.
+2. Danach baut der Job `docker` das Backend-Image für amd64 und arm64 und legt es unter **Packages** ab: `ghcr.io/nicgeon/couplesapp-backend:<version>`, dazu `:latest` bei einem Release und `:beta` bei einem Pre-Release (Server-Seite: [Betrieb](../hosting/betrieb.md)). Das Image ist öffentlich.
 3. Nach etwa zehn Minuten steht unter **Releases**: `CouplesApp-1.0.0.apk` und die Prüfsumme `….apk.sha256`. Die `mapping.txt` von R8 (übersetzt Absturzberichte zurück) wird bewusst **nicht** veröffentlicht; wer Absturzberichte lesen will, baut dieselbe Version lokal (`./gradlew :app:assembleRelease -PversionName=1.0.0`) und nimmt `app/build/outputs/mapping/release/mapping.txt`.
 4. Die APK auf dem Gerät installieren und kurz prüfen (Anmelden, Stimmung, Meldung, Widget).
 
 Die Versionsnummer muss bei jeder Veröffentlichung **steigen** (1.0.0, 1.0.1, 1.1.0 …), sonst lässt sich die App nicht über die alte installieren. War eine Version fehlerhaft: das Release und den Tag `v1.0.0` auf GitHub löschen, den Fehler beheben und mit einer **neuen** Nummer wiederholen. (Alternativ löst auch ein gepushter Tag `v1.0.0` den Ablauf aus.)
 
-## Vorher einmal erledigen
+## Vor einer stabilen Version
 
-- [x] Schlüssel eingerichtet (die Releases sind signiert); die Sicherung des Schlüssels liegt beim Nutzer.
-- [x] `docs/privacy.de.md` und `privacy.en.md` (Stand 16.12.2026): Verantwortliche Person, Kontakt und Log-Dauer (7 Tage) stehen drin, die Anschrift ist bewusst nicht angegeben; alle Funktionen bis Punkt 29 sind beschrieben. Das Repo ist privat; die Über-Seite verlinkt die Texte nicht mehr.
-- [x] Lizenz: MIT (`LICENSE`), Drittanbieter-Hinweise in `THIRD_PARTY_NOTICES.md`, Meldeweg für Sicherheitslücken in `SECURITY.md`.
-- [ ] Der Server läuft mit dem neuesten Stand (`docs/SERVER.md`); für volle Releases `BACKEND_TAG=latest` in der `.env` (mit `beta` bleibt er auf dem letzten Pre-Release).
-- [ ] Probelauf: die Release-Test-APK (`./gradlew :app:assembleReleaseTest`, mit Debug-Schlüssel signiert, installiert sich über die Debug-App) auf dem Gerät: Start, Anmelden, Wohnzimmer und Küche, Stimmung, Meldung bei geschlossener App, Widgets, Export.
-- [x] Die CI (`ci.yml`) ist grün: App-Tests, Release-Build mit R8, Lint, Backend-Tests und e2e. Sie läuft nicht mehr bei jedem Push, sondern automatisch als erster Schritt des Release-Workflows (schlägt sie fehl, entsteht kein Release) und von Hand unter Actions > CI > „Run workflow“; wer vorab wissen will, ob sie grün wird, startet sie dort selbst oder prüft lokal (`CLAUDE.md`, Abschnitt Befehle).
+- [ ] Die Vorversion derselben Nummer lief auf einem echten Gerät: erster Start mit Server-Frage, Anmelden, Wohnzimmer und Küche, Stimmung, Meldung bei geschlossener App, Widgets, Export. (Ohne Release geht das mit `./gradlew :app:assembleReleaseTest`: R8 wie im Release, aber mit Debug-Schlüssel.)
+- [ ] Der eigene Server läuft mit dem neuen Stand ([Betrieb](../hosting/betrieb.md)); für stabile Versionen `BACKEND_TAG=latest`.
+- [ ] Datenschutzerklärung (`docs/privacy.de.md`, `docs/privacy.en.md`) und `THIRD_PARTY_NOTICES.md` passen zu den Funktionen und Bibliotheken.
+- [ ] Der Firebase-API-Schlüssel ist auf das Paket und den SHA-1 des Release-Schlüssels beschränkt (nur mit Google-Weg).
+- [ ] Offene Sicherheitshinweise (GitHub > Security) und Dependabot-Vorschläge sind durchgesehen.
 
-## Vor v1.0.0 und dem Öffentlichmachen
+Schlägt die Prüfung (`ci.yml`) fehl, entsteht kein Release.
 
-Plan des Nutzers vom 16.12.2026: Die erste stabile Version für die Öffentlichkeit heißt **v1.0.0**, und mit ihr wird der Code öffentlich. Stand der Vorbereitung:
+**Einmal je Repository** (auch in einem Fork): Secrets wie oben; dem Paket `couplesapp-backend` unter Package settings > Manage Actions access das Repository mit **Write** eintragen und es öffentlich stellen; unter Settings > Security das private Melden von Sicherheitslücken und die Dependabot-Hinweise einschalten.
 
-**Zu entscheiden**
-
-- [x] **Versionen nach 1.0.0:** Semantic Versioning mit `-beta.N` für Vorversionen (Entscheidung vom 16.12.2026), umgesetzt in Workflow, Versionscode und der Aktualisierung in der App.
-- [x] **Standard-Server der App:** Die App fragt beim ersten Start nach dem Server (Entscheidung vom 16.12.2026; Entwurf „Server beim ersten Start“ wartet auf Freigabe). Auf dem eigenen Server trotzdem `REGISTRATION_OPEN=false`, sobald alle Konten stehen.
-- [x] **Google-Weg (FCM) in der öffentlichen APK:** bleibt drin und ist im README erklärt (funktioniert nur mit dem Server des Entwicklers; sonst UnifiedPush oder eigener Build).
-- [x] **BonBon (Gutscheine):** im README als optional beschrieben, nicht veröffentlicht.
-- [x] **Ktor 3:** vor v1.0.0 (Entscheidung vom 16.12.2026), umgesetzt: App und Backend auf Ktor 3.6, Backend auf Kotlin 2.2 und Gradle 9.9.
-
-**Im Code (Claude)**
-
-- [x] Eine selbst gebaute App heißt jetzt `0.0.0-dev` und bekommt nie ein Update angeboten.
-- [x] Versionsregel in `CLAUDE.md`, README und hier nachgezogen.
-- [x] Einleitung der Release-Notizen für v1.0.0 (`docs/releases/v1.0.0.md`; im neuen Repository findet der Workflow keine frühere Version).
-- [x] Datenschutzerklärung: gilt für den Server des Entwicklers; ein Absatz für alle, die selbst hosten.
-- [x] CI bei Push und Pull-Request, aber nur in einem öffentlichen Repository (im privaten überspringt sie die Jobs).
-- [x] App fragt beim ersten Start nach dem Server (Entwurf freigegeben am 17.12.2026); bestehende Installationen behalten ihren bisherigen Server.
-- [x] Dependabot-Vorschläge durchgesehen (16.12.2026), kleine Updates gebündelt.
-
-**Auf GitHub (Nutzer, diese Sitzung darf dort keine Einstellungen ändern)**
-
-- [ ] **Neues Repository statt Umschalten:** Die alte Historie hängt an Dependabot-Zweigen und Pull-Request-Refs dieses Repositorys. Deshalb: dieses Repository umbenennen (z. B. `couplesapp-privat`) oder archivieren, ein neues öffentliches `couplesapp` anlegen und nur `main` hineinschieben (`git push <neu> main`). So bleiben alle Links im README gültig. Die Historie von `main` ist geprüft: 65 Commits seit dem 28.10.2026, alle mit `Claude <noreply@anthropic.com>`, keine Schlüssel oder privaten Adressen.
-- [ ] Secrets im neuen Repository: die vier `ANDROID_*` (derselbe Schlüssel, sonst lassen sich bestehende Installationen nicht aktualisieren) und `GOOGLE_SERVICES_JSON_BASE64`.
-- [ ] Paket `couplesapp-backend` (GitHub Container Registry): dem neuen Repository Schreibzugriff geben (Package settings > Manage Actions access) und es öffentlich stellen, damit andere das Image ziehen können.
-- [ ] Einstellungen: privates Melden von Sicherheitslücken (für `SECURITY.md`), Dependabot-Hinweise und -Sicherheitsupdates, Secret Scanning mit Push-Schutz; Beschreibung und Themen; Wiki und Projects aus.
-
-**Auf dem Server und dem Gerät (Nutzer)**
-
-- [ ] `BACKEND_TAG=latest`, `SECRETS_KEY` fest gesetzt, verschlüsseltes Backup per cron, Firebase-API-Schlüssel auf Paket und SHA-1 beschränkt.
-- [ ] Probelauf der Release-APK auf dem Gerät (siehe oben).
+**Schlüsselwechsel:** Mit `1.0.0-beta.3` kam ein neuer Release-Schlüssel, der alte ist verloren. Installationen bis `1.0.0-beta.2` lassen sich nicht aktualisieren, sie müssen einmal deinstalliert werden.
 
 ## Für Nutzer
 
 - Die neueste APK aus den Releases laden und installieren (einmalig „Aus unbekannten Quellen installieren“ für den Browser oder die Dateien-App erlauben). Die Prüfsumme steht daneben.
 - Updates: ab Version 0.5.1 bietet die App sie selbst an. Das Release legt die APK ins Server-Image; nach `docker compose pull && docker compose up -d` erscheint in der App die Karte „Version … ist da“ (auch unter Konto > Über), ein Tipp lädt sie vom eigenen Server, prüft die Prüfsumme und öffnet den Installer von Android (einmalig „Unbekannte Apps installieren“ für CouplesApp erlauben). Von Hand geht es weiter wie bisher: neue APK über die alte installieren (nur mit dem gleichen Schlüssel möglich).
-- **Reihenfolge bei Änderungen am Server:** erst den Server aktualisieren (`docs/SERVER.md`), dann die App veröffentlichen. Das Schema wächst nur additiv, ältere Apps laufen am neuen Server weiter.
+- **Reihenfolge bei Änderungen am Server:** erst den Server aktualisieren (`docs/hosting/betrieb.md`), dann die App veröffentlichen. Das Schema wächst nur additiv, ältere Apps laufen am neuen Server weiter.
 
 ## Lokal bauen (nur wenn nötig)
 
@@ -124,4 +97,3 @@ Dann `cd android && ./gradlew :app:assembleRelease [-PversionName=1.0.0]` und `a
 
 - Zweite Variante ohne Firebase-Bibliotheken (Product Flavor `foss`) für F-Droid.
 - Google Play: Entwicklerkonto, Store-Eintrag (Texte und Bilder aus `branding/`), Datenschutzerklärung als Webseite, Formular „Datensicherheit“.
-- Lizenzliste der Bibliotheken in der Über-Seite (bisher nur die Schriften; Bibliotheken stehen in `THIRD_PARTY_NOTICES.md`).

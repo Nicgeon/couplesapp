@@ -3,9 +3,9 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    id("org.jetbrains.kotlin.plugin.serialization") version "1.9.24"
-    id("com.google.devtools.ksp") version "2.3.14"
-    id("com.google.gms.google-services") version "4.5.0" apply false
+    id("org.jetbrains.kotlin.plugin.serialization") version "1.9.25"
+    id("com.google.devtools.ksp") version "2.3.16"
+    id("com.google.gms.google-services") version "4.6.0" apply false
 }
 
 // FCM ist optional: ohne google-services.json (z. B. in einem Fork) baut die App trotzdem, nur ohne den Google-Weg.
@@ -113,7 +113,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     testImplementation(libs.junit)
     if (renderTest) {
-        testImplementation("org.robolectric:robolectric:4.14.1")
+        testImplementation("org.robolectric:robolectric:4.18.1")
         testImplementation(platform(libs.androidx.compose.bom))
         testImplementation(libs.androidx.compose.ui.test.junit4)
     }
@@ -123,12 +123,12 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
-    implementation("io.ktor:ktor-client-core:3.6.1")
-    implementation("io.ktor:ktor-client-okhttp:3.6.1")
-    implementation("io.ktor:ktor-client-websockets:3.6.1")
-    implementation("io.ktor:ktor-client-content-negotiation:3.6.1")
-    implementation("io.ktor:ktor-serialization-kotlinx-json:3.6.1")
-    implementation("androidx.navigation:navigation-compose:2.7.7")
+    implementation("io.ktor:ktor-client-core:3.6.3")
+    implementation("io.ktor:ktor-client-okhttp:3.6.3")
+    implementation("io.ktor:ktor-client-websockets:3.6.3")
+    implementation("io.ktor:ktor-client-content-negotiation:3.6.3")
+    implementation("io.ktor:ktor-serialization-kotlinx-json:3.6.3")
+    implementation("androidx.navigation:navigation-compose:2.10.2")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
@@ -136,7 +136,7 @@ dependencies {
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
-    implementation("androidx.work:work-runtime-ktx:2.11.2")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("org.unifiedpush.android:connector:3.3.6")
     // Video-Stories der guten Nachrichten: verkleinern (Transformer, Effekt für 720p) und abspielen (ExoPlayer)
     implementation("androidx.media3:media3-transformer:1.11.1")
@@ -144,6 +144,6 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     implementation("androidx.media3:media3-common:1.11.1")
     // Nur für den optionalen Google-Weg (FCM); ohne Analytics oder weitere SDKs
-    implementation(platform("com.google.firebase:firebase-bom:35.0.0"))
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-messaging")
 }

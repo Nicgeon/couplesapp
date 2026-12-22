@@ -37,11 +37,13 @@ Schritt für Schritt: [App installieren und einrichten](docs/nutzung/installatio
 Ihr braucht einen kleinen Linux-Server mit Docker, eine Domain und einen Reverse-Proxy für HTTPS.
 
 ```bash
-git clone https://github.com/Nicgeon/couplesapp.git && cd couplesapp/backend
-cp docker-compose.example.yml docker-compose.yml && cp .env.example .env
-# in .env mindestens JWT_SECRET und DB_PASSWORD setzen
-docker compose pull && docker compose up -d
+mkdir couplesapp && cd couplesapp
+curl -fsSL https://raw.githubusercontent.com/Nicgeon/couplesapp/main/backend/docker-compose.example.yml -o docker-compose.yml
+[ -e .env ] || (umask 077; for k in JWT_SECRET SECRETS_KEY DB_PASSWORD; do echo "$k=$(openssl rand -hex 32)"; done > .env)
+docker compose up -d
 ```
+
+Mehr braucht es nicht: kein Klonen, kein Bauen. Die dritte Zeile legt eine `.env` mit drei zufälligen Geheimnissen an, alles andere hat Standardwerte.
 
 Schritt für Schritt: [Server aufsetzen](docs/hosting/installation.md) · [Konfiguration](docs/hosting/konfiguration.md) · [Aktualisieren und sichern](docs/hosting/betrieb.md) · [Hilfe](docs/hosting/hilfe.md)
 

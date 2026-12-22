@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Bringt .env und docker-compose.yml nach einem `git pull` auf den Stand der Vorlagen, ohne deine Werte anzufassen.
+# Nur für Server, die aus einem Klon des Repositorys laufen: bringt .env und docker-compose.yml nach einem `git pull` auf den Stand der Vorlagen,
+# ohne deine Werte anzufassen.
 #
 #   ./update-config.sh            neue Variablen aus .env.example an .env anhängen, Unterschiede der Compose-Datei zeigen
 #   ./update-config.sh --compose  zusätzlich docker-compose.yml durch die Vorlage ersetzen (die alte bleibt als Sicherung)
@@ -71,4 +72,4 @@ if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; 
   else echo "Prüfung: docker compose config meldet einen Fehler:"; cat /tmp/compose-check.$$; fi
   rm -f /tmp/compose-check.$$
 fi
-echo "Danach: docker compose up -d --build   (oder mit fertigem Image: docker compose pull backend && docker compose up -d)"
+echo "Danach: docker compose pull && docker compose up -d   (selbst bauen: docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build)"

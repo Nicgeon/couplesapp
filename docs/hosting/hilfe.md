@@ -13,4 +13,4 @@
 | `GET /push/status` zeigt `"fcm": false` | `FCM_SERVICE_ACCOUNT_FILE` leer, Pfad falsch (`/run/secrets/fcm.json` im Container) oder Datei nicht lesbar (`chmod 644`). Das Startlog nennt den Grund. |
 | FCM an, aber Meldungen kommen nicht an | Projekt der `google-services.json` ≠ Projekt des Dienstkontos (Log: „FCM: Zustellung abgelehnt“); Weg am Gerät nicht gewählt (Konto > Mitteilungen); Mitteilungs-Erlaubnis oder Energiesparmodus am Gerät. |
 | Passwort-Reset kommt nicht an | `SMTP_*` leer: der Code steht im Log. Sonst Port/Verschlüsselung prüfen (587 STARTTLS oder 465 TLS). |
-| Nach dem Update nichts Neues | Mit fertigem Image: `docker compose pull && docker compose up -d`. Selbst gebaut: `docker compose up -d --build`. Ein `restart` startet nur das alte Image. |
+| Nach dem Update nichts Neues | Mit fertigem Image: `docker compose pull && docker compose up -d`. Selbst gebaut: siehe [Selbst bauen](installation.md#selbst-bauen-statt-das-fertige-image-nehmen). Ein `restart` startet nur das alte Image. |

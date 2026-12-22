@@ -1,0 +1,7 @@
+# Zusatz für alle, die das Image selbst aus dem Quelltext bauen (im Klon, Ordner backend/):
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+# Dauerhaft: in der .env COMPOSE_FILE=docker-compose.yml:docker-compose.build.yml setzen, dann genügt `docker compose up -d --build`
+# (eine docker-compose.override.yml muss dann mit in die Liste).
+services:
+  backend:
+    build: .

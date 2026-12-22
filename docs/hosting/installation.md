@@ -6,37 +6,39 @@ Für alle, die den Server selbst betreiben, damit eure Daten bei euch bleiben. D
 
 ## Was du brauchst
 
-- Einen Linux-Rechner oder eine VM, die dauernd läuft (ein kleiner Server mit 1 GB Arbeitsspeicher genügt), mit **Docker** und dem Compose-Plugin und **Git**.
+- Einen Linux-Rechner oder eine VM, die dauernd läuft (ein kleiner Server mit 1 GB Arbeitsspeicher genügt), mit **Docker** und dem Compose-Plugin.
 - Eine **Domain** (oder Subdomain) mit einem **gültigen HTTPS-Zertifikat**. Die Release-App verbindet sich **nur über `https://`** (Klartext-Adressen lehnt sie ab).
 - Einen **Reverse-Proxy** für HTTPS (Caddy, Nginx, Traefik …). Das Backend selbst spricht nur HTTP.
 - Optional: einen SMTP-Zugang (Passwort-Reset per E-Mail), ein Firebase-Projekt (Google-Weg für Meldungen), BonBon (Gutscheine).
 
-## 1. Vorlagen holen
+## 1. Starten
+
+Du brauchst nur zwei Dateien in einem leeren Ordner, das Repository nicht:
 
 ```bash
-git clone https://github.com/Nicgeon/couplesapp.git
-cd couplesapp/backend
-cp docker-compose.example.yml docker-compose.yml
-cp .env.example .env
+mkdir couplesapp && cd couplesapp
+curl -fsSL https://raw.githubusercontent.com/Nicgeon/couplesapp/main/backend/docker-compose.example.yml -o docker-compose.yml
+[ -e .env ] || (umask 077; for k in JWT_SECRET SECRETS_KEY DB_PASSWORD; do echo "$k=$(openssl rand -hex 32)"; done > .env)
+docker compose up -d
 ```
 
-`docker-compose.yml` und `.env` stehen in `.gitignore`: Ein späteres `git pull` überschreibt deine Dateien nie, und deine Geheimnisse landen nicht im Git.
+- **`docker-compose.yml`** beschreibt den Server und die Datenbank. Das fertige Image lädt Docker selbst.
+- **`.env`** enthält deine Geheimnisse. Die dritte Zeile erzeugt drei Zufallswerte (und lässt eine vorhandene `.env` in Ruhe). **Sichere diese Datei**: Ohne `SECRETS_KEY` sind Fotos später nicht mehr lesbar.
 
-## 2. Pflichtwerte eintragen
+Alles andere hat Standardwerte. Was du ändern willst, trägst du als weitere Zeile in die `.env` ein, zum Beispiel `STREAK_ZONE=Europe/Vienna` ([alle Einstellungen](konfiguration.md)). Welche Version läuft, wählt `BACKEND_TAG` ([Versionen](../versionen.md)).
 
-Öffne `.env` (Rechte am besten `chmod 600 .env`) und setze mindestens `JWT_SECRET` und `DB_PASSWORD`. Was sie bedeuten und was es sonst noch gibt, steht unter [Konfiguration](konfiguration.md#pflicht).
+Mit Dockge, Portainer und Ähnlichem geht es genauso: den Inhalt der [Compose-Datei](../../backend/docker-compose.example.yml) als Stack einfügen und die drei Werte als Umgebungsvariablen (`.env`) eintragen.
 
-## 3. Starten und prüfen
+## 2. Prüfen
 
 ```bash
-docker compose pull && docker compose up -d   # fertiges Image holen und starten
-docker compose logs -f backend                # Start prüfen
-curl http://localhost:8080/ping               # {"status":"ok", …,"service":"couplesapp"}
+docker compose logs -f backend    # „Application started“, beenden mit Strg+C
+curl http://localhost:8080/ping   # {"status":"ok", …}
 ```
 
-Im Log steht „Application started“. Fehlt `JWT_SECRET` oder steht dort noch ein Beispielwert, startet das Backend absichtlich nicht. Welches Image kommt, wählt `BACKEND_TAG` ([Versionen](../versionen.md)). Lieber selbst bauen? `docker compose up -d --build` statt der ersten Zeile (beim ersten Mal einige Minuten).
+Fehlt `JWT_SECRET` oder steht dort ein Beispielwert, startet das Backend absichtlich nicht.
 
-## 4. HTTPS mit einem Reverse-Proxy
+## 3. HTTPS mit einem Reverse-Proxy
 
 Stelle nur den Proxy (Port 443) ins Internet. Postgres hat keinen Port nach außen.
 
@@ -68,7 +70,7 @@ location / {
 
 Prüfe von außen: `curl https://cp.deine-domain.de/ping`. Die Live-Anzeige (Stimmung, Spiele, Listen) läuft über WebSockets (`/ws/...`); der Proxy muss `Upgrade` weiterreichen, sonst aktualisiert sich die App nur beim Öffnen.
 
-## 5. Konten anlegen, Registrierung schließen
+## 4. Konten anlegen, Registrierung schließen
 
 1. In der App (Release-Version von GitHub) beim ersten Start deine Adresse eintragen (die App prüft sie über `/ping`), beide Konten anlegen und [verknüpfen](../nutzung/installation.md#euch-verknüpfen).
 2. Danach in `.env` `REGISTRATION_OPEN=false` setzen und `docker compose up -d` ausführen. Nun kann sich niemand Fremdes mehr registrieren, und keine Antwort verrät mehr, ob eine Adresse ein Konto hat. Für neue Konten öffnest du die Registrierung kurz wieder.
@@ -78,3 +80,15 @@ Prüfe von außen: `curl https://cp.deine-domain.de/ping`. Die Live-Anzeige (Sti
 - [Sicherung einrichten](betrieb.md#sichern): am besten gleich, bevor die ersten Erinnerungen darin liegen
 - [Live-Meldungen](konfiguration.md#live-meldungen) und [E-Mail](konfiguration.md#e-mail-für-das-zurücksetzen-des-passworts), wenn ihr sie wollt
 - [Sicherheits-Checkliste](betrieb.md#sicherheits-checkliste) durchgehen
+
+## Selbst bauen statt das fertige Image nehmen
+
+Nur nötig, wenn du den Code ändern willst:
+
+```bash
+git clone https://github.com/Nicgeon/couplesapp.git && cd couplesapp/backend
+cp docker-compose.example.yml docker-compose.yml     # dazu eine .env wie oben
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+Ein selbst gebautes Image enthält keine APK für die Aktualisierung in der App.

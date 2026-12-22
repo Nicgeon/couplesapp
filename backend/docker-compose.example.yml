@@ -1,15 +1,13 @@
-# Vorlage. Auf dem Server einmalig kopieren und bei Bedarf anpassen:
-#   cp docker-compose.example.yml docker-compose.yml
-#   cp .env.example .env     # und die Werte in .env eintragen
-# docker-compose.yml und .env stehen in .gitignore, ein `git pull` überschreibt sie also nie.
-# Alle Einstellungen kommen aus .env; hier sollte normalerweise nichts geändert werden müssen.
+# Der ganze Server: diese Datei als docker-compose.yml in einen leeren Ordner legen, daneben eine .env mit JWT_SECRET, SECRETS_KEY und DB_PASSWORD,
+# dann `docker compose up -d` (Anleitung: docs/hosting/installation.md). Das Repository braucht es dafür nicht.
+# Alles andere hat Standardwerte und lässt sich in der .env überschreiben (alle Einstellungen: docs/hosting/konfiguration.md).
+# Hier nichts ändern, eigene Anpassungen gehören in eine docker-compose.override.yml: Dann lässt sich diese Datei jederzeit ersetzen.
 services:
   backend:
     # Fertiges Image aus der GitHub Container Registry (Release = latest, Pre-Release = beta, oder eine feste Version wie 0.3.0):
     #   docker compose pull backend && docker compose up -d
-    # Ohne Registry baut `docker compose up -d --build` wie bisher aus dem Quelltext (das Ergebnis trägt dann denselben Namen).
+    # Selbst bauen statt ziehen (aus einem Klon): zusätzlich docker-compose.build.yml verwenden.
     image: "ghcr.io/nicgeon/couplesapp-backend:${BACKEND_TAG:-latest}"
-    build: .
     container_name: couples-backend
     ports:
       - "${BACKEND_PORT:-8080}:8080"

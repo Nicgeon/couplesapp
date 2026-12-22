@@ -2,26 +2,26 @@
 
 [Doku-Übersicht](../README.md) · [Server aufsetzen](installation.md) · [Betrieb](betrieb.md) · [Hilfe](hilfe.md)
 
-Alle Einstellungen stehen in `backend/.env` (Vorlage: [`.env.example`](../../backend/.env.example), dort Zeile für Zeile erklärt). Nach einer Änderung: `docker compose up -d`. Die `docker-compose.yml` musst du normalerweise nicht anfassen; eigene Anpassungen gehören in eine `docker-compose.override.yml`.
+Alle Einstellungen stehen in der `.env` neben der `docker-compose.yml`, eine je Zeile (`NAME=Wert`). Was dort nicht steht, hat seinen Standardwert; Erklärungen zu jeder Einstellung: [`.env.example`](../../backend/.env.example). Nach einer Änderung: `docker compose up -d`. Die `docker-compose.yml` lässt du unverändert; eigene Anpassungen gehören in eine `docker-compose.override.yml`.
 
 ## Pflicht
 
 | Variable | Wert |
 |---|---|
-| `JWT_SECRET` | Langer Zufallsstring: `openssl rand -hex 32`. Beispielwerte lehnt der Server ab. **Ohne eigenes `SECRETS_KEY` später nie ändern**, solange Fotos liegen (siehe [Schlüssel](#schlüssel)). |
-| `DB_PASSWORD` | Ein eigenes Datenbankpasswort (gilt für Backend und Postgres). Der Standard `change_me` erzeugt eine Warnung. |
-| `TRUST_PROXY` | `true`, wenn ein Reverse-Proxy davor steht (Normalfall), `false` bei direktem Zugriff. |
-| `STREAK_ZONE` | Eure Zeitzone für die Tagesgrenze, z. B. `Europe/Berlin`. |
+| `JWT_SECRET` | Signiert die Anmeldungen. Langer Zufallsstring: `openssl rand -hex 32`. Beispielwerte lehnt der Server ab. |
+| `SECRETS_KEY` | Verschlüsselt Fotos und gespeicherte Geheimnisse, ebenso erzeugen. **Nie ändern**, solange Fotos liegen ([Schlüssel](#schlüssel)). Technisch geht es auch ohne, dann gilt `JWT_SECRET`. |
+| `DB_PASSWORD` | Ein eigenes Datenbankpasswort (gilt für Backend und Postgres). Nach dem ersten Start nicht mehr ändern: Die Datenbank behält das Passwort, mit dem sie angelegt wurde. |
 
 ## Optional
 
 | Variable | Wofür | Leer oder Standard |
 |---|---|---|
+| `TRUST_PROXY` | `true`, wenn ein Reverse-Proxy davor steht, `false` bei direktem Zugriff | `true` |
+| `STREAK_ZONE` | Eure Zeitzone für die Tagesgrenze | `Europe/Berlin` |
 | `BACKEND_TAG` | Welches fertige Image: `latest`, `beta` oder eine Nummer | `latest` |
 | `BACKEND_PORT` | Port auf dem Host, auch mit Adresse (`127.0.0.1:8080`) | `8080` auf allen Adressen |
 | `DB_NAME`, `DB_USER` | Name und Benutzer der Datenbank | `couples_app`, `couples` |
 | `REGISTRATION_OPEN` | `false` schließt die Registrierung | offen |
-| `SECRETS_KEY` | Eigener Schlüssel für Fotos und gespeicherte Geheimnisse | aus `JWT_SECRET` abgeleitet |
 | `SMTP_*` | [E-Mail](#e-mail-für-das-zurücksetzen-des-passworts) für „Passwort vergessen“ | der Code steht im Server-Log |
 | `FCM_SERVICE_ACCOUNT_FILE` | [Google-Weg](#live-meldungen) für Meldungen | aus |
 | `BONBON_BASE_URL`, `BONBON_SSO_SECRET` | [Gutscheine](#gutscheine-bonbon) | aus |
@@ -34,7 +34,9 @@ Alle Einstellungen stehen in `backend/.env` (Vorlage: [`.env.example`](../../bac
 
 ## Schlüssel
 
-`JWT_SECRET` signiert die Anmeldungen. Ohne eigenes `SECRETS_KEY` werden daraus auch die Fotos verschlüsselt. Ändert sich dieser Schlüssel, startet das Backend nicht mehr, solange Fotos liegen. Am besten setzt du **gleich zu Beginn** ein eigenes `SECRETS_KEY` (`openssl rand -hex 32`); dann lässt sich `JWT_SECRET` später gefahrlos wechseln (alle melden sich danach neu an). Liegen schon Fotos, trägst du als `SECRETS_KEY` den bisherigen Wert von `JWT_SECRET` ein.
+`JWT_SECRET` signiert die Anmeldungen, `SECRETS_KEY` verschlüsselt die Fotos. Mit eigenem `SECRETS_KEY` lässt sich `JWT_SECRET` jederzeit wechseln (alle melden sich danach neu an). `SECRETS_KEY` selbst darf sich nicht ändern, solange Fotos liegen: Sie wären unlesbar, deshalb startet das Backend dann nicht.
+
+**Ältere Installation ohne `SECRETS_KEY`?** Dann sind die Fotos mit dem `JWT_SECRET` verschlüsselt. Trage als `SECRETS_KEY` genau den bisherigen Wert von `JWT_SECRET` ein, keinen neuen.
 
 ## E-Mail für das Zurücksetzen des Passworts
 

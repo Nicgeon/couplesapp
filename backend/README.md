@@ -9,8 +9,8 @@ Eine Schritt-für-Schritt-Anleitung steht in der Doku: [Server aufsetzen](../doc
 ## Setup
 
 Siehe [Server aufsetzen](../docs/hosting/installation.md). `docker-compose.yml` und `.env` stehen in `.gitignore`, ein `git pull`
-überschreibt sie nie; im Repo liegen nur die Vorlagen. Nach Änderungen am Code neu **bauen** (`docker compose up -d --build`), ein Neustart
-startet das alte Image.
+überschreibt sie nie; im Repo liegen nur die Vorlagen. Nach Änderungen am Code neu **bauen**
+(`docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`), ein Neustart startet das alte Image.
 
 ## Endpunkte testen
 
@@ -362,9 +362,8 @@ Einmalig `openssl rand -base64 32 > secrets/backup.key` anlegen und den Schlüss
 (`db.sql`, `photos/`); dann `docker compose exec -T postgres psql -U couples -d couples_app < restore-tmp/db.sql` (bei leerer Datenbank) und die Fotos
 nach `./photos` kopieren. Backups auch extern ablegen (anderer Rechner, Cloud-Speicher); die Datei ist verschlüsselt. Probe-Wiederherstellung einmal im Quartal.
 
-**Updates:** `git pull`, dann `docker compose up -d --build` (ohne `--no-cache` und ohne vorheriges `down`: Der Gradle-Cache bleibt erhalten, ein Build dauert dann meist 1 bis 2 Minuten statt 4 bis 5). Vorher ein Backup. Das Schema wird beim Start automatisch ergänzt (nur Tabellen und Spalten kommen hinzu).
+**Updates:** `docker compose pull && docker compose up -d`, vorher ein Backup ([Betrieb](../docs/hosting/betrieb.md)). Das Schema wird beim Start automatisch ergänzt (nur Tabellen und Spalten kommen hinzu).
 Dependabot (`.github/dependabot.yml`) schlägt wöchentlich Aktualisierungen vor; Pull-Requests mit `gradle test` und `python3 e2e/security_e2e.py` prüfen.
-Das Basis-Image (`eclipse-temurin`, `postgres:16`) regelmäßig neu ziehen (`docker compose pull && docker compose up -d --build`).
 
 **Firebase (optional):** Den Android-API-Schlüssel in der Google-Cloud-Konsole (APIs & Dienste > Anmeldedaten) auf das Paket `de.nicgeon.couplesapp` und den SHA-1-Fingerabdruck
 des Release-Zertifikats beschränken; die Dienstkonto-Datei bekommt nur die Rolle „Firebase Cloud Messaging API Admin“.

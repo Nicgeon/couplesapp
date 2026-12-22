@@ -323,7 +323,7 @@ private fun PartnerStep(
             code != null -> t(R.string.onboarding_later_continue)
             else -> t(R.string.onboarding_link_later)
         },
-        onPrimary = leave, onSkip = leave, onBack = onBack?.let { { viewModel.goToOnboardingStep(it) } }
+        quietPrimary = partner == null, onPrimary = leave, onSkip = leave, onBack = onBack?.let { { viewModel.goToOnboardingStep(it) } }
     ) { PartnerBody(state, actions) }
 }
 

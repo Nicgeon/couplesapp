@@ -119,10 +119,12 @@ class OnboardingRenderTest : RenderTestBase() {
 
     // 6
     private fun partner(n: String, dark: Boolean, state: PartnerStepState, primary: String, lang: String = "de") = page(n, dark, lang, 1010) {
-        OnboardingShell(6 to 10, t(R.string.onboarding_partner_title), t(R.string.onboarding_partner_sub), primary, {}, {}, onBack = {}) { PartnerBody(state, noPartner) }
+        OnboardingShell(6 to 10, t(R.string.onboarding_partner_title), t(R.string.onboarding_partner_sub), primary, {}, {}, onBack = {}, quietPrimary = state.partner == null) { PartnerBody(state, noPartner) }
     }
     @Test fun partnerChooseLight() = partner("onb6_partner_light", false, PartnerStepState("Anna"), "Später verknüpfen")
     @Test fun partnerChooseDark() = partner("onb6_partner_dark", true, PartnerStepState("Anna"), "Später verknüpfen")
+    @Test fun partnerTypedLight() = partner("onb6_partner_typed_light", false, PartnerStepState("Anna", joinInput = "K7M2QX"), "Später verknüpfen")
+    @Test fun partnerTypedDark() = partner("onb6_partner_typed_dark", true, PartnerStepState("Anna", joinInput = "K7M2QX"), "Später verknüpfen")
     @Test fun partnerChooseEnglish() = partner("onb6_partner_en", false, PartnerStepState("Anna"), "Link later", "en")
     @Test fun partnerCodeLight() = partner("onb6_code_light", false, PartnerStepState("Anna", code = "K7M2QX", validUntil = "19:32"), "Später weiter")
     @Test fun partnerCodeDark() = partner("onb6_code_dark", true, PartnerStepState("Anna", code = "K7M2QX", validUntil = "19:32"), "Später weiter")
@@ -227,7 +229,7 @@ class OnboardingTallRenderTest : RenderTestBase() {
     @Test fun lookEnglish() = look("onb4_look_tall_en", false, "en")
 
     private fun partner(n: String, dark: Boolean, state: PartnerStepState, primary: String, lang: String = "de") = page(n, dark, lang) {
-        OnboardingShell(6 to 10, t(R.string.onboarding_partner_title), t(R.string.onboarding_partner_sub), primary, {}, {}, onBack = {}) { PartnerBody(state, noPartner) }
+        OnboardingShell(6 to 10, t(R.string.onboarding_partner_title), t(R.string.onboarding_partner_sub), primary, {}, {}, onBack = {}, quietPrimary = state.partner == null) { PartnerBody(state, noPartner) }
     }
     @Test fun partnerChooseLight() = partner("onb6_partner_tall_light", false, PartnerStepState("Anna"), "Später verknüpfen")
     @Test fun partnerChooseDark() = partner("onb6_partner_tall_dark", true, PartnerStepState("Anna", message = "Fehler: Code ungültig"), "Später verknüpfen")
@@ -249,7 +251,7 @@ class OnboardingNarrowRenderTest : RenderTestBase() {
         }
     }
     @Test fun partnerNarrow() = page("onb6_partner_narrow") {
-        OnboardingShell(6 to 10, t(R.string.onboarding_partner_title), t(R.string.onboarding_partner_sub), "Später verknüpfen", {}, {}, onBack = {}) {
+        OnboardingShell(6 to 10, t(R.string.onboarding_partner_title), t(R.string.onboarding_partner_sub), "Später verknüpfen", {}, {}, onBack = {}, quietPrimary = true) {
             PartnerBody(PartnerStepState("Anna"), PartnerStepActions({}, {}, {}, {}, {}, {}))
         }
     }

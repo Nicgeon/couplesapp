@@ -14,7 +14,8 @@ Für alle, die die App einfach benutzen wollen. Den Server betreibt entweder jem
 
 1. Die neueste **stabile** `CouplesApp-<Version>.apk` aus den [Releases](https://github.com/Nicgeon/couplesapp/releases) laden (die oberste ohne Kennzeichen „Pre-release“, siehe [Versionen](../versionen.md)). Daneben liegt die `.sha256`-Datei mit der Prüfsumme, falls du die Datei prüfen willst.
 2. Die Datei öffnen und installieren. Beim ersten Mal fragt Android, ob der Browser oder die Dateien-App Apps installieren darf („Aus unbekannten Quellen installieren“): einmalig erlauben.
-3. Die App starten.
+3. Meldet sich **Google Play Protect** mit „App-Scan empfohlen“, tippe auf **App scannen** und danach auf **Installieren**. Google kennt Apps von außerhalb des Play Stores nicht und prüft sie deshalb; das kann bei jeder neuen Version wieder kommen.
+4. Die App starten.
 
 ## Konto anlegen und Rundgang
 

@@ -35,6 +35,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import de.nicgeon.couplesapp.core.ui.tonalButtonColors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -135,7 +136,7 @@ internal fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChec
 internal fun PillButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, tonal: Boolean = false, onClick: () -> Unit) {
     // Mindesthöhe statt fester Höhe: bei großer Systemschrift bricht der Text um und der Knopf wächst mit, statt ihn abzuschneiden
     val m = modifier.fillMaxWidth().heightIn(min = 52.dp)
-    if (tonal) FilledTonalButton(onClick = onClick, enabled = enabled, shape = CircleShape, modifier = m) { Text(label, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+    if (tonal) FilledTonalButton(onClick = onClick, enabled = enabled, shape = CircleShape, colors = tonalButtonColors(), modifier = m) { Text(label, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
     else Button(onClick = onClick, enabled = enabled, shape = CircleShape, modifier = m) { Text(label, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
 }
 
@@ -327,7 +328,8 @@ internal fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?
     val scope = rememberCoroutineScope()
     val store = remember { NotifStore(context.applicationContext) }
     var prefs by remember { mutableStateOf(PushPrefs()) }
-    var fcmOffered by remember { mutableStateOf(false) }
+    // null: noch nicht gefragt oder die App kann FCM gar nicht; false: die App könnte, der Server bietet es nicht an
+    var fcmOffered by remember { mutableStateOf<Boolean?>(null) }
     var status by remember { mutableStateOf("") }
     var distributor by remember { mutableStateOf<String?>(null) }
     var canPost by remember { mutableStateOf(Notifier.canPost(context)) }
@@ -354,7 +356,7 @@ internal fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?
         // Google-Weg nur anbieten, wenn Firebase konfiguriert ist, Play-Dienste da sind und das Couples-Backend FCM kann
         // (von dort kommen Stimmung, Quiz, Haustier …; BonBon allein genügt nicht)
         if (PushManager.isFcmUsable(context)) {
-            fcmOffered = viewModel.token?.let { viewModel.apiClient.pushFcmAvailable(it) } == true
+            fcmOffered = viewModel.token?.let { viewModel.apiClient.pushFcmAvailable(it) }
         }
     }
 
@@ -443,7 +445,7 @@ internal fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?
     SettingsCard {
         Text(t(R.string.account_live_meldungen), style = MaterialTheme.typography.titleMedium)
         Text(
-            t(R.string.account_wie_sollen_meldungen_deines_partners) +
+            t(R.string.account_wie_sollen_meldungen_deines_partners).trim() + " " +
                 t(R.string.account_du_entscheidest_selbst_ohne_auswahl),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -453,11 +455,17 @@ internal fun PushProviderCard(viewModel: AppViewModel, partner: PartnerResponse?
             t(R.string.account_unabhaengig_von_google_ueber_eine),
             prefs.provider == PushProvider.UNIFIEDPUSH
         ) { choose(PushProvider.UNIFIEDPUSH) }
-        if (fcmOffered || prefs.provider == PushProvider.FCM) {
+        if (fcmOffered == true || prefs.provider == PushProvider.FCM) {
             PushChoice(t(R.string.account_google_fcm), t(R.string.account_ueber_google_dienste_ohne_zusatz), prefs.provider == PushProvider.FCM) { choose(PushProvider.FCM) }
             // Beim Google-Weg sieht Google, was in der Meldung steht: der Name und das Gefühl (freie Texte nie)
             Text(
                 t(R.string.notif_google_sees_names),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else if (fcmOffered == false) {
+            // Sagen, warum der Google-Weg fehlt, statt ihn stumm wegzulassen
+            Text(
+                t(R.string.push_dieser_server_bietet_google_meldunge),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -689,7 +697,7 @@ internal fun AppearancePage(viewModel: AppViewModel, onBack: () -> Unit) {
                     )
                 }
                 Spacer(Modifier.width(14.dp))
-                FilledTonalButton(onClick = { viewModel.showAllTags() }, enabled = hidden > 0, shape = CircleShape, modifier = Modifier.heightIn(min = 48.dp)) {
+                FilledTonalButton(onClick = { viewModel.showAllTags() }, enabled = hidden > 0, shape = CircleShape, colors = tonalButtonColors(), modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(t(R.string.account_tags_again_button))
                 }
             }

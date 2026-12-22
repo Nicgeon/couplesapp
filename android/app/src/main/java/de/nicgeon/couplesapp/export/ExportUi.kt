@@ -41,6 +41,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import de.nicgeon.couplesapp.core.ui.tonalButtonColors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -135,7 +136,7 @@ private fun BigButton(label: String, icon: ImageVector?, enabled: Boolean = true
         if (icon != null) { Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp)); Spacer(Modifier.size(9.dp)) }
         Text(label, fontWeight = FontWeight.Bold)
     }
-    if (tonal) FilledTonalButton(onClick = onClick, enabled = enabled, shape = CircleShape, modifier = m) { content() }
+    if (tonal) FilledTonalButton(onClick = onClick, enabled = enabled, shape = CircleShape, colors = tonalButtonColors(), modifier = m) { content() }
     else Button(onClick = onClick, enabled = enabled, shape = CircleShape, modifier = m) { content() }
 }
 

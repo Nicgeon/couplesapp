@@ -194,10 +194,12 @@ fun PartnerBody(state: PartnerStepState, actions: PartnerStepActions) {
             }
         }
         else -> {
+            // Die volle Hauptfarbe trägt immer das, was gerade dran ist: erst das Erzeugen, mit einem eingegebenen Code das Verbinden
+            val hasCode = state.joinInput.isNotBlank()
             SettingsCard {
                 Text(t(R.string.onboarding_invite_title), style = MaterialTheme.typography.titleMedium)
                 Text(t(R.string.onboarding_invite_text), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-                PillButton(t(R.string.pairing_einladungscode_erzeugen), enabled = !state.busy, onClick = actions.onInvite)
+                PillButton(t(R.string.pairing_einladungscode_erzeugen), tonal = hasCode, enabled = !state.busy, onClick = actions.onInvite)
             }
             Text(t(R.string.pairing_oder), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             SettingsCard {
@@ -210,7 +212,7 @@ fun PartnerBody(state: PartnerStepState, actions: PartnerStepActions) {
                     shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth()
                 )
-                PillButton(t(R.string.pairing_mit_partner_verbinden), tonal = true, enabled = !state.busy && state.joinInput.isNotBlank(), onClick = actions.onJoin)
+                PillButton(t(R.string.pairing_mit_partner_verbinden), tonal = !hasCode, enabled = !state.busy && hasCode, onClick = actions.onJoin)
             }
         }
     }

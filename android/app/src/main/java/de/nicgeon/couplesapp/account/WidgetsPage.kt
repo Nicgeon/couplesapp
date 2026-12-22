@@ -18,6 +18,7 @@ import de.nicgeon.couplesapp.core.theme.CouplesTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.FilledTonalButton
+import de.nicgeon.couplesapp.core.ui.tonalButtonColors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -74,6 +75,7 @@ internal fun WidgetsPage(onBack: () -> Unit) {
                         Text(kind.label, style = MaterialTheme.typography.titleMedium)
                         Text(kind.sizes, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         FilledTonalButton(
+                            colors = tonalButtonColors(),
                             onClick = { scope.launch { pinWidget(context, kind.receiver, kind.widget()) } },
                             modifier = Modifier.padding(top = 6.dp).heightIn(min = 48.dp).semantics { contentDescription = t(R.string.widget_add_a11y, kind.label) }
                         ) {

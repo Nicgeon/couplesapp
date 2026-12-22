@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,6 +49,8 @@ import de.nicgeon.couplesapp.core.i18n.t
  * Rahmen jedes Schritts der Einrichtung (Entwurf „Einrichtung“): oben Zurück, „Schritt N von M“ und Überspringen, darunter die Punkte,
  * dann Titel und Inhalt (scrollt), unten fest der Weiter-Knopf. Nichts bewegt sich: die Punkte springen, sie blenden nicht über.
  *
+ * [quietPrimary] macht den unteren Knopf leise (nur Rand): für „Später …“, wenn die eigentliche Handlung im Inhalt steht, sonst tippt man beim Überfliegen daneben.
+ *
  * [position] ist (Schritt, Gesamt) im Rundgang, sonst null: dann steht [label] oben (zum Beispiel „Neues Gerät“) oder nichts.
  */
 @Composable
@@ -63,6 +66,7 @@ fun OnboardingShell(
     onBack: (() -> Unit)? = null,
     skipLabel: String = t(R.string.onboarding_skip),
     primaryEnabled: Boolean = true,
+    quietPrimary: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -101,7 +105,10 @@ fun OnboardingShell(
             Spacer(Modifier.height(8.dp))
         }
         Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp)) {
-            Button(onClick = onPrimary, enabled = primaryEnabled, shape = CircleShape, modifier = Modifier.fillMaxWidth().height(54.dp)) {
+            val big = Modifier.fillMaxWidth().height(54.dp)
+            if (quietPrimary) OutlinedButton(onClick = onPrimary, enabled = primaryEnabled, shape = CircleShape, modifier = big) {
+                Text(primaryLabel, style = MaterialTheme.typography.titleMedium)
+            } else Button(onClick = onPrimary, enabled = primaryEnabled, shape = CircleShape, modifier = big) {
                 Text(primaryLabel, style = MaterialTheme.typography.titleMedium)
             }
         }
@@ -113,7 +120,7 @@ fun OnboardingShell(
 private fun Dots(current: Int, total: Int) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().padding(top = 2.dp).clearAndSetSemantics { },
+        Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 10.dp).clearAndSetSemantics { },
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically
     ) {
         repeat(total) { i ->

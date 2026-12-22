@@ -43,7 +43,7 @@ jobs:
       # Der Gradle-Daemon braucht JDK 25 (android/gradle/gradle-daemon-jvm.properties)
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: 25 }
-      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Tests, Debug-Build, Release-Build (R8, unsigniert) und Lint
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintRelease
@@ -80,7 +80,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: 17 }
       # Wie im Dockerfile: Gradle 9.9 (das Backend hat keinen Wrapper)
-      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with: { gradle-version: "9.9.2" }
       - name: Tests
         # Mit der Datenbank des Dienstes laufen auch die Tests, die Postgres brauchen (Countdown-Tick, Aufräumen getrennter Paare)

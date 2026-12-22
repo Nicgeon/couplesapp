@@ -22,7 +22,7 @@ Projektsprache ist Deutsch (UI-Texte, Kommentare, Commits, Doku, Gespräch mit d
 
 ## Befehle
 
-Android (`cd android`; Gradle-Wrapper 9.6, AGP 9.3, Kotlin 2.2):
+Android (`cd android`; Gradle-Wrapper 9.9, AGP 9.5, Kotlin 2.2):
 
 ```bash
 ./gradlew :app:testDebugUnitTest                            # JVM-Unit-Tests, kein Emulator nötig

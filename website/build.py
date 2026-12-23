@@ -71,6 +71,7 @@ CSS = """
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:80px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.7 var(--body);-webkit-font-smoothing:antialiased}
+img{max-width:100%;height:auto}
 a{color:var(--lilac);text-decoration:none}
 a:hover{text-decoration:underline}
 /* Kopfzeile */

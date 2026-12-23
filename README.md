@@ -4,6 +4,8 @@
 
 Eine kleine, ruhige Android-App für zwei: Ihr teilt eure Stimmung, beantwortet die Frage des Tages, spielt Quizze und Minispiele, pflegt ein Haustier und eine Pflanze, sammelt Erinnerungen und zählt die Tage bis zum nächsten gemeinsamen Termin. Die Startseite ist ein gezeichnetes Wohnzimmer mit einer Küche nebenan; jedes Möbelstück ist eine Funktion. Den Server betreibt ihr selbst.
 
+**Website:** <https://nicgeon.github.io/couplesapp/> · **Dokumentation:** <https://nicgeon.github.io/couplesapp/docs/>
+
 <p align="center">
   <img src="docs/images/wohnzimmer.png" width="200" alt="Startseite als Wohnzimmer im hellen Thema: Lampen für die Stimmung, Bilderrahmen, Kalender, Regal, Sessel mit Katze und Sparschwein">
   <img src="docs/images/kueche-dunkel.png" width="200" alt="Die Küche im dunklen Thema: Kühlschrank mit der Frage des Tages, Pinnwand, Dankbarkeitsglas, Ideenglas und Küchentisch mit Spielbrett">

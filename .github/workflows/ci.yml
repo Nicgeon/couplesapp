@@ -20,9 +20,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "docs/**", "branding/**", "licenses/**"]
+    paths-ignore: ["**.md", "docs/**", "branding/**", "licenses/**", "website/**", ".github/workflows/pages.yml"]
   pull_request:
-    paths-ignore: ["**.md", "docs/**", "branding/**", "licenses/**"]
+    paths-ignore: ["**.md", "docs/**", "branding/**", "licenses/**", "website/**", ".github/workflows/pages.yml"]
 
 permissions:
   contents: read

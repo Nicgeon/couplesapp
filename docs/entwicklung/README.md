@@ -33,6 +33,10 @@ Die Firebase-Konfiguration (`android/app/google-services.json`) liegt nicht im R
 
 `.github/workflows/ci.yml` prüft App-Tests, Debug- und Release-Build mit R8, Lint, Backend-Tests und die e2e-Skripte gegen Postgres. Sie läuft bei jedem Push auf `main` und jedem Pull-Request (reine Doku-Änderungen ausgenommen) und als erster Schritt eines Releases. Die Befehle für die lokale Prüfung stehen in `CLAUDE.md`.
 
+## Website
+
+Die öffentliche Website (Landingpage und diese Doku) entsteht aus den Markdown-Dateien: `website/build.py` rendert sie im Dämmerlicht-Stil nach `_site/`, der Workflow `.github/workflows/pages.yml` veröffentlicht sie bei jedem Push auf GitHub Pages. Eine Änderung an einer `.md`-Datei erscheint so von selbst auf der Website. Lokal ansehen: `pip install markdown && python3 website/build.py`, dann `_site/` mit einem Webserver öffnen (z. B. `python3 -m http.server -d _site`).
+
 ## Eine eigene App-Version bauen
 
 Die fertige App verbindet sich mit jedem Server (sie fragt beim ersten Start nach der Adresse). Einen eigenen Build brauchst du nur, wenn ihr den **Google-Weg (FCM) mit eurem eigenen Firebase-Projekt** wollt: Die `google-services.json` gehört in die App, und der Dienstkonto-Schlüssel des Servers muss zum **selben Projekt** gehören ([Konfiguration](../hosting/konfiguration.md#live-meldungen)).

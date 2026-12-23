@@ -72,3 +72,7 @@ service-account*.json
 
 # APK und Prüfsumme, die der Release-Job ins Server-Image legt
 backend/app-dist/*.sha256
+
+# Gebaute Website (GitHub Pages baut sie im Workflow)
+/_site/
+website/__pycache__/

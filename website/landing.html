@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="CouplesApp — eine ruhige Android-App für zwei. Teilt Stimmung, Frage des Tages, Haustier, Minispiele und Erinnerungen. Open Source, selbst gehostet.">
+<title>CouplesApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+/* Layout: ein Dämmerlicht-Poster — glühender Hero mit dem Zwei-Lampen-Logo, darunter ruhige Bänder mit Funktionen, Screenshots und dem Weg zum eigenen Server. */
+:root{
+  color-scheme: dark;
+  --bg:#17112e; --bg2:#201646;
+  --ink:#f6efe2; --muted:#c9bfe6; --faint:#9a8fc4;
+  --honey:#f2b75b; --rose:#f28ba8; --lilac:#b79cff; --cream:#fff3d0;
+  --card:#211a44; --card2:#2a2152; --line:#392f66; --violet:#2e2160;
+  --display:"Bricolage Grotesque",system-ui,sans-serif;
+  --body:"Figtree",system-ui,sans-serif;
+  --hand:"Caveat",ui-rounded,cursive;
+  --wrap:1180px;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--body);overflow-x:clip;-webkit-font-smoothing:antialiased}
+.band{padding-block:clamp(56px,8vw,112px);padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.wrap{max-width:var(--wrap);margin:0 auto}
+h1,h2,h3{font-family:var(--display);line-height:1.04;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:clamp(28px,4.2vw,44px);font-weight:700}
+p{margin:0}
+a{color:inherit}
+.hand{font-family:var(--hand);font-weight:600;color:var(--honey);font-size:clamp(22px,3vw,30px);line-height:1}
+.eyebrow{font:600 13px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+
+/* ---- Kopfzeile ---- */
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;backdrop-filter:blur(12px);background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--bg)}
+.nav{max-width:var(--wrap);margin:0 auto;display:flex;align-items:center;gap:16px;padding:13px max(20px,env(safe-area-inset-left,0px))}
+.brand{display:flex;align-items:center;gap:11px;font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.02em}
+.brand svg{width:30px;height:30px;flex:none}
+.nav .spacer{flex:1}
+.nav a.navlink{color:var(--muted);text-decoration:none;font-weight:500;font-size:15px}
+.nav a.navlink:hover{color:var(--ink)}
+@media(max-width:720px){.nav a.navlink{display:none}}
+.btn{display:inline-flex;align-items:center;gap:9px;border-radius:999px;padding:13px 22px;font:600 15px/1 var(--body);text-decoration:none;border:1px solid transparent;cursor:pointer;transition:transform .15s ease,background .15s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn-primary{background:linear-gradient(180deg,#ffd27a,var(--honey));color:#2a1a05;box-shadow:0 8px 28px -10px rgba(242,183,91,.6)}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn-ghost:hover{border-color:var(--lilac);background:color-mix(in srgb,var(--lilac) 12%,transparent)}
+.btn-sm{padding:10px 18px;font-size:14px}
+
+/* ---- Hero ---- */
+.hero{position:relative;overflow:hidden;margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(48px,7vw,92px));padding-bottom:clamp(40px,6vw,80px);
+  background:radial-gradient(120% 95% at 50% -8%,#4a358f 0%,#2a1f57 48%,var(--bg) 100%)}
+.hero-glow{position:absolute;left:50%;top:-14%;width:min(760px,120%);aspect-ratio:1;transform:translateX(-50%);
+  background:radial-gradient(circle,rgba(255,222,150,.20),rgba(242,139,168,.10) 40%,transparent 66%);pointer-events:none}
+.hero .wrap{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(28px,5vw,64px);align-items:center;
+  padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr;text-align:center;justify-items:center}}
+.hero-logo{width:clamp(96px,16vw,132px);height:auto;margin-bottom:22px}
+.hero h1{font-size:clamp(42px,7.2vw,78px);font-weight:800;margin:6px 0 0}
+.hero h1 .warm{background:linear-gradient(100deg,var(--honey),var(--rose));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{color:var(--muted);font-size:clamp(17px,2.1vw,21px);max-width:34ch;margin:22px 0 0}
+@media(max-width:860px){.hero .lead{margin-inline:auto}}
+.hero-cta{display:flex;flex-wrap:wrap;gap:13px;margin-top:30px}
+@media(max-width:860px){.hero-cta{justify-content:center}}
+.hero-note{margin-top:18px;color:var(--faint);font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+@media(max-width:860px){.hero-note{justify-content:center}}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--faint);display:inline-block}
+
+/* Telefon im Hero */
+.phone{position:relative;width:min(300px,78vw);margin:0 auto;filter:drop-shadow(0 40px 60px rgba(0,0,0,.5))}
+.phone img{display:block;width:100%;border-radius:34px;border:1px solid var(--line)}
+.phone::after{content:"";position:absolute;inset:-40px -30px;z-index:-1;background:radial-gradient(circle at 50% 35%,rgba(183,156,255,.22),transparent 60%)}
+
+/* ---- Streifen mit Kennzahlen ---- */
+.ticker{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px;color:var(--muted);font-size:14.5px;font-weight:500;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding-block:18px}
+.ticker b{color:var(--ink);font-weight:600}
+.ticker .chip{display:inline-flex;align-items:center;gap:7px}
+
+/* ---- Abschnittstitel ---- */
+.sec-head{max-width:720px;margin-bottom:clamp(28px,4vw,46px)}
+.sec-head h2{margin-top:10px}
+.sec-head p{color:var(--muted);margin-top:14px;font-size:18px}
+
+/* ---- Funktionskarten ---- */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;padding:24px}
+.card .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;margin-bottom:15px}
+.card h3{font-size:19px;font-weight:700}
+.card p{color:var(--muted);margin-top:8px;font-size:15.5px;line-height:1.55}
+.ic svg{width:22px;height:22px}
+
+/* ---- Galerie ---- */
+.gallery{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 0 18px;scrollbar-width:none}
+.gallery::-webkit-scrollbar{display:none}
+.shot{scroll-snap-align:center;flex:none;width:248px}
+.shot img{width:100%;border-radius:26px;border:1px solid var(--line);display:block;box-shadow:0 24px 44px -24px rgba(0,0,0,.7)}
+.shot figcaption{color:var(--faint);font-size:14px;margin-top:12px;text-align:center}
+.gallery-nav{display:flex;gap:10px;margin-top:8px}
+.gallery-nav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:18px}
+.gallery-nav button:hover{border-color:var(--lilac)}
+
+/* ---- Forschung / zwei Spalten ---- */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,60px);align-items:center}
+@media(max-width:860px){.split{grid-template-columns:1fr}}
+.pillars{display:flex;flex-direction:column;gap:14px;margin-top:8px}
+.pillar{display:flex;gap:14px;align-items:flex-start}
+.pillar .b{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--lilac) 16%,transparent);color:var(--lilac)}
+.pillar h3{font-size:17px;font-weight:700;font-family:var(--body)}
+.pillar p{color:var(--muted);font-size:15px;margin-top:3px}
+
+/* ---- Datenschutz-Band ---- */
+.privacy{background:
+  radial-gradient(90% 120% at 100% 0,rgba(242,139,168,.10),transparent 55%),
+  radial-gradient(90% 120% at 0 100%,rgba(242,183,91,.10),transparent 55%),
+  var(--bg2);border-block:1px solid var(--line)}
+.privacy .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:8px}
+@media(max-width:760px){.privacy .grid3{grid-template-columns:1fr}}
+.pc{display:flex;gap:13px;align-items:flex-start}
+.pc svg{width:24px;height:24px;flex:none;color:var(--honey);margin-top:2px}
+.pc h3{font:700 17px/1.2 var(--body)}
+.pc p{color:var(--muted);font-size:15px;margin-top:4px}
+
+/* ---- Hosting ---- */
+.host{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,48px);align-items:center}
+@media(max-width:860px){.host{grid-template-columns:1fr}}
+.code{background:#120d26;border:1px solid var(--line);border-radius:18px;padding:20px 22px;overflow-x:auto;white-space:pre;
+  font:13.5px/1.8 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#d7cffa}
+.code .c{color:var(--faint)}
+.code .k{color:var(--honey)}
+.steps{counter-reset:s;display:flex;flex-direction:column;gap:18px;margin-top:6px}
+.step{display:flex;gap:14px}
+.step::before{counter-increment:s;content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;
+  background:color-mix(in srgb,var(--honey) 18%,transparent);color:var(--honey);font-weight:700;display:grid;place-items:center;font-size:15px}
+.step h3{font:700 17px/1.3 var(--body)}
+.step p{color:var(--muted);font-size:15px;margin-top:2px}
+
+/* ---- Schlussaufruf ---- */
+.cta-final{text-align:center}
+.cta-final .halo{position:relative;display:inline-block;margin-bottom:8px}
+.cta-final h2{font-size:clamp(30px,5vw,52px);font-weight:800;margin-top:14px}
+.cta-final p{color:var(--muted);max-width:46ch;margin:16px auto 0}
+.cta-final .hero-cta{justify-content:center;margin-top:28px}
+
+/* ---- Fußzeile ---- */
+footer{border-top:1px solid var(--line);padding-block:40px;color:var(--faint);font-size:14.5px}
+.foot{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center}
+.foot .spacer{flex:1}
+footer a{color:var(--muted);text-decoration:none}
+footer a:hover{color:var(--ink);text-decoration:underline}
+.foot-links{display:flex;flex-wrap:wrap;gap:16px 22px}
+.vibe{margin-top:22px;padding-top:20px;border-top:1px solid var(--line);color:var(--faint);font-size:13.5px;max-width:70ch;line-height:1.6}
+
+@media(prefers-reduced-motion:no-preference){
+  .float{animation:float 7s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+}
+:focus-visible{outline:2px solid var(--lilac);outline-offset:3px;border-radius:6px}
+</style>
+</head>
+<body>
+<!-- Zwei-Lampen-Logo als wiederverwendbares Symbol (aus dem App-Symbol) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="lamps" viewBox="0 0 108 108">
+    <g transform="rotate(-7 36 20)"><line x1="36" y1="20" x2="36" y2="39" stroke="#b79cff" stroke-width="1.6" stroke-linecap="round"/>
+      <g transform="translate(36,38) scale(0.3158)">
+        <path d="M-9 54 L9 54 L42 104 L-42 104Z" fill="#f2b75b" opacity=".16"/>
+        <path d="M-38 42 Q-38 2 0 0 Q38 2 38 42 Z" fill="#f2b75b"/>
+        <path d="M-26 34 Q-24 12 -4 6" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" opacity=".4"/>
+        <ellipse cx="0" cy="42" rx="38" ry="5.5" fill="#fff3d0"/><circle cx="0" cy="49" r="8.5" fill="#fff3d0"/>
+      </g></g>
+    <g transform="rotate(7 72 20)"><line x1="72" y1="20" x2="72" y2="39" stroke="#b79cff" stroke-width="1.6" stroke-linecap="round"/>
+      <g transform="translate(72,38) scale(0.3158)">
+        <path d="M-9 54 L9 54 L42 104 L-42 104Z" fill="#f28ba8" opacity=".16"/>
+        <path d="M-38 42 Q-38 2 0 0 Q38 2 38 42 Z" fill="#f28ba8"/>
+        <path d="M-26 34 Q-24 12 -4 6" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" opacity=".4"/>
+        <ellipse cx="0" cy="42" rx="38" ry="5.5" fill="#fff3d0"/><circle cx="0" cy="49" r="8.5" fill="#fff3d0"/>
+      </g></g>
+    <path transform="translate(54,70) scale(0.4444)" d="M0 12 C-18 0 -18 -14 -8 -15 C-3.5 -15.4 -1 -13 0 -10.5 C1 -13 3.5 -15.4 8 -15 C18 -14 18 0 0 12Z" fill="#ffd9b0"/>
+  </symbol>
+</svg>
+
+<header>
+  <nav class="nav">
+    <span class="brand"><svg aria-hidden="true"><use href="#lamps"/></svg>CouplesApp</span>
+    <span class="spacer"></span>
+    <a class="navlink" href="#funktionen">Funktionen</a>
+    <a class="navlink" href="#einblick">Einblick</a>
+    <a class="navlink" href="#eigener-server">Eigener Server</a>
+    <a class="navlink" href="docs/">Doku</a>
+    <a class="navlink" href="https://github.com/Nicgeon/couplesapp" target="_blank" rel="noopener">GitHub</a>
+    <a class="btn btn-primary btn-sm" href="https://github.com/Nicgeon/couplesapp/releases/latest" target="_blank" rel="noopener">Laden</a>
+  </nav>
+</header>
+
+<section class="hero band" style="padding-block:0">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <div>
+      <svg class="hero-logo" viewBox="0 0 108 108" aria-label="CouplesApp Logo: zwei Lampen, deren Licht sich in einem Herz trifft"><use href="#lamps"/></svg>
+      <p class="hand">Ihr Licht trifft sich in einem Herz</p>
+      <h1>Eine ruhige App <span class="warm">für zwei.</span></h1>
+      <p class="lead">Teilt eure Stimmung, beantwortet die Frage des Tages, pflegt ein Haustier und zählt die Tage bis zum nächsten gemeinsamen Termin. Kein Feed, keine Likes, keine Werbung.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="https://github.com/Nicgeon/couplesapp/releases/latest" target="_blank" rel="noopener">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M5 21h14"/></svg>
+          App laden
+        </a>
+        <a class="btn btn-ghost" href="#eigener-server">Eigenen Server betreiben</a>
+      </div>
+      <p class="hero-note"><span>Android 8+</span><span class="dot"></span><span>Deutsch &amp; Englisch</span><span class="dot"></span><span>Open Source, kostenlos</span></p>
+    </div>
+    <div class="phone float">
+      <img src="img/wohnzimmer.png" width="390" height="844" alt="Die Startseite der App als gezeichnetes Wohnzimmer im Dämmerlicht: zwei Lampen für die Stimmung, Bilderrahmen, Kalender, Regal, ein Sessel mit Katze und ein Sparschwein.">
+    </div>
+  </div>
+</section>
+
+<div class="ticker">
+  <span class="chip">🏠 <b>Wohnzimmer &amp; Küche</b> als Startseite</span>
+  <span class="chip"><b>43</b> Gefühle</span>
+  <span class="chip"><b>8</b> Minispiele</span>
+  <span class="chip"><b>8</b> Widgets</span>
+  <span class="chip">🔒 <b>Eigener Server</b></span>
+</div>
+
+<section class="band" id="funktionen">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">Der Alltag in der App</span>
+      <h2>Kleine Zeichen, die ankommen</h2>
+      <p>Jedes Möbelstück im Zuhause ist eine Funktion. Was ihr tut, sieht die andere Person sofort — als Lampe im Zimmer, als sanfte Meldung, nie als Zahl im Wettbewerb.</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="ic" style="background:color-mix(in srgb,var(--honey) 18%,transparent);color:var(--honey)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10c.7.7 1 1.3 1 2h6c0-.7.3-1.3 1-2a6 6 0 0 0-4-10Z"/></svg></div>
+        <h3>Stimmung teilen</h3>
+        <p>Wähle eines von 43 Gefühlen. Beim anderen leuchtet die Lampe im Zuhause im passenden Ton — und bei stillen Gefühlen fragt die App behutsam nach, was gerade hilft.</p>
+      </div>
+      <div class="card">
+        <div class="ic" style="background:color-mix(in srgb,var(--rose) 18%,transparent);color:var(--rose)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></div>
+        <h3>Frage des Tages</h3>
+        <p>Jeden Morgen eine neue Frage. Die Antwort der anderen Person seht ihr erst, wenn ihr selbst geantwortet habt. Manche Frage kommt Monate später zurück — damals und heute nebeneinander.</p>
+      </div>
+      <div class="card">
+        <div class="ic" style="background:color-mix(in srgb,var(--lilac) 18%,transparent);color:var(--lilac)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="7"/><path d="M8 9h.01M16 9h.01M9 13c.8.7 1.9 1 3 1s2.2-.3 3-1"/></svg></div>
+        <h3>Haustier &amp; Pflanze</h3>
+        <p>Ein Haustier, das als Baby zu euch kommt und mitwächst, und eine Pflanze, die blüht, solange ihr jeden Tag eine gemeinsame Sache tut. Gepflegt wird zu zweit.</p>
+      </div>
+      <div class="card">
+        <div class="ic" style="background:color-mix(in srgb,var(--honey) 18%,transparent);color:var(--honey)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9v6M8 12H5M16 15l.01 0M19 12l.01 0M16 9l.01 0"/></svg></div>
+        <h3>Acht Minispiele</h3>
+        <p>Tic-Tac-Toe, Vier gewinnt, Memory, Schiffe versenken, Wörter-Duell, Zeichnen, Wahrheit oder Pflicht und „Wer kennt wen besser?“. Wettgeeifert wird nur hier.</p>
+      </div>
+      <div class="card">
+        <div class="ic" style="background:color-mix(in srgb,var(--rose) 18%,transparent);color:var(--rose)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="9" r="1.6"/><path d="M4 16l4.5-4 3 2.5L16 9l4 5"/></svg></div>
+        <h3>Erinnerungen</h3>
+        <p>Eure Fotos als Zeitleiste mit Meilensteinen, erlebten Träumen und Abenteuern. Dazu jeden Sonntag ein Wochenrückblick als Story und ein Brief, den ihr einander schreibt.</p>
+      </div>
+      <div class="card">
+        <div class="ic" style="background:color-mix(in srgb,var(--lilac) 18%,transparent);color:var(--lilac)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 7.6a5 5 0 0 0-8-1.3L12 7l-.8-.7a5 5 0 1 0-7 7L12 21l7.8-7.7a5 5 0 0 0 1-5.7Z"/></svg></div>
+        <h3>Füreinander da</h3>
+        <p>Berührungen über den Knopf in der Mitte, ein Dankbarkeitsglas, gute Nachrichten zum Mitfreuen und ruhige Hilfe, wenn es zwischen euch mal knirscht.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="einblick" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">Einblick</span>
+      <h2>Ein Zuhause im Dämmerlicht</h2>
+      <p>Die ganze App ist von Hand gezeichnet, in Hell und Dunkel. Wischt seitlich, um die Screenshots zu sehen.</p>
+    </div>
+    <div class="gallery" id="gallery" tabindex="0" aria-label="Screenshots der App, seitlich scrollbar">
+      <figure class="shot"><img src="img/wohnzimmer.png" width="390" height="844" alt="Wohnzimmer im hellen Thema mit Lampen, Rahmen, Kalender und Sessel."><figcaption>Das Wohnzimmer, hell</figcaption></figure>
+      <figure class="shot"><img src="img/kueche-dunkel.png" width="390" height="844" alt="Küche im dunklen Thema mit Kühlschrank, Pinnwand, Dankbarkeitsglas und Spielbrett."><figcaption>Die Küche, dunkel</figcaption></figure>
+      <figure class="shot"><img src="img/ihr-zwei.png" width="390" height="844" alt="Der Bereich „Ihr zwei“ mit Frage des Tages, Streak, Haustier und mehr."><figcaption>„Ihr zwei“</figcaption></figure>
+      <figure class="shot"><img src="img/minispiele-dunkel.png" width="390" height="844" alt="Minispiele im dunklen Thema als farbige Karten."><figcaption>Die Minispiele</figcaption></figure>
+    </div>
+    <div class="gallery-nav">
+      <button type="button" id="gprev" aria-label="Vorheriger Screenshot">‹</button>
+      <button type="button" id="gnext" aria-label="Nächster Screenshot">›</button>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow">Wofür die App da ist</span>
+      <h2 style="margin-top:10px">Gebaut nach dem, was Beziehungen trägt</h2>
+      <p style="color:var(--muted);margin-top:14px;font-size:17px">Keine Spielereien um ihrer selbst willen. Woran sich die App orientiert, stammt aus der Beziehungsforschung — und sie will euch ins echte Leben zurückbringen, nicht länger ans Handy binden.</p>
+      <a class="btn btn-ghost btn-sm" style="margin-top:22px" href="docs/forschung.html">Die Forschung dahinter</a>
+    </div>
+    <div class="pillars">
+      <div class="pillar"><span class="b"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h16M4 12l5-5M4 12l5 5"/></svg></span><div><h3>Aufeinander eingehen</h3><p>Eine Stimmung, eine Berührung, eine Antwort sind kleine Angebote. Die App macht das Senden leicht — und das Antworten genauso.</p></div></div>
+      <div class="pillar"><span class="b"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.3 3.6-5 8-5s8 1.7 8 5"/></svg></span><div><h3>Einander kennen</h3><p>Fragen und Quizze halten euer Bild voneinander aktuell. Menschen ändern sich — gut, mitzukommen.</p></div></div>
+      <div class="pillar"><span class="b"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/></svg></span><div><h3>Rituale</h3><p>Ein gemeinsamer Tag, der Wochenrückblick, der Jahrestag und die Erinnerungen machen aus zwei Menschen ein „Wir“.</p></div></div>
+      <div class="pillar"><span class="b"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18l-2 13H5L3 7Z"/><path d="M8 7a4 4 0 0 1 8 0"/></svg></span><div><h3>Neues zu zweit</h3><p>Abenteuer-Karten regen alle zwei Wochen zu etwas Neuem an — denn Langeweile schadet auf Dauer mehr als Streit.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="privacy band">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">Eure Daten gehören euch</span>
+      <h2>Keine Werbung. Keine Analyse. Euer Server.</h2>
+    </div>
+    <div class="grid3">
+      <div class="pc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3Z"/></svg><div><h3>Selbst gehostet</h3><p>Die Daten liegen auf einem Server, den ihr selbst betreibt — nicht bei einem Konzern. Fotos liegen verschlüsselt, Passwörter nur als Hash.</p></div></div>
+      <div class="pc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2M4 7h16M4 7v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7M9 12h6"/></svg><div><h3>Export &amp; Löschen</h3><p>Hol dir jederzeit alles als ZIP, oder lösch dein Konto samt Daten. Löst ihr das Paar auf, räumt der Server auch das Gemeinsame weg.</p></div></div>
+      <div class="pc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg><div><h3>Keine Tracker</h3><p>Keine Werbung, keine Analyse- oder Absturzberichts-Dienste. Live-Meldungen laufen über UnifiedPush oder Google und tragen nie freie Texte.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="eigener-server">
+  <div class="wrap host">
+    <div>
+      <span class="eyebrow">Für alle, die selbst hosten</span>
+      <h2 style="margin-top:10px">Der ganze Server in zwei Dateien</h2>
+      <p style="color:var(--muted);margin:14px 0 6px;font-size:17px">Kein Klonen, kein Bauen: eine Compose-Datei, eine <code>.env</code> mit drei Geheimnissen, ein Befehl. Dahinter ein Reverse-Proxy für HTTPS — fertig.</p>
+      <div class="steps">
+        <div class="step"><div><h3>Server vorbereiten</h3><p>Ein kleiner Linux-Rechner mit Docker und einer Domain mit HTTPS-Zertifikat genügt.</p></div></div>
+        <div class="step"><div><h3>Starten</h3><p>Das fertige Image aus der GitHub Container Registry ziehen und hochfahren.</p></div></div>
+        <div class="step"><div><h3>Verbinden</h3><p>In der App beim ersten Start die Adresse eures Servers eintragen, Konten anlegen, verknüpfen.</p></div></div>
+      </div>
+      <a class="btn btn-ghost btn-sm" style="margin-top:22px" href="docs/hosting/installation.html">Zur Anleitung</a>
+    </div>
+    <div>
+      <div class="code"><span class="c"># Server aufsetzen — ein leerer Ordner genügt</span>
+mkdir couplesapp &amp;&amp; cd couplesapp
+curl -fsSL <span class="k">…/docker-compose.example.yml</span> \
+  -o docker-compose.yml
+<span class="c"># drei Zufalls-Geheimnisse in die .env</span>
+for k in JWT_SECRET SECRETS_KEY DB_PASSWORD; do
+  echo "$k=$(openssl rand -hex 32)"; done > .env
+
+docker compose up -d</div>
+    </div>
+  </div>
+</section>
+
+<section class="band cta-final">
+  <div class="wrap">
+    <div class="halo"><svg width="88" height="88" viewBox="0 0 108 108" aria-hidden="true"><use href="#lamps"/></svg></div>
+    <h2>Fangt heute zu zweit an</h2>
+    <p>Ladet die App, verbindet euch mit einem Einladungscode, und lasst eure Lampen sich treffen. Ihr braucht zwei Android-Geräte und einen Server.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="https://github.com/Nicgeon/couplesapp/releases/latest" target="_blank" rel="noopener">App laden</a>
+      <a class="btn btn-ghost" href="https://github.com/Nicgeon/couplesapp" target="_blank" rel="noopener">Auf GitHub ansehen</a>
+    </div>
+  </div>
+</section>
+
+<footer class="band" style="padding-block:0">
+  <div class="wrap">
+    <div class="foot" style="padding-top:36px">
+      <span class="brand" style="font-size:18px"><svg aria-hidden="true"><use href="#lamps"/></svg>CouplesApp</span>
+      <span class="spacer"></span>
+      <nav class="foot-links">
+        <a href="https://github.com/Nicgeon/couplesapp/releases/latest" target="_blank" rel="noopener">Download</a>
+        <a href="docs/">Dokumentation</a>
+        <a href="docs/hosting/installation.html">Selbst hosten</a>
+        <a href="docs/datenschutz.html">Datenschutz</a>
+        <a href="https://github.com/Nicgeon/couplesapp" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+    <p class="vibe">CouplesApp ist ein quelloffenes Hobbyprojekt unter der MIT-Lizenz. Die App ist mit KI entstanden: Ideen und Entscheidungen von einem Menschen, der Code größtenteils von Claude Code. Automatische Tests prüfen sie vor jeder Version, eine unabhängige Sicherheitsprüfung gab es nicht. Ohne Gewähr — schau dir den Code an, bevor du ihm Wichtiges anvertraust.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const g=document.getElementById('gallery');
+  const step=()=>{const c=g.querySelector('.shot');return c?c.getBoundingClientRect().width+18:260;};
+  document.getElementById('gprev').addEventListener('click',()=>g.scrollBy({left:-step(),behavior:'smooth'}));
+  document.getElementById('gnext').addEventListener('click',()=>g.scrollBy({left:step(),behavior:'smooth'}));
+  g.addEventListener('keydown',e=>{
+    if(e.key==='ArrowLeft'){e.preventDefault();g.scrollBy({left:-step(),behavior:'smooth'});}
+    if(e.key==='ArrowRight'){e.preventDefault();g.scrollBy({left:step(),behavior:'smooth'});}
+  });
+}
+</script>
+</body>
+</html>

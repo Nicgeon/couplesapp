@@ -1958,6 +1958,7 @@
     <string name="games_draw_tool_eraser">Radierer</string>
     <string name="games_draw_tool_fill">Füllen</string>
     <string name="games_draw_clear_all">Alles löschen</string>
+    <string name="games_draw_undo">Rückgängig</string>
     <string name="games_draw_clear_title">Alles löschen?</string>
     <string name="games_draw_clear_text">Das ganze Blatt ist danach wieder leer.</string>
     <string name="games_draw_discard_title">Zeichnung verwerfen?</string>
@@ -2882,6 +2883,7 @@
     <string name="gesture_helps_tackle">Anpacken hilft</string>
     <string name="gesture_helps_rest">Ruhe hilft</string>
     <string name="gesture_answer_fine">Alles gut, danke</string>
+    <string name="gesture_answer_unsure">Ich weiß gerade selbst nicht</string>
     <string name="gesture_answer_tonight">Heute Abend</string>
     <string name="gesture_answer_call">Ruf mich kurz an</string>
     <string name="gesture_answer_thanks">Danke</string>

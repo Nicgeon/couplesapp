@@ -1958,6 +1958,7 @@
     <string name="games_draw_tool_eraser">Eraser</string>
     <string name="games_draw_tool_fill">Fill</string>
     <string name="games_draw_clear_all">Clear all</string>
+    <string name="games_draw_undo">Undo</string>
     <string name="games_draw_clear_title">Clear everything?</string>
     <string name="games_draw_clear_text">The whole sheet will be blank again.</string>
     <string name="games_draw_discard_title">Discard your drawing?</string>
@@ -2882,6 +2883,7 @@
     <string name="gesture_helps_tackle">Tackling it helps</string>
     <string name="gesture_helps_rest">Quiet helps</string>
     <string name="gesture_answer_fine">All good, thanks</string>
+    <string name="gesture_answer_unsure">I'm not sure yet</string>
     <string name="gesture_answer_tonight">Tonight</string>
     <string name="gesture_answer_call">Give me a quick call</string>
     <string name="gesture_answer_thanks">Thanks</string>

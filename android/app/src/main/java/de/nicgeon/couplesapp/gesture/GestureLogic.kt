@@ -17,6 +17,8 @@ object GestureLogic {
     /** Antworten auf „Erzähl mir davon“ (auf „Brauchst du was?“ die vier Dinge und „Alles gut, danke“). */
     val TELL_ANSWERS = listOf("tonight", "call", "thanks")
     const val FINE = "fine"
+    /** „Ich weiß gerade selbst nicht, was ich brauche“ — als Antwort auf „Brauchst du was?“, setzt keine Hilfe an der Lampe. */
+    const val UNSURE = "unsure"
     /** Reaktionen auf eine Antwort zur Frage des Tages: „Das wusste ich nicht“, Herz, „Erzähl mehr“. */
     val REACTIONS = listOf("new", "heart", "more")
 
@@ -24,7 +26,7 @@ object GestureLogic {
     fun offersHelp(moodId: String?): Boolean = moodFamilyOf(moodId).let { it == MoodFamily.QUIET || it == MoodFamily.TENSION }
 
     /** Die Antworten, die zu einer Geste passen. */
-    fun answersFor(kind: String): List<String> = if (kind == "need") HELPS + FINE else TELL_ANSWERS
+    fun answersFor(kind: String): List<String> = if (kind == "need") HELPS + listOf(UNSURE, FINE) else TELL_ANSWERS
 
     fun isHelp(key: String?): Boolean = key in HELPS
 
@@ -55,6 +57,7 @@ object GestureLogic {
     /** Text einer Antwort auf eine Geste (die vier Hilfen, „Alles gut, danke“, „Heute Abend“, „Ruf mich kurz an“, „Danke“). */
     @StringRes fun answerLabel(key: String?): Int? = helpLabel(key) ?: when (key) {
         FINE -> R.string.gesture_answer_fine
+        UNSURE -> R.string.gesture_answer_unsure
         "tonight" -> R.string.gesture_answer_tonight
         "call" -> R.string.gesture_answer_call
         "thanks" -> R.string.gesture_answer_thanks

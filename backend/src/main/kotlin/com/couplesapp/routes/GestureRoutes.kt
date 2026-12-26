@@ -53,7 +53,7 @@ object GestureMath {
     val HELPS = listOf("listen", "distract", "tackle", "rest")
     val KINDS = listOf("tell", "need")
     /** Die festen Antworten je Geste: auf „Brauchst du was?“ eines der vier Dinge oder „Alles gut, danke“, auf „Erzähl mir davon“ ein Zeitpunkt oder Dank. */
-    val ANSWERS: Map<String, List<String>> = mapOf("need" to HELPS + "fine", "tell" to listOf("tonight", "call", "thanks"))
+    val ANSWERS: Map<String, List<String>> = mapOf("need" to HELPS + listOf("fine", "unsure"), "tell" to listOf("tonight", "call", "thanks"))
     /** Reaktionen auf eine Antwort zur Frage des Tages: „Das wusste ich nicht“, Herz, „Erzähl mehr“. */
     val REACTIONS = listOf("new", "heart", "more")
     /** So lange steht eine Geste ohne Antwort oben auf der Startseite. */
@@ -84,6 +84,7 @@ object GestureMath {
             "tackle" -> if (de) "Anpacken" else "Tackling it together"
             "rest" -> if (de) "Ruhe" else "Quiet"
             "fine" -> if (de) "Alles gut, danke" else "All good, thanks"
+            "unsure" -> if (de) "Ich weiß gerade selbst nicht" else "I'm not sure yet"
             "tonight" -> if (de) "Heute Abend" else "Tonight"
             "call" -> if (de) "Ruf mich kurz an" else "Give me a quick call"
             "thanks" -> if (de) "Danke" else "Thanks"

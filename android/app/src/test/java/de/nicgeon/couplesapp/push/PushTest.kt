@@ -650,6 +650,7 @@ class PushGestureTest {
         assertEquals("Anna: Ruhe hilft gerade", ev("""{"type":"gesture","action":"answer","answer":"rest","name":"Anna"}""").body())
         assertEquals("Anna: Heute Abend", ev("""{"type":"gesture","action":"answer","answer":"tonight","name":"Anna"}""").body())
         assertEquals("Anna: Alles gut, danke", ev("""{"type":"gesture","action":"answer","answer":"fine","name":"Anna"}""").body())
+        assertEquals("Anna: Ich weiß gerade selbst nicht", ev("""{"type":"gesture","action":"answer","answer":"unsure","name":"Anna"}""").body())
         assertEquals("Dein Schatz fragt: Brauchst du was?", ev("""{"type":"gesture","action":"need"}""").body())
         // unbekannte Antwort oder Aktion: nur die allgemeine Meldung, nie ein mitgeschickter Text
         assertEquals("Eine Geste an deiner Lampe", ev("""{"type":"gesture","action":"answer","answer":"Komm sofort her","name":"Anna"}""").body())

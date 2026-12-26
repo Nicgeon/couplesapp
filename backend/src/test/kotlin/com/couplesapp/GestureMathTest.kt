@@ -29,6 +29,7 @@ class GestureMathTest {
     fun `Antworten passen zur Geste`() {
         GestureMath.HELPS.forEach { assertTrue(GestureMath.validAnswer("need", it)) }
         assertTrue(GestureMath.validAnswer("need", "fine"))
+        assertTrue(GestureMath.validAnswer("need", "unsure"))
         assertFalse(GestureMath.validAnswer("need", "tonight"))
         listOf("tonight", "call", "thanks").forEach { assertTrue(GestureMath.validAnswer("tell", it)) }
         assertFalse(GestureMath.validAnswer("tell", "rest"))
@@ -40,6 +41,7 @@ class GestureMathTest {
     fun `wer sagt, was hilft, hat es an der Lampe`() {
         assertEquals("rest", GestureMath.helpFromAnswer("need", "rest"))
         assertNull(GestureMath.helpFromAnswer("need", "fine"))
+        assertNull(GestureMath.helpFromAnswer("need", "unsure"))
         assertNull(GestureMath.helpFromAnswer("tell", "thanks"))
     }
 

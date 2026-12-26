@@ -23,7 +23,7 @@ class GestureLogicTest {
     }
 
     @Test fun `Antworten passen zur Geste`() {
-        assertEquals(listOf("listen", "distract", "tackle", "rest", "fine"), GestureLogic.answersFor("need"))
+        assertEquals(listOf("listen", "distract", "tackle", "rest", "unsure", "fine"), GestureLogic.answersFor("need"))
         assertEquals(listOf("tonight", "call", "thanks"), GestureLogic.answersFor("tell"))
     }
 

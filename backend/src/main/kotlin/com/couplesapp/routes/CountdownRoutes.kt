@@ -1,6 +1,8 @@
 package com.couplesapp.routes
 
+import com.couplesapp.models.Adventures
 import com.couplesapp.models.Countdowns
+import com.couplesapp.models.Dreams
 import com.couplesapp.models.Couples
 import com.couplesapp.models.ErrorResponse
 import com.couplesapp.push.PushDispatcher
@@ -49,6 +51,7 @@ private const val CHANGED = """{"type":"countdowns_changed"}"""
  */
 @Serializable data class CountdownDto(
     val id: String, val kind: String, val title: String, val date: String, val nextDate: String, val daysLeft: Int,
+    val linkKind: String? = null, val linkId: String? = null,
     val yearly: Boolean, val icon: String, val remind: List<Int>, val years: Int, val past: Boolean, val by: String?, val createdAt: String
 )
 @Serializable data class CountdownsResponse(val countdowns: List<CountdownDto>, val today: String)
@@ -138,7 +141,23 @@ fun Route.countdownRoutes() {
             val access = countdownAccessOf(userId) ?: return@get call.respond(HttpStatusCode.BadRequest, ErrorResponse("Du brauchst einen verknüpften Partner für Countdowns"))
             ensureAnniversary(access.coupleId)
             val today = streakToday()
-            val items = transaction { Countdowns.select { Countdowns.coupleId eq access.coupleId }.map { countdownDto(it, userId, today) } }
+            val items = transaction {
+                val rows = Countdowns.select { Countdowns.coupleId eq access.coupleId }.toList()
+                // Rückwärts: welcher Countdown gehört zu einem Abenteuer oder Traum? (Nur Arten und IDs, keine Inhalte.)
+                val advLink = Adventures.select { Adventures.coupleId eq access.coupleId }
+                    .mapNotNull { r -> r[Adventures.countdownId]?.let { it to r[Adventures.id].value.toString() } }.toMap()
+                val dreamLink = Dreams.select { Dreams.coupleId eq access.coupleId }
+                    .mapNotNull { r -> r[Dreams.countdownId]?.let { it to r[Dreams.id].value.toString() } }.toMap()
+                rows.map { r ->
+                    val dto = countdownDto(r, userId, today)
+                    val cid = r[Countdowns.id].value
+                    when {
+                        advLink[cid] != null -> dto.copy(linkKind = "adventure", linkId = advLink[cid])
+                        dreamLink[cid] != null -> dto.copy(linkKind = "dream", linkId = dreamLink[cid])
+                        else -> dto
+                    }
+                }
+            }
             call.respond(CountdownsResponse(sorted(items), today.toString()))
         }
 

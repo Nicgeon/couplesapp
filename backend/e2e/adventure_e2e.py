@@ -124,6 +124,8 @@ a = next(a for a in o["active"] if a["id"] == pid)
 chk("Termin festlegen: Countdown mit Datum", s == 200 and a["planDate"] == str(plan_day) and a["countdownId"], a)
 cds = req("GET", "/countdowns", anna)[1]
 chk("der Countdown steht bei Anna", any(c.get("id") == a["countdownId"] for c in cds.get("countdowns", [])), cds)
+cd = next((c for c in cds.get("countdowns", []) if c.get("id") == a["countdownId"]), {})
+chk("der Countdown verweist zurück aufs Abenteuer", cd.get("linkKind") == "adventure" and cd.get("linkId") == pid, cd)
 
 # --- Lieber ein anderes ---
 if push_ok: drain()

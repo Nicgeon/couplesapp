@@ -299,7 +299,9 @@ fun HomeScreen(viewModel: AppViewModel) {
                     de.nicgeon.couplesapp.countdown.CountdownScreen(
                         viewModel = viewModel, token = token, onBack = back,
                         // Zurück aus dem Konto führt wieder zum Countdown
-                        onOpenCouple = { viewModel.requestAccountPage(de.nicgeon.couplesapp.account.ACCOUNT_PAGE_COUPLE); child(TAB_ACCOUNT) }
+                        onOpenCouple = { viewModel.requestAccountPage(de.nicgeon.couplesapp.account.ACCOUNT_PAGE_COUPLE); child(TAB_ACCOUNT) },
+                        // Rücklink vom Countdown zu seinem Abenteuer oder Traum
+                        onOpenLink = { kind, _ -> if (kind == "dream") go(TAB_DREAMS) else go(TAB_ADVENTURES) }
                     )
                 }
                 TAB_POINTS -> viewModel.token?.let { token ->

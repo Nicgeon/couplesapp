@@ -1085,6 +1085,8 @@
     <string name="countdown_state_always">always on</string>
     <string name="countdown_save">Save</string>
     <string name="countdown_delete">Delete countdown</string>
+    <string name="countdown_link_adventure">To the adventure</string>
+    <string name="countdown_link_dream">To the dream</string>
     <string name="countdown_delete_title">Delete countdown?</string>
     <string name="countdown_delete_text">It disappears for both of you.</string>
     <string name="countdown_delete_confirm">Delete</string>

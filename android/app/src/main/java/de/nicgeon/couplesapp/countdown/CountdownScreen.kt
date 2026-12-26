@@ -106,7 +106,7 @@ private sealed interface Sheet {
  * löschen; Änderungen des Partners erscheinen live. Rechnet die Tage selbst nach der Uhr des Geräts (siehe [CountdownCalc]).
  */
 @Composable
-fun CountdownScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit, onOpenCouple: () -> Unit) {
+fun CountdownScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit, onOpenCouple: () -> Unit, onOpenLink: (String, String) -> Unit = { _, _ -> }) {
     val api = viewModel.apiClient
     val today = rememberToday()
     val pairing = viewModel.pairingRepository
@@ -162,7 +162,8 @@ fun CountdownScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit, 
                     api.patchCountdown(token, v.id, PatchCountdownBody(body.title, body.date, body.icon, body.yearly, body.remind))
                         .fold({ sheet = null; reload++; null }, { it.userMessage() })
                 },
-                onDelete = { api.deleteCountdown(token, v.id).fold({ sheet = null; reload++; null }, { it.userMessage() }) }
+                onDelete = { api.deleteCountdown(token, v.id).fold({ sheet = null; reload++; null }, { it.userMessage() }) },
+                onOpenLink = v.item.linkKind?.let { kind -> v.item.linkId?.let { id -> ({ sheet = null; onOpenLink(kind, id) }) } }
             )
         }
     }

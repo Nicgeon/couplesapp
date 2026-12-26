@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Celebration
 import androidx.compose.material.icons.outlined.Lock
@@ -201,13 +202,28 @@ private fun DatePickerSheet(initial: LocalDate, onDismiss: () -> Unit, onPick: (
  * Blatt zum Anlegen ([initial] = null) und Bearbeiten eines eigenen Countdowns: Name, Datum, Symbol, jährlich, Erinnerungen.
  * [onSave] und [onDelete] liefern eine Fehlermeldung oder null; bei null schließt der Aufrufer das Blatt.
  */
+/** Verweis auf das Abenteuer oder den Traum, zu dem dieser Countdown gehört (sein Termin wird dort gesetzt). */
+@Composable
+private fun LinkRow(kind: String, onOpen: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val label = t(if (kind == "dream") R.string.countdown_link_dream else R.string.countdown_link_adventure)
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(scheme.secondaryContainer)
+            .clickable(role = Role.Button, onClick = onOpen).heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = scheme.onSecondaryContainer, modifier = Modifier.weight(1f))
+        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = scheme.onSecondaryContainer)
+    }
+}
+
 @Composable
 internal fun CountdownEditSheet(
     initial: CountdownView?, today: LocalDate, partnerName: String,
-    onDismiss: () -> Unit, onSave: suspend (CountdownBody) -> String?, onDelete: (suspend () -> String?)? = null
+    onDismiss: () -> Unit, onSave: suspend (CountdownBody) -> String?, onDelete: (suspend () -> String?)? = null, onOpenLink: (() -> Unit)? = null
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        CountdownEditForm(initial, today, partnerName, onSave, onDelete)
+        CountdownEditForm(initial, today, partnerName, onSave, onDelete, onOpenLink)
     }
 }
 
@@ -215,7 +231,7 @@ internal fun CountdownEditSheet(
 @Composable
 internal fun CountdownEditForm(
     initial: CountdownView?, today: LocalDate, partnerName: String,
-    onSave: suspend (CountdownBody) -> String?, onDelete: (suspend () -> String?)? = null
+    onSave: suspend (CountdownBody) -> String?, onDelete: (suspend () -> String?)? = null, onOpenLink: (() -> Unit)? = null
 ) {
     val scope = rememberCoroutineScope()
     var title by remember { mutableStateOf(initial?.item?.title.orEmpty()) }
@@ -237,6 +253,9 @@ internal fun CountdownEditForm(
             if (initial == null) t(R.string.countdown_new) else t(R.string.countdown_edit),
             style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold
         )
+        initial?.item?.linkKind?.let { kind ->
+            if (onOpenLink != null) LinkRow(kind, onOpenLink)
+        }
         OutlinedTextField(
             title, { title = it.take(COUNTDOWN_MAX_TITLE) }, label = { Text(t(R.string.countdown_name_label)) },
             placeholder = { Text(t(R.string.countdown_name_hint)) }, singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()

@@ -534,7 +534,8 @@ data class TouchSendResult(val ok: Boolean = true, val hug: HugState? = null)
 data class CountdownItem(
     val id: String, val kind: String, val title: String = "", val date: String, val nextDate: String = "", val daysLeft: Int = 0,
     val yearly: Boolean = false, val icon: String = "heart", val remind: List<Int> = emptyList(), val years: Int = 0,
-    val past: Boolean = false, val by: String? = null, val createdAt: String = ""
+    val past: Boolean = false, val by: String? = null, val createdAt: String = "",
+    val linkKind: String? = null, val linkId: String? = null
 )
 
 @Serializable

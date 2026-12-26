@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
@@ -72,16 +73,26 @@ internal fun DrawFocusScreen(c: GameCtx, onBack: () -> Unit, notice: String = ""
     var tool by rememberSaveable { mutableStateOf(DrawTool.BRUSH.name) }
     var confirmLeave by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
+    // Für Rückgängig: die Zustände vor jedem Schritt, aneinandergehängt (je PixelArt.CELLS Zeichen). strokePre merkt den Stand vor dem laufenden Strich.
+    var undo by rememberSaveable(c.game.id, round) { mutableStateOf("") }
+    var strokePre by remember { mutableStateOf<String?>(null) }
+    fun pushUndo(prev: String) { undo = (if (undo.length >= UNDO_MAX * PixelArt.CELLS) undo.drop(PixelArt.CELLS) else undo) + prev }
     val ink = PixelArt.hasInk(pixels)
     BackHandler(enabled = ink) { confirmLeave = true }
 
     DrawFocusContent(
         word = word, round = minOf(round + 1, c.state.int("rounds") ?: 4), rounds = c.state.int("rounds") ?: 4, partnerName = c.partnerName,
-        pixels = pixels, color = color, tool = DrawTool.valueOf(tool), enabled = c.myTurn, canFinish = c.myTurn && PixelArt.isValid(pixels), notice = notice, scroll = scroll,
-        onPaint = { index -> pixels = applyTool(DrawTool.valueOf(tool), pixels, index, color) },
+        pixels = pixels, color = color, tool = DrawTool.valueOf(tool), enabled = c.myTurn, canFinish = c.myTurn && PixelArt.isValid(pixels),
+        canUndo = c.myTurn && undo.isNotEmpty(), notice = notice, scroll = scroll,
+        onPaint = { index ->
+            val next = applyTool(DrawTool.valueOf(tool), pixels, index, color)
+            if (next != pixels) { strokePre?.let { pushUndo(it) }; strokePre = null; pixels = next }
+        },
+        onStrokeStart = { strokePre = pixels },
+        onUndo = { if (undo.isNotEmpty()) { pixels = undo.takeLast(PixelArt.CELLS); undo = undo.dropLast(PixelArt.CELLS); strokePre = null } },
         onColor = { color = it; if (DrawTool.valueOf(tool) == DrawTool.ERASER) tool = DrawTool.BRUSH.name },
         onTool = { tool = it.name },
-        onClear = { if (PixelArt.painted(pixels) >= CLEAR_CONFIRM_FROM) confirmClear = true else pixels = PixelArt.blank() },
+        onClear = { if (PixelArt.painted(pixels) >= CLEAR_CONFIRM_FROM) confirmClear = true else { pushUndo(pixels); pixels = PixelArt.blank() } },
         onFinish = { c.send(move("type" to "draw", "pixels" to pixels)) },
         onBack = { if (ink) confirmLeave = true else onBack() }
     )
@@ -99,7 +110,7 @@ internal fun DrawFocusScreen(c: GameCtx, onBack: () -> Unit, notice: String = ""
             onDismissRequest = { confirmClear = false },
             title = { Text(t(R.string.games_draw_clear_title)) },
             text = { Text(t(R.string.games_draw_clear_text)) },
-            confirmButton = { TextButton(onClick = { pixels = PixelArt.blank(); confirmClear = false }) { Text(t(R.string.games_draw_clear_all)) } },
+            confirmButton = { TextButton(onClick = { pushUndo(pixels); pixels = PixelArt.blank(); confirmClear = false }) { Text(t(R.string.games_draw_clear_all)) } },
             dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(t(R.string.common_abbrechen)) } }
         )
     }
@@ -108,11 +119,15 @@ internal fun DrawFocusScreen(c: GameCtx, onBack: () -> Unit, notice: String = ""
 /** Ab so vielen bemalten Pixeln fragt „Alles löschen“ nach (ein paar Striche sind schnell neu gemacht). */
 private const val CLEAR_CONFIRM_FROM = 30
 
+/** So viele Schritte lassen sich höchstens rückgängig machen (ältere fallen hinten raus). */
+private const val UNDO_MAX = 60
+
 /** Der Inhalt des Fokus-Modus ohne eigenen Zustand (für den Render-Prüfstand). */
 @Composable
 internal fun DrawFocusContent(
-    word: String, round: Int, rounds: Int, partnerName: String, pixels: String, color: Char, tool: DrawTool, enabled: Boolean, canFinish: Boolean, notice: String, scroll: Boolean = true,
-    onPaint: (Int) -> Unit, onColor: (Char) -> Unit, onTool: (DrawTool) -> Unit, onClear: () -> Unit, onFinish: () -> Unit, onBack: () -> Unit
+    word: String, round: Int, rounds: Int, partnerName: String, pixels: String, color: Char, tool: DrawTool, enabled: Boolean, canFinish: Boolean,
+    canUndo: Boolean = false, notice: String, scroll: Boolean = true,
+    onPaint: (Int) -> Unit, onStrokeStart: () -> Unit = {}, onUndo: () -> Unit = {}, onColor: (Char) -> Unit, onTool: (DrawTool) -> Unit, onClear: () -> Unit, onFinish: () -> Unit, onBack: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
     val colors = DRAW_TONE.cardColors()
@@ -138,7 +153,7 @@ internal fun DrawFocusContent(
         Box(Modifier.fillMaxWidth().clip(frame).border(3.dp, colors.edge, frame)) {
             PixelGrid(
                 pixels, Modifier.fillMaxWidth(), editable = enabled, description = t(R.string.games_draw_canvas_cd), outline = false,
-                dragPaints = tool != DrawTool.FILL, onPaint = onPaint
+                dragPaints = tool != DrawTool.FILL, onPaint = onPaint, onStrokeStart = onStrokeStart
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
@@ -149,7 +164,7 @@ internal fun DrawFocusContent(
             )
         }
         Palette(color = color, tool = tool, onColor = onColor)
-        Tools(tool = tool, onTool = onTool, onClear = onClear)
+        Tools(tool = tool, canUndo = canUndo, onTool = onTool, onUndo = onUndo, onClear = onClear)
     }
 }
 
@@ -179,27 +194,29 @@ private fun Palette(color: Char, tool: DrawTool, onColor: (Char) -> Unit) {
 
 /** Pinsel, Radierer, Füllen und „Alles löschen“, je 48 dp. */
 @Composable
-private fun Tools(tool: DrawTool, onTool: (DrawTool) -> Unit, onClear: () -> Unit) {
+private fun Tools(tool: DrawTool, canUndo: Boolean, onTool: (DrawTool) -> Unit, onUndo: () -> Unit, onClear: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
         ToolButton(Icons.Filled.Brush, t(R.string.games_draw_tool_brush), tool == DrawTool.BRUSH) { onTool(DrawTool.BRUSH) }
         ToolButton(eraserIcon, t(R.string.games_draw_tool_eraser), tool == DrawTool.ERASER) { onTool(DrawTool.ERASER) }
         ToolButton(Icons.Filled.FormatColorFill, t(R.string.games_draw_tool_fill), tool == DrawTool.FILL) { onTool(DrawTool.FILL) }
+        ToolButton(Icons.AutoMirrored.Filled.Undo, t(R.string.games_draw_undo), false, enabled = canUndo, onClick = onUndo)
         ToolButton(Icons.Filled.Delete, t(R.string.games_draw_clear_all), false, onClick = onClear)
     }
 }
 
 @Composable
-private fun ToolButton(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+private fun ToolButton(icon: ImageVector, label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val colors = DRAW_TONE.cardColors()
     val shape = RoundedCornerShape(16.dp)
+    val tint = when { selected -> colors.ink; enabled -> scheme.onSurface; else -> scheme.onSurface.copy(alpha = 0.3f) }
     Box(
         Modifier.size(48.dp).clip(shape).background(if (selected) colors.edge else scheme.surface, shape)
-            .border(2.dp, if (selected) colors.edge else scheme.outlineVariant, shape)
-            .selectable(selected = selected, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+            .border(2.dp, if (selected) colors.edge else if (enabled) scheme.outlineVariant else scheme.outlineVariant.copy(alpha = 0.4f), shape)
+            .selectable(selected = selected, enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = if (selected) colors.ink else scheme.onSurface, modifier = Modifier.size(24.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
     }
 }
 

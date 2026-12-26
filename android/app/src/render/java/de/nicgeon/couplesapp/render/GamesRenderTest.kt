@@ -309,7 +309,7 @@ class GamesRenderTest : RenderTestBase() {
     private fun focus(name: String, dark: Boolean, lang: String = "de", pixels: String = apple, tool: DrawTool = DrawTool.BRUSH, color: Char = '3', notice: String = "", partner: String = "Ben", word: String = "Apfel") =
         render(name, dark, 390, 800, lang = lang) {
             Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-                DrawFocusContent(word, 2, 4, partner, pixels, color, tool, enabled = true, canFinish = PixelArt.isValid(pixels), notice = notice, onPaint = {}, onColor = {}, onTool = {}, onClear = {}, onFinish = {}, onBack = {})
+                DrawFocusContent(word, 2, 4, partner, pixels, color, tool, enabled = true, canFinish = PixelArt.isValid(pixels), canUndo = PixelArt.hasInk(pixels), notice = notice, onPaint = {}, onColor = {}, onTool = {}, onClear = {}, onFinish = {}, onBack = {})
             }
         }
     @Test fun drawFocusLight() = focus("games_draw_focus_light", false)

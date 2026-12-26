@@ -247,11 +247,13 @@ private fun GuessInput(c: GameCtx, left: Int) {
  */
 @Composable
 internal fun PixelGrid(
-    pixels: String, modifier: Modifier = Modifier, editable: Boolean = false, description: String, outline: Boolean = true, dragPaints: Boolean = true, onPaint: (Int) -> Unit = {}
+    pixels: String, modifier: Modifier = Modifier, editable: Boolean = false, description: String, outline: Boolean = true, dragPaints: Boolean = true,
+    onPaint: (Int) -> Unit = {}, onStrokeStart: () -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
     val grid = if (pixels.length == PixelArt.CELLS) pixels else PixelArt.blank()
     val paint by rememberUpdatedState(onPaint)
+    val strokeStart by rememberUpdatedState(onStrokeStart)
     Canvas(
         modifier.aspectRatio(1f).semantics { contentDescription = description }
             .pointerInput(editable, dragPaints) {
@@ -264,6 +266,7 @@ internal fun PixelGrid(
                 }
                 awaitEachGesture {
                     val down = awaitFirstDown()
+                    strokeStart()
                     var previous = cell(down.position)
                     paint(previous)
                     if (dragPaints) drag(down.id) { change ->

@@ -84,7 +84,7 @@ object GestureMath {
             "tackle" -> if (de) "Anpacken" else "Tackling it together"
             "rest" -> if (de) "Ruhe" else "Quiet"
             "fine" -> if (de) "Alles gut, danke" else "All good, thanks"
-            "unsure" -> if (de) "Ich weiß gerade selbst nicht" else "I'm not sure yet"
+            "unsure" -> if (de) "Ich weiß gerade selbst nicht" else "Not sure yet"
             "tonight" -> if (de) "Heute Abend" else "Tonight"
             "call" -> if (de) "Ruf mich kurz an" else "Give me a quick call"
             "thanks" -> if (de) "Danke" else "Thanks"

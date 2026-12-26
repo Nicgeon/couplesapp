@@ -2883,7 +2883,7 @@
     <string name="gesture_helps_tackle">Tackling it helps</string>
     <string name="gesture_helps_rest">Quiet helps</string>
     <string name="gesture_answer_fine">All good, thanks</string>
-    <string name="gesture_answer_unsure">I'm not sure yet</string>
+    <string name="gesture_answer_unsure">Not sure yet</string>
     <string name="gesture_answer_tonight">Tonight</string>
     <string name="gesture_answer_call">Give me a quick call</string>
     <string name="gesture_answer_thanks">Thanks</string>

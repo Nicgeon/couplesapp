@@ -3,6 +3,7 @@ package de.nicgeon.couplesapp.pet
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +31,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -43,7 +46,11 @@ import de.nicgeon.couplesapp.core.theme.CouplesTheme
 private const val ROOM_DESIGN_H = 300f
 
 /** Was die Zimmerecke der Detailseite zusätzlich zeigt: Stimmung als Chip, Napf (gefüllt oder leer) und den Ball (beim Fressen und Spielen bringt die Pose des Tiers ihren eigenen Napf und Knäuel mit, dann entfallen die auf dem Boden). Ohne sie (Quiz-Warteseite) bleibt es bei Zimmer, Lampe und Tier. */
-internal class PetCornerExtras(val label: String, val dot: Color, val bowlFull: Boolean, val showBowl: Boolean = true, val showBall: Boolean = true)
+internal class PetCornerExtras(
+    val label: String, val dot: Color, val bowlFull: Boolean, val showBowl: Boolean = true, val showBall: Boolean = true,
+    // Tippen auf Napf/Ball/Tier startet die Aktion; null, wenn sie gerade nicht geht (Wartezeit, beschäftigt) oder auf der Quiz-Warteseite
+    val onBowl: (() -> Unit)? = null, val onBall: (() -> Unit)? = null, val onPet: (() -> Unit)? = null
+)
 
 /**
  * Zimmerecke mit dem Haustier im Stil des Wohnzimmers: Wand, Fliesenboden mit Sockelleiste, gesteppter Teppich, Hängelampe,
@@ -68,7 +75,9 @@ internal fun PetCorner(
             .height(height)
             .clip(MaterialTheme.shapes.large)
     ) {
-        Canvas(Modifier.matchParentSize()) { drawPetRoom(e, size.height / ROOM_DESIGN_H) }
+        // Der Lichtschein der Lampe nimmt die Stimmungsfarbe des Tiers an (ohne Stimmung: Honig)
+        val glow = extras?.dot ?: e.honey
+        Canvas(Modifier.matchParentSize()) { drawPetRoom(e, size.height / ROOM_DESIGN_H, glow) }
         // Fellfarbe und Outfit des Paars (Shop) kommen über LocalShopLook; ohne Wahl bleiben die Farben der Grafik
         // Am Jahrestag trägt das Tier auch hier seinen Partyhut (wie im Sessel der Wohnzimmer-Szene, nur größer); er wippt mit dem Kopf
         PetImage(
@@ -80,8 +89,18 @@ internal fun PetCorner(
             if (extras.showBall) PetBall(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 22.dp))
             // Der Name der Stimmung steht schon in der Beschreibung des Tiers
             PetMoodChip(extras, Modifier.align(Alignment.TopStart).padding(14.dp).clearAndSetSemantics {})
+            // Tippflächen über den Elementen (nur wenn die Aktion bereit ist): Napf füttern, Ball spielen, Tier streicheln
+            extras.onBowl?.let { if (extras.showBowl) TapZone(Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 10.dp).size(66.dp, 58.dp), t(R.string.pet_fuettern), it) }
+            extras.onBall?.let { if (extras.showBall) TapZone(Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 12.dp).size(60.dp, 58.dp), t(R.string.pet_spielen), it) }
+            extras.onPet?.let { TapZone(Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.42f).height(150.dp).padding(bottom = 18.dp), t(R.string.pet_streicheln), it) }
         }
     }
+}
+
+/** Unsichtbare Tippfläche über einem gezeichneten Element (mindestens 48 dp, mit Bildschirmleser-Text). */
+@Composable
+private fun TapZone(modifier: Modifier, label: String, onClick: () -> Unit) {
+    Box(modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label })
 }
 
 @Composable
@@ -97,7 +116,7 @@ private fun PetMoodChip(extras: PetCornerExtras, modifier: Modifier) {
 }
 
 /** Das Zimmer in Entwurfsmaßen, [k] = tatsächliche Höhe / 300. */
-private fun DrawScope.drawPetRoom(e: CouplesExtras, k: Float) {
+private fun DrawScope.drawPetRoom(e: CouplesExtras, k: Float, glowColor: Color) {
     val w = size.width
     val h = size.height
     drawRect(e.wall)
@@ -113,8 +132,8 @@ private fun DrawScope.drawPetRoom(e: CouplesExtras, k: Float) {
     while (x < w) { drawRect(e.floorLine, Offset(x, floorTop), Size(line, floorH)); x += 70f * k }
     drawRect(e.baseboard, Offset(0f, floorTop - 10f * k), Size(w, 10f * k))
 
-    // Lichtschein der Lampe rechts oben und hinter dem Tier
-    val glow = e.honey.copy(alpha = 0.30f)
+    // Lichtschein der Lampe rechts oben und hinter dem Tier, in der Stimmungsfarbe des Tiers
+    val glow = glowColor.copy(alpha = 0.30f)
     drawCircle(Brush.radialGradient(listOf(glow, Color.Transparent), Offset(w - 100f * k, 120f * k), 130f * k), 130f * k, Offset(w - 100f * k, 120f * k))
     drawCircle(Brush.radialGradient(listOf(glow, Color.Transparent), Offset(w / 2f, 159f * k), 150f * k), 150f * k, Offset(w / 2f, 159f * k))
 

@@ -158,11 +158,16 @@ internal fun PetDetailContent(
             val busyUntil = pet.busyUntil?.let { runCatching { Instant.parse(it) }.getOrNull() }?.takeIf { it.isAfter(now) }
             val tone = petTone(pet.status)
 
+            // Tippen auf die Elemente startet die Aktion, aber nur, wenn sie gerade geht (sonst sagt die Kachel, warum nicht)
+            val feedReady = !away && actionView(PetAct.FEED, pet.canFeedAgainAt, busyUntil, pet.status == "HUNGRY", now).mode.let { it == ActionMode.READY || it == ActionMode.HOT }
+            val playReady = !away && actionView(PetAct.PLAY, pet.canPlayAgainAt, busyUntil, false, now).mode == ActionMode.READY
+            val patReady = !away && actionView(PetAct.PAT, pet.canPetAgainAt, busyUntil, false, now).mode == ActionMode.READY
             PetCorner(
                 species = pet.species, description = "${pet.name}, ${petPhaseLabel(pet.phase)}, ${poseLabel(pose)}", pose = pose, phase = PetPhase.of(pet.phase),
                 extras = PetCornerExtras(
                     poseLabel(pose), poseDot(pet.status, pose), bowlHasFood(pet.status, pet.hunger),
-                    showBowl = pose != PetPose.EATING, showBall = pose != PetPose.PLAYING
+                    showBowl = pose != PetPose.EATING, showBall = pose != PetPose.PLAYING,
+                    onBowl = if (feedReady) onFeed else null, onBall = if (playReady) onPlay else null, onPet = if (patReady) onPat else null
                 )
             )
 

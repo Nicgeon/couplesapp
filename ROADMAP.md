@@ -494,7 +494,7 @@ Idee des Nutzers (27.12.2026): Ein Paar soll mehr als ein Haustier halten könne
 - **Einrichtung/Shop:** Ein zweites Tier als freischaltbares Ziel (gemeinsames Tun, kein Preis für Zuneigung – Leitlinie 10), z. B. über das Sparschwein oder einen Meilenstein; Art/Name wie beim ersten Tier wählbar.
 - **Tests:** Reine Logik (Ort je Tier, Wege, Grenzen) mit Unit-Tests; e2e für mehrere Tiere, Aktionen je Tier, Export und Löschung; Render-Prüfstand für Posen, Wege und Belegung der Orte.
 
-**Offene Fragen für den Nutzer:** Wie viele Tiere höchstens? Zweites Tier geschenkt, freigespielt oder ab einem Streak/Sparschwein-Stand? Dürfen beide dieselbe Art sein? Sollen die Tiere miteinander interagieren (zusammen spielen)?
+**Festlegungen des Nutzers (27.12.2026):** kein festes Limit an Tieren (die stündlichen Arbeiten müssen trotzdem je Tier sparsam bleiben, nötigenfalls eine großzügige Sicherheitsgrenze); ein weiteres Tier wird über das gemeinsame Sparschwein freigeschaltet (gemeinsames Tun, kein Preis für Zuneigung); beide Tiere dürfen dieselbe Art sein; die Tiere dürfen miteinander spielen. **Bewegung:** feste Punkte in den Zimmern (Sessel, Teppich, Fensterbank, Küchentisch …), zwischen denen sich die Tiere zufällig bewegen (reine, getestete Logik, ruhig, fester Keim je Tier; bei „Bewegung reduzieren“ stehen sie still); treffen sich zwei an benachbarten Punkten, können sie zusammen spielen.
 
 ## Ideen für später (unpriorisiert)
 

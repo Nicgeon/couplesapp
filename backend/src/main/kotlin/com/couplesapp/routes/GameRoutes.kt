@@ -324,6 +324,10 @@ fun Route.gameSocketRoutes() {
             for (frame in incoming) {
                 // Vom Client kommt nichts; Züge gehen über POST /games/{id}/move
             }
+        } catch (e: kotlinx.coroutines.channels.ClosedReceiveChannelException) {
+            // Die andere Seite hat die Verbindung geschlossen – kein Fehler
+        } catch (e: java.io.IOException) {
+            // z. B. „Ping timeout“, wenn die App im Hintergrund nicht mehr antwortet – kein Fehler
         } finally {
             GameSocketRegistry.unregister(userId, this)
         }

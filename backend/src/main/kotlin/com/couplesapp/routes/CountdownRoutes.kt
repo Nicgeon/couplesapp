@@ -132,7 +132,7 @@ fun Route.countdownRoutes() {
     webSocket("/ws/countdowns") {
         val userId = call.currentUserId()
         CountdownSocketRegistry.register(userId, this, call.currentSessionId())
-        try { for (frame in incoming) { /* vom Client erwarten wir nichts */ } } finally { CountdownSocketRegistry.unregister(userId, this) }
+        try { for (frame in incoming) { /* vom Client erwarten wir nichts */ } } catch (e: kotlinx.coroutines.channels.ClosedReceiveChannelException) { } catch (e: java.io.IOException) { } finally { CountdownSocketRegistry.unregister(userId, this) }
     }
 
     route("/countdowns") {

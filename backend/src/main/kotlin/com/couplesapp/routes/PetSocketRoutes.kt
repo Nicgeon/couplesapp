@@ -13,6 +13,10 @@ fun Route.petSocketRoutes() {
             for (frame in incoming) {
                 // Wir erwarten aktuell keine Nachrichten vom Client.
             }
+        } catch (e: kotlinx.coroutines.channels.ClosedReceiveChannelException) {
+            // Die andere Seite hat die Verbindung geschlossen – kein Fehler
+        } catch (e: java.io.IOException) {
+            // z. B. „Ping timeout“, wenn die App im Hintergrund nicht mehr antwortet – kein Fehler
         } finally {
             PetSocketRegistry.unregister(userId, this)
         }

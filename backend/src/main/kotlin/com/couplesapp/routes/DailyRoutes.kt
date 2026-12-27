@@ -314,6 +314,44 @@ fun Route.dailyRoutes() {
             call.respond(view(partner.coupleId, userId, partner.partnerId, cd, Localization.languageOf(call)))
         }
 
+        // Eine vergangene Frage nachträglich beantworten (wer sie damals nicht beantwortet hat); bewusst ohne Punkte und ohne Streak für den alten Tag
+        put("/answer/{day}") {
+            val userId = call.currentUserId()
+            val partner = findPartner(userId) ?: run {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("Du brauchst einen verknüpften Partner für die Frage des Tages"))
+                return@put
+            }
+            answerLimiter.hit(userId.toString())?.let { call.respondRateLimited(it); return@put }
+            val day = runCatching { LocalDate.parse(call.parameters["day"]) }.getOrNull()
+                ?: return@put call.respond(HttpStatusCode.NotFound, ErrorResponse("Diese Frage gibt es nicht"))
+            if (!day.isBefore(streakToday())) return@put call.respond(HttpStatusCode.BadRequest, ErrorResponse("Für heute nutze die normale Antwort"))
+            val text = call.receive<DailyAnswerRequest>().text.trim()
+            if (text.isEmpty() || text.length > MAX_ANSWER) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("Die Antwort muss zwischen 1 und 1000 Zeichen lang sein"))
+                return@put
+            }
+            val couple = partner.coupleId
+            val cd = transaction {
+                CoupleDailyQuestions.select { (CoupleDailyQuestions.coupleId eq couple) and (CoupleDailyQuestions.day eq day) }.singleOrNull()?.let { CoupleDay.from(it) }
+            } ?: return@put call.respond(HttpStatusCode.NotFound, ErrorResponse("Diese Frage gibt es nicht"))
+            val now = Instant.now()
+            val first = transaction {
+                val existing = DailyAnswers.select { (DailyAnswers.coupleDayId eq cd.id) and (DailyAnswers.userId eq userId) }.singleOrNull()
+                if (existing == null) {
+                    DailyAnswers.insert { it[coupleDayId] = cd.id; it[DailyAnswers.userId] = userId; it[DailyAnswers.text] = text }
+                    true
+                } else {
+                    DailyAnswers.update({ DailyAnswers.id eq existing[DailyAnswers.id].value }) { it[DailyAnswers.text] = text; it[updatedAt] = now }
+                    false
+                }
+            }
+            if (first) {
+                recordEvent(couple, userId, "daily_answered", "day" to day.toString())
+                PushDispatcher.notify(partner.partnerId, "partner_daily", from = userId)
+            }
+            call.respond(view(couple, userId, partner.partnerId, cd, Localization.languageOf(call)))
+        }
+
         // Reaktion auf die Antwort der anderen Person (Roadmap Punkt 27): ein Tipp, eine je Antwort, ersetzbar; die Meldung trägt nur den Schlüssel
         put("/reaction") {
             val userId = call.currentUserId()

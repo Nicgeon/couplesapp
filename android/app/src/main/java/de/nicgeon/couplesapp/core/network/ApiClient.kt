@@ -928,6 +928,14 @@ class ApiClient(
         }.body()
     }
 
+    suspend fun answerPastDaily(token: String, day: String, text: String): Result<DailyQuestion> = runCatching {
+        client.put("$baseUrl/daily/answer/$day") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(DailyAnswerBody(text))
+        }.body()
+    }
+
     suspend fun dailyHistory(token: String, before: String? = null): Result<DailyHistory> = runCatching {
         client.get("$baseUrl/daily/history") {
             header(HttpHeaders.Authorization, "Bearer $token")

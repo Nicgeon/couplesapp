@@ -74,6 +74,13 @@ chk("Ben hat noch seine eine Frage offen, Anna drei", req("GET", "/daily/questio
 s, ans = req("PUT", "/daily/answer", a, {"text": "Unser Urlaub"}); chk("antworten wie bei jeder Frage", s == 200 and ans["own"] is True and ans["myAnswer"] == "Unser Urlaub", ans)
 s, ans = req("PUT", "/daily/answer", b, {"text": "Der Sonnenaufgang"}); chk("Ben antwortet, Anna sieht die Antwort", s == 200 and req("GET", "/daily", a)[1]["partnerAnswer"] == "Der Sonnenaufgang")
 
+# --- Vergangene Fragen nachträglich beantworten ---
+today = req("GET", "/daily", a)[1]["day"]
+chk("Nachhol-Endpunkt lehnt den heutigen Tag ab (400)", req("PUT", f"/daily/answer/{today}", a, {"text": "x"})[0] == 400)
+chk("Nachhol-Endpunkt: unbekannter Tag 404", req("PUT", "/daily/answer/2020-01-01", a, {"text": "x"})[0] == 404)
+chk("Nachhol-Endpunkt: kaputtes Datum 404", req("PUT", "/daily/answer/kaputt", a, {"text": "x"})[0] == 404)
+chk("Nachhol-Endpunkt ohne Token 401", req("PUT", "/daily/answer/2020-01-01", None, {"text": "x"})[0] == 401)
+
 # --- Erinnerungen: die Zeitleiste bekommt beantwortete Fragen und Meilensteine ---
 chk("Momente ohne Partner 400", req("GET", "/moments", solo)[0] == 400)
 chk("Momente ohne Token 401", req("GET", "/moments")[0] == 401)

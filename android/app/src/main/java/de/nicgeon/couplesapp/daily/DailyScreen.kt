@@ -311,8 +311,9 @@ private fun HistoryTab(viewModel: AppViewModel, token: String, partnerName: Stri
     var hasMore by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
     var expanded by remember { mutableStateOf<String?>(null) }
+    var bump by remember { mutableStateOf(0) }
 
-    LaunchedEffect(token, reload) {
+    LaunchedEffect(token, reload, bump) {
         loading = true
         api.dailyHistory(token).onSuccess { items.clear(); items.addAll(it.items); hasMore = it.hasMore }
         loading = false
@@ -328,7 +329,12 @@ private fun HistoryTab(viewModel: AppViewModel, token: String, partnerName: Stri
                 if (index == 0 || monthLabel(items[index - 1].day) != month) {
                     Text(month, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp, start = 2.dp))
                 }
-                HistoryEntry(item, partnerName, expanded == item.day) { expanded = if (expanded == item.day) null else item.day }
+                HistoryEntry(
+                    item, partnerName, expanded == item.day,
+                    onToggle = { expanded = if (expanded == item.day) null else item.day },
+                    onAnswer = { text -> api.answerPastDaily(token, item.day, text).fold({ null }, { it.userMessage() }) },
+                    onAnswered = { bump++ }
+                )
             }
         }
         if (hasMore) item(key = "more") {
@@ -342,7 +348,10 @@ private fun HistoryTab(viewModel: AppViewModel, token: String, partnerName: Stri
 }
 
 @Composable
-internal fun HistoryEntry(item: DailyHistoryItem, partnerName: String, open: Boolean, onToggle: () -> Unit) {
+internal fun HistoryEntry(
+    item: DailyHistoryItem, partnerName: String, open: Boolean, onToggle: () -> Unit,
+    onAnswer: suspend (String) -> String? = { null }, onAnswered: () -> Unit = {}
+) {
     val scheme = MaterialTheme.colorScheme
     val hidden = item.myAnswer == null && item.partnerAnswered
     Surface(
@@ -365,14 +374,39 @@ internal fun HistoryEntry(item: DailyHistoryItem, partnerName: String, open: Boo
                 item.partnerReaction?.let { de.nicgeon.couplesapp.gesture.ReactionLine(partnerName, it, scheme.onSurfaceVariant) }
                 item.myReaction?.let { de.nicgeon.couplesapp.gesture.ReactionLine(t(R.string.common_du), it, scheme.onSurfaceVariant, mine = true) }
             }
-            if (hidden) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Text(t(R.string.daily_history_hidden), style = MaterialTheme.typography.bodySmall)
+            if (item.myAnswer == null) {
+                if (open) {
+                    // Nachträglich antworten: wer an diesem Tag noch nicht geantwortet hat, holt es hier nach
+                    PastAnswerInput(partnerName, item.partnerAnswered, onAnswer, onAnswered)
+                } else if (hidden) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Text(t(R.string.daily_history_hidden), style = MaterialTheme.typography.bodySmall)
+                    }
+                } else {
+                    Text(t(R.string.daily_history_unanswered), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                 }
-            } else if (item.myAnswer == null && item.partnerAnswer == null) {
-                Text(t(R.string.daily_history_unanswered), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
         }
+    }
+}
+
+@Composable
+private fun PastAnswerInput(partnerName: String, partnerAnswered: Boolean, onAnswer: suspend (String) -> String?, onAnswered: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var text by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (partnerAnswered) Text(t(R.string.daily_history_answer_hint, partnerName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(
+            value = text, onValueChange = { text = it.take(1000) }, enabled = !busy,
+            placeholder = { Text(t(R.string.daily_answer_hint)) }, modifier = Modifier.fillMaxWidth(), minLines = 2
+        )
+        if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        Button(
+            onClick = { busy = true; error = ""; scope.launch { val e = onAnswer(text.trim()); busy = false; if (e == null) { text = ""; onAnswered() } else error = e } },
+            enabled = text.isNotBlank() && !busy
+        ) { Text(t(R.string.daily_send)) }
     }
 }

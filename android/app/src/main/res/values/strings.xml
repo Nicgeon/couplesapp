@@ -204,7 +204,8 @@
     <string name="daily_history_empty">No past questions yet. Your history will collect here from tomorrow.</string>
     <string name="daily_history_you">You: %1$s</string>
     <string name="daily_history_partner">%1$s: %2$s</string>
-    <string name="daily_history_hidden">You did not answer – the reply stays hidden</string>
+    <string name="daily_history_hidden">You did not answer – tap to answer now</string>
+    <string name="daily_history_answer_hint">Answer too, then you will also see %1$s’s reply.</string>
     <string name="daily_history_unanswered">Nobody answered</string>
     <string name="push_daily_new">New question of the day</string>
     <string name="push_partner_daily">Your sweetheart has answered</string>

@@ -204,7 +204,8 @@
     <string name="daily_history_empty">Noch keine vergangenen Fragen. Ab morgen sammelt sich hier euer Verlauf.</string>
     <string name="daily_history_you">Du: %1$s</string>
     <string name="daily_history_partner">%1$s: %2$s</string>
-    <string name="daily_history_hidden">Du hast nicht geantwortet – die Antwort bleibt verborgen</string>
+    <string name="daily_history_hidden">Du hast nicht geantwortet – zum Nachholen tippen</string>
+    <string name="daily_history_answer_hint">Antworte auch, dann siehst du die Antwort von %1$s.</string>
     <string name="daily_history_unanswered">Keiner hat geantwortet</string>
     <string name="push_daily_new">Neue Frage des Tages</string>
     <string name="push_partner_daily">Dein Schatz hat geantwortet</string>

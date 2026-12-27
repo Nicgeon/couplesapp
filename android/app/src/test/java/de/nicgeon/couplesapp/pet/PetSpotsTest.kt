@@ -68,6 +68,17 @@ class PetSpotsTest {
         assertTrue(h.of("d1")!!.spot !in PetSpots.GIFT_BLOCKED)
     }
 
+    @Test fun `ein Paket auf dem Teppich beendet das Spiel dort`() {
+        val g = listOf(cat(1), dog(1))
+        val playing = PetHome(listOf(PetAt("c1", RUG_MID, nextAt = 60_000), PetAt("d1", RUG_RIGHT, nextAt = 60_000)), play = PetPlay("c1", "d1", 0, PetSpots.PLAY_MS), nextPlayAt = 0, swapAt = Long.MAX_VALUE)
+        assertNotNull("ohne Paket geht es weiter", PetSpots.step(playing, g, emptySet(), 1_000, Random(1), 0).play)
+        for (seed in 1..20) {
+            val h = PetSpots.step(playing, g, PetSpots.GIFT_BLOCKED, 1_000, Random(seed), 0)
+            assertNull(h.play)
+            assertEquals(2, h.at.size)
+        }
+    }
+
     @Test fun `müde oder beschäftigte Tiere bleiben, wo sie sind`() {
         run(listOf(cat(1, stays = true), dog(1)), 1200) { _, h, _ ->
             assertEquals(CHAIR, h.of("c1")!!.spot)

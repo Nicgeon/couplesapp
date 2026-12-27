@@ -26,7 +26,7 @@ enum class PetSpot(val room: Int, val x: Float, val y: Float, val size: Float, @
     COUNTER(1, 345f, 618f, 72f, R.string.pet_spot_counter),
     TABLE_LEFT(1, 112f, 750f, 96f, R.string.pet_spot_table),
     TABLE_RIGHT(1, 270f, 750f, 96f, R.string.pet_spot_table),
-    FRIDGE_TOP(1, 92f, 276f, 54f, R.string.pet_spot_fridge_top, high = true),
+    FRIDGE_TOP(1, 100f, 276f, 48f, R.string.pet_spot_fridge_top, high = true),
     COUNTER_TOP(1, 314f, 464f, 52f, R.string.pet_spot_counter_top, high = true)
 }
 
@@ -162,7 +162,9 @@ object PetSpots {
         // Spielen: zu Ende, abgebrochen, oder es geht los
         h.play?.let { p ->
             val stopped = listOf(p.left, p.right).any { byId[it]?.stays != false || h.of(it)?.walking != false }
-            if (now >= p.until || stopped) {
+            // Musste eines weg (ein Paket liegt jetzt auf dem Teppich), sitzen sie nicht mehr nebeneinander: dann ist das Spiel vorbei
+            val apart = (h.of(p.left)?.spot to h.of(p.right)?.spot) !in PLAY_PAIRS
+            if (now >= p.until || stopped || apart) {
                 h = h.copy(play = null, nextPlayAt = now + rnd.nextLong(PLAY_PAUSE_MIN, PLAY_PAUSE_MAX), at = h.at.map { if (it.id == p.left || it.id == p.right) it.copy(nextAt = now + rest(rnd)) else it })
             }
         }

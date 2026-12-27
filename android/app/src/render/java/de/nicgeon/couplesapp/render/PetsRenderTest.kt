@@ -102,6 +102,8 @@ class PetsSequenceRenderTest : RenderTestBase() {
     @Test fun walkRug() = walk("pets_seq_walk", false, mimi, PetSpot.HALL, PetSpot.RUG_RIGHT, 2_000)
     @Test fun walkDog() = walk("pets_seq_walk_dog", true, bello, PetSpot.FRIDGE, PetSpot.TABLE_LEFT, 2_600)
     @Test fun walkOldDark() = walk("pets_seq_walk_old", true, oskar, PetSpot.TABLE_LEFT, PetSpot.TABLE_RIGHT, 2_600, dark = true)
+    @Test fun walkDark() = walk("pets_seq_walk_dark", false, mimi, PetSpot.HALL, PetSpot.RUG_RIGHT, 2_000, dark = true)
+    @Test fun walkOldCat() = walk("pets_seq_walk_old_cat", true, luna.copy(phase = 3), PetSpot.TABLE_LEFT, PetSpot.TABLE_RIGHT, 2_600)
     @Test fun jumpFridge() = walk("pets_seq_jump", true, luna, PetSpot.FRIDGE, PetSpot.FRIDGE_TOP, 1_000)
     @Test fun doorOut() = walk("pets_seq_door_out", false, mimi, PetSpot.HALL, PetSpot.KITCHEN_DOOR, 3_200, range = 0L..1_590L)
     @Test fun doorIn() = walk("pets_seq_door_in", true, mimi, PetSpot.HALL, PetSpot.KITCHEN_DOOR, 3_200, range = 1_610L..3_200L)

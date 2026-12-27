@@ -79,7 +79,9 @@ class NotifRenderTest {
         ev("""{"type":"streak_state","action":"wilt1"}"""),
         ev("""{"type":"photo","action":"added","count":"4","name":"Ben"}"""),
         ev("""{"type":"voucher_received","voucherId":"v1"}"""),
-        ev("""{"type":"touch","action":"hug","name":"Ben"}""")
+        ev("""{"type":"touch","action":"hug","name":"Ben"}"""),
+        ev("""{"type":"pet_state","action":"adopted","pet":"neu","name":"Ben"}"""),
+        ev("""{"type":"pet_state","action":"hungry","count":"3"}""")
     )
 
     private class Shown(val area: NotifArea, val copy: NotifCopy, val name: String?, val large: Bitmap?, val big: Bitmap?, val actions: List<String>, val publicText: String)
@@ -94,7 +96,8 @@ class NotifRenderTest {
         else NotifLook.layout(sentence, NotifLook.detailOf(e, knownMoodLabel(myMood), if (petName != null) 20 else null), e.name, t(NotifLook.publicTextOf(e)))
         val art = NotifArtInput(
             area, e.action, e.kind?.takeIf { area == NotifArea.GAME }, e.mood ?: if (area == NotifArea.GESTURE) "TIRED" else null, myMood,
-            petSpecies = if (petName != null) "cat" else null, days = NotifLook.countdownDays(e), badge = NotifLook.badgeOf(e, sentence), partnerName = e.name
+            // Ein eben eingezogenes Tier kennt der Zwischenspeicher noch nicht
+            petSpecies = if (petName != null && e.action != "adopted") "cat" else null, days = NotifLook.countdownDays(e), badge = NotifLook.badgeOf(e, sentence), partnerName = e.name
         )
         return Shown(
             area, copy, e.name, NotifArt.largeIcon(app, art), if (NotifLook.hasBigPicture(e)) NotifArt.bigPicture(app, art) else null,
@@ -197,6 +200,7 @@ class NotifRenderTest {
     }
 
     @Test fun shadeLight() = shade("notif_shade_light", false, "de", false, 0, 20)
+    @Test fun shadePets() = shade("notif_shade_pets", false, "de", false, 20, 22)
     @Test fun shadeDark() = shade("notif_shade_dark", true, "de", false, 0, 20)
     @Test fun shadeEn() = shade("notif_shade_en", false, "en", false, 0, 20)
     @Test fun expandedLight() = shade("notif_expanded_light", false, "de", true, 0, 9)

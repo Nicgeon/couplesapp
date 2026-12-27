@@ -165,6 +165,7 @@ internal fun EntrySource.icon(): ImageVector = when (this) {
     EntrySource.DEDUCT -> Icons.Outlined.Remove
     EntrySource.BOUGHT -> Icons.Outlined.ShoppingBag
     EntrySource.ITEM -> Icons.Outlined.Chair
+    EntrySource.NEW_PET -> Icons.Outlined.Pets
     EntrySource.SURPRISE -> Icons.Outlined.CardGiftcard
     EntrySource.SURPRISE_BACK -> Icons.Outlined.Undo
     EntrySource.REFUND -> Icons.Outlined.Undo
@@ -180,7 +181,7 @@ internal fun EntrySource.tint(): Color {
     return when (this) {
         EntrySource.STREAK, EntrySource.PET -> extras.sage
         EntrySource.DAILY -> extras.honey
-        EntrySource.QUIZ, EntrySource.BOUGHT, EntrySource.ITEM, EntrySource.SURPRISE, EntrySource.RESET, EntrySource.DEBUG, EntrySource.OTHER -> extras.violet
+        EntrySource.QUIZ, EntrySource.BOUGHT, EntrySource.ITEM, EntrySource.NEW_PET, EntrySource.SURPRISE, EntrySource.RESET, EntrySource.DEBUG, EntrySource.OTHER -> extras.violet
         EntrySource.GAME -> extras.dusk
         EntrySource.ADVENTURE -> extras.honey
         EntrySource.HUG, EntrySource.GIFT, EntrySource.DEDUCT, EntrySource.AMENDS -> extras.rose

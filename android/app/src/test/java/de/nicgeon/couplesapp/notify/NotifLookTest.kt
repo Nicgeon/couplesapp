@@ -227,4 +227,23 @@ class NotifLookTest {
         }
         assertEquals(0, NotifArea.APP.label)
     }
+
+    @Test fun `mehrere Haustiere - Zahl statt Name, Fuettern nur bei einem, mit seiner Kennung`() {
+        val one = ev("""{"type":"pet_state","action":"hungry","pet":"abc-1"}""")
+        assertEquals("abc-1", one.petId)
+        assertEquals("abc-1", NotifLook.actionsOf(one).single().petId)
+        assertEquals("Bello hat Hunger. Kümmert euch bald!", NotifLook.sentenceOf(one, "Bello"))
+        val three = ev("""{"type":"pet_state","action":"hungry","count":"3"}""")
+        assertEquals("3 eurer Tiere haben Hunger", NotifLook.sentenceOf(three, "Mimi"))
+        assertTrue(NotifLook.actionsOf(three).isEmpty())
+        assertNull(NotifLook.detailOf(three, null, 20))
+        listOf("sad", "left", "returned").forEach { a -> assertTrue("2" in NotifLook.sentenceOf(ev("""{"type":"pet_state","action":"$a","count":"2"}"""), "Mimi")) }
+        assertNull(ev("""{"type":"pet_state","action":"hungry","pet":"${"x".repeat(80)}"}""").petId)
+    }
+
+    @Test fun `ein neues Tier nennt, wer es aufgenommen hat`() {
+        val e = ev("""{"type":"pet_state","action":"adopted","pet":"abc-2","name":"Ben"}""")
+        assertEquals("Ben hat ein neues Tier aufgenommen. Schau mal vorbei!", NotifLook.sentenceOf(e, "Mimi"))
+        assertEquals(NotifArea.PET, NotifLook.areaOf(e))
+    }
 }

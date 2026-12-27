@@ -75,7 +75,8 @@ import de.nicgeon.couplesapp.points.ShopLook
 import de.nicgeon.couplesapp.mood.moodLabelFor
 import de.nicgeon.couplesapp.pet.PetPose
 import de.nicgeon.couplesapp.pet.basePose
-import de.nicgeon.couplesapp.pet.rememberHomePet
+import de.nicgeon.couplesapp.pet.neediest
+import de.nicgeon.couplesapp.pet.rememberHomePets
 import de.nicgeon.couplesapp.streak.StreakSheet
 import de.nicgeon.couplesapp.streak.rememberStreak
 import kotlinx.coroutines.launch
@@ -101,7 +102,7 @@ fun LivingRoomScreen(
     token: String,
     partner: PartnerResponse,
     onOpenQuiz: () -> Unit,
-    onOpenPet: () -> Unit,
+    onOpenPet: (String?) -> Unit,
     onOpenVouchers: () -> Unit,
     onOpenAccount: () -> Unit,
     onOpenMemories: () -> Unit = {},
@@ -142,7 +143,8 @@ fun LivingRoomScreen(
         myMoodId, ((myMoodResource.data) as? MoodStatus.Found)?.mood?.updatedAt, partnerMoodId, ((partnerMoodResource.data) as? MoodStatus.Found)?.mood?.updatedAt
     )
 
-    val pet = rememberHomePet(viewModel, token)
+    val pets = rememberHomePets(viewModel, token)
+    val pet = pets.firstOrNull()
     // Stand und Zubehör für Sparschwein und Zimmer: beim Öffnen der Startseite und nach einer Punkte-Meldung neu holen
     val points = viewModel.pointsSummary
     val streak = rememberStreak(viewModel.apiClient, token, moodStamps)
@@ -219,6 +221,7 @@ fun LivingRoomScreen(
         petName = pet?.name,
         petPose = pet?.let { de.nicgeon.couplesapp.pet.displayPose(it) } ?: PetPose.IDLE,
         petPhase = de.nicgeon.couplesapp.pet.PetPhase.of(pet?.phase),
+        pets = pets.map { ScenePet.of(it, points?.shopLook ?: ShopLook.Default) },
         // Fenster: Uhrzeit des Geräts, oder (abgeschaltet) fest Tag im hellen und Nacht im dunklen Theme
         timeOfDay = if (viewModel.ui.windowTime) remember { TimeOfDay.forHour(LocalTime.now().hour) }
         else if (CouplesTheme.extras.isDark) TimeOfDay.NIGHT else TimeOfDay.DAY,
@@ -263,10 +266,12 @@ fun LivingRoomScreen(
     // „Heute“: was gerade offen ist, nach Rangfolge (nur Zustände und Zahlen, nie Inhalte)
     val todayOn = viewModel.ui.todayCard
     val nextCountdown = calendar as? CountdownCalendar.Next
+    // Bei mehreren Tieren steht das da, das euch am dringendsten braucht
+    val needy = neediest(pets)
     val entries = todayEntries(
         TodayInput(
             partnerName = partnerName, gameInvites = openGames.invites, gameTurns = openGames.turns, gameKind = openGames.kind,
-            dailyOpen = dailyOpen, dailyRepeat = dailyStatus.repeat, petName = pet?.name, petStatus = pet?.status ?: "OK", plantWilt = state.plantWilt, reviewNew = state.reviewNew,
+            dailyOpen = dailyOpen, dailyRepeat = dailyStatus.repeat, petName = needy?.name, petStatus = needy?.status ?: "OK", plantWilt = state.plantWilt, reviewNew = state.reviewNew,
             vouchersToConfirm = vouchersToConfirm, countdownDays = nextCountdown?.days, countdownName = nextCountdown?.name,
             countdownDismissed = viewModel.countdownBannerDismissed == bannerKey && bannerKey != null,
             yearTalkYears = viewModel.yearTalk?.takeIf { it.due && !it.done }?.years ?: 0,
@@ -288,7 +293,7 @@ fun LivingRoomScreen(
             TodayKind.GOOD_NEWS -> onOpenGoodNews()
             TodayKind.GAME -> onOpenGames()
             TodayKind.DAILY -> onOpenDaily()
-            TodayKind.PET -> onOpenPet()
+            TodayKind.PET -> onOpenPet(needy?.id)
             TodayKind.STREAK -> showStreak = true
             TodayKind.REVIEW -> onOpenReview()
             TodayKind.WEEK_TALK -> onOpenWeekTalk()
@@ -378,6 +383,8 @@ fun LivingRoomScreen(
                 }
             }
         }
+        // Die Tiere laufen durch beide Räume, solange die Szene zu sehen ist
+        PetsAtHome(viewModel.petHome, state, pagerState.currentPage)
         // Zurück in der Küche führt erst ins Wohnzimmer, dann aus der App
         androidx.activity.compose.BackHandler(enabled = pagerState.currentPage == 1 && !walking) { throughDoor(0) }
         // Oben braucht die Karte samt Raumwechsler Platz: die Szene schrumpft nur, soweit er nicht ohnehin frei ist
@@ -393,7 +400,9 @@ fun LivingRoomScreen(
                         onMyLamp = { showPicker = true },
                         onPartnerLamp = { lampSheet = true },
                         onShelf = onOpenQuiz,
-                        onChair = onOpenPet,
+                        onChair = { onOpenPet(null) },
+                        petHome = viewModel.petHome,
+                        onPet = onOpenPet,
                         onPlant = { showStreak = true },
                         onFrame = onOpenMemories,
                         onReview = onOpenReview,
@@ -420,6 +429,8 @@ fun LivingRoomScreen(
                         onTable = onOpenVouchers,
                         onGames = onOpenGames,
                         onDoor = { throughDoor(0) },
+                        petHome = viewModel.petHome,
+                        onPet = onOpenPet,
                         topInset = sceneTopInset,
                         onTagUsed = viewModel::markTagSeen
                     )

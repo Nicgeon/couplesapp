@@ -53,7 +53,7 @@ import de.nicgeon.couplesapp.R
 fun PairingScreen(
     viewModel: AppViewModel,
     onOpenQuiz: () -> Unit,
-    onOpenPet: () -> Unit,
+    onOpenPet: (String?) -> Unit,
     onOpenVouchers: () -> Unit,
     onOpenAccount: () -> Unit,
     onOpenMemories: () -> Unit = {},

@@ -857,19 +857,46 @@ class ApiClient(
         }.body()
     }
 
-    suspend fun feedPet(token: String): Result<PetResponse> = petAction("feed", token)
+    /** Alle Tiere des Paars. Ein Server, der nur eines kennt, antwortet mit 404: dann gibt es genau dieses eine, und ein weiteres lässt sich nicht holen. */
+    suspend fun getPets(token: String): Result<PetsResponse> = runCatching {
+        client.get("$baseUrl/pets") { header(HttpHeaders.Authorization, "Bearer $token") }.body<PetsResponse>()
+    }.recoverCatching { error ->
+        if ((error as? ClientRequestException)?.response?.status != HttpStatusCode.NotFound) throw error
+        PetsResponse(listOf(getPet(token).getOrThrow()), price = 0, canAdopt = false) // Preis 0: Der Shop zeigt die Rubrik „Tiere“ nicht
+    }
 
-    suspend fun playWithPet(token: String): Result<PetResponse> = petAction("play", token)
+    /** Ein weiteres Tier zieht ein (bezahlt aus dem Sparschwein). */
+    suspend fun adoptPet(token: String, species: String, name: String): Result<PetsResponse> = petPost("$baseUrl/pets", token, AdoptPetRequest(species, name))
+
+    /** Fell (`coat`) oder Outfit (`outfit`) eines Tiers; ein leeres [item] ist der Standard. */
+    suspend fun setPetLook(token: String, petId: String, slot: String, item: String): Result<PetResponse> = runCatching {
+        client.put("$baseUrl/pets/$petId/look") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(LookRequest(slot, item))
+        }.body()
+    }
+
+    /** Der Weg zu einem Tier: ohne Kennung (auch bei Servern, die nur eines kennen) das erste. */
+    private fun petUrl(petId: String?) = if (petId.isNullOrEmpty()) "$baseUrl/pet" else "$baseUrl/pets/$petId"
+
+    suspend fun feedPet(token: String, petId: String? = null): Result<PetResponse> = petPost("${petUrl(petId)}/feed", token)
+
+    suspend fun playWithPet(token: String, petId: String? = null): Result<PetResponse> = petPost("${petUrl(petId)}/play", token)
 
     /** Aktion am Haustier. Lehnt der Server ab (beschäftigt, Wartezeit, weggelaufen), kommt eine [PetActionException] mit Code und Restzeit. */
-    private suspend fun petAction(path: String, token: String): Result<PetResponse> = try {
-        val response = client.post("$baseUrl/pet/$path") {
+    private suspend inline fun <reified T> petPost(url: String, token: String, body: AdoptPetRequest? = null): Result<T> = try {
+        val response = client.post(url) {
             header(HttpHeaders.Authorization, "Bearer $token")
+            if (body != null) {
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            }
             // Wir werten die Ablehnung selbst aus, statt sie als Ausnahme mit Rohtext zu bekommen
             expectSuccess = false
         }
         if (response.status.isSuccess()) {
-            Result.success(response.body<PetResponse>())
+            Result.success(response.body<T>())
         } else {
             val error = runCatching { response.body<ErrorResponse>() }.getOrNull()
             Result.failure(PetActionException(response.status.value, error?.code, error?.retryAt, error?.error))
@@ -880,27 +907,27 @@ class ApiClient(
         Result.failure(e)
     }
 
-    suspend fun lurePet(token: String): Result<PetResponse> = petAction("lure", token)
+    suspend fun lurePet(token: String, petId: String? = null): Result<PetResponse> = petPost("${petUrl(petId)}/lure", token)
 
-    suspend fun getPetHistory(token: String, limit: Int = 20): Result<PetHistoryResponse> = runCatching {
-        client.get("$baseUrl/pet/history") {
+    suspend fun getPetHistory(token: String, petId: String? = null, limit: Int = 20): Result<PetHistoryResponse> = runCatching {
+        client.get("${petUrl(petId)}/history") {
             header(HttpHeaders.Authorization, "Bearer $token")
             parameter("limit", limit)
         }.body()
     }
 
-    suspend fun updatePetName(token: String, name: String): Result<PetResponse> = runCatching {
-        client.patch("$baseUrl/pet/name") {
+    suspend fun updatePetName(token: String, name: String, petId: String? = null): Result<PetResponse> = runCatching {
+        client.patch("${petUrl(petId)}/name") {
             header(HttpHeaders.Authorization, "Bearer $token")
             contentType(ContentType.Application.Json)
             setBody(UpdatePetNameRequest(name))
         }.body()
     }
 
-    suspend fun patPet(token: String): Result<PetResponse> = petAction("pat", token)
+    suspend fun patPet(token: String, petId: String? = null): Result<PetResponse> = petPost("${petUrl(petId)}/pat", token)
 
-    suspend fun updatePetSpecies(token: String, species: String): Result<PetResponse> = runCatching {
-        client.patch("$baseUrl/pet/species") {
+    suspend fun updatePetSpecies(token: String, species: String, petId: String? = null): Result<PetResponse> = runCatching {
+        client.patch("${petUrl(petId)}/species") {
             header(HttpHeaders.Authorization, "Bearer $token")
             contentType(ContentType.Application.Json)
             setBody(UpdatePetSpeciesRequest(species))

@@ -135,9 +135,10 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
         // Haustier braucht Aufmerksamkeit
         if (prefs.pet && now.hour in 9..20) {
-            api.getPet(token).onSuccess { pet ->
-                val needy = pet.hunger < PET_LOW || pet.happiness < PET_LOW
-                if (needy && System.currentTimeMillis() - state.lastPetReminderAt > PET_REPEAT_MS) {
+            api.getPets(token).onSuccess { all ->
+                // Höchstens eine Erinnerung, auch wenn mehrere Tiere etwas brauchen: dann steht das erste davon darin
+                val pet = all.pets.firstOrNull { it.status != "AWAY" && (it.hunger < PET_LOW || it.happiness < PET_LOW) }
+                if (pet != null && System.currentTimeMillis() - state.lastPetReminderAt > PET_REPEAT_MS) {
                     val why = if (pet.hunger < PET_LOW) t(R.string.notify_hat_hunger) else t(R.string.notify_moechte_aufmerksamkeit)
                     emit(NotifArea.PET, ID_PET, pet.name, t(R.string.notify_kuemmerst_du_dich, why), NotifOpen.target(WidgetTarget.PET))
                     if (!silent) state = state.copy(lastPetReminderAt = System.currentTimeMillis())

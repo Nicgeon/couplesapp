@@ -58,7 +58,11 @@ fun KitchenScene(
     topInset: androidx.compose.ui.unit.Dp = 0.dp,
     /** Ein Möbel wurde benutzt: sein Namensschild muss nicht mehr stehen */
     onTagUsed: (String) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Wo die Haustiere gerade sind (gemeinsam mit dem Wohnzimmer) */
+    petHome: PetHomeHolder = remember { PetHomeHolder() },
+    /** Ein Tier wurde angetippt (seine Kennung) */
+    onPet: (String) -> Unit = {}
 ) {
     val themeExtras = CouplesTheme.extras
     // Wand und Boden der Küche folgen dem Look aus dem Shop wie das Wohnzimmer
@@ -154,6 +158,9 @@ fun KitchenScene(
             )
         }
 
+        // Tiere auf Kühlschrank und Theke und an der Rückwand (hinter dem Tisch)
+        PetsLayer(1, front = false, state, petHome, s, originX, originY, onPet)
+
         // Küchentisch mit zwei Stühlen und den Päckchen: Gutscheine (je offenem Gutschein an mich ein Päckchen, wartet einer auf mich, steht der Deckel offen)
         val giftBeat = rememberIdleBeat(state.giftsOpen > 0, if (state.giftConfirm) 4_000 else 8_000, if (state.giftConfirm) 6_000 else 14_000, 900)
         val cake = state.deco.stage >= 3
@@ -178,6 +185,9 @@ fun KitchenScene(
             98f, 596f, 66f, 62f, s, originX, originY,
             description = LivelyTexts.describe(t(R.string.games_board_desc), LivelyTexts.games(board, state.partnerName)), onClick = use("games", onGames)
         ) { withTransform({ translate(-98f, -596f) }) { translate(95f, 622f) { drawLivelyGameBoard(extras.isDark, board, hover.value, turnBeat.value, gameBeat.value) } } }
+
+        // Tiere vor dem Tisch
+        PetsLayer(1, front = true, state, petHome, s, originX, originY, onPet)
 
         // Am Jahrestag selbst: Schild „n Jahre“ über der Tür und Konfetti mit Herzen (feststehend); der Kuchen steht auf dem Tisch
         val plaqueText = remember(state.deco.years) { if (state.deco.years >= 1) tPlural(R.plurals.countdown_deco_years, state.deco.years) else "" }

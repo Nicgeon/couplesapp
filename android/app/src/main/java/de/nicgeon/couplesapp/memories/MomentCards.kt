@@ -61,6 +61,7 @@ fun momentTitle(m: MomentItem): String = when (m.kind) {
     "pet" -> (m.petName ?: t(R.string.moment_pet_default)).let { name ->
         when (m.code) {
             "away" -> t(R.string.moment_pet_away, name)
+            "adopted" -> t(R.string.moment_pet_adopted, name)
             "grew" -> t(
                 when (m.n) {
                     1 -> R.string.moment_pet_grew_young

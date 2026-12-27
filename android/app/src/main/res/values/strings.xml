@@ -2221,7 +2221,7 @@
     <string name="points_rule_game">Game finished</string>
     <string name="points_rule_game_sub">For both of you, whoever wins</string>
     <string name="points_rules_spend_title">What you spend it on</string>
-    <string name="points_rules_spend">Wall colours, floors, armchairs, coats and outfits for your pet, accessories and surprises. Whatever you buy belongs to you both.</string>
+    <string name="points_rules_spend">Wall colours, floors, armchairs, coats and outfits for your pets, another pet, accessories and surprises. Whatever you buy belongs to you both.</string>
     <string name="points_rules_not_lead">Deliberately left out:</string>
     <string name="points_rules_not">Points for hugs, kisses or petting, and giving or taking points between you. Affection has no price; that is what the wish list is for.</string>
     <string name="push_points_wish_fulfilled">%1$s made one of your wishes come true</string>
@@ -3145,4 +3145,58 @@
     <string name="lively_games_invite">%1$s invites you to a game</string>
     <string name="lively_games_my_turn">it’s your turn</string>
     <string name="lively_games_their_turn">it’s %1$s’s turn</string>
+
+    <!-- Mehrere Haustiere -->
+    <string name="review_pets_spoiled">%1$s were thoroughly spoiled.</string>
+    <string name="review_pets_missed">%1$s missed you. A little time together does you both good.</string>
+    <string name="pet_adopt_points_low">Your piggy bank is not full enough for that yet.</string>
+    <string name="pet_adopt_full">Your home has no room for more pets right now.</string>
+    <string name="pet_hist_adopted_me">You adopted %1$s</string>
+    <string name="pet_hist_adopted_partner">%1$s adopted %2$s</string>
+    <string name="pet_plays_with">playing with %1$s</string>
+    <string name="pet_scene_desc">%1$s, %2$s, %3$s</string>
+    <string name="pet_spot_chair">in the armchair</string>
+    <string name="pet_spot_sill">on the windowsill</string>
+    <string name="pet_spot_door">by the door</string>
+    <string name="pet_spot_rug">on the rug</string>
+    <string name="pet_spot_fridge">in front of the fridge</string>
+    <string name="pet_spot_counter">in front of the counter</string>
+    <string name="pet_spot_table">in front of the table</string>
+    <string name="pet_spot_fridge_top">on top of the fridge</string>
+    <string name="pet_spot_counter_top">on the counter</string>
+    <string name="pets_title">Pets</string>
+    <string name="pets_names_and">%1$s and %2$s</string>
+    <string name="pets_chair_desc">Armchair, opens the pet page</string>
+    <string name="push_pet_adopted">A new pet has moved in with you. Come and take a look!</string>
+    <string name="push_pet_adopted_by">%1$s adopted a new pet. Come and take a look!</string>
+    <string name="moment_pet_adopted">%1$s moved in</string>
+    <string name="points_h_new_pet">Adopted a new pet</string>
+    <string name="points_slot_pets">Pets</string>
+    <string name="points_pet_for">For which pet?</string>
+    <string name="points_pets_title">A new pet moves in</string>
+    <string name="points_pets_text">It arrives as a baby and grows up just like %1$s.</string>
+    <string name="points_pets_adopt">Adopt for %1$d points</string>
+    <string name="points_pets_info">Paid from your piggy bank. The pet belongs to both of you.</string>
+    <string name="points_pets_adopted">%1$s has moved in. Go and look in the room!</string>
+    <string name="points_pets_yours">Your pets</string>
+    <plurals name="pets_more">
+        <item quantity="one">%1$d more pet</item>
+        <item quantity="other">%1$d more pets</item>
+    </plurals>
+    <plurals name="notif_pets_hungry">
+        <item quantity="one">%1$d pet is hungry</item>
+        <item quantity="other">%1$d of your pets are hungry</item>
+    </plurals>
+    <plurals name="notif_pets_sad">
+        <item quantity="one">%1$d pet is sad</item>
+        <item quantity="other">%1$d of your pets are sad</item>
+    </plurals>
+    <plurals name="notif_pets_left">
+        <item quantity="one">%1$d pet has run away</item>
+        <item quantity="other">%1$d of your pets have run away</item>
+    </plurals>
+    <plurals name="notif_pets_returned">
+        <item quantity="one">%1$d pet is back</item>
+        <item quantity="other">%1$d of your pets are back</item>
+    </plurals>
 </resources>

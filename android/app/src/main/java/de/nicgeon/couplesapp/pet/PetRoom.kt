@@ -49,7 +49,9 @@ private const val ROOM_DESIGN_H = 300f
 internal class PetCornerExtras(
     val label: String, val dot: Color, val bowlFull: Boolean, val showBowl: Boolean = true, val showBall: Boolean = true,
     // Tippen auf Napf/Ball/Tier startet die Aktion; null, wenn sie gerade nicht geht (Wartezeit, beschäftigt) oder auf der Quiz-Warteseite
-    val onBowl: (() -> Unit)? = null, val onBall: (() -> Unit)? = null, val onPet: (() -> Unit)? = null
+    val onBowl: (() -> Unit)? = null, val onBall: (() -> Unit)? = null, val onPet: (() -> Unit)? = null,
+    /** Farbe des Lampenlichts; null = die Farbe des Punkts (Hunger, traurig, frisst, spielt). Geht es dem Tier gut, leuchtet die Lampe honigfarben */
+    val light: Color? = null
 )
 
 /**
@@ -76,7 +78,7 @@ internal fun PetCorner(
             .clip(MaterialTheme.shapes.large)
     ) {
         // Der Lichtschein der Lampe nimmt die Stimmungsfarbe des Tiers an (ohne Stimmung: Honig)
-        val glow = extras?.dot ?: e.honey
+        val glow = extras?.light ?: extras?.dot ?: e.honey
         Canvas(Modifier.matchParentSize()) { drawPetRoom(e, size.height / ROOM_DESIGN_H, glow) }
         // Fellfarbe und Outfit des Paars (Shop) kommen über LocalShopLook; ohne Wahl bleiben die Farben der Grafik
         // Am Jahrestag trägt das Tier auch hier seinen Partyhut (wie im Sessel der Wohnzimmer-Szene, nur größer); er wippt mit dem Kopf

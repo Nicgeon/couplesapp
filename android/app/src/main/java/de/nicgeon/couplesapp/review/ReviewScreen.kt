@@ -377,7 +377,7 @@ private fun LetterBody(d: ReviewWeek, c: Ink, myName: String, partnerName: Strin
     // Haustier
     val pet = d.pet
     if (pet.name != null) {
-        Label(pet.name, c)
+        Label(pet.title().orEmpty(), c)
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(pet.fed to R.string.review_pet_fed, pet.played to R.string.review_pet_played, pet.patted to R.string.review_pet_patted).forEach { (n, label) ->
                 Column(Modifier.weight(1f).drawBehind { drawRoundRect(c.line, cornerRadius = CornerRadius(14.dp.toPx()), style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f)))) }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -390,8 +390,8 @@ private fun LetterBody(d: ReviewWeek, c: Ink, myName: String, partnerName: Strin
             pet.luredBy == "me" -> t(R.string.review_pet_lured_me)
             pet.luredBy == "partner" -> t(R.string.review_pet_lured_partner, partnerName)
             pet.away > 0 && pet.returned > 0 -> t(R.string.review_pet_returned)
-            pet.fed + pet.played + pet.patted >= 6 -> t(R.string.review_pet_spoiled, pet.name)
-            pet.fed + pet.played + pet.patted <= 3 -> t(R.string.review_pet_missed, pet.name)
+            pet.fed + pet.played + pet.patted >= 6 -> if (pet.names.size > 1) t(R.string.review_pets_spoiled, pet.title().orEmpty()) else t(R.string.review_pet_spoiled, pet.name)
+            pet.fed + pet.played + pet.patted <= 3 -> if (pet.names.size > 1) t(R.string.review_pets_missed, pet.title().orEmpty()) else t(R.string.review_pet_missed, pet.name)
             else -> null
         }
         story?.let { Prose(AnnotatedString(it), c) }

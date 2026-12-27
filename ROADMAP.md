@@ -477,9 +477,11 @@ Dekoration und Tierzubehör kauft man im Shop mit den Punkten des gemeinsamen Sp
 ### Stimmungsverlauf (Reserve) – ✅ umgesetzt
 **Stand:** Das Stimmungsblatt hat den Link „Verlauf ansehen“; die Seite zeigt Woche (große Felder mit Wochentag), Monat und 3 Monate als zwei Farbstreifen (du und der Partner, im Ton der Lampen), „Am häufigsten“ je Person, wie oft ihr beide ein Gefühl gesetzt habt und an wie vielen Tagen dasselbe, und darunter „Tag für Tag“ mit den Namen der Gefühle (die Farben tragen allein nichts). Backend `GET /mood/history?days=` rechnet aus dem Ereignisprotokoll (`mood_set`, letztes Gefühl je Tag in `STREAK_ZONE`), keine neue Tabelle. Die Umsetzung kam vor der Freigabe eines Entwurfs, auf ausdrücklichen Wunsch (alle Punkte der Roadmap in einem Zug).
 
-### Mehrere Haustiere (L bis XL, Design) – geplant
+### Mehrere Haustiere (L bis XL, Design) – ✅ umgesetzt
 
-Idee des Nutzers (27.12.2026): Ein Paar soll mehr als ein Haustier halten können; die Tiere sollen sich an verschiedenen Orten der Wohnung aufhalten und sich mit Laufanimationen bewegen. Das ist ein größerer Umbau, hier als Plan festgehalten (noch nicht umgesetzt).
+**Stand (27.12.2026):** Beliebig viele Tiere je Paar (Sicherheitsgrenze 30), ein weiteres zieht für 150 Punkte aus dem Sparschwein ein (Shop, Rubrik „Tiere“), als Baby und mit eigenem Zustand, Verlauf, Fell und Outfit. Zwölf feste Plätze in Wohnzimmer und Küche mit festen Wegen dazwischen; Fensterbank, Kühlschrank und Theke sind nur für Katzen. Die Tiere laufen, springen und gehen durch die Tür, zwei verabreden sich zum Spielen (Ball hin und her, Fangen). Sind es mehr Tiere als Plätze, wechseln sie sich ab; bei „Bewegung reduzieren“ sitzen sie fest. Jedes Tier ist einzeln antippbar, die Haustier-Seite hat oben eine Auswahl. Höchstens eine Meldung je Lauf, auch wenn mehrere Hunger haben; ein Stück der Pflanze lockt alle zurück. Widgets und Einrichtung zeigen weiter das erste Tier. Der Plan davor:
+
+Idee des Nutzers (27.12.2026): Ein Paar soll mehr als ein Haustier halten können; die Tiere sollen sich an verschiedenen Orten der Wohnung aufhalten und sich mit Laufanimationen bewegen. Das ist ein größerer Umbau, hier als Plan festgehalten.
 
 **Warum groß:** Heute hängt genau ein Haustier pro Paar fest am Paar (`Pets`, Fremdschlüssel auf das Paar, eine Zeile; `PetRepository`, `PetGrowth`, Verfall, Aktionen, Widget, Export, Zeitleiste gehen alle von einem Tier aus). Mehrere Tiere berühren fast alle diese Stellen.
 

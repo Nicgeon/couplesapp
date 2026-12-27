@@ -14,7 +14,7 @@ import java.time.format.FormatStyle
  * Woher eine Buchung kommt; bestimmt Text und Symbol im Verlauf. Schenken, Abziehen, Kauf beim Partner, Wiedergutmachung, Zurücksetzen und Punkte fürs
  * Haustier oder die Umarmung gibt es seit dem gemeinsamen Sparschwein nicht mehr; ältere Buchungen davon bleiben im Verlauf lesbar.
  */
-enum class EntrySource { STREAK, DAILY, QUIZ, GAME, ADVENTURE, PET, HUG, GIFT, DEDUCT, BOUGHT, ITEM, SURPRISE, REFUND, SURPRISE_BACK, AMENDS, RESET, DEBUG, OTHER }
+enum class EntrySource { STREAK, DAILY, QUIZ, GAME, ADVENTURE, PET, HUG, GIFT, DEDUCT, BOUGHT, ITEM, NEW_PET, SURPRISE, REFUND, SURPRISE_BACK, AMENDS, RESET, DEBUG, OTHER }
 
 fun PointEntry.source(): EntrySource {
     val prefix = ref?.substringBefore(':')
@@ -31,7 +31,7 @@ fun PointEntry.source(): EntrySource {
         }
         "gift" -> EntrySource.GIFT
         "deduct" -> EntrySource.DEDUCT
-        "purchase" -> when (prefix) { "item" -> EntrySource.ITEM; "gift" -> EntrySource.SURPRISE; else -> EntrySource.BOUGHT }
+        "purchase" -> when (prefix) { "item" -> EntrySource.ITEM; "adopt" -> EntrySource.NEW_PET; "gift" -> EntrySource.SURPRISE; else -> EntrySource.BOUGHT }
         "refund" -> if (prefix == "giftrefund") EntrySource.SURPRISE_BACK else EntrySource.REFUND
         "amends" -> EntrySource.AMENDS
         "reset" -> EntrySource.RESET
@@ -90,6 +90,7 @@ fun PointEntry.title(): String = when (source()) {
     EntrySource.DEDUCT -> reason.ifBlank { t(R.string.points_h_deduct) }
     EntrySource.BOUGHT -> t(R.string.points_h_bought, reason)
     EntrySource.ITEM -> t(R.string.points_h_item, itemName(itemKey().orEmpty()))
+    EntrySource.NEW_PET -> t(R.string.points_h_new_pet)
     EntrySource.SURPRISE -> t(R.string.points_h_surprise)
     EntrySource.SURPRISE_BACK -> t(R.string.points_h_surprise_back)
     EntrySource.REFUND -> t(R.string.points_h_refund, reason)

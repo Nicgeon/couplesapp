@@ -10,7 +10,6 @@ import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.network.ApiClient
 import de.nicgeon.couplesapp.core.session.SessionStore
 import de.nicgeon.couplesapp.core.session.TokenRefresher
-import de.nicgeon.couplesapp.pet.toEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -48,7 +47,7 @@ class NotifActionReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                val done = withTimeoutOrNull(BUDGET_MS) { if (feed) feed(app) else sendTouch(app, touch!!) }
+                val done = withTimeoutOrNull(BUDGET_MS) { if (feed) feed(app, intent.getStringExtra(EXTRA_PET)) else sendTouch(app, touch!!) }
                 if (done != null) {
                     Notifier.post(app, area, id, done, "", open = open, silent = true, timeoutMs = CONFIRM_MS)
                     de.nicgeon.couplesapp.widget.WidgetRefresh.request(app)
@@ -72,10 +71,10 @@ class NotifActionReceiver : BroadcastReceiver() {
         })
     }
 
-    /** Füttert das Haustier und legt den neuen Stand in den Zwischenspeicher; der Titel der Bestätigung oder null. */
-    private suspend fun feed(app: Context): String? {
-        val pet = withApi(app) { api, token -> api.feedPet(token).getOrNull() } ?: return null
-        runCatching { AppDatabase.getInstance(app).petDao().upsert(pet.toEntity()) }
+    /** Füttert das Haustier der Meldung ([petId]; ohne Kennung das erste) und legt den neuen Stand in den Zwischenspeicher; der Titel der Bestätigung oder null. */
+    private suspend fun feed(app: Context, petId: String?): String? {
+        val pet = withApi(app) { api, token -> api.feedPet(token, petId).getOrNull() } ?: return null
+        runCatching { AppDatabase.getInstance(app).petDao().save(pet) }
         return pet.name.trim().takeIf { it.isNotEmpty() }?.let { t(R.string.notif_fed_named, it) } ?: t(R.string.notif_fed)
     }
 
@@ -95,6 +94,7 @@ class NotifActionReceiver : BroadcastReceiver() {
         private const val EXTRA_AREA = "area"
         private const val EXTRA_CHANNEL = "channel"
         private const val EXTRA_TOUCH = "touch"
+        private const val EXTRA_PET = "pet"
         private const val EXTRA_OPEN_ACTION = "openAction"
         private const val EXTRA_OPEN_TARGET = "openTarget"
         private const val BUDGET_MS = 8_000L
@@ -112,6 +112,7 @@ class NotifActionReceiver : BroadcastReceiver() {
                 putExtra(EXTRA_ID, id)
                 putExtra(EXTRA_AREA, area.name)
                 action.touch?.let { putExtra(EXTRA_TOUCH, it) }
+                action.petId?.let { putExtra(EXTRA_PET, it) }
                 open?.action?.let { putExtra(EXTRA_OPEN_ACTION, it) }
                 open?.target?.let { putExtra(EXTRA_OPEN_TARGET, it) }
             }

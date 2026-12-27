@@ -157,7 +157,9 @@ data class RoomState(
     val giftConfirm: Boolean = false,
     /** Wie viel vom Teelicht noch übrig ist (1 = gerade angezündet) und die Minuten bis zum Ende */
     val offlineLeft: Float = 1f,
-    val offlineMinutesLeft: Int? = null
+    val offlineMinutesLeft: Int? = null,
+    /** Alle Haustiere in der Wohnung (leer = nur das eine aus [petSpecies], etwa im Widget); wo sie sind, weiß der [PetHomeHolder] */
+    val pets: List<ScenePet> = emptyList()
 )
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
@@ -229,6 +231,10 @@ fun LivingRoomScene(
     /** Höhe in Pixeln, die Kopf, Heute-Karte und Raumwechsler von oben überdecken: Wandschmuck an der Decke (Lichterkette) hängt darunter */
     topCoverPx: Float = 0f,
     modifier: Modifier = Modifier,
+    /** Wo die Haustiere gerade sind (gemeinsam mit der Küche) */
+    petHome: PetHomeHolder = remember { PetHomeHolder() },
+    /** Ein Tier wurde angetippt (seine Kennung) */
+    onPet: (String) -> Unit = { onChair() },
     overlay: @Composable () -> Unit = {}
 ) {
     val themeExtras = CouplesTheme.extras
@@ -328,14 +334,14 @@ fun LivingRoomScene(
             drawTeaLight(25f, 46f, CANDLE_SCALE, state.offlineLit, extras.isDark, left = state.offlineLeft, sway = sway)
         }
         RoomObject(CHAIR_X, 430f, 140f, 200f, s, originX, originY,
-            description = state.petName?.let { t(R.string.home_haustier, it, petMoodWord(state.petPose)) } ?: t(R.string.common_haustier),
-            onClick = use("chair", onChair)
+            description = petsDescription(state.scenePets()), onClick = use("chair", onChair)
         ) { drawChairModel(state.look.chair, extras) }
         // Kissen fürs Tier (Zubehör aus dem Shop) liegt unter dem Haustier
         RoomCushionLayer(state.items, extras, s, originX, originY)
-        if (state.petSpecies != null) {
-            PetOnChair(state, extras, s, originX, originY)
-        }
+        // Sind alle Tiere weggelaufen, bleibt der Sessel leer (nur ein Haar auf dem Kissen)
+        val pets = state.scenePets()
+        if (pets.isNotEmpty() && pets.all { it.away }) EmptyChair(state, s, originX, originY)
+        val petTap: (String) -> Unit = { id -> onTagUsed("chair"); onPet(id) }
 
         // Streak-Pflanze: der Topf steht auf dem Fensterbrett (Oberkante siehe WINDOW_SILL_Y), nicht davor in der Luft
         val plantScale = 0.62f * WINDOW_SCALE
@@ -345,6 +351,9 @@ fun LivingRoomScene(
             description = t(R.string.home_streak_tage_in_folge_tippen, state.streakDays, plantDescription(state.streakDays, state.plantWilt)),
             onClick = use("plant", onPlant)
         ) { scale(plantScale, plantScale, pivot = Offset.Zero) { drawPlant(plantStage, extras.isDark, state.plantWilt) } }
+
+        // Tiere auf dem Sessel, der Fensterbank und vor der Tür
+        PetsLayer(0, front = false, state, petHome, s, originX, originY, petTap)
 
         // Gekauftes Zubehör (Lichterkette, Monstera, Kerzen, Rahmen, Kaktus, Ball) und das Sparschwein auf dem Teppich
         RoomAccessoriesLayer(state.items, extras, s, originX, originY)
@@ -361,6 +370,9 @@ fun LivingRoomScene(
                 onClick = { onGift(gift) }
             ) { drawGiftBox(extras.isDark) }
         }
+
+        // Tiere auf dem Teppich, vor allem anderen
+        PetsLayer(0, front = true, state, petHome, s, originX, originY, petTap)
 
         // Bilderrahmen an der Wand rechts: nimmt das Format des Fotos an (16:9 oder 1:1), Tippen öffnet die Erinnerungen.
         // Oben auf dem Rahmen sitzt der Vogel des Wochenrückblicks und zieht ihn schief; nach 20 Sekunden Ruhe hüpft er hin und her.
@@ -468,7 +480,7 @@ fun LivingRoomScene(
                 withTransform({ translate(originX, originY); scale(s, s, pivot = Offset.Zero) }) {
                     if (plaqueText.isNotEmpty()) drawPlaque(extras.isDark, plaqueText, calendarKit)
                     drawFestiveConfetti(extras.isDark, CONFETTI_LIVING)
-                    // Den Partyhut trägt das Tier selbst (PetOnChair), damit er mit dem Kopf wippt
+                    // Den Partyhut trägt das Tier selbst (PetsLayer), damit er mit dem Kopf wippt
                 }
             }
         } else if (countdown is CountdownCalendar.Next && countdown.days == 0) {
@@ -502,20 +514,18 @@ private fun petMoodWord(pose: PetPose): String = when (pose) {
     else -> de.nicgeon.couplesapp.pet.poseLabel(pose)
 }
 
-/** Das Haustier sitzt im Sessel: dieselben Vektorgrafiken wie auf der Haustier-Seite (Farben stecken in den Grafiken). */
+/** Der leere Sessel, solange alle Tiere weggelaufen sind. */
 @Composable
-private fun PetOnChair(state: RoomState, extras: CouplesExtras, s: Float, originX: Float, originY: Float) {
-    val density = LocalDensity.current
-    val sizeDp = with(density) { (PET_SIZE * s).toDp() }
-    // Chair-Ursprung (CHAIR_X|430); die Figur sitzt mittig auf dem Kissen, die Pfoten auf Höhe der Sitzfläche.
+private fun EmptyChair(state: RoomState, s: Float, originX: Float, originY: Float) {
+    val sizeDp = with(LocalDensity.current) { (PET_SIZE * s).toDp() }
     val x = originX + PET_X * s
     val y = originY + (PET_Y + chairPetDy(state.look.chair)) * s
-    de.nicgeon.couplesapp.pet.PetImage(
-        state.petSpecies ?: "cat", state.petPose,
-        Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }.size(sizeDp),
-        look = state.look, phase = state.petPhase, partyHat = state.deco.stage >= 3
-    )
+    de.nicgeon.couplesapp.pet.PetImage("cat", PetPose.AWAY, Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }.size(sizeDp), look = state.look)
 }
+
+/** Was der Sessel sagt: Das Tier darauf hat seine eigene Beschreibung (es kann auch gerade woanders sein). */
+private fun petsDescription(pets: List<ScenePet>): String =
+    if (pets.size == 1 && pets[0].away) t(R.string.home_haustier, pets[0].name, petMoodWord(pets[0].pose)) else t(R.string.pets_chair_desc)
 
 internal class LampLook(val shade: Color, val glow: Pair<Color, Float>, val on: Boolean)
 

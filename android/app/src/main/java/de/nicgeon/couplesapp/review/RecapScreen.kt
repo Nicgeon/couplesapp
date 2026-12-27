@@ -416,7 +416,12 @@ private fun PhotoSlide(viewModel: AppViewModel, token: String, d: ReviewWeek, re
 private fun Pet(d: ReviewWeek, partnerName: String, reduce: Boolean, fg: Color) = Centered {
     val pet = d.pet
     Text(t(R.string.recap_pet_lead), color = fg.copy(alpha = 0.92f), style = MaterialTheme.typography.titleMedium)
-    Text(pet.name ?: "", color = fg, fontSize = 76.sp, lineHeight = 78.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-2).sp)
+    // Ein Name füllt die Folie, mehrere brauchen eine kleinere Schrift
+    val many = pet.names.size > 1
+    Text(
+        pet.title().orEmpty(), color = fg, fontSize = if (many) 44.sp else 76.sp, lineHeight = if (many) 48.sp else 78.sp, fontWeight = FontWeight.ExtraBold,
+        letterSpacing = if (many) (-1).sp else (-2).sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center
+    )
     Text(t(R.string.recap_pet_tail), color = fg.copy(alpha = 0.92f), style = MaterialTheme.typography.titleMedium)
     Spacer(Modifier.height(32.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -619,7 +624,7 @@ private fun Outro(d: ReviewWeek, partnerName: String, reduce: Boolean, onDetails
             if (RecapPlan.hasGames(d)) add(Triple(Icons.Outlined.SportsEsports, "${d.games.played}", t(R.string.recap_row_games)))
             if (d.photos.count > 0) add(Triple(Icons.Outlined.Image, "${d.photos.count}", t(R.string.recap_row_photos)))
             val care = RecapPlan.petTotal(d)
-            if (d.pet.name != null && care > 0) add(Triple(Icons.Outlined.Pets, "$care×", t(R.string.recap_row_pet, d.pet.name)))
+            if (d.pet.name != null && care > 0) add(Triple(Icons.Outlined.Pets, "$care×", t(R.string.recap_row_pet, d.pet.title().orEmpty())))
         }
         rows.forEachIndexed { i, (icon, n, label) ->
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

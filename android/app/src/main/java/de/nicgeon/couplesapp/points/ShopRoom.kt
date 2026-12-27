@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -71,6 +72,9 @@ import de.nicgeon.couplesapp.pet.PetPose
 
 /** Die Rubrik „Zubehör“ gibt es neben den Rubriken des Katalogs. */
 internal const val CAT_ACC = "acc"
+
+/** Die Rubrik „Tiere“: ein weiteres Haustier aufnehmen. */
+internal const val CAT_PETS = "pets"
 
 internal val ROOM_CATS: List<String> = listOf(CAT_ACC) + ShopSlots.ALL.map { it.key }
 
@@ -93,23 +97,40 @@ internal fun roomGroups(slot: ShopSlots.Slot): List<Pair<Int?, List<String>>> =
     } else listOf(null to slot.all)
 
 @Composable
-internal fun RoomTab(shop: ShopOverview, partnerName: String, species: String, busy: Boolean, actions: ShopActions, initialCat: String = CAT_ACC) {
+internal fun RoomTab(
+    shop: ShopOverview, partnerName: String, species: String, busy: Boolean, actions: ShopActions, initialCat: String = CAT_ACC, pets: ShopPets? = null
+) {
     var cat by rememberSaveable { mutableStateOf(initialCat) }
-    RoomCategories(cat) { cat = it }
+    RoomCategories(if (pets != null) listOf(CAT_PETS) + ROOM_CATS else ROOM_CATS, cat) { cat = it }
     val slot = ShopSlots.slot(cat)
-    if (slot == null) AccessoryGrid(shop, partnerName, actions) else SlotShelf(slot, shop, partnerName, species, busy, actions)
+    val pet = pets?.current
+    when {
+        cat == CAT_PETS && pets != null -> PetsShelf(pets, shop, busy, actions)
+        slot == null -> AccessoryGrid(shop, partnerName, actions)
+        // Fell und Outfit gehören zu einem Tier: Bei mehreren wählt man erst, für wen, und Vorschau und Kacheln zeigen dieses Tier
+        (slot.key == ShopSlots.COAT || slot.key == ShopSlots.OUTFIT) && pet != null -> {
+            if (pets.pets.size > 1) {
+                Text(t(R.string.points_pet_for), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                de.nicgeon.couplesapp.pet.PetChips(pets.pets, pet.id, shop.shopLook, actions.onPickPet)
+            }
+            androidx.compose.runtime.CompositionLocalProvider(de.nicgeon.couplesapp.pet.LocalPetPhase provides de.nicgeon.couplesapp.pet.PetPhase.of(pet.phase)) {
+                SlotShelf(slot, shop, partnerName, pet.species, busy, actions, shop.shopLook.forPet(pet.first, pet.coat, pet.outfit), pet.id)
+            }
+        }
+        else -> SlotShelf(slot, shop, partnerName, species, busy, actions, shop.shopLook)
+    }
 }
 
 @Composable
-private fun RoomCategories(selected: String, onSelect: (String) -> Unit) {
+private fun RoomCategories(cats: List<String>, selected: String, onSelect: (String) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).semantics { contentDescription = t(R.string.points_room_cats_cd) },
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        ROOM_CATS.forEach { key ->
+        cats.forEach { key ->
             val on = key == selected
-            val label = t(if (key == CAT_ACC) R.string.points_slot_acc else slotNameRes(key))
+            val label = t(when (key) { CAT_ACC -> R.string.points_slot_acc; CAT_PETS -> R.string.points_slot_pets; else -> slotNameRes(key) })
             Surface(
                 shape = CircleShape, color = if (on) scheme.primary else scheme.surface, contentColor = if (on) scheme.onPrimary else scheme.onSurfaceVariant,
                 border = BorderStroke(1.5.dp, if (on) scheme.primary else scheme.outlineVariant),
@@ -123,16 +144,82 @@ private fun RoomCategories(selected: String, onSelect: (String) -> Unit) {
     }
 }
 
+// ---------------------------------------------------------------------------------------------------------------- Tiere
+
+/** So lang darf der Name eines Tiers sein (wie im Backend). */
+private const val PET_NAME_MAX = 50
+
+/** Ein neues Tier aufnehmen: Art und Name, bezahlt aus dem Sparschwein; darunter, wer schon bei euch wohnt. */
+@Composable
+private fun PetsShelf(pets: ShopPets, shop: ShopOverview, busy: Boolean, actions: ShopActions) {
+    var species by rememberSaveable { mutableStateOf("cat") }
+    // Nach dem Einzug ist das Feld wieder leer (die Zahl der Tiere hat sich geändert)
+    var name by rememberSaveable(pets.pets.size) { mutableStateOf("") }
+    val first = pets.pets.firstOrNull()?.name ?: t(R.string.common_haustier)
+    pets.adopted?.let { neu ->
+        PointsCard(padding = 14) {
+            Text(
+                t(R.string.points_pets_adopted, neu), style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
+            )
+        }
+    }
+    PointsCard(padding = 16) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(t(R.string.points_pets_title), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold))
+            Text(t(R.string.points_pets_text, first), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                de.nicgeon.couplesapp.pet.SpeciesCard("cat", t(R.string.pet_katze), species == "cat", Modifier.weight(1f)) { species = "cat" }
+                de.nicgeon.couplesapp.pet.SpeciesCard("dog", t(R.string.pet_hund), species == "dog", Modifier.weight(1f)) { species = "dog" }
+            }
+            OutlinedTextField(value = name, onValueChange = { name = it.take(PET_NAME_MAX) }, singleLine = true, label = { Text(t(R.string.pet_name)) }, modifier = Modifier.fillMaxWidth())
+            val missing = missingPoints(shop.balance, pets.price)
+            PillButton(t(R.string.points_pets_adopt, pets.price), enabled = !busy && missing == 0 && pets.canAdopt && name.isNotBlank()) { actions.onAdopt(species, name.trim()) }
+            Text(
+                when {
+                    !pets.canAdopt && missing == 0 -> t(R.string.pet_adopt_full)
+                    missing > 0 -> t(R.string.points_shop_missing, missing)
+                    else -> t(R.string.points_pets_info)
+                },
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+    if (pets.pets.isNotEmpty()) {
+        Text(t(R.string.points_pets_yours), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 4.dp))
+        pets.pets.forEach { p ->
+            PointsCard(padding = 12) {
+                Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                        val phase = de.nicgeon.couplesapp.pet.PetPhase.of(p.phase)
+                        PetImage(p.species, PetPose.IDLE, Modifier.size(50.dp), look = shop.shopLook.forPet(p.first, p.coat, p.outfit), phase = phase, animate = false)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(p.name, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            t(if (p.species == "dog") R.string.pet_hund else R.string.pet_katze) + " · " + de.nicgeon.couplesapp.pet.petPhaseLabel(p.phase),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------------------------------------------- Rubrik mit Vorschau
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SlotShelf(slot: ShopSlots.Slot, shop: ShopOverview, partnerName: String, species: String, busy: Boolean, actions: ShopActions) {
-    val current = shop.shopLook
+private fun SlotShelf(
+    slot: ShopSlots.Slot, shop: ShopOverview, partnerName: String, species: String, busy: Boolean, actions: ShopActions,
+    /** Was gerade gilt: der Look des Zimmers, bei Fell und Outfit der des gewählten Tiers */
+    current: ShopLook, petId: String = ""
+) {
     val owned = shop.items.filter { it.owned }.map { it.key }.toSet()
     val active = current.pick(slot.key)
     // Welches Stück gerade in der Vorschau steht; gewechselt wird nur durch Tippen, nach dem Anwenden ist es das aktive
-    var picked by rememberSaveable(slot.key) { mutableStateOf<String?>(null) }
+    var picked by rememberSaveable(slot.key, petId) { mutableStateOf<String?>(null) }
     val sel = picked?.takeIf { it in slot.all } ?: active
     val selItem = shop.items.firstOrNull { it.key == ShopSlots.itemKey(slot.key, sel) }
     val state = tileState(slot, sel, active, owned)

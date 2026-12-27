@@ -5,6 +5,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -132,7 +135,12 @@ internal fun PetDetailContent(
     onFeed: () -> Unit,
     onPlay: () -> Unit,
     onPat: () -> Unit,
-    onLure: () -> Unit
+    onLure: () -> Unit,
+    /** Alle Tiere; ab zweien steht oben die Auswahl */
+    pets: List<PetResponse> = emptyList(),
+    onPick: (String) -> Unit = {},
+    /** Der Look des Paars (die Bilder der Auswahl tragen je Tier Fell und Outfit) */
+    coupleLook: de.nicgeon.couplesapp.points.ShopLook = LocalShopLook.current
 ) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
@@ -140,9 +148,11 @@ internal fun PetDetailContent(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck)) }
-            Text(t(R.string.common_haustier), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+            Text(t(if (pets.size > 1) R.string.pets_title else R.string.common_haustier), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
             IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = t(R.string.pet_haustier_einstellungen)) }
         }
+
+        if (pets.size > 1) PetChips(pets, pet?.id, coupleLook, onPick)
 
         if (pet == null && loading) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
@@ -166,6 +176,7 @@ internal fun PetDetailContent(
                 species = pet.species, description = "${pet.name}, ${petPhaseLabel(pet.phase)}, ${poseLabel(pose)}", pose = pose, phase = PetPhase.of(pet.phase),
                 extras = PetCornerExtras(
                     poseLabel(pose), poseDot(pet.status, pose), bowlHasFood(pet.status, pet.hunger),
+                    light = if (petTone(pet.status) == null && pose != PetPose.EATING && pose != PetPose.PLAYING) CouplesTheme.extras.honey else null,
                     showBowl = pose != PetPose.EATING, showBall = pose != PetPose.PLAYING,
                     onBowl = if (feedReady) onFeed else null, onBall = if (playReady) onPlay else null, onPet = if (patReady) onPat else null
                 )
@@ -200,6 +211,38 @@ internal fun PetDetailContent(
 
             if (history.isNotEmpty()) PetHistorySection(history.take(8), partnerName, pet.name, now)
             Spacer(Modifier.height(14.dp))
+        }
+    }
+}
+
+/** Die Auswahl der Tiere: je eine Pille mit Bild und Name; ein Punkt sagt, dass eines euch braucht (auch für den Bildschirmleser). */
+@Composable
+internal fun PetChips(pets: List<PetResponse>, selected: String?, look: de.nicgeon.couplesapp.points.ShopLook, onPick: (String) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        pets.forEach { p ->
+            val on = p.id == selected
+            // Das gewählte Tier ist immer zu sehen, auch wenn es weiter hinten steht (über ein Tier im Zimmer geöffnet)
+            val view = androidx.compose.runtime.remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+            androidx.compose.runtime.LaunchedEffect(on) { if (on) view.bringIntoView() }
+            val tone = petTone(p.status)
+            val description = if (tone == null) p.name else p.name + ", " + poseLabel(displayPose(p))
+            Surface(
+                shape = CircleShape, color = if (on) scheme.primary else scheme.surface, contentColor = if (on) scheme.onPrimary else scheme.onSurface,
+                border = BorderStroke(1.5.dp, if (on) scheme.primary else scheme.outlineVariant),
+                modifier = Modifier.bringIntoViewRequester(view).heightIn(min = 48.dp).selectable(selected = on, role = Role.Tab) { onPick(p.id) }.semantics(mergeDescendants = true) { contentDescription = description }
+            ) {
+                Row(Modifier.heightIn(min = 48.dp).padding(start = 6.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(36.dp).clip(CircleShape).background(scheme.primaryContainer), contentAlignment = Alignment.Center) {
+                        PetImage(
+                            p.species, if (p.status == "AWAY") PetPose.AWAY else PetPose.IDLE, Modifier.size(32.dp), look = look.forPet(p.first, p.coat, p.outfit),
+                            phase = PetPhase.of(p.phase), animate = false
+                        )
+                    }
+                    Text(p.name, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
+                    if (tone != null) Box(Modifier.size(10.dp).clip(CircleShape).background(tone.iconBg).border(1.5.dp, scheme.surface, CircleShape))
+                }
+            }
         }
     }
 }

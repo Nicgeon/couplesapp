@@ -171,8 +171,20 @@ data class PetResponse(
     val awaySince: String? = null,
     // Wachstum: 0 Baby, 1 Jungtier, 2 Erwachsen, 3 Alt (ältere Server senden nichts: erwachsen) und Alter in Tagen seit der Adoption
     val phase: Int = 2,
-    val ageDays: Int = 0
+    val ageDays: Int = 0,
+    // Welches Tier (leer bei Servern, die nur eines kennen), ob es das erste ist, und Fell und Outfit (beim ersten gilt der Look des Paars)
+    val id: String = "",
+    val first: Boolean = true,
+    val coat: String = "honey",
+    val outfit: String = "none"
 )
+
+/** Alle Tiere des Paars in der Reihenfolge ihres Einzugs, dazu der Preis für ein weiteres ([canAdopt] = false: Sicherheitsgrenze des Servers erreicht). */
+@Serializable
+data class PetsResponse(val pets: List<PetResponse>, val price: Int = 150, val canAdopt: Boolean = true)
+
+@Serializable
+data class AdoptPetRequest(val species: String, val name: String)
 
 @Serializable
 data class PetHistoryItem(val kind: String, val by: String, val at: String)
@@ -190,9 +202,9 @@ data class BonBonAssertionResponse(
     val pairedAt: String
 )
 
-// Spiegelt PetEvent aus dem Backend (models/Dto.kt) - kommt über /ws/pet an.
+// Kommt über /ws/pet an: zum ersten Tier steht der Stand in [pet], zu jedem weiteren in [other]; ohne beides hat sich die Liste geändert (neu laden).
 @Serializable
-data class PetEvent(val action: String, val pet: PetResponse)
+data class PetEvent(val action: String, val pet: PetResponse? = null, val other: PetResponse? = null)
 
 @Serializable
 data class UpdatePetNameRequest(val name: String)
@@ -403,7 +415,9 @@ data class ReviewPet(
     val patted: Int = 0,
     val away: Int = 0,
     val returned: Int = 0,
-    val luredBy: String? = null
+    val luredBy: String? = null,
+    /** Die Namen aller Tiere (ältere Server senden nur [name]); die Zahlen gelten für alle zusammen. */
+    val names: List<String> = emptyList()
 )
 
 @Serializable

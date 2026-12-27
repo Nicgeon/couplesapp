@@ -45,3 +45,6 @@ object RecapPlan {
         w.days.flatMap { listOf(it.moodMine, it.moodPartner) }.mapNotNull { moodFamilyOf(it) }
             .groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
 }
+
+/** Die Namen eurer Tiere als Satzteil („Mimi und Bello“); null, solange ihr keines habt. */
+internal fun de.nicgeon.couplesapp.core.network.ReviewPet.title(): String? = if (names.size > 1) de.nicgeon.couplesapp.pet.petNamesText(names) else name

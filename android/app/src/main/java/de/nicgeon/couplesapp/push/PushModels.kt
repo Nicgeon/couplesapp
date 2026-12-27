@@ -36,7 +36,7 @@ enum class PushEventType(val wire: String, @StringRes val text: Int) {
     PARTNER_MOOD("partner_mood", R.string.push_partner_mood),
     PARTNER_QUIZ("partner_quiz", R.string.push_partner_quiz),
     PARTNER_PET("partner_pet", R.string.push_partner_pet_pat), // der Text hängt zusätzlich an der Aktion, siehe PushEvent.textRes
-    PET_STATE("pet_state", R.string.push_pet_returned), // der Text hängt an der Aktion (hungry, sad, left, returned)
+    PET_STATE("pet_state", R.string.push_pet_returned), // der Text hängt an der Aktion (hungry, sad, left, grew, returned, adopted)
     STREAK_STATE("streak_state", R.string.push_streak_wilt1), // der Text hängt an der Aktion (wilt1, wilt2, crumbled)
     DAILY_NEW("daily_new", R.string.push_daily_new),
     PARTNER_DAILY("partner_daily", R.string.push_partner_daily),
@@ -96,7 +96,9 @@ data class PushEvent(
     /** Bei einer Reaktion auf die Antwort zur Frage des Tages der feste Schlüssel (`new`, `heart`, `more`). */
     val reaction: String? = null,
     /** Bei neuen Fotos die Anzahl (gebündelt vom Server); 0 sonst. */
-    val count: Int = 0
+    val count: Int = 0,
+    /** Bei Haustier-Meldungen die Kennung des Tiers (nur bei weiteren Tieren; ohne = das erste); [count] sagt, wie viele es betrifft, wenn es mehrere sind. */
+    val petId: String? = null
 ) {
     /** Zum Entdoppeln: dieselbe Gutschein-Meldung nicht zweimal zeigen. Null bei Ereignissen ohne feste Kennung. */
     val key: String? get() = voucherId?.let { "${type?.wire ?: "unknown"}:$it" }
@@ -113,6 +115,7 @@ data class PushEvent(
     fun body(): String = when {
         isCountdown -> countdownBody()
         type == PushEventType.POINTS -> pointsBody(name)
+        type == PushEventType.PET_STATE && action == "adopted" -> t(R.string.push_pet_adopted_by, name ?: t(R.string.push_partner_fallback))
         type == PushEventType.DREAMS -> dreamsBody(name)
         type == PushEventType.WEEK_TALK -> weekTalkBody(name)
         type == PushEventType.ADVENTURE -> adventureBody(name)
@@ -332,6 +335,7 @@ data class PushEvent(
                 "sad" -> R.string.push_pet_sad
                 "left" -> R.string.push_pet_left
                 "grew" -> R.string.push_pet_grew
+                "adopted" -> R.string.push_pet_adopted
                 else -> R.string.push_pet_returned
             }
             else -> type.text
@@ -371,7 +375,8 @@ object PushPayload {
             reply = get("reply")?.takeIf { it in setOf("yes", "later", "thanks") },
             answer = get("answer")?.takeIf { de.nicgeon.couplesapp.gesture.GestureLogic.answerLabel(it) != null },
             reaction = get("reaction")?.takeIf { it in de.nicgeon.couplesapp.gesture.GestureLogic.REACTIONS },
-            count = get("count")?.toIntOrNull()?.coerceIn(0, 999) ?: 0
+            count = get("count")?.toIntOrNull()?.coerceIn(0, 999) ?: 0,
+            petId = get("pet")?.takeIf { it.length <= 60 }
         )
     }
 

@@ -80,7 +80,7 @@ enum class NotifArea(
 enum class NotifActionKind { SEND_TOUCH, FEED, OPEN, LATER }
 
 /** Eine Schaltfläche der Mitteilung; [touch] ist bei [NotifActionKind.SEND_TOUCH] die Art der Berührung (`kiss`, `nudge`, `think`). */
-data class NotifAction(val kind: NotifActionKind, @StringRes val label: Int, val touch: String? = null)
+data class NotifAction(val kind: NotifActionKind, @StringRes val label: Int, val touch: String? = null, /** Bei [NotifActionKind.FEED] das Tier (null = das erste) */ val petId: String? = null)
 
 /** Titel und Text einer Mitteilung; [bigText] ist der Text aufgeklappt (Zeilen statt Punkte). */
 data class NotifCopy(val title: String, val text: String, val bigText: String = text)
@@ -156,7 +156,7 @@ object NotifLook {
                     "turn" -> listOf(NotifAction(NotifActionKind.OPEN, R.string.notif_action_play))
                     else -> emptyList()
                 }
-                PushEventType.PET_STATE -> if (event.action == "hungry") listOf(NotifAction(NotifActionKind.FEED, R.string.notif_action_feed)) else emptyList()
+                PushEventType.PET_STATE -> if (event.action == "hungry" && event.count <= 1) listOf(NotifAction(NotifActionKind.FEED, R.string.notif_action_feed, petId = event.petId)) else emptyList()
                 PushEventType.DAILY_NEW -> listOf(NotifAction(NotifActionKind.OPEN, R.string.notif_action_answer))
                 PushEventType.PARTNER_DAILY -> if (event.action == "reaction") emptyList() else listOf(NotifAction(NotifActionKind.OPEN, R.string.notif_action_answer))
                 PushEventType.OFFLINE -> if (event.action == "invite") listOf(NotifAction(NotifActionKind.OPEN, R.string.notif_action_join)) else emptyList()
@@ -168,11 +168,22 @@ object NotifLook {
     }
 
     /**
-     * Der Satz der Meldung. Beim Haustier mit seinem Namen aus dem Zwischenspeicher („Mimi hat Hunger“), sonst der Satz aus [PushEvent.body].
+     * Der Satz der Meldung. Beim Haustier mit seinem Namen aus dem Zwischenspeicher („Mimi hat Hunger“), bei mehreren betroffenen Tieren mit ihrer Zahl,
+     * sonst der Satz aus [PushEvent.body].
      */
     fun sentenceOf(event: PushEvent, petName: String?): String {
+        if (event.type == PushEventType.PET_STATE && event.count > 1) {
+            val res = when (event.action) {
+                "hungry" -> R.plurals.notif_pets_hungry
+                "sad" -> R.plurals.notif_pets_sad
+                "left" -> R.plurals.notif_pets_left
+                "returned" -> R.plurals.notif_pets_returned
+                else -> 0
+            }
+            if (res != 0) return tPlural(res, event.count.coerceAtMost(99))
+        }
         val pet = petName?.trim()?.takeIf { it.isNotEmpty() && it.length <= 40 }
-        if (event.type == PushEventType.PET_STATE && pet != null) {
+        if (event.type == PushEventType.PET_STATE && pet != null && event.action != "adopted") {
             val res = when (event.action) {
                 "hungry" -> R.string.notif_pet_hungry
                 "sad" -> R.string.notif_pet_sad
@@ -193,7 +204,7 @@ object NotifLook {
         PushEventType.PARTNER_MOOD -> myMood?.let { t(R.string.notif_detail_my_lamp, it.lowercase(java.util.Locale.ROOT)) }
         PushEventType.TOUCH -> actionsOf(event).firstOrNull { it.kind == NotifActionKind.SEND_TOUCH }?.let { t(R.string.notif_detail_tap, t(it.label)) }
         PushEventType.GAME -> if (event.action == "invite" && event.kind != null) t(R.string.notif_detail_new_game) else null
-        PushEventType.PET_STATE -> if (event.action == "hungry" && petHunger != null) t(R.string.notif_detail_satiety, petHunger.coerceIn(0, 100)) else null
+        PushEventType.PET_STATE -> if (event.action == "hungry" && event.count <= 1 && petHunger != null) t(R.string.notif_detail_satiety, petHunger.coerceIn(0, 100)) else null
         PushEventType.PHOTO -> tPlural(R.plurals.notif_detail_photos, event.count.coerceIn(1, 99))
         else -> null
     }

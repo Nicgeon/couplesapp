@@ -70,30 +70,24 @@ import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.R
 
 /**
- * Zustand des Haustiers für die Wohnzimmer-Szene auf dem Start-Tab (nur bei verknüpftem Partner): hält die
- * Live-Verbindung offen und liefert das gecachte Tier (null, solange es noch lädt oder nicht ladbar ist). Name und Tierart wählt man
- * nach dem Verknüpfen in der Einrichtung (Schritt „Euer Haustier“, siehe onboarding/). Details, Aktionen und
- * Einstellungen leben im [PetDetailScreen] (eigener Tab).
+ * Die Haustiere für die Startseite (nur bei verknüpftem Partner): hält die Live-Verbindung offen und liefert die gecachten Tiere in der Reihenfolge ihres Einzugs
+ * (leer, solange sie noch laden oder nicht ladbar sind). Name und Tierart des ersten wählt man nach dem Verknüpfen in der Einrichtung (siehe onboarding/), weitere
+ * ziehen über den Shop ein. Details, Aktionen und Einstellungen leben im [PetDetailScreen] (eigener Tab).
  */
 @Composable
-fun rememberHomePet(viewModel: AppViewModel, token: String): PetResponse? {
+fun rememberHomePets(viewModel: AppViewModel, token: String): List<PetResponse> {
     val petRepository = viewModel.petRepository
     val apiClient = viewModel.apiClient
     val scope = rememberCoroutineScope()
 
-    // Live-Push vom Partner: hier nur den Cache aktualisieren, keine Reaktionspose (die Szene zeigt bewusst
-    // nur die Basis-Laune) - basePose() rechnet aber sofort neu, sobald die frischen Werte im Cache landen.
+    // Live-Push vom Partner: nur den Cache aktualisieren; die Pose rechnet sich neu, sobald die frischen Werte im Cache landen
     LaunchedEffect(token) {
-        connectPetSocketWithBackoff(apiClient, token) { event ->
-            scope.launch { petRepository.cachePetUpdate(event.pet) }
-        }
+        connectPetSocketWithBackoff(apiClient, token) { event -> scope.launch { petRepository.cachePetUpdate(token, event) } }
     }
 
-    val petFlow = remember(petRepository, token) { petRepository.observePet(token) }
+    val petFlow = remember(petRepository, token) { petRepository.observePets(token) }
     val petResource by petFlow.collectAsState(initial = Resource.Loading(null))
-    val pet = petResource.data ?: return null
-
-    return pet
+    return petResource.data.orEmpty()
 }
 
 /** Eigener Tab (Bottom-Navigation bleibt sichtbar): hält Zustand und Live-Verbindung, den Inhalt zeichnet [PetDetailContent]. */
@@ -105,9 +99,13 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
     val apiClient = viewModel.apiClient
     val scope = rememberCoroutineScope()
 
-    val petFlow = remember(petRepository, token) { petRepository.observePet(token) }
+    val petFlow = remember(petRepository, token) { petRepository.observePets(token) }
     val petResource by petFlow.collectAsState(initial = Resource.Loading(null))
-    val pet = petResource.data
+    val pets = petResource.data.orEmpty()
+    // Welches Tier die Seite zeigt: das angetippte, sonst eines, das euch braucht. Einmal gewählt, bleibt es (auch wenn es nach dem Füttern niemanden mehr braucht)
+    LaunchedEffect(pets.isEmpty()) { if (pets.isNotEmpty() && pets.none { it.id == viewModel.shownPetId }) viewModel.shownPetId = shownPet(pets, null)?.id }
+    val pet = shownPet(pets, viewModel.shownPetId)
+    val petId = pet?.id?.takeIf { it.isNotEmpty() }
 
     // Für live nachtickende Abklingzeit-Anzeigen, ohne dafür extra einen
     // Netzwerk-Refresh anzustoßen - die Werte selbst kommen weiter aus dem Cache.
@@ -123,7 +121,7 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
     // des Servers (activity/activityEndsAt), nicht aus lokalen Timern.
     LaunchedEffect(token) {
         connectPetSocketWithBackoff(apiClient, token) { event ->
-            scope.launch { petRepository.cachePetUpdate(event.pet) }
+            scope.launch { petRepository.cachePetUpdate(token, event) }
         }
     }
 
@@ -134,8 +132,9 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
 
     // Verlauf neu laden, sobald sich am Tier etwas getan hat
     var history by remember { mutableStateOf<List<PetHistoryItem>>(emptyList()) }
-    LaunchedEffect(token, pet?.canFeedAgainAt, pet?.canPlayAgainAt, pet?.canPetAgainAt, pet?.status) {
-        petRepository.history(token).onSuccess { history = it }
+    LaunchedEffect(petId) { history = emptyList() }
+    LaunchedEffect(token, petId, pet?.canFeedAgainAt, pet?.canPlayAgainAt, pet?.canPetAgainAt, pet?.status) {
+        petRepository.history(token, petId).onSuccess { history = it }
     }
 
     val streak = de.nicgeon.couplesapp.streak.rememberStreak(apiClient, token, pet?.status)
@@ -151,15 +150,19 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
         call().onFailure { actionStatusText = it.message ?: "" }
     }
 
-    PetDetailContent(
+    val look = LocalShopLook.current
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalShopLook provides (pet?.let { look.forPet(it.first, it.coat, it.outfit) } ?: look)
+    ) { PetDetailContent(
+        pets = pets, onPick = { viewModel.shownPetId = it; actionStatusText = "" }, coupleLook = look,
         pet = pet, loading = petResource is Resource.Loading, partnerName = partnerName, history = history, now = now,
         lureStage = lureStage, streakDays = streak?.current, lureBusy = lureBusy, actionStatusText = actionStatusText,
         onBack = onBack, onSettings = { showSettings = true },
-        onFeed = { act { petRepository.feed(token) } },
-        onPlay = { act { petRepository.play(token) } },
-        onPat = { act { petRepository.pat(token) } },
+        onFeed = { act { petRepository.feed(token, petId) } },
+        onPlay = { act { petRepository.play(token, petId) } },
+        onPat = { act { petRepository.pat(token, petId) } },
         onLure = { showLureSheet = true }
-    )
+    ) }
 
     if (pet != null) {
         if (showLureSheet) {
@@ -172,7 +175,7 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
                     lureBusy = true
                     scope.launch {
                         actionStatusText = ""
-                        petRepository.lure(token).onFailure { actionStatusText = it.message ?: "" }
+                        petRepository.lure(token, petId).onFailure { actionStatusText = it.message ?: "" }
                         lureBusy = false
                     }
                 }
@@ -189,8 +192,8 @@ fun PetDetailScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) 
                 onDismiss = { showSettings = false },
                 onSave = { name, species ->
                     scope.launch {
-                        if (species != pet.species) petRepository.updateSpecies(token, species)
-                        if (name != pet.name) petRepository.updateName(token, name)
+                        if (species != pet.species) petRepository.updateSpecies(token, species, petId)
+                        if (name != pet.name) petRepository.updateName(token, name, petId)
                     }
                     showSettings = false
                 }
@@ -455,6 +458,7 @@ internal fun historyText(item: PetHistoryItem, partnerName: String, petName: Str
         "pet_away" -> t(R.string.pet_hist_away, petName)
         "pet_returned" -> t(R.string.pet_hist_returned, petName)
         "pet_grew" -> t(R.string.pet_hist_grew, petName)
+        "pet_adopted" -> if (mine) t(R.string.pet_hist_adopted_me, petName) else t(R.string.pet_hist_adopted_partner, partnerName, petName)
         else -> item.kind
     }
 }

@@ -75,7 +75,8 @@ fun RoomList(
     onMood: () -> Unit,
     /** Die Kachel der anderen Person: das Blatt an ihrer Lampe (Antworten, Roadmap Punkt 27) */
     onPartnerMood: () -> Unit = onMood,
-    onPet: () -> Unit,
+    /** Ein Tier (seine Kennung) oder, solange noch keines geladen ist, die Seite */
+    onPet: (String?) -> Unit,
     onQuiz: () -> Unit,
     onVouchers: () -> Unit,
     onStreak: () -> Unit = {},
@@ -120,28 +121,17 @@ fun RoomList(
                 }
             }
         }
-        // Haustier: das gezeichnete Tier in seiner aktuellen Pose
-        ListCard(
-            description = t(R.string.home_haustier_2, state.petName?.let { "$it, ${poseLabel(state.petPose)}" } ?: t(R.string.home_laedt)),
-            onClick = onPet
-        ) {
-            Box(
-                modifier = Modifier.size(88.dp).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                state.petSpecies?.let {
-                    de.nicgeon.couplesapp.pet.PetImage(it, state.petPose, Modifier.size(76.dp), look = state.look, phase = state.petPhase, animate = false)
-                } ?: Icon(Icons.Outlined.Pets, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-            }
-            Spacer(Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(state.petName ?: t(R.string.common_haustier), style = MaterialTheme.typography.titleLarge)
-                Text(
-                    if (state.petName != null) poseLabel(state.petPose) else t(R.string.home_laedt_2),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+        // Haustiere: je Tier eine Karte mit dem gezeichneten Tier in seiner Pose; ab fünf fasst die letzte Karte den Rest zusammen
+        val pets = state.scenePets()
+        val shownPets = if (pets.size <= PET_CARDS) pets else pets.take(PET_CARDS - 1)
+        shownPets.forEach { pet ->
+            PetCard(pet, state, t(R.string.home_haustier_2, "${pet.name}, ${poseLabel(pet.pose)}"), pet.name, poseLabel(pet.pose)) { onPet(pet.id) }
+        }
+        if (pets.isEmpty()) PetCard(null, state, t(R.string.home_haustier_2, t(R.string.home_laedt)), t(R.string.common_haustier), t(R.string.home_laedt_2)) { onPet(null) }
+        if (pets.size > shownPets.size) {
+            val rest = pets.drop(shownPets.size)
+            val names = de.nicgeon.couplesapp.pet.petNamesText(rest.map { it.name })
+            PetCard(rest.first(), state, t(R.string.home_haustier_2, names), tPlural(R.plurals.pets_more, rest.size), names) { onPet(rest.first().id) }
         }
         ListCard(
             description = t(R.string.home_streak_tage_in_folge_tippen, state.streakDays, plantDescription(state.streakDays, state.plantWilt)),
@@ -349,3 +339,25 @@ private fun MoodTile(who: String, label: String, moodId: String?, help: String?,
 /** Zeile unter „Countdown“ in der Liste: der nächste Termin mit den Tagen bis dahin, sonst ein Satz zur Funktion. */
 private fun countdownSubtitle(c: de.nicgeon.couplesapp.countdown.CountdownCalendar): String =
     if (c is de.nicgeon.couplesapp.countdown.CountdownCalendar.Next) "${c.name} · ${de.nicgeon.couplesapp.countdown.relativeDays(c.days)}" else t(R.string.countdown_list_subtitle)
+
+/** So viele Haustier-Karten zeigt die Liste höchstens. */
+private const val PET_CARDS = 4
+
+@Composable
+private fun PetCard(pet: ScenePet?, state: RoomState, description: String, title: String, subtitle: String, onClick: () -> Unit) {
+    ListCard(description = description, onClick = onClick) {
+        Box(
+            modifier = Modifier.size(88.dp).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            if (pet != null) de.nicgeon.couplesapp.pet.PetImage(
+                pet.species, pet.pose, Modifier.size(76.dp), look = state.look.forPet(false, pet.coat, pet.outfit), phase = pet.phase, animate = false
+            ) else Icon(Icons.Outlined.Pets, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}

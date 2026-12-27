@@ -213,13 +213,13 @@ object PushHandler {
         val app = context.applicationContext
         val area = NotifLook.areaOf(event)
         val db = runCatching { de.nicgeon.couplesapp.core.data.AppDatabase.getInstance(app) }.getOrNull()
-        val pet = if (area == NotifArea.PET) runCatching { db?.petDao()?.get() }.getOrNull() else null
+        val pet = if (area == NotifArea.PET) runCatching { if (event.petId == null) db?.petDao()?.get() else db?.petDao()?.byId(event.petId) }.getOrNull() else null
         val myMood = if (area == NotifArea.MOOD) runCatching { db?.moodDao()?.observe(de.nicgeon.couplesapp.mood.MOOD_OWNER_SELF)?.first()?.moodId }.getOrNull() else null
         val partnerMood = event.mood ?: if (area == NotifArea.GESTURE) runCatching { db?.moodDao()?.observe(de.nicgeon.couplesapp.mood.MOOD_OWNER_PARTNER)?.first()?.moodId }.getOrNull() else null
         val sentence = NotifLook.sentenceOf(event, pet?.name)
         val copy = if (event.isCountdown) NotifCopy(event.title(), sentence)
         else NotifLook.layout(sentence, NotifLook.detailOf(event, de.nicgeon.couplesapp.mood.knownMoodLabel(myMood), pet?.hunger), event.name, t(NotifLook.publicTextOf(event)))
-        val look = if (pet != null) runCatching { de.nicgeon.couplesapp.points.ShopLook(de.nicgeon.couplesapp.widget.WidgetStore(app).load().look) }.getOrNull() else null
+        val look = if (pet != null) runCatching { de.nicgeon.couplesapp.points.ShopLook(de.nicgeon.couplesapp.widget.WidgetStore(app).load().look).forPet(pet.first, pet.coat, pet.outfit) }.getOrNull() else null
         val art = NotifArtInput(
             area = area, action = event.action, gameKind = event.kind?.takeIf { area == NotifArea.GAME }, partnerMood = partnerMood, myMood = myMood,
             petSpecies = pet?.species, petLook = look ?: de.nicgeon.couplesapp.points.ShopLook.Default, petPhase = pet?.phase ?: de.nicgeon.couplesapp.pet.PetPhase.ADULT,

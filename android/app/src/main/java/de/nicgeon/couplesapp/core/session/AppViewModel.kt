@@ -58,6 +58,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Welcher Raum der Startseite zuletzt offen war (0 Wohnzimmer, 1 Küche): beim Zurückkommen von Quiz, Gutscheinen usw. derselbe Raum. */
     var homeRoom by mutableStateOf(0)
+
+    /** Wo die Haustiere gerade in der Wohnung sind (nur im Speicher, jedes Telefon würfelt für sich). */
+    var petHome = de.nicgeon.couplesapp.home.PetHomeHolder()
+        private set
+
+    /** Welches Tier die Haustier-Seite zeigt (null = eines, das euch braucht, sonst das erste). */
+    var shownPetId by mutableStateOf<String?>(null)
     /** Ein Spiel hat den ganzen Bildschirm (Zeichnen im Fokus-Modus): die Navigationsleiste der Startseite verschwindet. */
     var gameFocus by mutableStateOf(false)
     /** Wie weit die Startseite als Liste gescrollt war: beim Zurückkehren von einer Unterseite geht es an derselben Stelle weiter, nicht oben. */
@@ -746,6 +753,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         adventureWaiting = 0
         thanksUnread = 0
         homeScene = null
+        petHome = de.nicgeon.couplesapp.home.PetHomeHolder()
+        shownPetId = null
         goodNewsWaiting = 0
         quarrelWaiting = 0
         gestures = null

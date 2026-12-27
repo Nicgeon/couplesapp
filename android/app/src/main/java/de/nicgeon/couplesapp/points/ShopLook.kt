@@ -65,6 +65,9 @@ data class ShopLook(val picks: Map<String, String> = emptyMap()) {
     /** Derselbe Look mit einem anderen Eintrag in einer Rubrik (für Vorschau und Wahl, ohne zu warten). */
     fun with(slot: String, id: String): ShopLook = ShopLook(picks + (slot to id))
 
+    /** Der Look, wie ihn ein Tier trägt: Beim ersten sind Fell und Outfit die des Paars, jedes weitere hat eigene. */
+    fun forPet(first: Boolean, coat: String, outfit: String): ShopLook = if (first) this else with(ShopSlots.COAT, coat).with(ShopSlots.OUTFIT, outfit)
+
     companion object {
         val Default = ShopLook()
 

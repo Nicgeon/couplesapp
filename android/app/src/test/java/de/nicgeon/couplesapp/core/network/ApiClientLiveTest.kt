@@ -56,5 +56,16 @@ class ApiClientLiveTest {
         val photo = api.uploadPhoto(a.token, tinyJpeg(), "IT", null).getOrThrow()
         assertTrue(photo.id.isNotBlank())
         assertTrue(api.photos(b.token).getOrThrow().items.any { it.id == photo.id })
+
+        // Mehrere Haustiere: das erste ist da, ein weiteres braucht Punkte (die Ablehnung kommt mit Code an), Handlungen und Verlauf gehen je Tier
+        val pets = api.getPets(a.token).getOrThrow()
+        assertEquals(1, pets.pets.size)
+        assertTrue(pets.pets[0].first && pets.pets[0].id.isNotBlank() && pets.price > 0)
+        assertEquals("POINTS_LOW", (api.adoptPet(a.token, "dog", "Bello").exceptionOrNull() as PetActionException).code)
+        val petId = pets.pets[0].id
+        assertEquals(petId, api.feedPet(a.token, petId).getOrThrow().id)
+        assertEquals("Mimi", api.updatePetName(a.token, "Mimi", petId).getOrThrow().name)
+        assertEquals("honey", api.setPetLook(a.token, petId, "coat", "").getOrThrow().coat)
+        assertEquals("pet_feed", api.getPetHistory(b.token, petId).getOrThrow().items.first().kind)
     }
 }

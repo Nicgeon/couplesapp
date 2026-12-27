@@ -67,6 +67,8 @@ fun HomeScreen(viewModel: AppViewModel) {
             HubTarget.GAMES_HISTORY -> viewModel.requestGamesHistory()
             HubTarget.REVIEW -> recapWeek = null
             HubTarget.WEEK_TALK -> talkWeek = null
+            // Der Verteiler nennt das Tier, das euch braucht: genau das zeigt dann die Seite
+            HubTarget.PET -> viewModel.shownPetId = null
             else -> Unit
         }
         hubTab(target)?.let { open(it, hub) }
@@ -109,7 +111,7 @@ fun HomeScreen(viewModel: AppViewModel) {
     LaunchedEffect(viewModel.pendingTarget) {
         val target = viewModel.consumeTarget() ?: return@LaunchedEffect
         go(when (target) {
-            de.nicgeon.couplesapp.widget.WidgetTarget.PET -> TAB_PET
+            de.nicgeon.couplesapp.widget.WidgetTarget.PET -> TAB_PET.also { viewModel.shownPetId = null }
             de.nicgeon.couplesapp.widget.WidgetTarget.DAILY -> TAB_DAILY
             de.nicgeon.couplesapp.widget.WidgetTarget.COUNTDOWN -> TAB_COUNTDOWN
             de.nicgeon.couplesapp.widget.WidgetTarget.QUIZ -> TAB_QUIZ
@@ -230,7 +232,7 @@ fun HomeScreen(viewModel: AppViewModel) {
                 TAB_START -> PairingScreen(
                     viewModel = viewModel,
                     onOpenQuiz = { go(TAB_QUIZ) },
-                    onOpenPet = { go(TAB_PET) },
+                    onOpenPet = { id -> viewModel.shownPetId = id; go(TAB_PET) },
                     onOpenVouchers = { go(TAB_VOUCHERS) },
                     onOpenAccount = { go(TAB_ACCOUNT) },
                     onOpenMemories = { go(TAB_MEMORIES) },

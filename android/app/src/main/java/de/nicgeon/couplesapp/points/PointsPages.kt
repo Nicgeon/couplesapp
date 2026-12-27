@@ -56,13 +56,26 @@ internal fun Hint(text: String) {
 internal class ShopActions(
     val onBack: () -> Unit, val onBuyItem: (ShopItem) -> Unit,
     /** Ein Stück der Rubrik [slot] für das Paar wählen (es gehört ihm schon oder ist der Standard) */
-    val onApplyLook: (slot: String, id: String) -> Unit = { _, _ -> }
+    val onApplyLook: (slot: String, id: String) -> Unit = { _, _ -> },
+    /** Ein neues Tier zieht ein */
+    val onAdopt: (species: String, name: String) -> Unit = { _, _ -> },
+    /** Für welches Tier Fell und Outfit gerade ausgesucht werden */
+    val onPickPet: (String) -> Unit = {}
 )
+
+/** Die Haustiere im Shop: was es kostet, eines aufzunehmen, wer schon da ist, und für wen ([picked]) man gerade Fell oder Outfit aussucht. [adopted] = eben eingezogen. */
+internal class ShopPets(
+    val pets: List<de.nicgeon.couplesapp.core.network.PetResponse>, val price: Int, val canAdopt: Boolean, val picked: String? = null, val adopted: String? = null
+) {
+    val current: de.nicgeon.couplesapp.core.network.PetResponse? get() = pets.firstOrNull { it.id == picked } ?: pets.firstOrNull()
+}
 
 /** Der Shop: alles fürs gemeinsame Zuhause, bezahlt aus dem Sparschwein. Oben der Stand, darunter die Rubriken des Zimmers. */
 @Composable
 internal fun ShopPage(
-    shop: ShopOverview, partnerName: String, busy: Boolean, error: String, actions: ShopActions, petSpecies: String = "cat", roomCat: String = CAT_ACC
+    shop: ShopOverview, partnerName: String, busy: Boolean, error: String, actions: ShopActions, petSpecies: String = "cat", roomCat: String = CAT_ACC,
+    /** null, solange die Tiere nicht geladen sind (oder der Server nur eines kennt): dann fehlt die Rubrik „Tiere“ */
+    pets: ShopPets? = null
 ) {
     PointsPage(title = t(R.string.points_shop_title), onBack = actions.onBack) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -70,7 +83,7 @@ internal fun ShopPage(
             BalanceChip(shop.balance)
         }
         Spacer(Modifier.height(2.dp))
-        RoomTab(shop, partnerName, petSpecies, busy, actions, roomCat)
+        RoomTab(shop, partnerName, petSpecies, busy, actions, roomCat, pets)
         ErrorLine(error)
     }
 }

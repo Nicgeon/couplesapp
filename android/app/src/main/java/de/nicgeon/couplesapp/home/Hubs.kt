@@ -79,7 +79,7 @@ import de.nicgeon.couplesapp.countdown.CountdownCalendar
 import de.nicgeon.couplesapp.countdown.rememberToday
 import de.nicgeon.couplesapp.countdown.toCalendar
 import de.nicgeon.couplesapp.countdown.toViews
-import de.nicgeon.couplesapp.pet.rememberHomePet
+import de.nicgeon.couplesapp.pet.rememberHomePets
 import de.nicgeon.couplesapp.review.ReviewTiming
 import de.nicgeon.couplesapp.streak.rememberStreak
 
@@ -270,7 +270,8 @@ internal fun MemoriesHubPage(looks: HubGroup, onOpen: (HubTarget) -> Unit, modif
 internal fun rememberHubFacts(viewModel: AppViewModel, token: String, partnerId: String?, partnerName: String): HubFacts {
     val daily = rememberDailyStatus(viewModel, token)
     val openGames = rememberOpenGames(viewModel, token)
-    val pet = rememberHomePet(viewModel, token)
+    // Bei mehreren Tieren steht das da, das euch am dringendsten braucht
+    val pet = de.nicgeon.couplesapp.pet.neediest(rememberHomePets(viewModel, token))
     val streak = rememberStreak(viewModel.apiClient, token)
     LaunchedEffect(token) { viewModel.apiClient.pointsSummary(token).onSuccess { viewModel.pointsSummary = it } }
     LaunchedEffect(token) { runCatching { viewModel.voucherRepository.restore() } }

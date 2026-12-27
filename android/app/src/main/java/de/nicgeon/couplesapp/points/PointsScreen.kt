@@ -69,18 +69,23 @@ fun PointsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
     val petFlow = remember(viewModel.petRepository, token) { viewModel.petRepository.observePet(token) }
     val petResource by petFlow.collectAsState(initial = Resource.Loading(null))
     val petSpecies = petResource.data?.species ?: "cat"
+    // Alle Tiere samt Preis fürs nächste; für welches man gerade Fell und Outfit aussucht; wer eben eingezogen ist
+    var pets by remember { mutableStateOf<de.nicgeon.couplesapp.core.network.PetsResponse?>(null) }
+    var lookPet by remember { mutableStateOf<String?>(null) }
+    var adopted by remember { mutableStateOf<String?>(null) }
 
     suspend fun reload() {
         api.points(token).onSuccess { o -> overview = o; loadError = ""; viewModel.pointsSummary = PointsSummary(o.balance, o.items, o.look, o.gifts) }.onFailure { loadError = it.userMessage() }
         api.shop(token).onSuccess { shop = it }
         api.wishes(token).onSuccess { wishes = it }
+        api.getPets(token).onSuccess { pets = it }
     }
     LaunchedEffect(token) {
         // Eine Meldung „Wunsch erfüllt“ öffnet gleich meine Wünsche (dort steht, was erfüllt ist)
         if (viewModel.consumeWishesOpenRequest()) { page = PAGE_WISHES; wishTab = WISHES_TAB_MINE }
         reload()
     }
-    LaunchedEffect(token) { PushBus.events.collect { if (it.type == PushEventType.POINTS) reload() } }
+    LaunchedEffect(token) { PushBus.events.collect { if (it.type == PushEventType.POINTS || (it.type == PushEventType.PET_STATE && it.action == "adopted")) reload() } }
 
     /** Eine Anfrage an den Server: danach alles neu laden, bei Fehler die Meldung des Servers zeigen. */
     fun <T> act(call: suspend () -> Result<T>, onOk: () -> Unit = {}) {
@@ -92,6 +97,12 @@ fun PointsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
         }
     }
     fun go(next: Int) { page = next; error = "" }
+
+    /** Fell und Outfit gelten je Tier: beim ersten ist es der Look des Paars, bei jedem weiteren sein eigener. */
+    suspend fun applyLook(slot: String, id: String): Result<*> {
+        val other = pets?.pets?.firstOrNull { it.id == lookPet && !it.first }?.takeIf { slot == ShopSlots.COAT || slot == ShopSlots.OUTFIT }
+        return if (other == null) api.setLook(token, slot, id) else viewModel.petRepository.setLook(token, other.id, slot, id)
+    }
 
     /** Einen Wunsch erfüllen; als Gutschein entsteht er zuerst in BonBon (in meiner Sitzung), danach wird der Wunsch als erfüllt gemeldet. */
     fun fulfill(wish: Wish, voucher: Boolean) {
@@ -140,9 +151,11 @@ fun PointsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
                     s, partnerName, busy, error,
                     ShopActions(
                         onBack = { go(PAGE_MAIN) }, onBuyItem = { error = ""; buyItem = it },
-                        onApplyLook = { slot, id -> act({ api.setLook(token, slot, id) }) }
+                        onApplyLook = { slot, id -> act({ applyLook(slot, id) }) },
+                        onAdopt = { species, name -> adopted = null; act({ viewModel.petRepository.adopt(token, species, name).onSuccess { viewModel.shownPetId = it } }, onOk = { adopted = name }) },
+                        onPickPet = { lookPet = it; error = "" }
                     ),
-                    petSpecies
+                    petSpecies, pets = pets?.takeIf { it.price > 0 }?.let { ShopPets(it.pets, it.price, it.canAdopt, lookPet, adopted) }
                 )
             }
             PAGE_WISHES -> {
@@ -170,13 +183,17 @@ fun PointsScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
         FulfillSheet(wish, partnerName, busy, error, onFulfill = { voucher -> fulfill(wish, voucher) }, onDismiss = { fulfilling = null })
     }
     buyItem?.let { item ->
+        val slot = splitItemKey(item.key)?.first
+        // Fell und Outfit sieht man am gewählten Tier
+        val wearer = pets?.pets?.let { all -> all.firstOrNull { it.id == lookPet } ?: all.firstOrNull() }?.takeIf { slot == ShopSlots.COAT || slot == ShopSlots.OUTFIT }
+        val look = shop?.shopLook ?: ShopLook.Default
         ItemBuySheet(
-            item, shop?.balance ?: o.balance, partnerName, shop?.shopLook ?: ShopLook.Default, petSpecies, o.rules.reasonMax, shop?.gifts?.size ?: o.gifts.size, busy, error,
+            item, shop?.balance ?: o.balance, partnerName, wearer?.let { look.forPet(it.first, it.coat, it.outfit) } ?: look, wearer?.species ?: petSpecies, o.rules.reasonMax, shop?.gifts?.size ?: o.gifts.size, busy, error,
             onBuy = { gift, message ->
                 act({
                     val bought = api.buyItem(token, item.key, gift, message)
                     // Ein gekauftes Stück der Rubriken steht gleich im Zimmer (eine Überraschung erst nach dem Auspacken)
-                    if (bought.isSuccess && !gift) splitItemKey(item.key)?.let { (slot, id) -> api.setLook(token, slot, id) }
+                    if (bought.isSuccess && !gift) splitItemKey(item.key)?.let { (slot, id) -> applyLook(slot, id) }
                     bought
                 }, onOk = { buyItem = null })
             },

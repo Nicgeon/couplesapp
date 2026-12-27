@@ -261,12 +261,17 @@ internal fun DrawScope.inPetHead(species: String, pose: PetPose, phase: Int, t: 
  * Das Haustier im 200er Raster: die Grafik [shape] in Phase [phase], zur Zeit [t] bewegt (null = Standbild), darüber das Outfit [outfit] und auf Wunsch
  * der Partyhut. Outfits am Hals folgen dem Körper, alles andere dem Kopf.
  */
-internal fun DrawScope.drawPet(shape: PetShape, species: String, pose: PetPose, phase: Int, t: Float?, outfit: String, dark: Boolean, partyHat: Boolean = false) {
+internal fun DrawScope.drawPet(
+    shape: PetShape, species: String, pose: PetPose, phase: Int, t: Float?, outfit: String, dark: Boolean, partyHat: Boolean = false,
+    /** Ohne den eigenen Ball der Pose „Spielt“: Beim gemeinsamen Spielen fliegt ein Ball zwischen beiden */
+    hideBall: Boolean = false
+) {
     val rig = petRig(species, pose)
     withTransform({ wholeFrame(pose, phase, t) }) {
         for (p in shape.paths) {
             val inHead = rig != null && p.index in rig.head
             val part = rig?.partOf(p.index)
+            if (hideBall && part == PetPart.BALL) continue
             withTransform({
                 if (inHead) headFrame(rig!!, pose, phase, t)
                 if (part != null && t != null) move(petPartMove(pose, part, t), rig!!.pivotOf(part))
@@ -283,17 +288,20 @@ internal fun DrawScope.drawPet(shape: PetShape, species: String, pose: PetPose, 
         if (rig != null && neckOutfit(outfit)) drawPetOutfit(outfit, species, pose, dark)
     }
     if (rig == null) return
-    inPetHead(species, pose, phase, t) {
-        if (PetPhase.of(phase) == PetPhase.OLD) drawOldBrows(species, pose, dark)
-        if (!neckOutfit(outfit)) drawPetOutfit(outfit, species, pose, dark)
-        if (partyHat) {
-            val spot = hatSpotFor(species, pose) ?: return@inPetHead
-            val k = 200f / de.nicgeon.couplesapp.home.PET_SIZE
-            withTransform({ scale(k, k, Offset.Zero) }) {
-                drawPartyHat(
-                    spot.x / k, spot.y / k, de.nicgeon.couplesapp.home.festiveColors(dark)[1], spot.k, spot.rot
-                )
-            }
+    inPetHead(species, pose, phase, t) { drawHeadWear(species, pose, phase, outfit, dark, partyHat, neck = false) }
+}
+
+/** Was im Rahmen des Kopfes liegt: die silbernen Brauen des alten Tiers, das Outfit (am Hals nur mit [neck], im Gehen) und der Partyhut. */
+internal fun DrawScope.drawHeadWear(species: String, pose: PetPose, phase: Int, outfit: String, dark: Boolean, partyHat: Boolean, neck: Boolean) {
+    if (PetPhase.of(phase) == PetPhase.OLD) drawOldBrows(species, pose, dark)
+    if (neck || !neckOutfit(outfit)) drawPetOutfit(outfit, species, pose, dark)
+    if (partyHat) {
+        val spot = hatSpotFor(species, pose) ?: return
+        val k = 200f / de.nicgeon.couplesapp.home.PET_SIZE
+        withTransform({ scale(k, k, Offset.Zero) }) {
+            drawPartyHat(
+                spot.x / k, spot.y / k, de.nicgeon.couplesapp.home.festiveColors(dark)[1], spot.k, spot.rot
+            )
         }
     }
 }

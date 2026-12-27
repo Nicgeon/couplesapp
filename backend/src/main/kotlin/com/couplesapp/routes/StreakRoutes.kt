@@ -8,6 +8,7 @@ import com.couplesapp.security.currentUserId
 import io.ktor.server.application.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insertIgnore
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.update
@@ -191,9 +192,9 @@ fun streakTick(coupleId: UUID) {
     val level = if (result.crumbled) 3 else result.wilt
     val key = if (level == 0 || result.lastJointDay == null || (result.crumbled && result.lostDays == 0)) null else "${result.lastJointDay}:$level"
     val changed = transaction {
-        val row = com.couplesapp.models.Pets.select { com.couplesapp.models.Pets.coupleId eq coupleId }.forUpdate().singleOrNull() ?: return@transaction false
+        val row = com.couplesapp.models.Pets.select { (com.couplesapp.models.Pets.coupleId eq coupleId) and (com.couplesapp.models.Pets.ord eq 0) }.forUpdate().singleOrNull() ?: return@transaction false
         if (row[com.couplesapp.models.Pets.streakNotice] == key) return@transaction false
-        com.couplesapp.models.Pets.update({ com.couplesapp.models.Pets.coupleId eq coupleId }) { it[streakNotice] = key }
+        com.couplesapp.models.Pets.update({ (com.couplesapp.models.Pets.coupleId eq coupleId) and (com.couplesapp.models.Pets.ord eq 0) }) { it[streakNotice] = key }
         key != null
     }
     if (!changed) return

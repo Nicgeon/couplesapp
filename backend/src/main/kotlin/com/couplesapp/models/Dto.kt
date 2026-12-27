@@ -195,8 +195,27 @@ data class PetResponse(
     val lastCareAt: String? = null,
     // Wachstum: 0 Baby, 1 Jungtier, 2 Erwachsen, 3 Alt; Alter in Tagen seit der Adoption (das Wachstum selbst bleibt auf dem Server)
     val phase: Int = 2,
-    val ageDays: Int = 0
+    val ageDays: Int = 0,
+    // Welches Tier (leer nur bei älteren Servern), ob es das erste ist, und was es trägt (Kennungen der Rubriken coat und outfit)
+    val id: String = "",
+    val first: Boolean = true,
+    val coat: String = "honey",
+    val outfit: String = "none"
 )
+
+/** Alle Tiere des Paars in der Reihenfolge ihres Einzugs; [price] kostet ein weiteres, [canAdopt] = false nur an der großzügigen Sicherheitsgrenze. */
+@Serializable
+data class PetsResponse(val pets: List<PetResponse>, val price: Int, val canAdopt: Boolean = true)
+
+@Serializable
+data class AdoptPetRequest(val species: String, val name: String)
+
+/**
+ * Live-Meldung zu einem weiteren Tier ([other]) oder dazu, dass sich die Liste geändert hat ([other] null, [action] "PETS"). Bewusst ohne das Feld `pet`:
+ * Ältere Apps kennen nur ein Tier, können diese Meldung nicht lesen und halten ein weiteres Tier deshalb nicht für ihres.
+ */
+@Serializable
+data class OtherPetEvent(val action: String, val other: PetResponse? = null)
 
 @Serializable
 data class PetHistoryItem(

@@ -19,6 +19,7 @@ import com.couplesapp.routes.effectiveStreak
 import com.couplesapp.routes.findPartner
 import com.couplesapp.routes.petStatus
 import com.couplesapp.routes.streakToday
+import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.and
@@ -46,7 +47,7 @@ object DebugCli {
           debug status --couple <mail>
               Zeigt Haustier (Werte, Zustand, Abklingzeiten) und Streak (Länge, Welken, Zerfall).
 
-          debug pet --couple <mail> [--status ok|hungry|sad|away] [--hunger 0-100] [--happiness 0-100] [--ready]
+          debug pet --couple <mail> [--pet <Nummer>] [--status ok|hungry|sad|away] [--hunger 0-100] [--happiness 0-100] [--ready]
                     [--phase baby|young|adult|old] [--grow-into young|adult|old] [--age <tage>]
               --status   setzt die letzte Zuwendung so weit zurück, dass das Tier diesen Zustand hat (away: weggelaufen);
                          die Meldung dazu kommt mit dem nächsten Tick (debug tick --only pets)
@@ -147,12 +148,12 @@ object DebugCli {
     private fun status(c: Couple, out: (String) -> Unit): Int {
         val now = Instant.now()
         transaction {
-            val pet = Pets.select { Pets.coupleId eq c.id }.singleOrNull()
-            if (pet == null) out("Haustier: noch keins")
-            else {
+            val pets = Pets.select { Pets.coupleId eq c.id }.orderBy(Pets.ord to SortOrder.ASC).toList()
+            if (pets.isEmpty()) out("Haustier: noch keins")
+            pets.forEachIndexed { i, pet ->
                 val care = pet[Pets.lastCareAt]
                 val st = care?.let { petStatus(it, pet[Pets.awaySince], now) }
-                out("Haustier: ${pet[Pets.species]}, Sattheit ${pet[Pets.hunger]}, Laune ${pet[Pets.happiness]}, Zustand ${st ?: "neu"}")
+                out("Haustier${if (pets.size > 1) " ${i + 1}" else ""}: ${pet[Pets.species]}, Sattheit ${pet[Pets.hunger]}, Laune ${pet[Pets.happiness]}, Zustand ${st ?: "neu"}")
                 out("  letzte Zuwendung: ${care?.let { ago(it, now) } ?: "nie"}, weg seit: ${pet[Pets.awaySince]?.let { ago(it, now) } ?: "–"}, gemeldete Stufe: ${pet[Pets.warnedStage]}")
                 out("  beschäftigt bis: ${pet[Pets.busyUntil]?.takeIf { it.isAfter(now) }?.let { "in " + Duration.between(now, it).seconds + " s" } ?: "–"}")
                 val phases = listOf("Baby", "Jungtier", "Erwachsen", "Alt")
@@ -164,7 +165,7 @@ object DebugCli {
         val days = c.members.map { (id, _) -> daysOf(id) }
         val joint = days.reduce { a, b -> a.intersect(b) }
         val raw = computeStreak(joint, today)
-        val spent = transaction { Pets.select { Pets.coupleId eq c.id }.singleOrNull()?.let { it[Pets.streakSpent] to it[Pets.streakSpentDay] } }
+        val spent = transaction { Pets.select { (Pets.coupleId eq c.id) and (Pets.ord eq 0) }.singleOrNull()?.let { it[Pets.streakSpent] to it[Pets.streakSpentDay] } }
         val eff = effectiveStreak(raw, spent?.first ?: 0, spent?.second)
         out("Streak: ${eff.current} Tage (Bestwert ${eff.best}), welkt: ${eff.wilt}, zerfallen: ${eff.crumbled}, letzter gemeinsamer Tag: ${eff.lastJointDay ?: "–"}")
         c.members.forEachIndexed { i, (_, mail) -> out("  $mail: heute ${if (today in days[i]) "erledigt" else "offen"}") }
@@ -216,12 +217,16 @@ object DebugCli {
         val hunger = percent(opts, "hunger")
         val happiness = percent(opts, "happiness")
         val ready = opts["ready"] == "true"
+        val number = opts["pet"]?.let { it.toIntOrNull()?.takeIf { n -> n >= 1 } ?: throw DebugError("--pet braucht eine Nummer ab 1") } ?: 1
         if (status == null && hunger == null && happiness == null && !ready && phase == null && growInto == null && age == null)
             throw DebugError("Nichts zu tun: --status, --hunger, --happiness, --ready, --phase, --grow-into oder --age angeben")
         val now = Instant.now()
         val changed = transaction {
-            if (Pets.select { Pets.coupleId eq c.id }.empty()) return@transaction false
-            Pets.update({ Pets.coupleId eq c.id }) {
+            val petId = Pets.select { Pets.coupleId eq c.id }.orderBy(Pets.ord to SortOrder.ASC).toList().let { rows ->
+                if (rows.isEmpty()) return@transaction false
+                rows.getOrNull(number - 1)?.get(Pets.id) ?: throw DebugError("Dieses Paar hat nur ${rows.size} Haustier(e)")
+            }
+            Pets.update({ Pets.id eq petId }) {
                 if (status != null) {
                     it[lastCareAt] = careFor(status, now)
                     // Der nächste Tick meldet den Zustand neu; beim Zurücksetzen auf ok kommt das Tier auch zurück
@@ -291,7 +296,7 @@ object DebugCli {
             for (uid in memberIds) for (d in joint) DailyActivities.insertIgnore { it[DailyActivities.userId] = uid; it[DailyActivities.day] = d }
             if (todayFor != null && today !in joint) DailyActivities.insertIgnore { it[DailyActivities.userId] = todayFor; it[DailyActivities.day] = today }
             // Abzüge durch das Locken und schon gemeldete Welk-Stufen gelten für die neue Serie nicht mehr
-            Pets.update({ Pets.coupleId eq c.id }) {
+            Pets.update({ (Pets.coupleId eq c.id) and (Pets.ord eq 0) }) {
                 it[streakSpent] = 0
                 it[streakSpentDay] = null
                 it[streakNotice] = null

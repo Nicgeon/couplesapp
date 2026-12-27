@@ -80,7 +80,7 @@ def multipart(fields, fname="a.png", fbytes=None):
 PROTECTED = [
     ("GET", "/me"), ("GET", "/daily"), ("PUT", "/daily/answer"), ("GET", "/daily/history"), ("GET", "/review/week"), ("GET", "/lists"), ("POST", "/lists"), ("GET", "/lists/" + str(uuid.uuid4())), ("PATCH", "/lists/" + str(uuid.uuid4())), ("DELETE", "/lists/" + str(uuid.uuid4())), ("POST", "/lists/" + str(uuid.uuid4()) + "/items"), ("PATCH", "/lists/" + str(uuid.uuid4()) + "/items/" + str(uuid.uuid4())), ("PUT", "/lists/" + str(uuid.uuid4()) + "/items/" + str(uuid.uuid4()) + "/reserve"), ("GET", "/mood/me"), ("GET", "/mood/partner"),
     ("POST", "/mood"), ("GET", "/pairing/me"), ("POST", "/pairing/invite"), ("POST", "/pairing/join"), ("PATCH", "/pairing/anniversary"),
-    ("POST", "/pairing/unpair"), ("GET", "/pet/history"), ("POST", "/pet/feed"), ("POST", "/pet/lure"), ("PATCH", "/pet/name"),
+    ("POST", "/pairing/unpair"), ("GET", "/pet/history"), ("POST", "/pet/feed"), ("POST", "/pet/lure"), ("PATCH", "/pet/name"), ("GET", "/pets"), ("POST", "/pets"), ("POST", "/pets/" + str(uuid.uuid4()) + "/feed"), ("PUT", "/pets/" + str(uuid.uuid4()) + "/look"),
     ("GET", "/photos"), ("POST", "/photos"), ("GET", "/photos/source"), ("PUT", "/photos/source"), ("GET", "/photos/random"),
     ("GET", "/photos/" + str(uuid.uuid4()) + "/thumb"), ("PATCH", "/photos/" + str(uuid.uuid4())), ("DELETE", "/photos/" + str(uuid.uuid4())),
     ("GET", "/push/status"), ("GET", "/push/subscriptions"), ("POST", "/push/subscriptions"), ("DELETE", "/push/subscriptions"),

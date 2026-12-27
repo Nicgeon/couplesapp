@@ -46,6 +46,7 @@ class CleanupTest {
             CoupleMembers.insert { it[userId] = b; it[coupleId] = c }
         }
         Pets.insert { it[coupleId] = c }
+        Pets.insert { it[coupleId] = c; it[ord] = 1; it[name] = "Zweites" }
         Events.insert { it[coupleId] = c; it[kind] = "touch" }
         val pack = QuizPacks.insert { it[title] = "Unser Quiz"; it[coupleId] = c }[QuizPacks.id].value
         val question = QuizQuestions.insert { it[packId] = pack; it[type] = "MULTIPLE_CHOICE"; it[prompt] = "Frage?"; it[optionsJson] = "[\"a\",\"b\"]" }[QuizQuestions.id].value

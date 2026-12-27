@@ -123,7 +123,7 @@ private fun entryDto(row: ResultRow, partnerId: UUID) = PointEntryDto(
 )
 
 /** Der Stand des Sparschweins: alle Buchungen des Paars. Muss in einer Transaktion laufen. */
-private fun balanceIn(coupleId: UUID): Int =
+internal fun balanceIn(coupleId: UUID): Int =
     PointEntries.slice(PointEntries.amount.sum()).select { PointEntries.coupleId eq coupleId }.single()[PointEntries.amount.sum()] ?: 0
 
 private fun ownedItems(coupleId: UUID): List<String> = transaction {
@@ -131,17 +131,38 @@ private fun ownedItems(coupleId: UUID): List<String> = transaction {
 }
 
 /** Der gewählte Look des Paars: Rubrik zu Eintrag; Rubriken ohne Zeile gelten als Standard und fehlen. Läuft in einer Transaktion. */
-private fun lookIn(coupleId: UUID): Map<String, String> =
+internal fun lookIn(coupleId: UUID): Map<String, String> =
     CoupleLook.select { CoupleLook.coupleId eq coupleId }.associate { it[CoupleLook.slot] to it[CoupleLook.pick] }
 
 /** Die ungeöffneten Überraschungen des Paars, die älteste zuerst. Läuft in einer Transaktion. */
+/** Ein Stück der Rubrik wählen (in der Transaktion des Aufrufers, der geprüft hat, dass es dem Paar gehört). Der Standard ist die Abwesenheit einer Zeile, so bleibt die Tabelle klein und neue Rubriken brauchen nichts. */
+internal fun setLook(couple: UUID, by: UUID, slot: ShopCatalog.Slot, slotKey: String, chosen: String) {
+    val existing = CoupleLook.select { (CoupleLook.coupleId eq couple) and (CoupleLook.slot eq slotKey) }.count() > 0
+    if (chosen == slot.default) {
+        if (existing) CoupleLook.deleteWhere { it.run { (CoupleLook.coupleId eq couple) and (CoupleLook.slot eq slotKey) } }
+    } else if (existing) {
+        CoupleLook.update({ (CoupleLook.coupleId eq couple) and (CoupleLook.slot eq slotKey) }) {
+            it[CoupleLook.pick] = chosen
+            it[updatedBy] = by
+            it[updatedAt] = Instant.now()
+        }
+    } else {
+        CoupleLook.insert {
+            it[coupleId] = couple
+            it[CoupleLook.slot] = slotKey
+            it[CoupleLook.pick] = chosen
+            it[updatedBy] = by
+        }
+    }
+}
+
 private fun giftsIn(coupleId: UUID, me: UUID): List<GiftDto> =
     ShopGifts.select { (ShopGifts.coupleId eq coupleId) and (ShopGifts.status eq "open") }.orderBy(ShopGifts.createdAt, SortOrder.ASC).map {
         GiftDto(it[ShopGifts.id].value.toString(), it[ShopGifts.itemKey], it[ShopGifts.giverId] == me, it[ShopGifts.message], it[ShopGifts.createdAt].toString())
     }
 
 /** Sperrt die Zeile des Paars, damit zwei gleichzeitige Käufe das Sparschwein nicht doppelt ausgeben. */
-private fun lockCouple(coupleId: UUID) { Couples.select { Couples.id eq coupleId }.forUpdate().single() }
+internal fun lockCouple(coupleId: UUID) { Couples.select { Couples.id eq coupleId }.forUpdate().single() }
 
 /** Punkte für etwas, das ihr gemeinsam macht. Gleiche Ursache zählt je Person nur einmal ([ref]), und je Person gibt es am Tag höchstens [PointRules.ACTIVITY_CAP_PER_DAY]. */
 object PointsEngine {
@@ -261,7 +282,7 @@ private fun overviewOf(userId: UUID, access: PointsAccess): PointsOverview = tra
     )
 }
 
-private fun ownedItemsIn(coupleId: UUID): List<String> = CoupleItems.select { CoupleItems.coupleId eq coupleId }.map { it[CoupleItems.itemKey] }
+internal fun ownedItemsIn(coupleId: UUID): List<String> = CoupleItems.select { CoupleItems.coupleId eq coupleId }.map { it[CoupleItems.itemKey] }
 
 private fun shopOf(userId: UUID, access: PointsAccess): ShopOverview = transaction {
     val owned = CoupleItems.select { CoupleItems.coupleId eq access.coupleId }.associate { it[CoupleItems.itemKey] to it[CoupleItems.buyerId] }
@@ -348,25 +369,7 @@ fun Route.pointsRoutes() {
             val outcome = transaction {
                 val owned = ownedItemsIn(access.coupleId).toSet()
                 if (!ShopCatalog.pickable(slotKey, chosen, owned)) return@transaction "unavailable"
-                val couple = access.coupleId
-                val existing = CoupleLook.select { (CoupleLook.coupleId eq couple) and (CoupleLook.slot eq slotKey) }.count() > 0
-                // Der Standard ist die Abwesenheit einer Zeile, so bleibt die Tabelle klein und neue Rubriken brauchen nichts
-                if (chosen == slot.default) {
-                    if (existing) CoupleLook.deleteWhere { it.run { (CoupleLook.coupleId eq couple) and (CoupleLook.slot eq slotKey) } }
-                } else if (existing) {
-                    CoupleLook.update({ (CoupleLook.coupleId eq couple) and (CoupleLook.slot eq slotKey) }) {
-                        it[CoupleLook.pick] = chosen
-                        it[updatedBy] = userId
-                        it[updatedAt] = Instant.now()
-                    }
-                } else {
-                    CoupleLook.insert {
-                        it[coupleId] = couple
-                        it[CoupleLook.slot] = slotKey
-                        it[CoupleLook.pick] = chosen
-                        it[updatedBy] = userId
-                    }
-                }
+                setLook(access.coupleId, userId, slot, slotKey, chosen)
                 "ok"
             }
             if (outcome != "ok") return@put call.bad("Das gehört euch noch nicht", HttpStatusCode.Conflict)

@@ -127,14 +127,19 @@ private fun momentsOf(coupleId: UUID, viewerId: UUID, partnerId: UUID, language:
     }
 
     // Haustier: weggelaufen, zurückgekommen und gewachsen
-    val petName = transaction { Pets.select { Pets.coupleId eq coupleId }.singleOrNull()?.get(Pets.name) }
+    val petNames = transaction { Pets.select { Pets.coupleId eq coupleId }.associate { (if (it[Pets.ord] == 0) null else it[Pets.id].value.toString()) to it[Pets.name] } }
+    fun petName(e: org.jetbrains.exposed.sql.ResultRow) = petNames[petOfEvent(e[Events.dataJson])]
     transaction { Events.select { (Events.coupleId eq coupleId) and ((Events.kind eq "pet_away") or (Events.kind eq "pet_returned")) }.toList() }.forEach { e ->
-        out += MomentDto(kind = "pet", day = e[Events.createdAt].atZone(STREAK_ZONE).toLocalDate().toString(), code = if (e[Events.kind] == "pet_away") "away" else "returned", petName = petName)
+        out += MomentDto(kind = "pet", day = e[Events.createdAt].atZone(STREAK_ZONE).toLocalDate().toString(), code = if (e[Events.kind] == "pet_away") "away" else "returned", petName = petName(e))
+    }
+    // Ein weiteres Tier ist eingezogen
+    transaction { Events.select { (Events.coupleId eq coupleId) and (Events.kind eq "pet_adopted") }.toList() }.forEach { e ->
+        out += MomentDto(kind = "pet", day = e[Events.createdAt].atZone(STREAK_ZONE).toLocalDate().toString(), code = "adopted", petName = petName(e))
     }
     // Haustier ist in eine neue Phase gewachsen (n = Phase: 1 Jungtier, 2 Erwachsen, 3 Alt)
     transaction { Events.select { (Events.coupleId eq coupleId) and (Events.kind eq "pet_grew") }.toList() }.forEach { e ->
         val phase = e[Events.dataJson]?.let { Regex("\"phase\"\\s*:\\s*\"?(\\d)").find(it)?.groupValues?.get(1)?.toIntOrNull() } ?: return@forEach
-        out += MomentDto(kind = "pet", day = e[Events.createdAt].atZone(STREAK_ZONE).toLocalDate().toString(), code = "grew", n = phase, petName = petName)
+        out += MomentDto(kind = "pet", day = e[Events.createdAt].atZone(STREAK_ZONE).toLocalDate().toString(), code = "grew", n = phase, petName = petName(e))
     }
 
     // Pinnwand: erlebte Träume (Text, Art und Foto; der Traum gehört beiden) und geführte Jahresgespräche (n = Jahre)

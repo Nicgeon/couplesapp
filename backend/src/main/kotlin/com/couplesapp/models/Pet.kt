@@ -4,9 +4,14 @@ import org.jetbrains.exposed.dao.id.UUIDTable
 import org.jetbrains.exposed.sql.javatime.date
 import org.jetbrains.exposed.sql.javatime.timestamp
 
-/** Ein Haustier pro Paar (nicht pro Nutzer) - uniqueIndex analog zu Moods.userId. */
+/**
+ * Die Haustiere eines Paars (nicht pro Nutzer). [ord] nummeriert sie in der Reihenfolge ihres Einzugs: 0 ist das erste Tier. Es zieht von selbst ein,
+ * gilt für Apps, die nur ein Tier kennen, und trägt, was am Paar hängt (Streak-Abzug, Streak-Meldung; Fell und Outfit stehen im Look des Paars).
+ * Der eindeutige Index auf [coupleId] aus der Zeit mit einem Tier fällt beim Start weg (siehe dropSinglePetConstraint).
+ */
 object Pets : UUIDTable("pets") {
-    val coupleId = reference("couple_id", Couples).uniqueIndex()
+    val coupleId = reference("couple_id", Couples)
+    val ord = integer("ord").default(0)
     val name = varchar("name", 50).default("Euer Haustier")
     val species = varchar("species", 10).default("cat")
     val hunger = integer("hunger").default(100)
@@ -47,4 +52,12 @@ object Pets : UUIDTable("pets") {
     val careDay = date("care_day").nullable()
     val careCount = integer("care_count").default(0)
     val adoptedAt = timestamp("adopted_at").nullable()
+
+    // Fellfarbe und Outfit der weiteren Tiere (Kennungen der Rubriken coat und outfit); null = Standard. Das erste Tier trägt den Look des Paars (CoupleLook).
+    val coat = varchar("coat", 16).nullable()
+    val outfit = varchar("outfit", 16).nullable()
+
+    init {
+        uniqueIndex(coupleId, ord)
+    }
 }

@@ -94,7 +94,7 @@ object CleanupScheduler {
     /** Hungrig, traurig, weggelaufen: jede Stufe wird einmal gemeldet (siehe petTick). Nur für verbundene Paare: Wer sich getrennt hat, bekommt keine Meldungen mehr. */
     private fun tickPets() {
         val active = com.couplesapp.routes.activeCoupleIds()
-        val coupleIds = transaction { Pets.selectAll().map { it[Pets.coupleId].value } }.filter { it in active }
+        val coupleIds = transaction { Pets.selectAll().map { it[Pets.coupleId].value } }.distinct().filter { it in active }
         coupleIds.forEach {
             runCatching { petTick(it) }
             runCatching { com.couplesapp.routes.streakTick(it) }

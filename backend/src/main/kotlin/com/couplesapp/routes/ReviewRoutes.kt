@@ -33,6 +33,7 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.greaterEq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
+import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
@@ -73,6 +74,8 @@ data class ReviewPhotos(val count: Int, val featured: PhotoItem? = null)
 data class ReviewPet(
     val name: String? = null,
     val species: String? = null,
+    /** Alle Tiere, das erste zuerst; die Zähler gelten für alle zusammen. */
+    val names: List<String> = emptyList(),
     val fed: Int = 0,
     val played: Int = 0,
     val patted: Int = 0,
@@ -330,10 +333,10 @@ private fun buildReview(coupleId: UUID, viewerId: UUID, partnerId: UUID, pairedW
     }.getOrDefault(emptyList())
     val photos = ReviewPhotos(photoItems.size, ReviewMath.pickStable(photoItems.sortedBy { it.id }, "$coupleId|$weekStart"))
 
-    val petRow = transaction { Pets.select { Pets.coupleId eq coupleId }.singleOrNull() }
+    val petRows = transaction { Pets.select { Pets.coupleId eq coupleId }.orderBy(Pets.ord to SortOrder.ASC).toList() }
     val lure = ev("pet_lure").maxByOrNull { it[2] as Instant }
     val pet = ReviewPet(
-        name = petRow?.get(Pets.name), species = petRow?.get(Pets.species),
+        name = petRows.firstOrNull()?.get(Pets.name), species = petRows.firstOrNull()?.get(Pets.species), names = petRows.map { it[Pets.name] },
         fed = ev("pet_feed").size, played = ev("pet_play").size, patted = ev("pet_pat").size,
         away = ev("pet_away").size, returned = ev("pet_returned").size,
         luredBy = lure?.let { if (it[1] == viewerId) "me" else "partner" }

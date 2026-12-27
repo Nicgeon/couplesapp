@@ -43,6 +43,8 @@ object DatabaseFactory {
                 com.couplesapp.models.GoodNews, com.couplesapp.models.ReconcileNotes, com.couplesapp.models.LampGestures, com.couplesapp.models.OfflineTimes
             )
         }
+        // Mehrere Haustiere je Paar: der eindeutige Index aus der Zeit mit einem Tier fällt weg
+        com.couplesapp.routes.dropSinglePetConstraint()
         // Der frühere Zubehör-Teppich ist jetzt der Teppich „Rosé“ der Rubrik Teppiche (einmalig, ändert danach nichts mehr)
         runCatching { com.couplesapp.routes.migrateRosyRug() }
         runCatching { com.couplesapp.routes.migrateSharedPoints() }

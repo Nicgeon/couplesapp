@@ -529,6 +529,18 @@ curl -X POST http://localhost:8080/integrations/bonbon/assertion \
 Antwort: `{"assertion":"<JWT>","baseUrl":"https://gift.g3on.de","partnerId":"<UUID>","pairedAt":"<Zeitstempel>"}`.
 Ohne verknüpften Partner `400`.
 
+## Mehrere Haustiere
+
+Ein Paar kann beliebig viele Tiere haben (Sicherheitsgrenze `PointRules.PETS_MAX` = 30). Das erste zieht von selbst ein, jedes weitere kostet 150 Punkte (`PointRules.PET`) aus dem gemeinsamen Sparschwein und kommt als Baby.
+
+- `GET /pets` liefert alle (`pets`, in der Reihenfolge des Einzugs), den Preis (`price`) und `canAdopt`. `POST /pets {species, name}` holt ein weiteres (Code `POINTS_LOW` oder `PETS_FULL` bei 409); die andere Person bekommt `pet_state`/`adopted` ohne Name und Art.
+- `/pets/{id}/feed`, `/play`, `/pat`, `/lure`, `/history`, `/name` und `/species` arbeiten wie die Wege unter `/pet`, nur für das genannte Tier. `/pet/…` meint immer das **erste** Tier (`pets.ord` = 0), damit ältere Apps unverändert laufen.
+- `PUT /pets/{id}/look {slot, item}` wählt Fell (`coat`) und Outfit (`outfit`) je Tier; ein gekauftes Stück dürfen alle Tiere tragen. Beim ersten Tier ist das weiterhin der Look des Paars (`couple_look`), bei den anderen steht es in ihrer Zeile.
+- Zustand, Wartezeiten und Wachstum hat jedes Tier für sich. Mehr Tiere sollen aber nicht mehr Strafe heißen: Je Lauf kommt höchstens **eine** Meldung über hungrige, traurige oder weggelaufene Tiere (mit `count`, wenn es mehrere sind), und **ein** Stück Pflanze lockt alle weggelaufenen zurück. Der Streak-Abzug steht immer beim ersten Tier.
+- Ereignisse weiterer Tiere tragen ihre Kennung (`"pet": "<id>"`), Einträge ohne gehören zum ersten.
+- Live (`/ws/pet`): Meldungen zum ersten Tier haben wie bisher das Feld `pet`, die der anderen stattdessen `other`; `{"action":"PETS"}` heißt „Liste neu laden“. Ältere Apps können die neuen Formen nicht lesen und bleiben so bei ihrem einen Tier.
+- **Zurück auf ein älteres Image** geht nur, solange kein Paar ein zweites Tier hat: Ältere Fassungen erwarten genau eine Zeile je Paar.
+
 ## Haustier wächst
 
 Jedes Tier wächst in vier Phasen: Baby, Jungtier (ab 14 Wachstum), Erwachsen (ab 60), Alt (ab 365). Jeder Tag seit der Adoption bringt so viel Wachstum, wie das Tempo des Tages ist: Das Grundtempo startet bei 1,0, sinkt an einem Tag ohne Pflege um 0,2 (nie unter 0,3) und steigt an einem gepflegten Tag wieder um 0,2 (bis 1,0); jede Pflege (Füttern, Spielen, Streicheln) legt für den Tag 0,2 drauf, höchstens 0,8. Gut gepflegt wird das Tier nach etwa 10 Tagen ein Jungtier, nach etwa 6 Wochen erwachsen und nach etwa 9 Monaten alt. Weggelaufen wächst es nicht, kleiner wird es nie.
@@ -546,6 +558,7 @@ Setzt Haustier, Streak und Sparschwein eines Paares in bestimmte Zustände und f
 docker compose exec backend debug help
 docker compose exec backend debug status --couple du@example.org
 docker compose exec backend debug pet    --couple du@example.org --status hungry --hunger 15   # ok | hungry | sad | away, --ready hebt Abklingzeiten auf
+docker compose exec backend debug pet    --couple du@example.org --pet 2 --status sad          # ein weiteres Tier (Nummer in der Reihenfolge des Einzugs)
 docker compose exec backend debug pet    --couple du@example.org --phase baby --age 3          # baby | young | adult | old, Alter in Tagen
 docker compose exec backend debug pet    --couple du@example.org --grow-into young             # knapp unter die Phase; der nächste Tick lässt es hineinwachsen
 docker compose exec backend debug streak --couple du@example.org --days 29 --state open        # ok | open | wilt1 | wilt2 | crumbled, --today <mail>

@@ -3,7 +3,6 @@ package com.couplesapp.routes
 import com.couplesapp.models.Couples
 import com.couplesapp.models.Events
 import com.couplesapp.models.Pets
-import com.couplesapp.push.PushDispatcher
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -56,23 +55,23 @@ object PetGrowthMath {
 private val CARE_KINDS = listOf("pet_feed", "pet_play", "pet_pat")
 
 /** Eine Pflege für heute mitzählen (ruft die Aktion des Haustiers innerhalb ihrer Transaktion auf). */
-internal fun countCare(coupleId: UUID, today: LocalDate = streakToday()) {
-    val row = Pets.select { Pets.coupleId eq coupleId }.single()
+internal fun countCare(petId: UUID, today: LocalDate = streakToday()) {
+    val row = Pets.select { Pets.id eq petId }.single()
     val count = if (row[Pets.careDay] == today) row[Pets.careCount] + 1 else 1
-    Pets.update({ Pets.coupleId eq coupleId }) { it[careDay] = today; it[careCount] = count }
+    Pets.update({ Pets.id eq petId }) { it[careDay] = today; it[careCount] = count }
 }
 
 /**
  * Rechnet alle abgeschlossenen Tage seit dem letzten Lauf ein (bis gestern). Läuft mit dem Haustier-Tick (stündlich und beim Abrufen) und
- * vor jeder Pflege, damit die Pflegen von gestern gezählt sind, bevor heute neu gezählt wird. Wächst das Tier in eine neue Phase, bekommen
- * beide eine Meldung (ohne Inhalte) und der Verlauf einen Eintrag.
+ * vor jeder Pflege, damit die Pflegen von gestern gezählt sind, bevor heute neu gezählt wird. Wächst das Tier in eine neue Phase, bekommt der
+ * Verlauf einen Eintrag und der Aufrufer true (die Meldung an beide schickt petTick, bei mehreren Tieren nur einmal).
  */
-internal fun growPet(coupleId: UUID, today: LocalDate = streakToday()) {
+internal fun growPet(coupleId: UUID, petId: UUID, today: LocalDate = streakToday()): Boolean {
     val grown = transaction {
-        val row = Pets.select { Pets.coupleId eq coupleId }.forUpdate().singleOrNull() ?: return@transaction null
+        val row = Pets.select { Pets.id eq petId }.forUpdate().singleOrNull() ?: return@transaction null
         val yesterday = today.minusDays(1)
         val last = row[Pets.growthDay] ?: run {
-            Pets.update({ Pets.coupleId eq coupleId }) { it[growthDay] = yesterday; if (row[Pets.adoptedAt] == null) it[adoptedAt] = Instant.now() }
+            Pets.update({ Pets.id eq petId }) { it[growthDay] = yesterday; if (row[Pets.adoptedAt] == null) it[adoptedAt] = Instant.now() }
             return@transaction null
         }
         if (!last.isBefore(yesterday)) return@transaction null
@@ -81,19 +80,19 @@ internal fun growPet(coupleId: UUID, today: LocalDate = streakToday()) {
         val away = row[Pets.awaySince] != null
         val before = PetGrowthMath.Day(row[Pets.growth], row[Pets.growthBase])
         val after = PetGrowthMath.replay(before, last.plusDays(1), yesterday, { d -> if (d == careDay) careCount else 0 }, { away })
-        Pets.update({ Pets.coupleId eq coupleId }) {
+        Pets.update({ Pets.id eq petId }) {
             it[growth] = after.growth
             it[growthBase] = after.base
             it[growthDay] = yesterday
         }
         val from = PetGrowthMath.phaseOf(before.growth)
         val to = PetGrowthMath.phaseOf(after.growth)
-        if (to > from) to else null
-    } ?: return
-    recordEvent(coupleId, null, "pet_grew", "phase" to grown.toString())
-    transaction { Couples.select { Couples.id eq coupleId }.singleOrNull() }?.let { c ->
-        listOf(c[Couples.userAId].value, c[Couples.userBId].value).forEach { PushDispatcher.notify(it, "pet_state", "action" to "grew") }
-    }
+        if (to > from) to to (row[Pets.ord] == 0) else null
+    } ?: return false
+    val (phase, first) = grown
+    if (first) recordEvent(coupleId, null, "pet_grew", "phase" to phase.toString())
+    else recordEvent(coupleId, null, "pet_grew", "phase" to phase.toString(), "pet" to petId.toString())
+    return true
 }
 
 /**
@@ -101,7 +100,7 @@ internal fun growPet(coupleId: UUID, today: LocalDate = streakToday()) {
  * Pflegen im Protokoll nachgerechnet (es reicht bis zu 400 Tage zurück, ältere Tage zählen ohne Pflege). Ohne Meldung. Läuft beim Start.
  */
 fun backfillPetGrowth(today: LocalDate = streakToday()) {
-    val pending = transaction { Pets.select { Pets.adoptedAt.isNull() }.map { it[Pets.coupleId].value } }
+    val pending = transaction { Pets.select { Pets.adoptedAt.isNull() and (Pets.ord eq 0) }.map { it[Pets.coupleId].value } }
     for (coupleId in pending) runCatching {
         transaction {
             val events = Events.select { (Events.coupleId eq coupleId) and (Events.kind like "pet\\_%") }.map { it[Events.kind] to it[Events.createdAt] }
@@ -112,7 +111,7 @@ fun backfillPetGrowth(today: LocalDate = streakToday()) {
             val start = adopted.atZone(zone).toLocalDate()
             val yesterday = today.minusDays(1)
             val result = PetGrowthMath.replay(PetGrowthMath.Day(0, PetGrowthMath.BASE_START), start, yesterday, { careByDay[it] ?: 0 })
-            Pets.update({ (Pets.coupleId eq coupleId) and Pets.adoptedAt.isNull() }) {
+            Pets.update({ (Pets.coupleId eq coupleId) and (Pets.ord eq 0) and Pets.adoptedAt.isNull() }) {
                 it[adoptedAt] = adopted
                 it[growth] = result.growth
                 it[growthBase] = result.base

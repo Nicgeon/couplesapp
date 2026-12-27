@@ -148,7 +148,7 @@ object ExportBuilder {
         files += "reconcile.json" to pretty(reconcile(coupleId, userId, language))
         files += "gestures.json" to pretty(gestures(coupleId, userId, language))
         files += "offline.json" to pretty(offline(coupleId, userId, language))
-        files += "pet.json" to pretty(pet(coupleId, userId))
+        files += "pet.json" to pretty(pet(coupleId))
         files += "streak.json" to pretty(activeDays(userId, partnerId))
         files += "activity.json" to pretty(activity(events, userId))
 
@@ -604,12 +604,25 @@ object ExportBuilder {
         }
     }
 
-    private fun pet(coupleId: UUID, me: UUID): JsonElement {
-        val row = transaction { Pets.select { Pets.coupleId eq coupleId }.singleOrNull() } ?: return buildJsonObject { put("pet", false) }
-        fun at(c: org.jetbrains.exposed.sql.Column<Instant?>) = str(row[c]?.toString())
+    /** Die Haustiere: das erste steht (wie früher) direkt im Dokument, unter `pets` stehen alle samt Kennung, auf die sich Einträge in activity.json beziehen. */
+    private fun pet(coupleId: UUID): JsonElement {
+        val rows = transaction { Pets.select { Pets.coupleId eq coupleId }.orderBy(Pets.ord to SortOrder.ASC).toList() }
+        if (rows.isEmpty()) return buildJsonObject { put("pet", false) }
+        val look = transaction { com.couplesapp.routes.lookIn(coupleId) }
         return buildJsonObject {
             put("pet", true)
+            onePet(rows.first(), look).forEach { (k, v) -> put(k, v) }
+            putJsonArray("pets") { rows.forEach { add(onePet(it, look)) } }
+        }
+    }
+
+    private fun onePet(row: ResultRow, look: Map<String, String>): JsonObject {
+        fun at(c: org.jetbrains.exposed.sql.Column<Instant?>) = str(row[c]?.toString())
+        val first = row[Pets.ord] == 0
+        return buildJsonObject {
+            put("id", row[Pets.id].value.toString())
             put("name", row[Pets.name]); put("species", row[Pets.species])
+            put("coat", str(if (first) look["coat"] else row[Pets.coat])); put("outfit", str(if (first) look["outfit"] else row[Pets.outfit]))
             put("hunger", row[Pets.hunger]); put("happiness", row[Pets.happiness])
             put("lastFedAt", at(Pets.lastFedAt)); put("lastPlayedAt", at(Pets.lastPlayedAt)); put("lastPetAt", at(Pets.lastPetAt))
             put("lastCareAt", at(Pets.lastCareAt)); put("awaySince", at(Pets.awaySince))

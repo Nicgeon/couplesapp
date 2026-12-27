@@ -36,6 +36,13 @@ object PointRules {
         "frames" to 35, "cushion" to 30, "ball" to 15, "cactus" to 20
     )
 
+    /**
+     * Ein weiteres Haustier zieht ein (Entscheidung des Nutzers vom 27.12.2026): bezahlt aus dem gemeinsamen Sparschwein. Ein Limit gibt es nicht, nur eine
+     * großzügige Sicherheitsgrenze, damit die stündlichen Arbeiten sparsam bleiben.
+     */
+    const val PET = 150
+    const val PETS_MAX = 30
+
     /** Höchstens so viele ungeöffnete Überraschungen liegen zugleich im Zimmer. */
     const val GIFTS_OPEN_MAX = 3
 }

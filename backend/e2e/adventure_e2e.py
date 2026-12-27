@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Abenteuer-Karten gegen ein laufendes Backend: BASE_URL=http://localhost:8080 python3 e2e/adventure_e2e.py (legt Wegwerf-Konten an).
 Der Teil „Meldungen“ braucht auf dem Backend PUSH_ALLOW_HTTP=1 und PUSH_ALLOW_PRIVATE=1 (nur für Tests, siehe CI)."""
-import datetime, io, json, os, sys, threading, time, urllib.error, urllib.request, uuid, zipfile
+import datetime, io, json, os, sys, threading, time, urllib.error, urllib.request, uuid, zipfile, zoneinfo
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+# Der Tag des Servers (STREAK_ZONE), nicht der des Rechners: kurz vor Mitternacht UTC ist es dort schon der nächste
+server_today = lambda: datetime.datetime.now(zoneinfo.ZoneInfo(os.environ.get("STREAK_ZONE", "Europe/Berlin"))).date()
 BASE = os.environ.get("BASE_URL", "http://localhost:8080").rstrip("/")
 sfx = uuid.uuid4().hex[:8]
 IP = {"X-Forwarded-For": f"10.{int(sfx[:2],16)}.{int(sfx[2:4],16)}.{int(sfx[4:6],16)%250+1}"}
@@ -42,7 +44,7 @@ def pair(tag, na, nb):
 anna, ben = pair("a", "Anna", "Ben")
 cara, cem = pair("c", "Cara", "Cem")
 solo = reg("s", "Solo")
-today = datetime.date.today()
+today = server_today()
 
 # Meldungen an Anna und Ben mitschneiden (nur die der Abenteuer)
 got = []

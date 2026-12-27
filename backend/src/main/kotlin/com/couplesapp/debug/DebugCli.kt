@@ -162,7 +162,7 @@ object DebugCli {
         }
         val today = streakToday()
         val days = c.members.map { (id, _) -> daysOf(id) }
-        val joint = days.reduce { a, b -> a.intersect(b) }
+        val joint = com.couplesapp.routes.jointDaysOf(c.id)
         val raw = computeStreak(joint, today)
         val spent = transaction { Pets.select { Pets.coupleId eq c.id }.singleOrNull()?.let { it[Pets.streakSpent] to it[Pets.streakSpentDay] } }
         val eff = effectiveStreak(raw, spent?.first ?: 0, spent?.second)
@@ -289,6 +289,11 @@ object DebugCli {
             val memberIds = ids
             DailyActivities.deleteWhere { it.run { DailyActivities.userId inList memberIds } }
             for (uid in memberIds) for (d in joint) DailyActivities.insertIgnore { it[DailyActivities.userId] = uid; it[DailyActivities.day] = d }
+            // Gemeinsame Tage zählen erst ab dem Tag der Verbindung: für eine längere Serie rückt er mit zurück
+            joint.minOrNull()?.let { first ->
+                val start = first.atStartOfDay(com.couplesapp.routes.STREAK_ZONE).toInstant()
+                Couples.update({ (Couples.id eq c.id) and (Couples.createdAt greater start) }) { it[Couples.createdAt] = start }
+            }
             if (todayFor != null && today !in joint) DailyActivities.insertIgnore { it[DailyActivities.userId] = todayFor; it[DailyActivities.day] = today }
             // Abzüge durch das Locken und schon gemeldete Welk-Stufen gelten für die neue Serie nicht mehr
             Pets.update({ Pets.coupleId eq c.id }) {

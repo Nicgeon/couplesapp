@@ -49,6 +49,12 @@ interface QuizDao {
     @Query("DELETE FROM quiz_pack_cache WHERE id NOT IN (:keep)")
     suspend fun deletePacksExcept(keep: List<String>)
 
+    @Query("DELETE FROM quiz_pack_cache")
+    suspend fun clearPacks()
+
+    @Query("DELETE FROM quiz_question_cache")
+    suspend fun clearQuestions()
+
     @Query("DELETE FROM quiz_question_cache WHERE packId NOT IN (:keep)")
     suspend fun deleteQuestionsOfPacksExcept(keep: List<String>)
 

@@ -4,7 +4,6 @@ import com.couplesapp.i18n.Localization
 import com.couplesapp.models.CoupleDailyQuestions
 import com.couplesapp.models.Countdowns
 import com.couplesapp.models.Couples
-import com.couplesapp.models.DailyActivities
 import com.couplesapp.models.DailyAnswers
 import com.couplesapp.models.DailyQuestionTexts
 import com.couplesapp.models.DailyQuestions
@@ -271,10 +270,7 @@ private fun buildReview(coupleId: UUID, viewerId: UUID, partnerId: UUID, pairedW
     val dayList = (0L..6L).map { weekStart.plusDays(it) }
     val currentWeekStart = ReviewMath.weekStartOf(today)
 
-    val jointAll = transaction {
-        fun days(u: UUID) = DailyActivities.select { DailyActivities.userId eq u }.map { it[DailyActivities.day] }.toSet()
-        days(viewerId).intersect(days(partnerId))
-    }
+    val jointAll = jointDaysOf(coupleId)
     val streak = computeStreak(jointAll, minOf(today, weekEnd)).current
 
     // Zeitraum der Ereignisse in Ortszeit der Tagesgrenze

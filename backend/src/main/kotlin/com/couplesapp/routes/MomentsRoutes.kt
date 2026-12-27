@@ -2,7 +2,6 @@ package com.couplesapp.routes
 
 import com.couplesapp.models.CoupleDailyQuestions
 import com.couplesapp.models.Couples
-import com.couplesapp.models.DailyActivities
 import com.couplesapp.models.DailyAnswers
 import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.Events
@@ -112,11 +111,7 @@ private fun momentsOf(coupleId: UUID, viewerId: UUID, partnerId: UUID, language:
     }
 
     // Meilensteine: Serien gemeinsamer Tage, Jahrestage, der Tag der Verknüpfung
-    val joint = transaction {
-        val a = DailyActivities.select { DailyActivities.userId eq viewerId }.map { it[DailyActivities.day] }.toSet()
-        val b = DailyActivities.select { DailyActivities.userId eq partnerId }.map { it[DailyActivities.day] }.toSet()
-        a intersect b
-    }
+    val joint = jointDaysOf(coupleId)
     MomentsMath.streakMilestones(joint).forEach { (day, n) -> out += MomentDto(kind = "milestone", day = day.toString(), code = "streak", n = n) }
     val couple = transaction { Couples.select { Couples.id eq coupleId }.singleOrNull() }
     if (couple != null) {

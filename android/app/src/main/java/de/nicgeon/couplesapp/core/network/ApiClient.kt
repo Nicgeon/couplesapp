@@ -314,7 +314,9 @@ class ApiClient(
             }.body()
             PartnerStatus.Found(partner)
         } catch (e: ClientRequestException) {
-            if (e.response.status == HttpStatusCode.NotFound) {
+            // Nur die JSON-Antwort des Servers heißt „kein Partner“. Ein 404 des Proxys davor (während der Server neu startet) ist ein Fehler, sonst räumte
+            // die App dabei den Zwischenspeicher eines bestehenden Paars weg
+            if (e.response.status == HttpStatusCode.NotFound && e.response.contentType()?.match(ContentType.Application.Json) == true) {
                 PartnerStatus.None
             } else {
                 PartnerStatus.Error(e.message ?: t(R.string.core_unbekannter_fehler))

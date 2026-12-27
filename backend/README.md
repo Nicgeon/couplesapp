@@ -538,6 +538,10 @@ Jedes Tier wächst in vier Phasen: Baby, Jungtier (ab 14 Wachstum), Erwachsen (a
 - `GET /pet` liefert nur `phase` (0 bis 3) und `ageDays`, nicht das Wachstum: wann die nächste Phase kommt, bleibt eine Überraschung. Der Export (`pet.json`) enthält Phase, Wachstum, Grundtempo und Adoption.
 - Tiere aus der Zeit davor rechnet `backfillPetGrowth` beim Start nach (Adoption = frühestes Ereignis des Tiers, sonst die Verknüpfung; Pflegen aus dem Protokoll, bis 400 Tage zurück).
 
+## Neue Verbindung nach einer Trennung
+
+**Eine neue Verbindung beginnt leer.** Aktivitätstage (`daily_activities`) und Antworten auf die allgemeinen Quizze (`quiz_answers`) gehören der Person, nicht dem Paar. Für ein Paar zählen sie erst ab dem Beginn der Verbindung (`Couples.createdAt`): über `jointDaysOf`/`daysOf(userId, since)` in `StreakRoutes.kt` und `answerOn`/`answeredCount(…, since)` in `QuizLinks.kt`. Streak, Meilensteine, Rückblick, Jahresgespräch, Locken, Quiz und Export nehmen nur diese Wege; geprüft von `e2e/switch_e2e.py`.
+
 ## Debug-Werkzeug (Zustände zum Testen)
 
 Setzt Haustier, Streak und Sparschwein eines Paares in bestimmte Zustände und führt die stündlichen Arbeiten sofort aus, damit sich Anzeigen und Meldungen in der App ohne Warten prüfen lassen. Es ist eine Kommandozeile im Container, kein HTTP-Weg: Wer es benutzen will, braucht Zugang zum Server. Es läuft nur mit `DEBUG_TOOLS=true` in `.env` (danach `docker compose up -d`), sonst bricht es ab, ehe es die Datenbank anfasst. Code: `debug/DebugCli.kt`, Prüfung: `DebugCliTest` und `e2e/debug_e2e.py`.
@@ -560,7 +564,7 @@ docker compose exec backend debug tick   --skip decay                           
 - `pet --status` setzt die letzte Zuwendung so weit zurück, dass das Tier den Zustand hat; die Meldung dazu kommt mit `tick --only pets` (einmal je Stufe).
 - `pet --phase` setzt das Wachstum auf den Anfang der Phase, `--grow-into` knapp darunter (der nächste `tick --only pets` rechnet einen Tag ein: das Tier wächst hinein, beide bekommen die Meldung, Verlauf und Zeitleiste einen Eintrag), `--age` setzt die Adoption zurück. `status` zeigt Wachstum, Grundtempo, Pflegen heute und Alter.
 - `points --add` bucht direkt ins Sparschwein (im Verlauf als „Debug“), etwa um den Shop zu prüfen; `e2e/points_e2e.py` nutzt das.
-- `streak` **schreibt die Aktivitätstage beider neu**, die bisherigen gehen verloren (auch der Bestwert der alten Serie). `--days 0` löscht sie.
+- `streak` **schreibt die Aktivitätstage beider neu**, die bisherigen gehen verloren (auch der Bestwert der alten Serie). `--days 0` löscht sie. Gemeinsame Tage zählen erst ab dem Tag der Verbindung; ist die Serie länger, verlegt das Werkzeug ihn mit zurück.
 - Die App zeigt den neuen Stand beim nächsten Laden (Startseite neu öffnen); die Live-Verbindung bekommt Änderungen des Werkzeugs nicht mit, weil es ein eigener Prozess ist.
 - Lokal ohne Docker: `DEBUG_TOOLS=true DB_URL=… DB_USER=… DB_PASSWORD=… java -jar build/libs/*-all.jar debug …`.
 

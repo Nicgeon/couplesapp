@@ -7,6 +7,7 @@ import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.select
+import java.time.Instant
 import java.util.UUID
 
 /*
@@ -32,13 +33,16 @@ internal fun siblingQuestionIds(questionId: UUID): List<UUID> {
     return QuizQuestions.select { (QuizQuestions.packId inList packs) and (QuizQuestions.position eq q[QuizQuestions.position]) }.map { it[QuizQuestions.id].value }
 }
 
-/** Die jüngste Antwort der Person auf eine dieser Fragen (in irgendeiner Sprachfassung). */
-internal fun answerOn(questionIds: List<UUID>, userId: UUID): ResultRow? =
-    QuizAnswers.select { (QuizAnswers.questionId inList questionIds) and (QuizAnswers.userId eq userId) }
+/**
+ * Die jüngste Antwort der Person auf eine dieser Fragen (in irgendeiner Sprachfassung). Antworten auf die allgemeinen Quizze gehören der Person, nicht dem
+ * Paar: Mit [since] (Beginn der Verbindung) gelten nur die für dieses Paar, sonst sähe ein neuer Partner die aus einer früheren Beziehung.
+ */
+internal fun answerOn(questionIds: List<UUID>, userId: UUID, since: Instant?): ResultRow? =
+    QuizAnswers.select { (QuizAnswers.questionId inList questionIds) and (QuizAnswers.userId eq userId) and (QuizAnswers.answeredAt greaterEq (since ?: Instant.EPOCH)) }
         .orderBy(QuizAnswers.answeredAt, SortOrder.DESC).firstOrNull()
 
-/** Wie viele Fragen des Pakets die Person beantwortet hat, über alle Sprachfassungen gezählt (jede Stelle nur einmal). */
-internal fun answeredCount(packIds: List<UUID>, userId: UUID): Int =
+/** Wie viele Fragen des Pakets die Person beantwortet hat, über alle Sprachfassungen gezählt (jede Stelle nur einmal); [since] wie bei [answerOn]. */
+internal fun answeredCount(packIds: List<UUID>, userId: UUID, since: Instant?): Int =
     (QuizQuestions innerJoin QuizAnswers)
-        .select { (QuizQuestions.packId inList packIds) and (QuizAnswers.userId eq userId) }
+        .select { (QuizQuestions.packId inList packIds) and (QuizAnswers.userId eq userId) and (QuizAnswers.answeredAt greaterEq (since ?: Instant.EPOCH)) }
         .map { it[QuizQuestions.position] }.toSet().size

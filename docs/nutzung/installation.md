@@ -33,7 +33,7 @@ Erst wenn ihr verknüpft seid, teilt ihr Stimmung, Fragen, Haustier und alles an
 2. **Person B** gibt den Code unter „Code deines Partners“ ein oder tippt den Link an.
 3. Ab jetzt seid ihr ein Paar. Unter **Konto > Paar** legt ihr das Jubiläum fest, vergebt einen Spitznamen für den anderen (ihn sieht nur, wer ihn vergeben hat) und gebt die Sprache für Spiele mit Wörtern vor.
 
-Dort lässt sich das Paar auch wieder **auflösen**; die gemeinsamen Daten werden dann nach 30 Tagen endgültig gelöscht.
+Dort lässt sich das Paar auch wieder **auflösen**; die gemeinsamen Daten werden dann nach 30 Tagen endgültig gelöscht. Eine neue Verknüpfung (auch mit derselben Person) beginnt von vorn: mit eigenem Haustier, Streak ab dem ersten gemeinsamen Tag und offenen Quizzen.
 
 ## Live-Meldungen einrichten
 

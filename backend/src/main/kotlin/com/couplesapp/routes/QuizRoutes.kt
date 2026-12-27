@@ -29,6 +29,7 @@ import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
+import java.time.Instant
 import java.util.UUID
 
 private fun parseUuidOrNull(value: String?): UUID? = value?.let { runCatching { UUID.fromString(it) }.getOrNull() }
@@ -42,7 +43,9 @@ fun Route.quizRoutes() {
             val userId = call.currentUserId()
             val partnerInfo = findPartner(userId)
             val myCoupleId = partnerInfo?.coupleId
-            val partnerId = findPartnerId(userId)
+            val partnerId = partnerInfo?.partnerId
+            // Antworten aus der Zeit vor dieser Verbindung gehören nicht hierher (siehe QuizLinks.answerOn)
+            val since = partnerInfo?.pairedAt
             val language = com.couplesapp.i18n.Localization.languageOf(call)
 
             val response = transaction {
@@ -59,10 +62,10 @@ fun Route.quizRoutes() {
                     val questionCount = QuizQuestions.select { QuizQuestions.packId eq packId }.count()
                     // Sprachfassungen eines Pakets zählen zusammen: Spielt die andere Person es in der anderen Sprache, ist es dasselbe Quiz.
                     val siblings = siblingPackIds(packId)
-                    val answeredByMeCount = answeredCount(siblings, userId)
+                    val answeredByMeCount = answeredCount(siblings, userId, since)
 
                     // Wie weit der Partner ist - nur die Anzahl, die Antworten bleiben bis zur eigenen Antwort verdeckt.
-                    val answeredByPartnerCount = if (partnerId == null) 0 else answeredCount(siblings, partnerId)
+                    val answeredByPartnerCount = if (partnerId == null) 0 else answeredCount(siblings, partnerId, since)
 
                     QuizPackResponse(
                         id = packId.toString(),
@@ -86,8 +89,10 @@ fun Route.quizRoutes() {
                     call.respond(HttpStatusCode.BadRequest, ErrorResponse("Ungültige Pack-Id"))
                     return@get
                 }
-            val partnerId = findPartnerId(userId)
-            val myCoupleId = findPartner(userId)?.coupleId
+            val partnerInfo = findPartner(userId)
+            val partnerId = partnerInfo?.partnerId
+            val myCoupleId = partnerInfo?.coupleId
+            val since = partnerInfo?.pairedAt
 
             val packRow = transaction { QuizPacks.select { QuizPacks.id eq packId }.singleOrNull() }
             if (packRow == null) {
@@ -111,12 +116,12 @@ fun Route.quizRoutes() {
                         // Dieselbe Frage in einer anderen Sprachfassung gilt mit (siehe QuizLinks)
                         val sameQuestion = siblingQuestionIds(questionId)
 
-                        val myAnswerRow = answerOn(sameQuestion, userId)
+                        val myAnswerRow = answerOn(sameQuestion, userId, since)
 
                         // Partner-Antwort nur mitliefern, wenn man selbst schon
                         // geantwortet hat - erzwingt "erst selbst antworten,
                         // dann sehen" auch serverseitig, nicht nur per UI-Konvention.
-                        val partnerAnswerRow = if (myAnswerRow != null && partnerId != null) answerOn(sameQuestion, partnerId) else null
+                        val partnerAnswerRow = if (myAnswerRow != null && partnerId != null) answerOn(sameQuestion, partnerId, since) else null
 
                         QuizQuestionResponse(
                             id = questionId.toString(),
@@ -134,7 +139,7 @@ fun Route.quizRoutes() {
 
                 // Reiner Fortschritts-Zähler statt Antwort-Inhalt - braucht
                 // deshalb (anders als partnerAnswer oben) kein Gating.
-                val partnerAnsweredCount = partnerId?.let { pid -> answeredCount(siblingPackIds(packId), pid) } ?: 0
+                val partnerAnsweredCount = partnerId?.let { pid -> answeredCount(siblingPackIds(packId), pid, since) } ?: 0
 
                 QuizQuestionsResponse(questions = questions, partnerAnsweredCount = partnerAnsweredCount)
             }
@@ -152,7 +157,8 @@ fun Route.quizRoutes() {
             val request = call.receive<SubmitQuizAnswerRequest>()
 
             // Fremde Pakete (eines anderen Paars) verhalten sich wie nicht vorhanden
-            val myCoupleId = findPartner(userId)?.coupleId
+            val partnerInfo = findPartner(userId)
+            val myCoupleId = partnerInfo?.coupleId
             val question = transaction {
                 QuizQuestions.select { QuizQuestions.id eq questionId }.singleOrNull()?.let { q ->
                     val owner = QuizPacks.select { QuizPacks.id eq q[QuizQuestions.packId].value }.singleOrNull()?.get(QuizPacks.coupleId)?.value
@@ -186,6 +192,8 @@ fun Route.quizRoutes() {
                 } else {
                     QuizAnswers.update({ QuizAnswers.id eq existing[QuizAnswers.id].value }) {
                         it[selectedOptionIndex] = request.selectedOptionIndex
+                        // Neu beantwortet: Eine Antwort aus einer früheren Beziehung zählt ab jetzt für diese
+                        it[answeredAt] = Instant.now()
                     }
                 }
             }
@@ -195,7 +203,7 @@ fun Route.quizRoutes() {
                 val packId = QuizQuestions.select { QuizQuestions.id eq questionId }.single()[QuizQuestions.packId].value
                 val total = QuizQuestions.select { QuizQuestions.packId eq packId }.count()
                 val siblings = siblingPackIds(packId)
-                val answered = answeredCount(siblings, userId)
+                val answered = answeredCount(siblings, userId, partnerInfo?.pairedAt)
                 // Die Punkte hängen am Paket, nicht an seiner Sprachfassung: sonst gäbe ein Wechsel der Sprache sie zweimal
                 if (total > 0 && answered >= total) siblings.minOf { it.toString() } else null
             }

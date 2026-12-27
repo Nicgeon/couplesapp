@@ -1,7 +1,6 @@
 package com.couplesapp.routes
 
 import com.couplesapp.models.Couples
-import com.couplesapp.models.DailyActivities
 import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.Events
 import com.couplesapp.models.PetHistoryItem
@@ -196,9 +195,7 @@ private fun lureBack(coupleId: UUID, now: Instant): LureOutcome = transaction {
     if (row[Pets.awaySince] == null) return@transaction LureOutcome.NotAway
 
     val today = streakToday()
-    val joint = membersOf(coupleId)
-        .map { id -> DailyActivities.select { DailyActivities.userId eq id }.map { it[DailyActivities.day] }.toSet() }
-        .reduceOrNull { a, b -> a.intersect(b) } ?: emptySet()
+    val joint = jointDaysOf(coupleId)
     val raw = computeStreak(joint, today)
     val spent = row[Pets.streakSpent]
     val effective = effectiveStreak(raw, spent, row[Pets.streakSpentDay])

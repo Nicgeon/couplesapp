@@ -39,6 +39,9 @@ interface PetDao {
 
     @Query("SELECT * FROM pet_cache WHERE id = 0")
     suspend fun get(): PetCacheEntity?
+
+    @Query("DELETE FROM pet_cache")
+    suspend fun clear()
 }
 
 internal fun PetResponse.toEntity() = PetCacheEntity(

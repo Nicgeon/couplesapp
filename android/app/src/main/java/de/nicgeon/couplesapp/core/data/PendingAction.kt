@@ -34,4 +34,7 @@ interface PendingActionDao {
 
     @Query("DELETE FROM pending_actions WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("DELETE FROM pending_actions WHERE type IN (:types)")
+    suspend fun deleteTypes(types: List<String>)
 }

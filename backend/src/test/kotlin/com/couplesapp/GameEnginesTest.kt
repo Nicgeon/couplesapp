@@ -686,28 +686,29 @@ class GameEnginesTest {
         val i = card["i"]!!.jsonPrimitive.content.toInt()
         assertEquals(l.TRUTH_DE[i], TruthOrDare.view(drawn.state, seat, "de")["card"]!!.jsonObject["text"]!!.jsonPrimitive.content)
         assertEquals(l.TRUTH_EN[i], TruthOrDare.view(drawn.state, seat, "en")["card"]!!.jsonObject["text"]!!.jsonPrimitive.content)
-        // Die andere Person sieht weiter keinen Text, in keiner Sprache
+        // Die andere Person sieht die Karte jetzt ebenfalls (nur geheime Karten blieben verborgen) – als Text, nicht als Nummer
         for (lang in listOf("de", "en")) {
             val theirs = TruthOrDare.view(drawn.state, 1 - seat, lang)["card"]!!.jsonObject
-            assertNull(theirs["text"]); assertNull(theirs["i"])
-            assertEquals("true", theirs["hidden"]!!.jsonPrimitive.content)
+            assertNull(theirs["i"]); assertNull(theirs["hidden"])
         }
-        // Erledigt: Der Text steht für beide in ihrer eigenen Sprache in „last“
-        val done = TruthOrDare.mv(drawn.state, seat, """{"type":"done"}""").ok()
+        assertEquals(l.TRUTH_DE[i], TruthOrDare.view(drawn.state, 1 - seat, "de")["card"]!!.jsonObject["text"]!!.jsonPrimitive.content)
+        assertEquals(l.TRUTH_EN[i], TruthOrDare.view(drawn.state, 1 - seat, "en")["card"]!!.jsonObject["text"]!!.jsonPrimitive.content)
+        // Geschafft bestätigt die andere Person: der Text steht danach für beide in ihrer Sprache in „last“
+        val done = TruthOrDare.mv(drawn.state, 1 - seat, """{"type":"done"}""").ok()
         assertEquals(l.TRUTH_DE[i], TruthOrDare.view(done.state, seat, "de")["last"]!!.jsonObject["text"]!!.jsonPrimitive.content)
         assertEquals(l.TRUTH_EN[i], TruthOrDare.view(done.state, 1 - seat, "en")["last"]!!.jsonObject["text"]!!.jsonPrimitive.content)
         assertNull(TruthOrDare.view(done.state, 1 - seat, "en")["last"]!!.jsonObject["i"])
-        // Übersprungen: die andere Person erfährt nichts, wer übersprungen hat, liest die Karte weiter
+        // Übersprungen (nur durch die aktive Person): der Text ist für beide lesbar
         val skipped = TruthOrDare.mv(drawn.state, seat, """{"type":"skip"}""").ok()
-        assertNull(TruthOrDare.view(skipped.state, 1 - seat, "en")["last"]!!.jsonObject["text"])
+        assertEquals(l.TRUTH_EN[i], TruthOrDare.view(skipped.state, 1 - seat, "en")["last"]!!.jsonObject["text"]!!.jsonPrimitive.content)
         assertEquals(l.TRUTH_EN[i], TruthOrDare.view(skipped.state, seat, "en")["last"]!!.jsonObject["text"]!!.jsonPrimitive.content)
     }
 
     @Test fun `Wahrheit oder Pflicht - eine Partie von vor den Nummern behaelt ihren Text`() {
         val old = obj("""{"lang":"en","phase":"do","round":0,"card":{"type":"truth","text":"Old text"},"actor":0,"used":[1],"done":[0,0],"skips":[0,0],"last":null}""")
         assertEquals("Old text", TruthOrDare.view(old, 0, "de")["card"]!!.jsonObject["text"]!!.jsonPrimitive.content)
-        assertNull(TruthOrDare.view(old, 1, "de")["card"]!!.jsonObject["text"])
-        val done = TruthOrDare.mv(old, 0, """{"type":"done"}""").ok()
+        assertEquals("Old text", TruthOrDare.view(old, 1, "de")["card"]!!.jsonObject["text"]!!.jsonPrimitive.content)
+        val done = TruthOrDare.mv(old, 1, """{"type":"done"}""").ok()
         assertEquals("Old text", TruthOrDare.view(done.state, 1, "de")["last"]!!.jsonObject["text"]!!.jsonPrimitive.content)
         // Die nächste Karte der alten Partie kommt weiter als Text in der Sprache der Partie
         val next = TruthOrDare.mv(done.state, 1, """{"type":"choose","pick":"dare"}""").ok()

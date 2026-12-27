@@ -1,7 +1,6 @@
 package com.couplesapp.routes
 
 import com.couplesapp.models.Countdowns
-import com.couplesapp.models.DailyActivities
 import com.couplesapp.models.Dreams
 import com.couplesapp.models.ErrorResponse
 import com.couplesapp.models.GoalCheers
@@ -137,9 +136,8 @@ private fun yearTalkOf(a: DreamAccess, viewer: UUID): YearTalkDto {
         val lived = Dreams.select { (Dreams.coupleId eq couple) and (Dreams.status eq "lived") and (Dreams.livedOn greaterEq span.start) and (Dreams.livedOn lessEq span.endInclusive) }.count()
         val from = span.start.atStartOfDay(STREAK_ZONE).toInstant()
         val goals = Goals.select { (Goals.coupleId eq couple) and (Goals.status eq "done") and (Goals.doneAt greaterEq from) }.count()
-        val mine = DailyActivities.select { (DailyActivities.userId eq viewer) and (DailyActivities.day greaterEq span.start) and (DailyActivities.day lessEq span.endInclusive) }.map { it[DailyActivities.day] }.toSet()
-        val theirs = DailyActivities.select { (DailyActivities.userId eq a.partnerId) and (DailyActivities.day greaterEq span.start) and (DailyActivities.day lessEq span.endInclusive) }.map { it[DailyActivities.day] }.toSet()
-        YearTalkDto(true, done, occ.toString(), years, lived.toInt(), (mine intersect theirs).size, goals.toInt())
+        val joint = jointDaysOf(couple).count { it in span }
+        YearTalkDto(true, done, occ.toString(), years, lived.toInt(), joint, goals.toInt())
     }
 }
 

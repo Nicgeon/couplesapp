@@ -1,5 +1,6 @@
 package com.couplesapp.routes
 
+import com.couplesapp.models.Couples
 import com.couplesapp.models.DailyActivities
 import com.couplesapp.models.StreakDay
 import com.couplesapp.models.StreakResponse
@@ -13,6 +14,7 @@ import org.jetbrains.exposed.sql.insertIgnore
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.update
 import org.jetbrains.exposed.sql.transactions.transaction
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
@@ -37,7 +39,7 @@ fun recordActivity(userId: UUID, on: LocalDate = streakToday()) {
     // Hat damit der zweite des Paares den Tag erfüllt, bekommt der erste eine Meldung
     if (inserted) {
         findPartnerId(userId)?.let { partnerId ->
-            if (on in daysOf(partnerId)) {
+            if (on in daysOf(partnerId, on)) {
                 if (on == streakToday()) PushDispatcher.notify(partnerId, "streak_complete")
                 findPartner(userId)?.coupleId?.let { coupleId ->
                     recordEvent(coupleId, null, "day_complete", "day" to on.toString())
@@ -50,8 +52,22 @@ fun recordActivity(userId: UUID, on: LocalDate = streakToday()) {
     }
 }
 
-private fun daysOf(userId: UUID): Set<LocalDate> = transaction {
-    DailyActivities.select { DailyActivities.userId eq userId }.map { it[DailyActivities.day] }.toSet()
+/**
+ * Die Tage, an denen die Person etwas getan hat, ab [since]. Die Zeilen gehören der Person, nicht dem Paar: Ohne die Grenze zählten Tage aus einer
+ * früheren Beziehung beim neuen Paar weiter. Wer Tage für ein Paar liest, nimmt deshalb immer [coupleStart] (oder gleich [jointDaysOf]).
+ */
+internal fun daysOf(userId: UUID, since: LocalDate): Set<LocalDate> = transaction {
+    DailyActivities.select { (DailyActivities.userId eq userId) and (DailyActivities.day greaterEq since) }.map { it[DailyActivities.day] }.toSet()
+}
+
+/** Der Tag, an dem das Paar sich verbunden hat: Davor gibt es nichts Gemeinsames. */
+internal fun coupleStart(pairedAt: Instant): LocalDate = pairedAt.atZone(STREAK_ZONE).toLocalDate()
+
+/** Die gemeinsamen Tage eines Paars (beide haben etwas getan), erst ab dem Tag der Verbindung. */
+internal fun jointDaysOf(coupleId: UUID): Set<LocalDate> = transaction {
+    val c = Couples.select { Couples.id eq coupleId }.singleOrNull() ?: return@transaction emptySet()
+    val start = coupleStart(c[Couples.createdAt])
+    daysOf(c[Couples.userAId].value, start) intersect daysOf(c[Couples.userBId].value, start)
 }
 
 /**
@@ -149,14 +165,16 @@ fun Route.streakRoutes() {
     route("/streak") {
         get {
             val userId = call.currentUserId()
-            val partnerId = findPartnerId(userId)
+            val couple = findPartner(userId)
             val today = streakToday()
-            val mine = daysOf(userId)
-            val theirs = partnerId?.let { daysOf(it) } ?: emptySet()
+            // Ohne Partner zeigt die Übersicht nur die eigenen letzten Tage
+            val start = couple?.let { coupleStart(it.pairedAt) } ?: today.minusDays(13)
+            val mine = daysOf(userId, start)
+            val theirs = couple?.let { daysOf(it.partnerId, start) } ?: emptySet()
             val joint = mine.intersect(theirs)
             val raw = computeStreak(joint, today)
             val wilted = wiltedDays(joint, today)
-            val result = findPartner(userId)?.let { petStreakSpend(it.coupleId) }?.let { effectiveStreak(raw, it.first, it.second) } ?: raw
+            val result = couple?.let { petStreakSpend(it.coupleId) }?.let { effectiveStreak(raw, it.first, it.second) } ?: raw
             call.respond(
                 StreakResponse(
                     current = result.current,
@@ -187,7 +205,7 @@ fun streakTick(coupleId: UUID) {
             ?.takeIf { it[com.couplesapp.models.Couples.dissolvedAt] == null }
             ?.let { listOf(it[com.couplesapp.models.Couples.userAId].value, it[com.couplesapp.models.Couples.userBId].value) }
     } ?: return
-    val joint = couple.map { daysOf(it) }.reduce { a, b -> a.intersect(b) }
+    val joint = jointDaysOf(coupleId)
     val result = computeStreak(joint, streakToday())
     val level = if (result.crumbled) 3 else result.wilt
     val key = if (level == 0 || result.lastJointDay == null || (result.crumbled && result.lostDays == 0)) null else "${result.lastJointDay}:$level"

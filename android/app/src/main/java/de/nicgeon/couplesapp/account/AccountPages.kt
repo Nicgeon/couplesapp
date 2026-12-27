@@ -656,14 +656,9 @@ internal fun CouplePage(viewModel: AppViewModel, partner: PartnerResponse?, onBa
                         viewModel.apiClient.unpair(token)
                             .onSuccess {
                                 status = ""
-                                // Sonst zeigt der Start-Tab bis zum nächsten eigenen Fetch weiter den alten Partner.
-                                viewModel.pairingRepository.onUnpaired()
-                                // Gutscheine gehören zum Paar: Sitzung und Cache verwerfen.
-                                viewModel.voucherRepository.onUnpaired()
-                                // Die Widgets auf dem Startbildschirm zeigen nichts mehr vom alten Paar
-                                viewModel.clearWidgetData()
-                                viewModel.pointsSummary = null
                                 onBack()
+                                // Räumt alles weg, was zum Paar gehörte (AppViewModel.onCoupleEnded), und beginnt die Startseite neu
+                                viewModel.unpaired()
                             }
                             .onFailure { status = t(R.string.common_fehler, it.userMessage()) }
                     }

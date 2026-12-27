@@ -385,9 +385,10 @@ private fun PetStep(
     var species by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
     var filled by rememberSaveable { mutableStateOf(false) }
-    // Die Felder zeigen, was das Tier schon heißt (hat der Partner gewählt, steht es da); danach gehört der Text dem, der tippt
-    LaunchedEffect(pet) {
-        if (!filled && pet != null) { species = pet.species; name = pet.name; filled = true }
+    // Die Felder zeigen, was das Tier schon heißt (hat der Partner gewählt, steht es da); danach gehört der Text dem, der tippt. Erst mit der Antwort des
+    // Servers: Im Zwischenspeicher könnte noch ein anderes Tier stehen, dessen Name sonst hier gespeichert würde
+    LaunchedEffect(petResource) {
+        if (!filled && pet != null && petResource is Resource.Success) { species = pet.species; name = pet.name; filled = true }
     }
 
     fun save() {

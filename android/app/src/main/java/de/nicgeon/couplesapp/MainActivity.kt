@@ -194,7 +194,8 @@ fun AppNavHost(viewModel: AppViewModel) {
         composable(ROUTE_HOME) {
             // Nach der Registrierung (oder einer Anmeldung auf einem neuen Gerät) führt erst die Einrichtung durch die Einstellungen
             if (viewModel.onboardingMode != OnboardingMode.DONE) OnboardingScreen(viewModel = viewModel)
-            else HomeScreen(viewModel = viewModel)
+            // Eine neue Beziehung (oder keine mehr): Die Startseite beginnt von vorn und lädt alles neu
+            else androidx.compose.runtime.key(viewModel.coupleVersion) { HomeScreen(viewModel = viewModel) }
         }
     }
 }

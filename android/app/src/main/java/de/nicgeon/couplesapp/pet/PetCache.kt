@@ -61,6 +61,9 @@ interface PetDao {
     @Query("DELETE FROM pet_cache WHERE first = 1 AND petId <> :petId")
     suspend fun deleteOtherFirst(petId: String)
 
+    @Query("DELETE FROM pet_cache")
+    suspend fun clear()
+
     /** Der Stand eines Tiers: Seine Stelle in der Reihenfolge bleibt; ein noch unbekanntes kommt hinten an, das erste ersetzt eine Zeile ohne oder mit alter Kennung. */
     @Transaction
     suspend fun save(pet: PetResponse) {

@@ -136,7 +136,7 @@ object ExportBuilder {
         files += "own-questions.json" to pretty(ownQuestions(coupleId, userId))
         files += "games.json" to pretty(games(coupleId, userId))
         files += "game-history.json" to pretty(gameHistory(coupleId, userId))
-        files += "quiz.json" to pretty(quiz(coupleId, userId, partnerId))
+        files += "quiz.json" to pretty(quiz(coupleId, userId, partnerId, partner.pairedAt))
         files += "lists.json" to pretty(lists(coupleId, userId))
         files += "countdowns.json" to pretty(countdowns(coupleId, userId))
         files += "points.json" to pretty(points(coupleId, userId, partnerId))
@@ -149,7 +149,7 @@ object ExportBuilder {
         files += "gestures.json" to pretty(gestures(coupleId, userId, language))
         files += "offline.json" to pretty(offline(coupleId, userId, language))
         files += "pet.json" to pretty(pet(coupleId))
-        files += "streak.json" to pretty(activeDays(userId, partnerId))
+        files += "streak.json" to pretty(activeDays(userId, partnerId, partner.pairedAt))
         files += "activity.json" to pretty(activity(events, userId))
 
         val (photoIndex, photoRefs) = photos(coupleId, userId)
@@ -257,7 +257,7 @@ object ExportBuilder {
         }
     }
 
-    private fun quiz(coupleId: UUID, me: UUID, partnerId: UUID): JsonElement {
+    private fun quiz(coupleId: UUID, me: UUID, partnerId: UUID, pairedAt: java.time.Instant): JsonElement {
         val packs = transaction { QuizPacks.select { QuizPacks.coupleId.isNull() or (QuizPacks.coupleId eq coupleId) }.orderBy(QuizPacks.position).toList() }
         val packIds = packs.map { it[QuizPacks.id].value }
         val questions = if (packIds.isEmpty()) emptyList() else transaction { QuizQuestions.select { QuizQuestions.packId inList packIds }.orderBy(QuizQuestions.position).toList() }
@@ -287,7 +287,7 @@ object ExportBuilder {
                         own.forEach { q ->
                             val options = q[QuizQuestions.optionsJson]?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() } as? JsonArray
                             val mine = byQuestion[q[QuizQuestions.id].value].orEmpty().firstOrNull { it[QuizAnswers.userId].value == me }
-                            val theirs = answersBySlot[slot(q)].orEmpty().firstOrNull { it[QuizAnswers.userId].value == partnerId }
+                            val theirs = answersBySlot[slot(q)].orEmpty().firstOrNull { it[QuizAnswers.userId].value == partnerId && it[QuizAnswers.answeredAt] >= pairedAt }
                             fun answer(a: ResultRow?): JsonElement = a?.let {
                                 buildJsonObject {
                                     put("optionIndex", it[QuizAnswers.selectedOptionIndex]?.let { i -> JsonPrimitive(i) } ?: JsonNull)
@@ -301,7 +301,8 @@ object ExportBuilder {
                                 put("type", q[QuizQuestions.type])
                                 put("options", options ?: JsonNull)
                                 put("myAnswer", answer(mine))
-                                put("partnerAnswer", if (mine != null) answer(theirs) else JsonNull)
+                                // Wie in der App: erst selbst antworten, und nur, was in dieser Beziehung beantwortet wurde
+                                put("partnerAnswer", if (mine != null && mine[QuizAnswers.answeredAt] >= pairedAt) answer(theirs) else JsonNull)
                             })
                         }
                     }
@@ -632,8 +633,11 @@ object ExportBuilder {
         }
     }
 
-    private fun activeDays(me: UUID, partnerId: UUID): JsonElement {
+    /** Die eigenen Tage vollständig, die der anderen Person erst ab dem Tag der Verbindung. */
+    private fun activeDays(me: UUID, partnerId: UUID, pairedAt: java.time.Instant): JsonElement {
+        val start = com.couplesapp.routes.coupleStart(pairedAt)
         val rows = transaction { DailyActivities.select { DailyActivities.userId inList listOf(me, partnerId) }.toList() }
+            .filter { it[DailyActivities.userId].value == me || it[DailyActivities.day] >= start }
         val byDay = rows.groupBy({ it[DailyActivities.day] }, { it[DailyActivities.userId].value })
         return buildJsonObject {
             putJsonArray("days") {

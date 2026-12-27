@@ -2,6 +2,7 @@ package de.nicgeon.couplesapp.core.session
 
 import android.app.Application
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -570,7 +571,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         get() {
             val currentApiClient = apiClient
             if (cachedPairingRepository == null || pairingRepositoryApiClient !== currentApiClient) {
-                cachedPairingRepository = PairingRepository(currentApiClient, database.partnerDao())
+                cachedPairingRepository = PairingRepository(
+                    currentApiClient, database.partnerDao(),
+                    clearCouple = { de.nicgeon.couplesapp.pairing.clearCoupleCache(database) },
+                    onCoupleEnded = ::onCoupleEnded
+                )
                 pairingRepositoryApiClient = currentApiClient
             }
             return cachedPairingRepository!!
@@ -731,23 +736,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return result.map { }
     }
 
-    fun logout() {
-        val oldToken = token // für das Abmelden der Zustellwege unten
-        token = null
-        refreshToken = null
-        email = null
-        displayName = null
-        notificationsEnabled = true
+    /** Zählt hoch, wenn eine Beziehung endet oder eine andere beginnt: Die Startseite beginnt dann von vorn und lädt alles neu (siehe `MainActivity`). */
+    var coupleVersion by mutableIntStateOf(0)
+        private set
+
+    /** Selbst getrennt (Konto > Paar). Läuft hier, weil die Seite dabei verschwindet. */
+    fun unpaired() { viewModelScope.launch { pairingRepository.onUnpaired() } }
+
+    /** Was die App im Speicher über das Paar weiß. */
+    private fun forgetCouple() {
         countdownCache = null
         pointsSummary = null
-        recentMoods = emptyList()
-        seenTags = emptySet()
-        // Wer sich neu anmeldet, sieht die Hinweiskarte wieder (sie kommt nur in der Startseite, nie auf dem Anmeldebildschirm)
-        navHintSeen = false
-        onboardingMode = OnboardingMode.DONE
-        onboardingStep = OnboardingStep.WELCOME
-        export.clear()
-        update.clear()
         yearTalk = null
         weekTalk = null
         adventureWaiting = 0
@@ -761,6 +760,46 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         offline = null
         goodNewsCompose = null
         goodNewsFocus = false
+        homeListScroll = 0
+        countdownBannerDismissed = null
+    }
+
+    /**
+     * Die Beziehung ist zu Ende oder eine andere hat begonnen (egal, wer getrennt hat). Den Zwischenspeicher hat das [PairingRepository] schon geleert; hier folgt
+     * der Rest, und das nächste Paar wählt sein Haustier wieder selbst.
+     */
+    private fun onCoupleEnded() {
+        forgetCouple()
+        petOnboardingShown = false
+        coupleVersion++
+        clearWidgetData()
+        viewModelScope.launch {
+            sessionStore.savePetOnboardingShown(false)
+            // Gutscheine gehören zum Paar: Sitzung und Zwischenspeicher verwerfen
+            runCatching { voucherRepository.onUnpaired() }
+            runCatching { de.nicgeon.couplesapp.memories.PhotoLoader.clear(getApplication()) }
+            runCatching { de.nicgeon.couplesapp.quarrel.QuarrelReminder.cancelAll(getApplication()) }
+            runCatching { de.nicgeon.couplesapp.offline.OfflineQuiet.clear(getApplication()) }
+            de.nicgeon.couplesapp.widget.WidgetRefresh.request(appContext, delaySeconds = 1)
+        }
+    }
+
+    fun logout() {
+        val oldToken = token // für das Abmelden der Zustellwege unten
+        token = null
+        refreshToken = null
+        email = null
+        displayName = null
+        notificationsEnabled = true
+        forgetCouple()
+        recentMoods = emptyList()
+        seenTags = emptySet()
+        // Wer sich neu anmeldet, sieht die Hinweiskarte wieder (sie kommt nur in der Startseite, nie auf dem Anmeldebildschirm)
+        navHintSeen = false
+        onboardingMode = OnboardingMode.DONE
+        onboardingStep = OnboardingStep.WELCOME
+        export.clear()
+        update.clear()
         viewModelScope.launch {
             // Erst die BonBon-Sitzung beenden und den Gutschein-Cache leeren (liest das Token noch),
             // dann die Login-Daten löschen.
@@ -777,6 +816,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 voucherRepository.onLoggedOut()
             } finally {
                 sessionStore.clearLogin()
+                // Stimmungen, Haustier, Quiz und wartende Änderungen gehören zu diesem Konto: Ein anderes auf demselben Gerät darf sie weder sehen noch nachsenden
+                runCatching { withContext(Dispatchers.IO) { database.clearAllTables() } }
                 // Keine Fotos des Paars auf dem Gerät zurücklassen
                 de.nicgeon.couplesapp.memories.PhotoLoader.clear(getApplication())
                 // Der Merkzettel der Mitteilungen gehört zur Sitzung (die Prüfung selbst tut ohne Login nichts)

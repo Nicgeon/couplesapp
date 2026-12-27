@@ -49,7 +49,7 @@ class CoupleSwitchTest {
         start()
     }
     private var ended = 0
-    private val repo = PairingRepository(ApiClient("http://127.0.0.1:${server.address.port}"), db.partnerDao(), { clearCoupleCache(db) }, { ended++ })
+    private val repo = PairingRepository(ApiClient("http://127.0.0.1:${server.address.port}"), db.partnerDao(), { clearCoupleCache(db, it) }, { ended++ })
 
     @After fun close() { server.stop(0); db.close() }
 
@@ -94,9 +94,11 @@ class CoupleSwitchTest {
         assertCleared(); assertEquals(1, ended)
     }
 
-    @Test fun `Reste einer alten Fassung verschwinden, solange niemand verbunden ist`() = runBlocking {
+    @Test fun `ohne Partner verschwinden alte Reste, das eigene Quiz bleibt spielbar`() = runBlocking {
         fill(); status = 404; body = """{"error":"Kein Partner verknüpft"}"""; ask()
-        assertCleared(); assertEquals(0, ended)
+        assertNull(db.petDao().get()); assertNull(db.moodDao().observe(MOOD_OWNER_PARTNER).first())
+        assertEquals(1, db.quizDao().observePacks().first().size); assertNotNull(db.quizDao().getQuestion("f"))
+        assertEquals(listOf("ANSWER_QUIZ_QUESTION", "SET_MOOD"), db.pendingActionDao().getAll().map { it.type }); assertEquals(0, ended)
     }
 
     @Test fun `ein 404 vom Proxy davor ist keine Trennung`() = runBlocking {

@@ -39,6 +39,8 @@ class ApiClientLiveTest {
         val a = api.register("it-a-$stamp@example.org", "Geheim-$stamp-Aa1!").getOrThrow()
         val b = api.register("it-b-$stamp@example.org", "Geheim-$stamp-Bb2!").getOrThrow()
 
+        // „Kein Partner“ muss als solches ankommen (die App unterscheidet es vom 404 eines Proxys), sonst erschiene die Verknüpfung nie
+        assertEquals(PartnerStatus.None, api.partnerStatus(a.token))
         val code = api.invite(a.token).getOrThrow().code
         api.join(b.token, code).getOrThrow()
         assertTrue(api.partnerStatus(a.token) is PartnerStatus.Found)

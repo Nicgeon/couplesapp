@@ -17,6 +17,8 @@ object Photos : UUIDTable("photos") {
     val width = integer("width")
     val height = integer("height")
     val bytes = long("bytes")
+    // SHA-256 der Originaldatei, um dasselbe Bild nicht zweimal zu speichern (nachträglich ergänzt, daher nullable)
+    val contentHash = varchar("content_hash", 64).nullable().index()
     val createdAt = timestamp("created_at").defaultExpression(CurrentTimestamp())
 }
 

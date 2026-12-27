@@ -125,6 +125,10 @@ class OwnPhotoSource(private val coupleId: UUID, private val viewerId: UUID) : P
     }
 
     override fun add(bytes: ByteArray, caption: String?, takenAt: Instant?): PhotoItem {
+        // Gleiches Bild schon da? Dann nichts Neues speichern, sondern das bestehende zurückgeben.
+        val hash = PhotoHash.of(bytes)
+        transaction { Photos.select { (Photos.coupleId eq coupleId) and (Photos.contentHash eq hash) }.firstOrNull()?.toItem() }
+            ?.let { return it.copy(duplicate = true) }
         val processed = ImageProcessing.process(bytes)
         val size = (processed.jpeg.size + processed.thumb.size).toLong()
         if (usedBytes() + size > PhotoFiles.quotaBytes) throw QuotaExceededException()
@@ -143,6 +147,7 @@ class OwnPhotoSource(private val coupleId: UUID, private val viewerId: UUID) : P
                     it[width] = processed.width
                     it[height] = processed.height
                     it[Photos.bytes] = size
+                    it[contentHash] = hash
                 }
                 Photos.select { Photos.id eq id }.single().toItem()
             }

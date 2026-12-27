@@ -8,6 +8,7 @@
   Darin liegen deine Konto- und Paardaten als JSON (Stimmungen, Fragen, Quiz, Listen, Countdowns, Haustier, Streak, Spiele, Träume, Abenteuer, Danke-Zettel, gute Nachrichten, Wochengespräche, Punkte …), deine Fotos im Ordner `photos/` und eine `README.txt`, die den Inhalt erklärt. Es ist genau das, was die App dir zeigt, nichts darüber hinaus.
 - **Löschen:** Am selben Ort löschst du dein Konto samt deinen Daten. Löst du das Paar auf oder löschst das Konto, räumt der Server auch die gemeinsamen Daten auf.
 - **Ohne Netz:** Stimmungen und Antworten, die offline entstehen, werden später automatisch nachgesendet.
+- **Keine doppelten Fotos:** Lädst du dasselbe Bild noch einmal hoch, erkennt der Server es und speichert es nicht erneut.
 - Was gespeichert wird und was nicht, steht in der [Datenschutzerklärung](../privacy.de.md) ([English](../privacy.en.md)).
 
 ## Aktualisieren

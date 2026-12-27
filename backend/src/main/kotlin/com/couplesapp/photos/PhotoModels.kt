@@ -11,7 +11,9 @@ data class PhotoItem(
     val by: String? = null,
     val caption: String? = null,
     val width: Int = 0,
-    val height: Int = 0
+    val height: Int = 0,
+    // true, wenn dasselbe Bild schon vorhanden war und nichts Neues gespeichert wurde
+    val duplicate: Boolean = false
 )
 
 @Serializable
@@ -65,6 +67,12 @@ data class ImmichAlbumsResponse(val albums: List<ImmichAlbum>)
 data class PatchPhotoRequest(val caption: String? = null)
 
 class PhotoContent(val bytes: ByteArray, val contentType: String)
+
+/** SHA-256 der Originaldatei als Hex, um gleiche Bilder zu erkennen. Rein und getestet. */
+object PhotoHash {
+    fun of(bytes: ByteArray): String =
+        java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+}
 
 class QuotaExceededException : Exception("Speicher voll")
 

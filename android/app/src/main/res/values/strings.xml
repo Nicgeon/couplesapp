@@ -1991,6 +1991,8 @@
     <string name="games_td_dare">Dare</string>
     <string name="games_td_wait_choose">%1$s is choosing …</string>
     <string name="games_td_wait_do">%1$s is on it …</string>
+    <string name="games_td_actor_hint">Do the card. %1$s then confirms you did it.</string>
+    <string name="games_td_confirm_hint">Did %1$s do it?</string>
     <string name="games_td_done">Done</string>
     <string name="games_td_skip_label">Skip</string>
     <string name="games_td_skipped">Skipped</string>

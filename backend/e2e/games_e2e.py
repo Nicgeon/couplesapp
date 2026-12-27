@@ -207,18 +207,23 @@ req("DELETE", f"/games/{w3}", a)
 s, g = req("POST", "/games", a, {"kind": "truthdare"}); tid = g["game"]["id"]
 req("POST", f"/games/{tid}/accept", b)
 mover = a if req("GET", f"/games/{tid}", a)[1]["game"]["turnMine"] else b
+watcher = b if mover is a else a
 chk("Pflicht ohne Karte geht nicht", req("POST", f"/games/{tid}/move", mover, {"move": {"type": "done"}})[0] == 400)
 s, r = req("POST", f"/games/{tid}/move", mover, {"move": {"type": "choose", "pick": "dare"}}, lang="en")
 chk("Karte gezogen (in der App-Sprache der ziehenden Person)", s == 200 and r["state"]["card"]["type"] == "dare" and r["state"]["card"]["text"] and "i" not in r["state"]["card"], r)
 card_en = r["state"]["card"]["text"]
-watcher = b if mover is a else a
+# In der "do"-Phase dürfen beide ziehen: beide sehen turnMine, die andere sieht die Karte (nur geheime Karten blieben verborgen)
+chk("In der Karten-Phase dürfen beide handeln", req("GET", f"/games/{tid}", mover)[1]["game"]["turnMine"] and req("GET", f"/games/{tid}", watcher)[1]["game"]["turnMine"])
 wv = req("GET", f"/games/{tid}", watcher)[1]["state"]
-chk("Wahrheit oder Pflicht: die andere Person sieht die Art der Karte, aber keinen Text", wv["card"]["type"] == "dare" and wv["card"].get("hidden") is True and "text" not in wv["card"], wv)
-s, r = req("POST", f"/games/{tid}/move", mover, {"move": {"type": "done"}})
-chk("Erledigt: die andere Person ist dran", s == 200 and r["game"]["turnMine"] is False, r)
+chk("Die andere Person sieht die Karte", wv["card"]["type"] == "dare")
+# „Geschafft“ bestätigt nur die andere Person; die aktive kann es nicht selbst
+chk("Die aktive Person kann sich nicht selbst bestätigen", req("POST", f"/games/{tid}/move", mover, {"move": {"type": "done"}})[0] == 400)
+chk("Überspringen kann nur die aktive Person", req("POST", f"/games/{tid}/move", watcher, {"move": {"type": "skip"}})[0] == 400)
+s, r = req("POST", f"/games/{tid}/move", watcher, {"move": {"type": "done"}})
+chk("Geschafft durch die andere Person: danach ist die aktive Person nicht mehr dran", s == 200 and req("GET", f"/games/{tid}", mover)[1]["game"]["turnMine"] is False, r)
 wl = req("GET", f"/games/{tid}", watcher)[1]["state"]["last"]
-chk("Erledigt: der Text der Karte steht danach für beide in „last“", wl and wl["text"] and wl["skipped"] is False and wl.get("hidden") is None, wl)
-chk("Erledigt: jede Person liest ihn in ihrer App-Sprache", req("GET", f"/games/{tid}", mover, lang="en")[1]["state"]["last"]["text"] == card_en and req("GET", f"/games/{tid}", watcher, lang="de")[1]["state"]["last"]["text"] != card_en, wl)
+chk("Geschafft: der Text der Karte steht danach für beide in „last“", wl and wl["text"] and wl["skipped"] is False and wl.get("hidden") is None, wl)
+chk("Geschafft: jede Person liest ihn in ihrer App-Sprache", req("GET", f"/games/{tid}", mover, lang="en")[1]["state"]["last"]["text"] == card_en and req("GET", f"/games/{tid}", watcher, lang="de")[1]["state"]["last"]["text"] != card_en, wl)
 req("DELETE", f"/games/{tid}", a)
 
 # --- Wer kennt wen besser? (Raterunden: Ben antwortet zuerst, Anna rät, dann tauschen sie) ---

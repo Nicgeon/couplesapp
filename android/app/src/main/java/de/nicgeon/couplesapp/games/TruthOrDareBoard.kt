@@ -334,19 +334,35 @@ private fun Card(c: GameCtx, view: TdView, angle: () -> Float) {
 private fun CardControls(c: GameCtx, view: TdView, live: Boolean) {
     val scheme = MaterialTheme.colorScheme
     if (!c.game.isActive) return
-    val left = skipsLeft(view, c.seat)
     val hidden = if (live) Modifier else Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics { }
     Column(hidden.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (c.game.turnMine) {
-            Text(
-                if (left > 0) t(R.string.games_td_read_hint, left) else t(R.string.games_td_read_hint_none),
-                style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TdButton(t(R.string.games_td_done), Icons.Filled.Check, done = true, enabled = live && c.myTurn, modifier = Modifier.weight(1f)) { c.send(move("type" to "done")) }
-                TdButton(t(R.string.games_td_skip_label), Icons.Filled.SkipNext, done = false, enabled = live && c.myTurn && left > 0, modifier = Modifier.weight(1f)) { c.send(move("type" to "skip")) }
+        when {
+            // Alte Partien ohne actor: wie bisher erledigt oder überspringt die Person am Zug
+            view.actor == null -> {
+                val left = skipsLeft(view, c.seat)
+                if (c.game.turnMine) {
+                    Text(
+                        if (left > 0) t(R.string.games_td_read_hint, left) else t(R.string.games_td_read_hint_none),
+                        style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TdButton(t(R.string.games_td_done), Icons.Filled.Check, done = true, enabled = live, modifier = Modifier.weight(1f)) { c.send(move("type" to "done")) }
+                        TdButton(t(R.string.games_td_skip_label), Icons.Filled.SkipNext, done = false, enabled = live && left > 0, modifier = Modifier.weight(1f)) { c.send(move("type" to "skip")) }
+                    }
+                } else Text(t(R.string.games_td_wait_do, c.partnerName), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
-        } else Text(t(R.string.games_td_wait_do, c.partnerName), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            // Ich habe die Karte gezogen: ich erfülle sie, überspringen kann ich selbst; „Geschafft“ bestätigt die andere Person
+            view.actor == c.seat -> {
+                val left = skipsLeft(view, c.seat)
+                Text(t(R.string.games_td_actor_hint, c.partnerName), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                TdButton(t(R.string.games_td_skip_label), Icons.Filled.SkipNext, done = false, enabled = live && left > 0, modifier = Modifier.fillMaxWidth()) { c.send(move("type" to "skip")) }
+            }
+            // Die andere Person erfüllt die Karte: ich bestätige „Geschafft“
+            else -> {
+                Text(t(R.string.games_td_confirm_hint, c.partnerName), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                TdButton(t(R.string.games_td_done), Icons.Filled.Check, done = true, enabled = live, modifier = Modifier.fillMaxWidth()) { c.send(move("type" to "done")) }
+            }
+        }
     }
 }
 

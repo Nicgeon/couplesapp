@@ -63,23 +63,30 @@ object TruthOrDare : GameEngine {
                 val pick = free.random(rng)
                 used.add(key(pick))
                 val card = JsonObject(mapOf("type" to JsonPrimitive(type), if (indexed(state)) "i" to JsonPrimitive(pick) else "text" to JsonPrimitive(cards[pick])))
-                Outcome.Applied(JsonObject(state + mapOf("phase" to JsonPrimitive("do"), "card" to card, "actor" to JsonPrimitive(seat), "used" to intArray(used))), seat)
+                // turn = null: In der "do"-Phase dürfen beide ziehen – die aktive Person überspringt, die andere bestätigt „Geschafft“
+                Outcome.Applied(JsonObject(state + mapOf("phase" to JsonPrimitive("do"), "card" to card, "actor" to JsonPrimitive(seat), "used" to intArray(used))), null)
             }
             "done", "skip" -> {
                 if (phase != "do") return reject("Erst eine Karte ziehen")
+                // Wer die Karte gezogen hat, ist die aktive Person; alte Partien ohne actor behandeln den Ziehenden als aktiv
+                val actor = state.int("actor") ?: seat
                 val skipped = move.str("type") == "skip"
+                // Überspringen darf nur die aktive Person selbst; „Geschafft“ bestätigt nur die andere
+                if (skipped && seat != actor) return reject("Überspringen kann nur, wer die Karte gezogen hat")
+                if (!skipped && seat == actor) return reject("Ob du es geschafft hast, bestätigt die andere Person")
                 val skips = state.ints("skips")?.toMutableList() ?: mutableListOf(0, 0)
                 val done = state.ints("done")?.toMutableList() ?: mutableListOf(0, 0)
                 if (skipped) {
-                    if (skips[seat] >= MAX_SKIPS) return reject("Du hast schon dreimal übersprungen")
-                    skips[seat] += 1
-                } else done[seat] += 1
+                    if (skips[actor] >= MAX_SKIPS) return reject("Du hast schon dreimal übersprungen")
+                    skips[actor] += 1
+                } else done[actor] += 1
                 val card = state.obj("card")
                 val face = if (indexed(state)) "i" else "text"
-                val last = JsonObject(mapOf("type" to (card?.get("type") ?: JsonNull), face to (card?.get(face) ?: JsonNull), "seat" to JsonPrimitive(seat), "skipped" to JsonPrimitive(skipped)))
+                val last = JsonObject(mapOf("type" to (card?.get("type") ?: JsonNull), face to (card?.get(face) ?: JsonNull), "seat" to JsonPrimitive(actor), "skipped" to JsonPrimitive(skipped)))
+                // Als Nächstes wählt die andere Person (nicht die, die gerade bestätigt hat)
                 Outcome.Applied(
                     JsonObject((state - "actor") + mapOf("phase" to JsonPrimitive("choose"), "card" to JsonNull, "round" to JsonPrimitive(round + 1), "done" to intArray(done), "skips" to intArray(skips), "last" to last)),
-                    other(seat)
+                    other(actor)
                 )
             }
             "end" -> Outcome.Applied(JsonObject(state + mapOf("phase" to JsonPrimitive("over"))), null, GameResult(winner = null, cooperative = true))
@@ -105,11 +112,15 @@ object TruthOrDare : GameEngine {
         put("phase", state.str("phase") ?: "choose")
         put("round", state.int("round") ?: 0)
         put("maxSkips", MAX_SKIPS)
-        // Die Art der Karte sieht die andere Person, den Text nicht
-        put("card", if (card != null && actor != null && actor != seat) JsonObject(card.filterKeys { it != "text" } + ("hidden" to JsonPrimitive(true))) else card ?: JsonNull)
+        // Wer die Karte gezogen hat, sieht die App, um die richtigen Knöpfe zu zeigen (überspringen vs. bestätigen)
+        if (actor != null) put("actor", JsonPrimitive(actor))
+        // Karten sind für beide sichtbar, damit sich niemand etwas ausdenkt; nur als geheim markierte (z. B. „ich rate, was du malst“) bleiben für die andere Person verborgen
+        val rawCard = state.obj("card")
+        val secret = rawCard != null && rawCard.str("type") == "dare" && rawCard.int("i")?.let { it in WordLists.DARE_HIDDEN } == true
+        put("card", if (card != null && secret && actor != null && actor != seat) JsonObject(card.filterKeys { it != "text" } + ("hidden" to JsonPrimitive(true))) else card ?: JsonNull)
         put("done", state["done"] ?: JsonArray(emptyList()))
         put("skips", state["skips"] ?: JsonArray(emptyList()))
-        // Eine übersprungene Karte bleibt für die andere Person geheim, eine erledigte ist danach kein Geheimnis mehr
-        put("last", if (last != null && (last["skipped"] as? JsonPrimitive)?.booleanOrNull == true && last.int("seat") != seat) JsonObject(last.filterKeys { it != "text" } + ("hidden" to JsonPrimitive(true))) else last ?: JsonNull)
+        // Die zuletzt gespielte Karte ist für beide lesbar (nach dem Zug ist nichts mehr geheim)
+        put("last", last ?: JsonNull)
     }
 }

@@ -7,11 +7,15 @@ internal data class TdLast(val type: String, val text: String?, val seat: Int, v
 
 /** Der Stand von Wahrheit oder Pflicht, so wie ihn das Brett braucht. */
 internal data class TdView(
-    val phase: String, val round: Int, val cardType: String?, val cardText: String?, val done: List<Int>, val skips: List<Int>, val maxSkips: Int, val last: TdLast?
+    val phase: String, val round: Int, val cardType: String?, val cardText: String?, val done: List<Int>, val skips: List<Int>, val maxSkips: Int, val last: TdLast?,
+    // Wer die Karte gezogen hat (die aktive Person); null in Wähl- und Endphase oder in alten Partien
+    val actor: Int? = null
 ) {
     val truthCard: Boolean get() = cardType == "truth"
     /** Die Karte ist gezogen, ihren Text sieht aber nur die andere Person: [cardText] fehlt dann. */
     val cardHidden: Boolean get() = cardType != null && cardText == null
+    /** Bin ich (an [seat]) die aktive Person, die die Karte erfüllt? Alte Partien ohne actor behandeln den, der dran ist, als aktiv. */
+    fun iAmActor(seat: Int): Boolean = actor == seat || actor == null
 }
 
 internal fun tdView(state: JsonObject): TdView {
@@ -24,7 +28,7 @@ internal fun tdView(state: JsonObject): TdView {
         phase = state.str("phase") ?: "choose", round = state.int("round") ?: 0,
         cardType = card?.str("type")?.takeIf { it == "truth" || it == "dare" }, cardText = card?.str("text"),
         done = state.ints("done").takeIf { it.size == 2 } ?: listOf(0, 0), skips = state.ints("skips").takeIf { it.size == 2 } ?: listOf(0, 0),
-        maxSkips = state.int("maxSkips") ?: 3, last = last
+        maxSkips = state.int("maxSkips") ?: 3, last = last, actor = state.int("actor")
     )
 }
 

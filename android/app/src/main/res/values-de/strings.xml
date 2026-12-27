@@ -1991,6 +1991,8 @@
     <string name="games_td_dare">Pflicht</string>
     <string name="games_td_wait_choose">%1$s wählt …</string>
     <string name="games_td_wait_do">%1$s ist dabei …</string>
+    <string name="games_td_actor_hint">Erledige die Karte. %1$s bestätigt dann, dass du es geschafft hast.</string>
+    <string name="games_td_confirm_hint">Hat %1$s es geschafft?</string>
     <string name="games_td_done">Erledigt</string>
     <string name="games_td_skip_label">Überspringen</string>
     <string name="games_td_skipped">Übersprungen</string>

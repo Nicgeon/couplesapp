@@ -358,55 +358,55 @@ class GameEnginesTest {
         TruthOrDare.mv(c.state, seat, """{"type":"choose","pick":"mogeln"}""").rejected()
         val drawn = TruthOrDare.mv(c.state, seat, """{"type":"choose","pick":"truth"}""").ok()
         assertEquals("truth", drawn.state["card"]!!.jsonObject["type"]!!.jsonPrimitive.content)
-        assertEquals(seat, drawn.turn)
-        val done = TruthOrDare.mv(drawn.state, seat, """{"type":"done"}""").ok()
+        // In der "do"-Phase dürfen beide ziehen (turn null)
+        assertNull(drawn.turn)
+        // Überspringen darf nur die aktive Person, „Geschafft“ nur die andere
+        TruthOrDare.mv(drawn.state, 1 - seat, """{"type":"skip"}""").rejected()
+        TruthOrDare.mv(drawn.state, seat, """{"type":"done"}""").rejected()
+        val done = TruthOrDare.mv(drawn.state, 1 - seat, """{"type":"done"}""").ok()
         assertEquals(1 - seat, done.turn)
         assertEquals(1, done.state["done"]!!.jsonArray[seat].jsonPrimitive.content.toInt())
         assertEquals(JsonNull, done.state["card"])
     }
 
-    @Test fun `Wahrheit oder Pflicht - den Text der Karte sieht nur, wer sie zieht`() {
+    @Test fun `Wahrheit oder Pflicht - Karten sieht die andere Person, nur geheime bleiben verborgen`() {
         val c = TruthOrDare.create(none, "de", Random(4))
         val seat = c.turn!!
         val drawn = TruthOrDare.mv(c.state, seat, """{"type":"choose","pick":"dare"}""").ok()
-        val mine = TruthOrDare.view(drawn.state, seat)["card"]!!.jsonObject
-        assertTrue(mine["text"]!!.jsonPrimitive.content.isNotEmpty())
-        assertNull(mine["hidden"])
-        val theirs = TruthOrDare.view(drawn.state, 1 - seat)["card"]!!.jsonObject
-        assertEquals("dare", theirs["type"]!!.jsonPrimitive.content)
-        assertNull(theirs["text"])
-        assertEquals("true", theirs["hidden"]!!.jsonPrimitive.content)
-        // erledigt: der Text steht danach für beide in „last“ (kein Geheimnis mehr)
-        val text = mine["text"]!!.jsonPrimitive.content
-        val done = TruthOrDare.mv(drawn.state, seat, """{"type":"done"}""").ok()
+        fun withCard(i: Int) = JsonObject(drawn.state + ("card" to buildJsonObject { put("type", "dare"); put("i", i) }))
+        // Normale Karte: beide sehen den Text, nichts ist verborgen
+        val normal = withCard(0)
+        for (s in 0..1) assertTrue(TruthOrDare.view(normal, s)["card"]!!.jsonObject["text"]!!.jsonPrimitive.content.isNotEmpty())
+        assertNull(TruthOrDare.view(normal, 1 - seat)["card"]!!.jsonObject["hidden"])
+        // Geheime Karte (Nummer in DARE_HIDDEN): nur die aktive Person sieht den Text
+        val secret = withCard(com.couplesapp.games.WordLists.DARE_HIDDEN.first())
+        assertTrue(TruthOrDare.view(secret, seat)["card"]!!.jsonObject["text"]!!.jsonPrimitive.content.isNotEmpty())
+        val other = TruthOrDare.view(secret, 1 - seat)["card"]!!.jsonObject
+        assertEquals("dare", other["type"]!!.jsonPrimitive.content)
+        assertNull(other["text"])
+        assertEquals("true", other["hidden"]!!.jsonPrimitive.content)
+        // Nach dem Zug ist die Karte für beide lesbar; „Geschafft“ bestätigt die andere Person
+        val text = TruthOrDare.view(secret, seat)["card"]!!.jsonObject["text"]!!.jsonPrimitive.content
+        val done = TruthOrDare.mv(secret, 1 - seat, """{"type":"done"}""").ok()
         assertNull(done.state["actor"])
         for (s in 0..1) assertEquals(text, TruthOrDare.view(done.state, s)["last"]!!.jsonObject["text"]!!.jsonPrimitive.content)
-        // übersprungen: die andere Person erfährt den Text nie, wer übersprungen hat, sieht ihn weiter
-        val skipped = TruthOrDare.mv(drawn.state, seat, """{"type":"skip"}""").ok()
-        assertEquals(text, TruthOrDare.view(skipped.state, seat)["last"]!!.jsonObject["text"]!!.jsonPrimitive.content)
-        val lastTheirs = TruthOrDare.view(skipped.state, 1 - seat)["last"]!!.jsonObject
-        assertNull(lastTheirs["text"])
-        assertEquals("true", lastTheirs["hidden"]!!.jsonPrimitive.content)
-        assertEquals("dare", lastTheirs["type"]!!.jsonPrimitive.content)
         // ein Spiel von vor dieser Regel (ohne „actor“) zeigt die Karte beiden
-        val legacy = JsonObject(drawn.state - "actor")
+        val legacy = JsonObject(secret - "actor")
         for (s in 0..1) assertEquals(text, TruthOrDare.view(legacy, s)["card"]!!.jsonObject["text"]!!.jsonPrimitive.content)
     }
 
     @Test fun `Wahrheit oder Pflicht - hoechstens dreimal ueberspringen`() {
         var s = TruthOrDare.create(none, "en", Random(4)).state
-        var seat = 0
         repeat(3) {
-            s = TruthOrDare.mv(s, seat, """{"type":"choose","pick":"dare"}""").ok().state
-            s = TruthOrDare.mv(s, seat, """{"type":"skip"}""").ok().state
-            seat = 1 - seat
-            // die andere Person erledigt kurz, damit wieder die erste dran ist
-            s = TruthOrDare.mv(s, seat, """{"type":"choose","pick":"truth"}""").ok().state
-            s = TruthOrDare.mv(s, seat, """{"type":"done"}""").ok().state
-            seat = 1 - seat
+            // Platz 0 zieht und überspringt selbst
+            s = TruthOrDare.mv(s, 0, """{"type":"choose","pick":"dare"}""").ok().state
+            s = TruthOrDare.mv(s, 0, """{"type":"skip"}""").ok().state
+            // nun ist 1 der Wähler: 1 zieht, 0 bestätigt – danach ist wieder 0 dran
+            s = TruthOrDare.mv(s, 1, """{"type":"choose","pick":"truth"}""").ok().state
+            s = TruthOrDare.mv(s, 0, """{"type":"done"}""").ok().state
         }
-        s = TruthOrDare.mv(s, seat, """{"type":"choose","pick":"dare"}""").ok().state
-        TruthOrDare.mv(s, seat, """{"type":"skip"}""").rejected()
+        s = TruthOrDare.mv(s, 0, """{"type":"choose","pick":"dare"}""").ok().state
+        TruthOrDare.mv(s, 0, """{"type":"skip"}""").rejected()
     }
 
     @Test fun `Wahrheit oder Pflicht - Karten wiederholen sich erst, wenn alle durch sind, und Ende ohne Sieger`() {
@@ -416,7 +416,7 @@ class GameEnginesTest {
         repeat(com.couplesapp.games.WordLists.TRUTH_DE.size) {
             s = TruthOrDare.mv(s, seat, """{"type":"choose","pick":"truth"}""").ok().state
             assertTrue(seen.add(TruthOrDare.view(s, seat)["card"]!!.jsonObject["text"]!!.jsonPrimitive.content), "Wiederholung vor Ende des Stapels")
-            s = TruthOrDare.mv(s, seat, """{"type":"done"}""").ok().state
+            s = TruthOrDare.mv(s, 1 - seat, """{"type":"done"}""").ok().state
             seat = 1 - seat
         }
         val again = TruthOrDare.mv(s, seat, """{"type":"choose","pick":"truth"}""").ok()

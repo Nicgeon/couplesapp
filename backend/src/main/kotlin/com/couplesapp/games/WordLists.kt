@@ -54,6 +54,8 @@ internal object WordLists {
         "Was war dein Eindruck von meiner Familie beim ersten Treffen?",
         "Was ist dir an uns wichtiger geworden, seit wir uns kennen?"
     )
+    /** Dare-Karten, deren Text die andere Person nicht sehen darf, weil er die Lösung verrät (gleiche Nummer in DE und EN): „ich rate, was du mir auf den Rücken malst“. */
+    val DARE_HIDDEN = setOf(9)
     val DARE_DE = listOf(
         "Gib mir eine Minute lang eine Schulter- oder Handmassage.",
         "Sag mir drei Dinge, die du an mir liebst, ohne zu überlegen.",

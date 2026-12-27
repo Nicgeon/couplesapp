@@ -59,7 +59,7 @@ class DailyRepeatRenderTest : RenderTestBase() {
         render("daily_repeat_lists_" + (if (dark) "dark" else "light"), dark, 390, 640, frames = 4) {
             Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    HistoryEntry(DailyHistoryItem("2026-12-08", "future", both.text, mine, true, both.partnerAnswer, repeatOf = "2026-03-12"), "Ben", open = false) {}
+                    HistoryEntry(DailyHistoryItem("2026-12-08", "future", both.text, mine, true, both.partnerAnswer, repeatOf = "2026-03-12"), "Ben", open = false, onToggle = {})
                     MomentCard(MomentItem("daily", "2026-12-08", text = both.text, myAnswer = mine, partnerAnswer = both.partnerAnswer, repeatOf = "2026-03-12"), "Ben", expanded = false, onToggle = {})
                 }
             }

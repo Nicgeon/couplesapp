@@ -477,9 +477,27 @@ Dekoration und Tierzubehör kauft man im Shop mit den Punkten des gemeinsamen Sp
 ### Stimmungsverlauf (Reserve) – ✅ umgesetzt
 **Stand:** Das Stimmungsblatt hat den Link „Verlauf ansehen“; die Seite zeigt Woche (große Felder mit Wochentag), Monat und 3 Monate als zwei Farbstreifen (du und der Partner, im Ton der Lampen), „Am häufigsten“ je Person, wie oft ihr beide ein Gefühl gesetzt habt und an wie vielen Tagen dasselbe, und darunter „Tag für Tag“ mit den Namen der Gefühle (die Farben tragen allein nichts). Backend `GET /mood/history?days=` rechnet aus dem Ereignisprotokoll (`mood_set`, letztes Gefühl je Tag in `STREAK_ZONE`), keine neue Tabelle. Die Umsetzung kam vor der Freigabe eines Entwurfs, auf ausdrücklichen Wunsch (alle Punkte der Roadmap in einem Zug).
 
+### Mehrere Haustiere (L bis XL, Design) – geplant
+
+Idee des Nutzers (27.12.2026): Ein Paar soll mehr als ein Haustier halten können; die Tiere sollen sich an verschiedenen Orten der Wohnung aufhalten und sich mit Laufanimationen bewegen. Das ist ein größerer Umbau, hier als Plan festgehalten (noch nicht umgesetzt).
+
+**Warum groß:** Heute hängt genau ein Haustier pro Paar fest am Paar (`Pets`, Fremdschlüssel auf das Paar, eine Zeile; `PetRepository`, `PetGrowth`, Verfall, Aktionen, Widget, Export, Zeitleiste gehen alle von einem Tier aus). Mehrere Tiere berühren fast alle diese Stellen.
+
+**Schritte (grob, von hinten nach vorn im Stack):**
+
+- **Backend-Datenmodell:** `Pets` von „eine Zeile je Paar“ auf „mehrere je Paar“ umstellen (eigener Primärschlüssel, `coupleId` indiziert, kein Unique mehr). Additive Migration: die bestehende Zeile bleibt das erste Tier. Grenze je Paar (z. B. 2–3), damit Verfall und Ticks überschaubar bleiben.
+- **Backend-Logik:** `PetGrowth`, Verfall (`CleanupScheduler`), Aktionen (füttern/spielen/streicheln mit Cooldowns), Ereignisse und Zeitleiste je Tier. Routen auf Listen umstellen (`GET /pet` → mehrere; Aktionen mit Tier-ID). Löschung/Export je Tier (`deleteCoupleData`, `ExportBuilder`).
+- **App-Daten:** Room-Cache und `PetRepository` auf mehrere Tiere; `RoomState`/`AppViewModel` halten eine Liste statt eines Tiers.
+- **Orte in der Wohnung:** Jedes Tier bekommt einen Aufenthaltsort (Wohnzimmer-Sessel, Teppich, Küche, Zimmerecke …). Ein reines, getestetes Stück Logik entscheidet, welches Tier gerade wo ist (Tageszeit, Pose, Zufall mit festem Keim je Tier, damit es ruhig bleibt). Keine Überlappung mit Möbeln.
+- **Laufanimationen:** Neue Posen „geht“ (Seitwärtsbewegung zwischen zwei Orten) mit `PetRig`/`PetArt`; ruhig, langsam, kein Flackern; bei „Bewegung reduzieren“ stehen die Tiere still an ihrem Ort. Wege entstehen aus dem Zustandswechsel (wie bei den lebendigen Möbeln), nicht per Dauerschleife.
+- **Interaktion:** Jedes Tier ist einzeln antippbar (führt auf seine Detailseite); die Haustier-Ecke zeigt das gewählte Tier. Widgets und Startseite zeigen das „aktive“ Tier oder eine kleine Reihe.
+- **Einrichtung/Shop:** Ein zweites Tier als freischaltbares Ziel (gemeinsames Tun, kein Preis für Zuneigung – Leitlinie 10), z. B. über das Sparschwein oder einen Meilenstein; Art/Name wie beim ersten Tier wählbar.
+- **Tests:** Reine Logik (Ort je Tier, Wege, Grenzen) mit Unit-Tests; e2e für mehrere Tiere, Aktionen je Tier, Export und Löschung; Render-Prüfstand für Posen, Wege und Belegung der Orte.
+
+**Offene Fragen für den Nutzer:** Wie viele Tiere höchstens? Zweites Tier geschenkt, freigespielt oder ab einem Streak/Sparschwein-Stand? Dürfen beide dieselbe Art sein? Sollen die Tiere miteinander interagieren (zusammen spielen)?
+
 ## Ideen für später (unpriorisiert)
 
 - Weitere Quiz-Inhalte und Kategorien
-- Mehrere Haustiere oder Tierarten
 - Gemeinsamer Kalender (Termine, Date-Planung), baut auf den Countdowns auf
 - Wear-OS-Anzeige für Streak und Stimmung

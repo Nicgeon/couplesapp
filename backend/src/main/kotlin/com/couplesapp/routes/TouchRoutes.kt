@@ -78,6 +78,10 @@ fun Route.touchRoutes() {
                     "release" -> { hugStore.release(p.coupleId, userId, p.partnerId); broadcastHug(p.coupleId, userId, p.partnerId) }
                 }
             }
+        } catch (e: kotlinx.coroutines.channels.ClosedReceiveChannelException) {
+            // Die andere Seite hat die Verbindung geschlossen – kein Fehler
+        } catch (e: java.io.IOException) {
+            // z. B. „Ping timeout“, wenn die App im Hintergrund nicht mehr antwortet – kein Fehler
         } finally {
             TouchSocketRegistry.unregister(userId, this)
             findPartner(userId)?.let { p -> hugStore.leave(p.coupleId, userId, p.partnerId); broadcastHug(p.coupleId, userId, p.partnerId) }

@@ -112,8 +112,7 @@ jobs:
           curl -fsS "$BASE_URL/ping"
           status=0
           for t in security lists review touch countdown mood export nickname language points daily quiz photos games update dreams talk adventure thanks goodnews quarrel gestures offline scene pets switch debug; do
-            # Die Skripte rechnen mit dem Datum von heute: derselbe Tag wie der Server (STREAK_ZONE), auch kurz vor Mitternacht UTC
-            echo "== ${t}_e2e.py"; TZ=Europe/Berlin python3 "e2e/${t}_e2e.py" || status=1
+            echo "== ${t}_e2e.py"; python3 "e2e/${t}_e2e.py" || status=1
           done
           exit $status
       - name: Backend-Log bei Fehlern

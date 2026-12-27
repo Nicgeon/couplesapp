@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Wochenrückblick gegen ein laufendes Backend: BASE_URL=http://localhost:8080 python3 e2e/review_e2e.py (legt Wegwerf-Konten an)."""
-import json, os, struct, sys, urllib.error, urllib.request, uuid, zlib, datetime
+import json, os, struct, sys, urllib.error, urllib.request, uuid, zlib, datetime, zoneinfo
 
+# Der Tag des Servers (STREAK_ZONE), nicht der des Rechners: kurz vor Mitternacht UTC ist es dort schon der nächste
+server_today = lambda: datetime.datetime.now(zoneinfo.ZoneInfo(os.environ.get("STREAK_ZONE", "Europe/Berlin"))).date()
 BASE = os.environ.get("BASE_URL", "http://localhost:8080").rstrip("/")
 sfx = uuid.uuid4().hex[:8]
 IP = {"X-Forwarded-For": f"10.{int(sfx[:2],16)}.{int(sfx[2:4],16)}.{int(sfx[4:6],16)%250+1}"}
@@ -51,14 +53,14 @@ done_texts = []
 for txt in ("Minigolf spielen", "Sterne ansehen", "Picknick", "Tanzkurs", "Brunch"):
     s, it = req("POST", f"/lists/{lid}/items", a, {"text": txt}); req("PATCH", f"/lists/{lid}/items/{it['id']}", a, {"done": True}); done_texts.append(txt)
 req("POST", f"/lists/{lid}/items", a, {"text": "Noch offen"})
-today_d = datetime.date.today()
+today_d = server_today()
 s, cd = req("POST", "/countdowns", a, {"title": "Urlaub", "date": (today_d + datetime.timedelta(days=17)).isoformat(), "icon": "plane"}); chk("Countdown angelegt", s == 201, cd)
 s, cd2 = req("POST", "/countdowns", a, {"title": "Konzert", "date": today_d.isoformat(), "icon": "ticket"}); chk("Countdown von heute angelegt", s == 201, cd2)
 
 s, r = req("GET", "/review/week", a)
 chk("Rückblick lädt", s == 200 and len(r["days"]) == 7, r)
 if s == 200:
-    today = datetime.date.today().isoformat()
+    today = server_today().isoformat()
     chk("Woche beginnt am Montag", datetime.date.fromisoformat(r["weekStart"]).weekday() == 0 and r["isCurrent"] and not r["hasNext"], r)
     td = [d for d in r["days"] if d["day"] == today] or [d for d in r["days"] if d["complete"]]
     chk("heute gemeinsam erfüllt", r["daysComplete"] >= 1 and r["streak"] >= 1, r)

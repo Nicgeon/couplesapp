@@ -24,7 +24,7 @@ import kotlinx.coroutines.withContext
 class PairingRepository(
     private val apiClient: ApiClient,
     private val partnerDao: PartnerDao,
-    private val clearCouple: suspend () -> Unit = {},
+    private val clearCouple: suspend (ended: Boolean) -> Unit = {},
     private val onCoupleEnded: () -> Unit = {}
 ) {
     // Mehrere Seiten beobachten den Partner zugleich: Vergleichen und Merken gehören zusammen, sonst räumte eine zweite nach der ersten noch einmal auf
@@ -34,8 +34,8 @@ class PairingRepository(
     private suspend fun remember(partner: PartnerResponse?) = withContext(NonCancellable) {
         val ended = lock.withLock {
             val ended = coupleEnded(partnerDao.observe().first(), partner)
-            // Ohne Partner immer leeren: Ältere Fassungen haben nach dem Trennen Reste liegen gelassen
-            if (ended || partner == null) clearCouple()
+            // Ohne Partner immer: Ältere Fassungen haben nach dem Trennen Reste liegen gelassen
+            if (ended || partner == null) clearCouple(ended)
             if (partner == null) partnerDao.clear() else partnerDao.upsert(partner.toEntity())
             ended
         }

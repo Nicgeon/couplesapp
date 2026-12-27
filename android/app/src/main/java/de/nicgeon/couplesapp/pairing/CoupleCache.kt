@@ -27,11 +27,17 @@ internal fun coupleEnded(cached: PartnerCacheEntity?, fresh: PartnerResponse?): 
     return Duration.between(before, now) > Duration.ofSeconds(5)
 }
 
-/** Verwirft alles aus dem Zwischenspeicher, was zur Beziehung gehört; die eigene Stimmung und wartende eigene Stimmungen bleiben. */
-internal suspend fun clearCoupleCache(db: AppDatabase) {
-    db.pendingActionDao().deleteTypes(listOf(ACTION_UPDATE_PET_NAME, ACTION_UPDATE_PET_SPECIES, ACTION_ANSWER_QUIZ_QUESTION))
+/**
+ * Verwirft alles aus dem Zwischenspeicher, was zur Beziehung gehört; die eigene Stimmung und wartende eigene Stimmungen bleiben. Das Quiz geht nur, wenn
+ * wirklich eine Beziehung zu Ende ist ([ended]): Es lässt sich auch ohne Partner spielen, und diese Funktion läuft dann bei jeder Abfrage.
+ */
+internal suspend fun clearCoupleCache(db: AppDatabase, ended: Boolean) {
+    db.pendingActionDao().deleteTypes(listOf(ACTION_UPDATE_PET_NAME, ACTION_UPDATE_PET_SPECIES))
     db.petDao().clear()
-    db.quizDao().clearQuestions()
-    db.quizDao().clearPacks()
     db.moodDao().clear(MOOD_OWNER_PARTNER)
+    if (ended) {
+        db.pendingActionDao().deleteTypes(listOf(ACTION_ANSWER_QUIZ_QUESTION))
+        db.quizDao().clearQuestions()
+        db.quizDao().clearPacks()
+    }
 }

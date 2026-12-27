@@ -573,7 +573,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             if (cachedPairingRepository == null || pairingRepositoryApiClient !== currentApiClient) {
                 cachedPairingRepository = PairingRepository(
                     currentApiClient, database.partnerDao(),
-                    clearCouple = { de.nicgeon.couplesapp.pairing.clearCoupleCache(database) },
+                    clearCouple = { ended -> de.nicgeon.couplesapp.pairing.clearCoupleCache(database, ended) },
                     onCoupleEnded = ::onCoupleEnded
                 )
                 pairingRepositoryApiClient = currentApiClient

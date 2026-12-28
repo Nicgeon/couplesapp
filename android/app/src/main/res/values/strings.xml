@@ -628,7 +628,7 @@
     <string name="mood_area_quiet">Stillness</string>
     <string name="mood_area_quiet_sub">Withdrawal and wistfulness</string>
     <string name="mood_area_tension">Tension</string>
-    <string name="mood_area_tension_sub">Pressure and anger</string>
+    <string name="mood_area_tension_sub">Pressure, anger, illness and exhaustion</string>
     <string name="mood_area_wonder">Curiosity</string>
     <string name="mood_area_wonder_sub">Wonder and new beginnings</string>
     <string name="mood_aufgeregt">Excited</string>
@@ -680,6 +680,11 @@
     <string name="mood_color_overwhelmed">pumpkin</string>
     <string name="mood_color_anxious">tangerine</string>
     <string name="mood_color_sick">cantaloupe</string>
+    <string name="mood_color_exhausted">hazelnut</string>
+    <string name="mood_color_drained">dune sand</string>
+    <string name="mood_color_run_down">dusty rose</string>
+    <string name="mood_color_unwell">caramel</string>
+    <string name="mood_color_in_pain">amber</string>
     <string name="mood_current_sub_color">%1$s sees your lamp glow %2$s.</string>
     <string name="home_mood_me_color">Mood: you feel %1$s, your lamp glows %2$s. Tap to change.</string>
     <string name="home_mood_partner_color">%1$s\'s mood: %2$s, the lamp glows %3$s.</string>
@@ -704,6 +709,11 @@
     <string name="mood_inspiriert">Inspired</string>
     <string name="mood_konzentriert">Focused</string>
     <string name="mood_krank">Sick</string>
+    <string name="mood_kaputt">Worn out</string>
+    <string name="mood_ausgelaugt">Drained</string>
+    <string name="mood_angeschlagen">Under the weather</string>
+    <string name="mood_unwohl">Unwell</string>
+    <string name="mood_schmerzgeplagt">In pain</string>
     <string name="mood_kuschelig">Cuddly</string>
     <string name="mood_leer">Empty</string>
     <string name="mood_motiviert">Motivated</string>

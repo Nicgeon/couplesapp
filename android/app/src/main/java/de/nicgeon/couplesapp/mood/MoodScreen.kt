@@ -93,10 +93,11 @@ private val MOOD_LABELS: Map<String, Int> = mapOf(
     "PENSIVE" to R.string.mood_nachdenklich, "EMPTY" to R.string.mood_leer, "SAD" to R.string.mood_traurig, "LONELY" to R.string.mood_einsam,
     "BORED" to R.string.mood_gelangweilt, "TIRED" to R.string.common_muede, "DISAPPOINTED" to R.string.mood_enttaeuscht,
     "ANGRY" to R.string.mood_wuetend, "JEALOUS" to R.string.mood_eifersuechtig, "ANNOYED" to R.string.mood_genervt, "FRUSTRATED" to R.string.mood_frustriert,
-    "STRESSED" to R.string.mood_gestresst, "OVERWHELMED" to R.string.mood_ueberfordert, "ANXIOUS" to R.string.mood_aengstlich, "SICK" to R.string.mood_krank
+    "STRESSED" to R.string.mood_gestresst, "OVERWHELMED" to R.string.mood_ueberfordert, "ANXIOUS" to R.string.mood_aengstlich, "SICK" to R.string.mood_krank,
+    "EXHAUSTED" to R.string.mood_kaputt, "DRAINED" to R.string.mood_ausgelaugt, "RUN_DOWN" to R.string.mood_angeschlagen, "UNWELL" to R.string.mood_unwohl, "IN_PAIN" to R.string.mood_schmerzgeplagt
 )
 
-// Alle 43 Gefühle, nach Bereich und Farbfächer geordnet (siehe core/theme/MoodPalette.kt). Muss zu den ALLOWED_MOODS im Backend (MoodRoutes.kt)
+// Alle 48 Gefühle, nach Bereich und Farbfächer geordnet (siehe core/theme/MoodPalette.kt). Muss zu den ALLOWED_MOODS im Backend (MoodRoutes.kt)
 // passen. internal statt private, damit Widgets und Tests dieselbe Liste nutzen statt sie ein zweites Mal zu pflegen.
 internal val MOOD_OPTIONS: List<MoodOption> = MoodIdsByFamily.values.flatten().map { MoodOption(it, MOOD_LABELS.getValue(it)) }
 

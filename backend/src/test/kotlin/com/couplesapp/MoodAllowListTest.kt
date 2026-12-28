@@ -13,8 +13,8 @@ class MoodAllowListTest {
     )
 
     @Test
-    fun `alle 43 Gefuehle sind erlaubt, die bisherigen bleiben`() {
-        assertEquals(43, ALLOWED_MOODS.size)
+    fun `alle 48 Gefuehle sind erlaubt, die bisherigen bleiben`() {
+        assertEquals(48, ALLOWED_MOODS.size)
         assertTrue(ALLOWED_MOODS.containsAll(legacy), "fehlt: ${legacy - ALLOWED_MOODS}")
     }
 

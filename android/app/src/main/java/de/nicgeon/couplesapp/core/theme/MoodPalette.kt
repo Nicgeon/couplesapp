@@ -25,7 +25,7 @@ enum class MoodFamily(
 }
 
 /**
- * Alle 43 Gefühle: Bereich und Ton, je Bereich in der Reihenfolge des Farbfächers (Farbton läuft durch den Bereich, die Helligkeit wechselt,
+ * Alle 48 Gefühle: Bereich und Ton, je Bereich in der Reihenfolge des Farbfächers (Farbton läuft durch den Bereich, die Helligkeit wechselt,
  * damit auch Nachbarn gut zu unterscheiden sind). Das ist zugleich die Reihenfolge in der Auswahl. Die Bezeichner müssen zu den ALLOWED_MOODS
  * im Backend (MoodRoutes.kt) passen; die Töne sind in hellem und dunklem Thema dieselben (Helligkeit ab 0,63, darauf trägt [MoodOnColor]).
  */
@@ -52,7 +52,9 @@ private val MoodFans: List<Pair<MoodFamily, List<Pair<String, Long>>>> = listOf(
     ),
     MoodFamily.TENSION to listOf(
         "ANGRY" to 0xFFE06965, "JEALOUS" to 0xFFF77F6F, "ANNOYED" to 0xFFFE9F89, "FRUSTRATED" to 0xFFFFC0AC,
-        "STRESSED" to 0xFFD16634, "OVERWHELMED" to 0xFFE67D40, "ANXIOUS" to 0xFFFA944D, "SICK" to 0xFFFEB47A
+        "STRESSED" to 0xFFD16634, "OVERWHELMED" to 0xFFE67D40, "ANXIOUS" to 0xFFFA944D, "SICK" to 0xFFFEB47A,
+        // Wenn der Körper nicht mitmacht: gedämpfte Erdtöne hinter dem Fächer
+        "EXHAUSTED" to 0xFFA68D76, "DRAINED" to 0xFFC1AE91, "RUN_DOWN" to 0xFFCE8987, "UNWELL" to 0xFFC8975D, "IN_PAIN" to 0xFFB98415
     )
 )
 
@@ -113,14 +115,19 @@ private val MoodColorNames: Map<String, Int> = mapOf(
     "STRESSED" to R.string.mood_color_stressed,
     "OVERWHELMED" to R.string.mood_color_overwhelmed,
     "ANXIOUS" to R.string.mood_color_anxious,
-    "SICK" to R.string.mood_color_sick
+    "SICK" to R.string.mood_color_sick,
+    "EXHAUSTED" to R.string.mood_color_exhausted,
+    "DRAINED" to R.string.mood_color_drained,
+    "RUN_DOWN" to R.string.mood_color_run_down,
+    "UNWELL" to R.string.mood_color_unwell,
+    "IN_PAIN" to R.string.mood_color_in_pain
 )
 
 /** Der Farbname des Gefühls als Textressource; null bei einem unbekannten Bezeichner. */
 @StringRes
 fun moodColorNameOf(id: String?): Int? = id?.let { MoodColorNames[it] }
 
-/** Schrift auf einem Gefühlston (gewählter Chip): dunkel, trägt auf allen 43 Tönen mit mindestens 4,5 : 1. */
+/** Schrift auf einem Gefühlston (gewählter Chip): dunkel, trägt auf allen 48 Tönen mit mindestens 4,5 : 1. */
 val MoodOnColor = Color(0xFF1B0B2B)
 
 /** Dunklere Kante desselben Tons, damit helle Töne auf hellem Grund (Punkt, Lampe) nicht verschwimmen. */

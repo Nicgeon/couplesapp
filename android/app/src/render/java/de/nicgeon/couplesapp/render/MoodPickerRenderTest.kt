@@ -24,7 +24,7 @@ class MoodPickerRenderTest : RenderTestBase() {
     @Test fun pickerEmptyDark() = render("mood_picker_empty_dark", true, 390, 844, frames = 6) { Picker(null, recent = emptyList()) }
 }
 
-/** Dieselbe Auswahl in voller Länge (Fenster 390 × 2300 dp): alle sechs Bereiche mit allen 43 Gefühlen. */
+/** Dieselbe Auswahl in voller Länge (Fenster 390 × 2300 dp): alle sechs Bereiche mit allen 48 Gefühlen. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w390dp-h2300dp-xhdpi")

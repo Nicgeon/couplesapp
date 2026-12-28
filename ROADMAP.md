@@ -10,7 +10,7 @@ Sitzungen. „Design“ heißt: erst ein Entwurf mit Claude Design, dann die Ums
 - Auth (Registrierung, Login, Passwort-Reset per E-Mail), Pairing (Einladungscode, Deep-Link)
 - **Design „Dämmerlicht“**: Wohnzimmer-Startseite (Lampen = Stimmung, Sessel = Haustier, Regal = Quiz,
   Geschenk = Gutscheine, Fenster mit Tageszeit), Listenansicht als Alternative, Hell/Dunkel/System
-- Stimmungen (43 Gefühle in sechs Bereichen, Live-Update per WebSocket, Widgets, siehe Punkte 12 und 12a)
+- Stimmungen (48 Gefühle in sechs Bereichen, Live-Update per WebSocket, Widgets, siehe Punkte 12 und 12a)
 - Quiz (Packs, Kategorien, Listenansicht mit Fortschritt des Partners, eigene Quizzes per Textdatei oder Builder)
 - Haustier (Katze/Hund, füttern/spielen/streicheln mit Abklingzeit, Werte sinken stündlich, Live-Updates; wächst in vier Phasen und bewegt sich je Pose, siehe Punkt 2)
 - Gutscheine über BonBon (gift.g3on.de): Liste, Erstellen, Einlösen/Bestätigen, Web-Zugang
@@ -233,7 +233,8 @@ Auf Wunsch zwischen Punkt 12 und 13 eingeschoben: Die Stimmungswahl hatte 21 Gef
   im hellen Thema mit feiner dunklerer Kante. Die Farbe trägt nie allein die Bedeutung: der Name steht immer dabei.
 - **Neue Auswahl:** Blatt mit Karte „Gerade“, Reitern der Bereiche (bleiben oben, springen zum Bereich), Zeile „Zuletzt“ (die letzten vier, nur auf dem Gerät, beim Abmelden gelöscht) und je Bereich alle Gefühle als Chips (mindestens 48 dp, gewähltes füllt sich im Ton und trägt ein Häkchen).
 - **Sprache:** Alle Namen sind in der jeweiligen Sprache (kein „Happy“, „Relaxed“ oder „Flirty“ mehr in der deutschen Fassung; ein Test prüft, dass kein Name in beiden Sprachen gleich ist, außer „Okay“ und „Neutral“).
-- **Später bedenken:** eigene Gefühle, Gefühle im Wochenrückblick nach Bereich statt nur der häufigsten Familie. Erledigt (16.12.2026): Farbnamen je Gefühl in de und en („Ben sieht deine Lampe in Himbeere“, „leuchtet in Terrakotta“, Bildschirmleser an den Lampen).
+- **Dazugekommen (28.12.2026):** fünf Gefühle für „der Körper macht nicht mit“ (Kaputt, Ausgelaugt, Angeschlagen, Unwohl, Schmerzgeplagt) neben „Krank“ im Bereich Anspannung, in gedämpften Erdtönen; damit 48. Der Untertitel des Bereichs nennt jetzt Krankheit und Erschöpfung, weil „Krank“ dort nicht zu finden war.
+- **Später bedenken:** ein eigener Bereich „Körper“, eigene Gefühle, Gefühle im Wochenrückblick nach Bereich statt nur der häufigsten Familie. Erledigt (16.12.2026): Farbnamen je Gefühl in de und en („Ben sieht deine Lampe in Himbeere“, „leuchtet in Terrakotta“, Bildschirmleser an den Lampen).
 
 ### 13. Daten-Export (S bis M) – ✅ umgesetzt
 Das Paar kann seine Daten herunterladen: eine ZIP-Datei mit JSON und Fotos (Konto > Daten und Speicher > „Deine Daten mitnehmen“). Wichtig für Datenschutz (Auskunft/Übertragbarkeit) und zum Mitnehmen.

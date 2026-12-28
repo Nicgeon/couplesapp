@@ -17,7 +17,7 @@ Eine kleine, ruhige Android-App für zwei: Ihr teilt eure Stimmung, beantwortet 
 
 ## Überblick
 
-- **Gemeinsam im Alltag:** 43 Gefühle, Frage des Tages, Berührungen, ein oder mehrere Haustiere, Pflanze, acht Minispiele, Quizze
+- **Gemeinsam im Alltag:** 48 Gefühle, Frage des Tages, Berührungen, ein oder mehrere Haustiere, Pflanze, acht Minispiele, Quizze
 - **Für lange:** Erinnerungen und Zeitleiste, Wochenrückblick und Wochengespräch, Träume, Abenteuer-Karten, Dankbarkeitsglas, Hilfe nach einem Streit
 - **Angenehm:** Deutsch und Englisch, hell und dunkel, acht Widgets, „Bewegung reduzieren“, Bedienung mit Bildschirmleser
 - **Eure Daten:** eigener Server, keine Werbung, keine Analyse-Dienste, Export und Löschen jederzeit. Meldungen laufen über UnifiedPush oder Google (FCM) und enthalten nie freie Texte; beim Google-Weg sieht Google den Namen des anderen und das Gefühl.

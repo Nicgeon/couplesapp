@@ -628,7 +628,7 @@
     <string name="mood_area_quiet">Stille</string>
     <string name="mood_area_quiet_sub">Rückzug und Wehmut</string>
     <string name="mood_area_tension">Anspannung</string>
-    <string name="mood_area_tension_sub">Druck und Ärger</string>
+    <string name="mood_area_tension_sub">Druck, Ärger, Krankheit und Erschöpfung</string>
     <string name="mood_area_wonder">Neugier</string>
     <string name="mood_area_wonder_sub">Staunen und Aufbruch</string>
     <string name="mood_aufgeregt">Aufgeregt</string>
@@ -680,6 +680,11 @@
     <string name="mood_color_overwhelmed">Kürbis</string>
     <string name="mood_color_anxious">Mandarine</string>
     <string name="mood_color_sick">Honigmelone</string>
+    <string name="mood_color_exhausted">Haselnuss</string>
+    <string name="mood_color_drained">Dünensand</string>
+    <string name="mood_color_run_down">Altrosa</string>
+    <string name="mood_color_unwell">Karamell</string>
+    <string name="mood_color_in_pain">Bernstein</string>
     <string name="mood_current_sub_color">%1$s sieht deine Lampe in %2$s.</string>
     <string name="home_mood_me_color">Stimmung: Du fühlst dich %1$s, deine Lampe leuchtet in %2$s. Tippen zum Ändern.</string>
     <string name="home_mood_partner_color">Stimmung von %1$s: %2$s, die Lampe leuchtet in %3$s.</string>
@@ -704,6 +709,11 @@
     <string name="mood_inspiriert">Inspiriert</string>
     <string name="mood_konzentriert">Konzentriert</string>
     <string name="mood_krank">Krank</string>
+    <string name="mood_kaputt">Kaputt</string>
+    <string name="mood_ausgelaugt">Ausgelaugt</string>
+    <string name="mood_angeschlagen">Angeschlagen</string>
+    <string name="mood_unwohl">Unwohl</string>
+    <string name="mood_schmerzgeplagt">Schmerzgeplagt</string>
     <string name="mood_kuschelig">Kuschelig</string>
     <string name="mood_leer">Leer</string>
     <string name="mood_motiviert">Motiviert</string>

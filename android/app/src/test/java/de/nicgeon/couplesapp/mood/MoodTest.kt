@@ -52,12 +52,12 @@ class MoodTest {
     }
 
     @Test
-    fun `43 Gefuehle in sechs Bereichen, jedes in genau einem`() {
+    fun `48 Gefuehle in sechs Bereichen, jedes in genau einem`() {
         assertEquals(6, MoodFamily.entries.size)
-        assertEquals(listOf(7, 8, 6, 7, 7, 8), MoodFamily.entries.map { MoodIdsByFamily.getValue(it).size })
+        assertEquals(listOf(7, 8, 6, 7, 7, 13), MoodFamily.entries.map { MoodIdsByFamily.getValue(it).size })
         val all = MoodIdsByFamily.values.flatten()
-        assertEquals(43, all.size)
-        assertEquals(43, all.toSet().size)
+        assertEquals(48, all.size)
+        assertEquals(48, all.toSet().size)
         assertEquals(all, MOOD_OPTIONS.map { it.id })
         all.forEach { assertNotNull(moodFamilyOf(it), it); assertNotNull(moodColorOf(it), it) }
     }
@@ -80,7 +80,7 @@ class MoodTest {
 
     @Test
     fun `jedes Gefuehl hat einen eigenen, deutlich anderen Ton`() {
-        assertEquals(43, MoodColors.values.toSet().size)
+        assertEquals(48, MoodColors.values.toSet().size)
         // innerhalb eines Bereichs: Nachbarn und alle anderen Paare gut zu unterscheiden
         MoodFamily.entries.forEach { family ->
             val colors = MoodIdsByFamily.getValue(family).map { it to MoodColors.getValue(it) }

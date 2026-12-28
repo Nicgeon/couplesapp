@@ -72,10 +72,10 @@ curl -X POST http://localhost:8080/mood \
 
 curl http://localhost:8080/mood/partner -H "Authorization: Bearer <TOKEN_B>"
 ```
-Erlaubt sind 43 Gefühle in sechs Bereichen (`ALLOWED_MOODS` in `MoodRoutes.kt`, Namen je Sprache nur in der App):
+Erlaubt sind 48 Gefühle in sechs Bereichen (`ALLOWED_MOODS` in `MoodRoutes.kt`, Namen je Sprache nur in der App):
 Zuneigung `LONGING`, `GRATEFUL`, `CUTE`, `CUDDLY`, `IN_LOVE`, `LOVED`, `FLIRTY`; Freude `HOPEFUL`, `SILLY`, `HAPPY`, `PLAYFUL`, `AMAZING`, `PROUD`, `EXCITED`, `MOTIVATED`;
 Neugier `CONFUSED`, `FOCUSED`, `SURPRISED`, `CURIOUS`, `INSPIRED`, `ADVENTUROUS`; Ruhe `COZY`, `OKAY`, `NEUTRAL`, `CONTENT`, `RELAXED`, `PEACEFUL`, `SAFE`;
-Stille `PENSIVE`, `EMPTY`, `SAD`, `LONELY`, `BORED`, `TIRED`, `DISAPPOINTED`; Anspannung `ANGRY`, `JEALOUS`, `ANNOYED`, `FRUSTRATED`, `STRESSED`, `OVERWHELMED`, `ANXIOUS`, `SICK`.
+Stille `PENSIVE`, `EMPTY`, `SAD`, `LONELY`, `BORED`, `TIRED`, `DISAPPOINTED`; Anspannung `ANGRY`, `JEALOUS`, `ANNOYED`, `FRUSTRATED`, `STRESSED`, `OVERWHELMED`, `ANXIOUS`, `SICK`, `EXHAUSTED`, `DRAINED`, `RUN_DOWN`, `UNWELL`, `IN_PAIN`.
 
 **Echtzeit-Push**: verbinde dich mit `ws://localhost:8080/ws/mood` (Header
 `Authorization: Bearer <TOKEN_B>`, z. B. mit `websocat`), setze dann für A

@@ -26,7 +26,7 @@ import java.util.UUID
 /** Jede Änderung geht als Meldung an den Partner und ins Ereignisprotokoll: wenige je Stunde reichen, mehr wäre ein Fehler der App oder Spielerei. */
 private val moodLimiter = RateLimiter(120, Duration.ofHours(1))
 
-// Muss zur MOOD_OPTIONS-Liste im Android-Client (mood/MoodScreen.kt) passen: 43 Gefühle in sechs Bereichen
+// Muss zur MOOD_OPTIONS-Liste im Android-Client (mood/MoodScreen.kt) passen: 48 Gefühle in sechs Bereichen
 // (Zuneigung, Freude, Neugier, Ruhe, Stille, Anspannung). Die Namen je Sprache stehen nur in der App.
 internal val ALLOWED_MOODS = setOf(
     // Zuneigung
@@ -40,7 +40,8 @@ internal val ALLOWED_MOODS = setOf(
     // Stille
     "PENSIVE", "EMPTY", "SAD", "LONELY", "BORED", "TIRED", "DISAPPOINTED",
     // Anspannung
-    "ANGRY", "JEALOUS", "ANNOYED", "FRUSTRATED", "STRESSED", "OVERWHELMED", "ANXIOUS", "SICK"
+    "ANGRY", "JEALOUS", "ANNOYED", "FRUSTRATED", "STRESSED", "OVERWHELMED", "ANXIOUS", "SICK",
+    "EXHAUSTED", "DRAINED", "RUN_DOWN", "UNWELL", "IN_PAIN"
 )
 
 private fun moodResponseFor(userId: UUID): MoodResponse? {

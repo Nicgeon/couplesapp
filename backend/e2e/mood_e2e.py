@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Gefühle gegen ein laufendes Backend: BASE_URL=http://localhost:8080 python3 e2e/mood_e2e.py (legt Wegwerf-Konten an).
-Prüft alle 43 Gefühle (setzen, lesen, Partner sieht es), dass die 21 bisherigen bleiben und dass Unbekanntes abgelehnt wird."""
+Prüft alle 48 Gefühle (setzen, lesen, Partner sieht es), dass die 21 bisherigen bleiben und dass Unbekanntes abgelehnt wird."""
 import json, os, urllib.error, urllib.request, uuid
 
 BASE = os.environ.get("BASE_URL", "http://localhost:8080").rstrip("/")
@@ -14,7 +14,8 @@ ALL = {
     "Neugier": ["CONFUSED", "FOCUSED", "SURPRISED", "CURIOUS", "INSPIRED", "ADVENTUROUS"],
     "Ruhe": ["COZY", "OKAY", "NEUTRAL", "CONTENT", "RELAXED", "PEACEFUL", "SAFE"],
     "Stille": ["PENSIVE", "EMPTY", "SAD", "LONELY", "BORED", "TIRED", "DISAPPOINTED"],
-    "Anspannung": ["ANGRY", "JEALOUS", "ANNOYED", "FRUSTRATED", "STRESSED", "OVERWHELMED", "ANXIOUS", "SICK"],
+    "Anspannung": ["ANGRY", "JEALOUS", "ANNOYED", "FRUSTRATED", "STRESSED", "OVERWHELMED", "ANXIOUS", "SICK",
+                   "EXHAUSTED", "DRAINED", "RUN_DOWN", "UNWELL", "IN_PAIN"],
 }
 LEGACY = {"HAPPY", "SAD", "TIRED", "EXCITED", "IN_LOVE", "STRESSED", "ANGRY", "SICK", "NEUTRAL", "RELAXED", "AMAZING",
           "GRATEFUL", "FLIRTY", "CUDDLY", "CUTE", "ANXIOUS", "LONELY", "BORED", "OKAY", "PLAYFUL", "PROUD"}
@@ -55,7 +56,7 @@ _, inv = req("POST", "/pairing/invite", a)
 req("POST", "/pairing/join", b, {"code": inv["code"]})
 
 ids = [i for v in ALL.values() for i in v]
-chk("43 verschiedene Gefühle", len(ids) == 43 and len(set(ids)) == 43)
+chk("48 verschiedene Gefühle", len(ids) == 48 and len(set(ids)) == 48)
 chk("die 21 bisherigen sind dabei", LEGACY <= set(ids))
 
 bad = []
@@ -65,7 +66,7 @@ for mid in ids:
     s3, pa = req("GET", "/mood/partner", b)
     if not (s == 200 and r["mood"] == mid and s2 == 200 and me["mood"] == mid and s3 == 200 and pa["mood"] == mid):
         bad.append((mid, s, s2, s3))
-chk("alle 43 lassen sich setzen, lesen und der Partner sieht sie", not bad, bad)
+chk("alle 48 lassen sich setzen, lesen und der Partner sieht sie", not bad, bad)
 
 # Schreibweise: klein und mit Leerzeichen wird normalisiert
 s, r = req("POST", "/mood", a, {"mood": "  cozy "})

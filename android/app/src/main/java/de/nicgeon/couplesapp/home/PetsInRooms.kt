@@ -79,9 +79,12 @@ data class ScenePet(
     }
 }
 
-/** Wo gerade welches Tier ist; lebt im ViewModel, damit beim Wechsel des Raums und beim Zurückkommen niemand springt. [now] läuft nur, solange sich etwas bewegt. */
+/**
+ * Wo gerade welches Tier ist; lebt im ViewModel, damit beim Wechsel des Raums und beim Zurückkommen niemand springt. [now] läuft nur, solange sich etwas bewegt.
+ * [seed] bestimmt, wo sie beim Start der App sind (0 = die feste Verteilung des Prüfstands); er bleibt, damit schon das erste Bild stimmt.
+ */
 @Stable
-class PetHomeHolder(home: PetHome = PetHome(), now: Long = 0) {
+class PetHomeHolder(home: PetHome = PetHome(), now: Long = 0, val seed: Int = 0) {
     var home by mutableStateOf(home)
     var now by mutableLongStateOf(now)
 }
@@ -93,6 +96,9 @@ internal fun RoomState.scenePets(): List<ScenePet> = pets.ifEmpty {
 
 private fun RoomState.blockedSpots(): Set<PetSpot> = if (gifts.isEmpty()) emptySet() else PetSpots.GIFT_BLOCKED
 
+/** Ein Stand für einen Start der App: Die Tiere sind jedes Mal woanders. */
+fun freshPetHome() = PetHomeHolder(seed = Random.nextInt(1, Int.MAX_VALUE))
+
 /** Der wievielte Tag: Bei „Bewegung reduzieren“ wechseln sich überzählige Tiere damit täglich ab. */
 private fun turnOfDay(): Int = java.time.LocalDate.now().toEpochDay().toInt()
 
@@ -102,16 +108,20 @@ private fun turnOfDay(): Int = java.time.LocalDate.now().toEpochDay().toInt()
 @Composable
 internal fun PetsAtHome(holder: PetHomeHolder, state: RoomState, room: Int) {
     val reduce = LocalCouplesUi.current.reduceMotion
-    val guests = state.scenePets().filter { !it.away }.map { it.guest() }
+    val pets = state.scenePets()
+    val guests = pets.filter { !it.away }.map { it.guest() }
+    // Nach jeder Rückkehr auf die Startseite kommen die Tiere erst einen Augenblick später aus dem Zwischenspeicher: So lange behält jedes seinen Platz
+    val loaded = pets.isNotEmpty()
     val blocked = state.blockedSpots()
     val currentRoom by rememberUpdatedState(room)
-    LaunchedEffect(guests, blocked, reduce) {
+    LaunchedEffect(holder, loaded, guests, blocked, reduce) {
+        if (!loaded) return@LaunchedEffect
         if (reduce) {
-            holder.home = PetSpots.settle(guests, blocked, turn = turnOfDay())
+            holder.home = PetSpots.settle(guests, blocked, turn = turnOfDay(), seed = holder.seed)
             return@LaunchedEffect
         }
         val rnd = Random(System.nanoTime())
-        if (holder.home.at.isEmpty()) holder.home = PetSpots.settle(guests, blocked, System.currentTimeMillis(), rnd, turnOfDay())
+        if (holder.home.at.isEmpty()) holder.home = PetSpots.settle(guests, blocked, System.currentTimeMillis(), rnd, turnOfDay(), holder.seed)
         while (true) {
             val now = System.currentTimeMillis()
             holder.home = PetSpots.step(holder.home, guests, blocked, now, rnd, currentRoom)
@@ -135,8 +145,8 @@ internal fun PetsLayer(room: Int, front: Boolean, state: RoomState, holder: PetH
     val blocked = state.blockedSpots()
     val chairDy = chairPetDy(state.look.chair)
     // Solange noch nichts läuft (erstes Bild, Prüfstand), gilt die feste Verteilung
-    val settled = remember(guests, blocked) { PetSpots.settle(guests, blocked, turn = turnOfDay()) }
-    val homeState = remember(settled) { derivedStateOf { holder.home.takeIf { it.at.isNotEmpty() } ?: settled } }
+    val settled = remember(guests, blocked, holder) { PetSpots.settle(guests, blocked, turn = turnOfDay(), seed = holder.seed) }
+    val homeState = remember(settled, holder) { derivedStateOf { holder.home.takeIf { it.at.isNotEmpty() } ?: settled } }
     fun frameOf(id: String): PetFrame? {
         val h = homeState.value
         val at = h.of(id) ?: return null

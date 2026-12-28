@@ -96,4 +96,26 @@ class PetsTapTest {
         rule.mainClock.advanceTimeBy(200)
         assertTrue("niemand läuft: ${holder.home.at}", holder.home.at.count { it.walking } == 1)
     }
+
+    @Test fun platzBleibtBeimZurueckkehren() {
+        // Wer von einer Seite zurückkommt, hat die Tiere erst nach einem Augenblick wieder: Bis dahin darf ihr Platz nicht verloren gehen
+        val holder = PetHomeHolder(PetHome(listOf(PetAt("m", PetSpot.TABLE_LEFT, nextAt = Long.MAX_VALUE)), nextPlayAt = Long.MAX_VALUE, swapAt = Long.MAX_VALUE))
+        val pets = androidx.compose.runtime.mutableStateOf(listOf(mimi))
+        var seen = listOf(mimi)
+        rule.mainClock.autoAdvance = false
+        rule.setContent { seen = pets.value; PetsAtHome(holder, sampleState(false, TimeOfDay.DAY).copy(petSpecies = null, pets = pets.value), 0) }
+        fun show(list: List<ScenePet>) {
+            rule.runOnUiThread { pets.value = list; androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
+            rule.mainClock.advanceTimeBy(200)
+            assertEquals("nicht neu zusammengesetzt", list, seen)
+        }
+        rule.mainClock.advanceTimeBy(200)
+        show(emptyList())
+        show(listOf(mimi))
+        assertEquals(PetSpot.TABLE_LEFT, holder.home.of("m")?.spot)
+
+        // Weggelaufen heißt dagegen wirklich weg
+        show(listOf(mimi.copy(pose = PetPose.AWAY)))
+        assertEquals(null, holder.home.of("m"))
+    }
 }

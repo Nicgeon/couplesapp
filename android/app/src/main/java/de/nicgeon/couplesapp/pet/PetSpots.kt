@@ -94,6 +94,18 @@ object PetSpots {
         PetSpot.COUNTER_TOP, PetSpot.FRIDGE, PetSpot.HALL, PetSpot.KITCHEN_DOOR
     )
 
+    /**
+     * Die Reihenfolge für [seed]: 0 ist die feste ([FILL]), sonst gewürfelt. Vorn stehen immer zwei Plätze im Wohnzimmer, damit das erste Tier zu sehen ist, wenn man
+     * die App öffnet (auch ein Hund, für den ein hoher Platz ausfällt); die beiden Plätze an der Tür kommen für weitere Tiere zuletzt.
+     */
+    private fun order(seed: Int, blocked: Set<PetSpot>): List<PetSpot> {
+        val free = FILL.filter { it !in blocked }
+        if (seed == 0) return free
+        val mixed = free.shuffled(Random(seed))
+        val first = mixed.filter { it.room == 0 }.take(2)
+        return first + (mixed - first.toSet()).sortedBy { it == PetSpot.HALL || it == PetSpot.KITCHEN_DOOR }
+    }
+
     private const val REST_MIN = 20_000L
     private const val REST_MAX = 60_000L
     /** So oft tauscht ein wartendes Tier mit einem im anderen Raum, wenn alle Plätze belegt sind. */
@@ -114,11 +126,12 @@ object PetSpots {
     private fun rest(rnd: Random) = rnd.nextLong(REST_MIN, REST_MAX)
 
     /**
-     * Die Tiere auf ihre Plätze verteilen, das erste in den Sessel, in der Reihenfolge des Einzugs und immer gleich. Sind es mehr Tiere als Plätze, beginnt die Reihe
+     * Die Tiere in der Reihenfolge des Einzugs auf ihre Plätze verteilen, für denselben [seed] immer gleich: 0 ist die feste Verteilung (das erste in den Sessel), jede
+     * andere Zahl würfelt eine eigene, bei der das erste Tier im Wohnzimmer ist. Sind es mehr Tiere als Plätze, beginnt die Reihe
      * mit [turn] an einer anderen Stelle, damit sich alle abwechseln. Findet ein Hund unten nichts mehr, macht ihm eine Katze Platz und springt nach oben.
      */
-    fun settle(guests: List<PetGuest>, blocked: Set<PetSpot> = emptySet(), now: Long = 0, rnd: Random = Random(0), turn: Int = 0): PetHome {
-        val spots = FILL.filter { it !in blocked }
+    fun settle(guests: List<PetGuest>, blocked: Set<PetSpot> = emptySet(), now: Long = 0, rnd: Random = Random(0), turn: Int = 0, seed: Int = 0): PetHome {
+        val spots = order(seed, blocked)
         val order = if (guests.size > spots.size) guests.indices.map { guests[(it + turn.mod(guests.size)) % guests.size] } else guests
         val taken = LinkedHashMap<PetSpot, PetGuest>()
         for (g in order) {

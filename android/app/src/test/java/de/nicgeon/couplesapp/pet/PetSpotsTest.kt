@@ -34,6 +34,24 @@ class PetSpotsTest {
         assertEquals(RUG_MID, h.of("d1")!!.spot)
     }
 
+    @Test fun `beim Start sind sie jedes Mal woanders, das erste immer im Wohnzimmer`() {
+        for (first in listOf(cat(1), dog(1))) for (blocked in listOf(emptySet(), PetSpots.GIFT_BLOCKED)) {
+            val seen = HashSet<PetSpot>()
+            for (seed in 1..200) {
+                val guests = listOf(first, dog(2), cat(2), cat(3))
+                val h = PetSpots.settle(guests, blocked, seed = seed)
+                val spots = h.at.map { it.spot }
+                assertEquals(guests.size, spots.toSet().size)
+                assertTrue(spots.none { it in blocked })
+                assertTrue(h.at.filter { it.id.startsWith("d") }.none { it.spot.high })
+                assertEquals(0, h.of(first.id)!!.spot.room)
+                assertEquals("gleicher Start, gleiche Plätze", spots, PetSpots.settle(guests, blocked, seed = seed).at.map { it.spot })
+                seen += h.of(first.id)!!.spot
+            }
+            assertTrue("immer derselbe Platz: $seen", seen.size >= if (blocked.isEmpty()) 4 else 2)
+        }
+    }
+
     @Test fun `je Platz höchstens ein Tier, und Hunde bleiben unten`() {
         val guests = listOf(cat(1), dog(1), cat(2), dog(2), cat(3), dog(3), dog(4))
         for (seed in 1..6) run(guests, 1200, seed) { _, h, _ ->

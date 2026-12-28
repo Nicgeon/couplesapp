@@ -61,7 +61,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var homeRoom by mutableStateOf(0)
 
     /** Wo die Haustiere gerade in der Wohnung sind (nur im Speicher, jedes Telefon würfelt für sich). */
-    var petHome = de.nicgeon.couplesapp.home.PetHomeHolder()
+    var petHome = de.nicgeon.couplesapp.home.freshPetHome()
         private set
 
     /** Welches Tier die Haustier-Seite zeigt (null = eines, das euch braucht, sonst das erste). */
@@ -752,7 +752,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         adventureWaiting = 0
         thanksUnread = 0
         homeScene = null
-        petHome = de.nicgeon.couplesapp.home.PetHomeHolder()
+        petHome = de.nicgeon.couplesapp.home.freshPetHome()
         shownPetId = null
         goodNewsWaiting = 0
         quarrelWaiting = 0

@@ -163,28 +163,31 @@ object Notifier {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return
         val summaryId = ID_SUMMARY + channel.ordinal
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        val children = runCatching { manager.activeNotifications.count { it.notification.group == groupOf(channel) && it.id != summaryId } }.getOrDefault(0)
-        if (children < 2) {
+        val children = runCatching { manager.activeNotifications.filter { it.notification.group == groupOf(channel) && it.id != summaryId } }.getOrDefault(emptyList())
+        if (children.size < 2) {
             runCatching { NotificationManagerCompat.from(context).cancel(summaryId) }
             return
         }
         if (!canPost(context)) return
         val area = NotifLook.summaryArea(channel)
+        // Ein Tipp auf das zugeklappte Bündel führt dorthin, wohin seine neueste Meldung führt, nicht bloß auf die Startseite
+        val open = children.maxByOrNull { it.notification.`when` }?.notification?.contentIntent
+            ?: PendingIntent.getActivity(context, summaryId, openIntent(context, null), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val summary = NotificationCompat.Builder(context, channel.id)
             .setSmallIcon(area.icon)
             .setColor(area.colorInt)
             .setContentTitle(channel.label)
-            .setContentText(tPlural(R.plurals.notif_bundle_count, children))
+            .setContentText(tPlural(R.plurals.notif_bundle_count, children.size))
             .setSubText(channel.label)
             .setGroup(groupOf(channel))
             .setGroupSummary(true)
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .setSilent(true)
             .setAutoCancel(true)
-            .setContentIntent(PendingIntent.getActivity(context, summaryId, openIntent(context, null), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            .setContentIntent(open)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(NotificationCompat.Builder(context, channel.id).setSmallIcon(area.icon).setColor(area.colorInt)
-                .setContentTitle(t(R.string.app_name)).setContentText(tPlural(R.plurals.notif_bundle_count, children)).build())
+                .setContentTitle(t(R.string.app_name)).setContentText(tPlural(R.plurals.notif_bundle_count, children.size)).build())
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(summaryId, summary) }
     }

@@ -326,20 +326,22 @@ fun HomeScreen(viewModel: AppViewModel) {
     }
     // Der Berühren-Knopf ragt über die Leiste hinaus: eigene Ebene, unter den Blättern der Berührungen
     if (!viewModel.gameFocus) RaisedTouchFab()
-    // Jahres- und Wochengespräch für die Heute-Karte: beim Start und bei jeder Meldung dazu (nur Zustände; der Brief der anderen Person kommt erst,
-    // wenn beide versiegelt haben)
+    // Was auf mich wartet (Heute-Karte, Karten der Startseite): beim Start, bei jeder Rückkehr in die App und bei jeder Meldung dazu
+    // (nur Zustände; der Brief der anderen Person kommt erst, wenn beide versiegelt haben)
     val context = androidx.compose.ui.platform.LocalContext.current
     viewModel.token?.let { token ->
-        LaunchedEffect(token) {
+        LaunchedEffect(token, de.nicgeon.couplesapp.core.ui.rememberResumes()) {
+            // Zuerst, was auf der Startseite als Karte auf eine Antwort wartet. Offline-Zeit: Einladung an mich, laufende Zeit (Kerze, Ruhe der Meldungen), Ende
+            viewModel.apiClient.offline(token).onSuccess { de.nicgeon.couplesapp.offline.acceptOfflineState(viewModel, context, it) }
+            viewModel.apiClient.gestures(token).onSuccess { viewModel.gestures = it }
             viewModel.apiClient.dreams(token).onSuccess { viewModel.yearTalk = it.yearTalk }
             viewModel.apiClient.weekTalk(token).onSuccess { viewModel.weekTalk = it }
             viewModel.apiClient.adventures(token).onSuccess { viewModel.adventureWaiting = de.nicgeon.couplesapp.adventure.AdventureLogic.waitingForMe(it).size }
             viewModel.apiClient.thanks(token).onSuccess { viewModel.thanksUnread = it.unread }
             viewModel.apiClient.goodNews(token).onSuccess { viewModel.goodNewsWaiting = de.nicgeon.couplesapp.goodnews.GoodNewsLogic.waiting(it).size }
             viewModel.apiClient.quarrel(token).onSuccess { viewModel.quarrelWaiting = it.waiting }
-            viewModel.apiClient.gestures(token).onSuccess { viewModel.gestures = it }
-            // Offline-Zeit: Einladung an mich, laufende Zeit (Kerze, Ruhe der Meldungen) und das Ende
-            viewModel.apiClient.offline(token).onSuccess { de.nicgeon.couplesapp.offline.acceptOfflineState(viewModel, context, it) }
+        }
+        LaunchedEffect(token) {
             // Geladene Stories und Arbeitsdateien, die älter als 25 Stunden sind
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { de.nicgeon.couplesapp.goodnews.StoryVideo.sweep(context) }
             de.nicgeon.couplesapp.push.PushBus.events.collect { e ->

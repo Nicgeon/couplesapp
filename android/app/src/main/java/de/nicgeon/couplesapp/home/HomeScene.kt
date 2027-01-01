@@ -2,13 +2,9 @@ package de.nicgeon.couplesapp.home
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.i18n.tPlural
@@ -183,16 +179,7 @@ object LivelyTexts {
  */
 @Composable
 internal fun rememberHomeScene(viewModel: AppViewModel, token: String): HomeScene? {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val resumes = remember { mutableIntStateOf(0) }
-    DisposableEffect(lifecycle) {
-        // Beim Anmelden meldet der Lebenszyklus den laufenden Zustand gleich nach: das erste ON_RESUME ist der Start, den der Abruf unten schon abdeckt
-        var first = true
-        val observer = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) { if (first) first = false else resumes.intValue++ } }
-        lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
-    }
-    LaunchedEffect(token, resumes.intValue) { viewModel.apiClient.homeScene(token).onSuccess { viewModel.homeScene = it } }
+    LaunchedEffect(token, de.nicgeon.couplesapp.core.ui.rememberResumes()) { viewModel.apiClient.homeScene(token).onSuccess { viewModel.homeScene = it } }
     LaunchedEffect(token) {
         PushBus.events.collect { e ->
             if (e.type in SCENE_EVENTS) viewModel.apiClient.homeScene(token).onSuccess { viewModel.homeScene = it }

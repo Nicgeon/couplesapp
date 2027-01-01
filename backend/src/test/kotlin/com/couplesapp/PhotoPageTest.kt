@@ -36,6 +36,14 @@ class PhotoPageTest {
     }
 
     @Test
+    fun `sehr viele Fotos derselben Sekunde beenden das Blaettern nicht`() {
+        val source = Fake(listOf(50) + List(80) { 40 } + listOf(30))
+        val first = source.page(null, 2)
+        assertTrue(first.hasMore)
+        assertEquals("p81", source.page(Instant.parse(first.items.last().takenAt), 2).items.single().id)
+    }
+
+    @Test
     fun `leer und genau voll`() {
         assertEquals(0, Fake(emptyList()).page(null, 2).total)
         assertFalse(Fake(emptyList()).page(null, 2).hasMore)

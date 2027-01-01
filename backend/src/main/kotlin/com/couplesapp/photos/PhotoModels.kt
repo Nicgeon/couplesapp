@@ -105,5 +105,6 @@ fun PhotoSource.page(before: java.time.Instant?, limit: Int): PhotoListResponse 
     val items = list(before, limit + SAME_TIME_MAX + 1)
     var end = minOf(limit, items.size)
     while (end in 1 until items.size && items[end].takenAt == items[end - 1].takenAt) end++
-    return PhotoListResponse(items.take(end), items.size > end, count())
+    // Reicht dieselbe Zeit über alles Geholte hinaus, kommt trotzdem noch etwas: das Blättern darf dort nicht enden
+    return PhotoListResponse(items.take(end), items.size > end || items.size > limit + SAME_TIME_MAX, count())
 }

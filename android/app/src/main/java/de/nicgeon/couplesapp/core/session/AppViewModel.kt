@@ -130,6 +130,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { sessionStore.saveUiPrefs(ui) }
     }
 
+    /** Ein Wochenrückblick wurde geöffnet: Der fertige gilt damit als gesehen, die laufende Woche und alte Briefe zählen nicht. */
+    fun markReviewOpened(week: String) {
+        val seen = de.nicgeon.couplesapp.review.ReviewTiming.seenAfter(week, java.time.LocalDateTime.now(), ui.reviewSeenWeek)
+        if (seen != ui.reviewSeenWeek) updateUi { it.copy(reviewSeenWeek = seen) }
+    }
+
     // Ob der Haustier-Onboarding-Dialog (Name/Tierart direkt nach dem
     // Pairing) schon gezeigt wurde - persistiert, damit er nie wieder
     // ungefragt aufpoppt (übers Zahnrad auf der Haustier-Szene bleibt er

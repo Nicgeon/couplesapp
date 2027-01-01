@@ -147,7 +147,7 @@ fun ReviewScreen(viewModel: AppViewModel, token: String, initialWeek: String?, o
     LaunchedEffect(week, token) {
         api.reviewWeek(token, week).onSuccess {
             data = it; error = ""
-            if (viewModel.ui.reviewSeenWeek != it.weekStart) viewModel.updateUi { ui -> ui.copy(reviewSeenWeek = it.weekStart) }
+            viewModel.markReviewOpened(it.weekStart)
         }.onFailure { error = it.userMessage() }
     }
 

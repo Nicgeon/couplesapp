@@ -80,7 +80,8 @@ import de.nicgeon.couplesapp.countdown.rememberToday
 import de.nicgeon.couplesapp.countdown.toCalendar
 import de.nicgeon.couplesapp.countdown.toViews
 import de.nicgeon.couplesapp.pet.rememberHomePet
-import de.nicgeon.couplesapp.review.ReviewTiming
+import de.nicgeon.couplesapp.core.network.PartnerResponse
+import de.nicgeon.couplesapp.review.rememberReviewNew
 import de.nicgeon.couplesapp.streak.rememberStreak
 
 // Die beiden Verteiler-Seiten der Leiste: „Ihr zwei“ (was man gemeinsam tut) und „Erinnerungen“ (Fotos, Zeitleiste, Rückblicke).
@@ -267,7 +268,8 @@ internal fun MemoriesHubPage(looks: HubGroup, onOpen: (HubTarget) -> Unit, modif
  * ihr Stand wäre veraltet). Nur Zustände und Zahlen.
  */
 @Composable
-internal fun rememberHubFacts(viewModel: AppViewModel, token: String, partnerId: String?, partnerName: String): HubFacts {
+internal fun rememberHubFacts(viewModel: AppViewModel, token: String, partner: PartnerResponse?, partnerName: String): HubFacts {
+    val partnerId = partner?.partnerId
     val daily = rememberDailyStatus(viewModel, token)
     val openGames = rememberOpenGames(viewModel, token)
     val pet = rememberHomePet(viewModel, token)
@@ -305,7 +307,7 @@ internal fun rememberHubFacts(viewModel: AppViewModel, token: String, partnerId:
         countdownDays = next?.days,
         points = viewModel.pointsSummary?.balance,
         vouchersToConfirm = vouchers,
-        reviewNew = ReviewTiming.isNew(java.time.LocalDateTime.now(), viewModel.ui.reviewSeenWeek),
+        reviewNew = rememberReviewNew(viewModel, partner),
         adventureWaiting = viewModel.adventureWaiting,
         thanksUnread = viewModel.thanksUnread,
         goodNewsWaiting = viewModel.goodNewsWaiting,
@@ -316,13 +318,13 @@ internal fun rememberHubFacts(viewModel: AppViewModel, token: String, partnerId:
 }
 
 @Composable
-internal fun TogetherScreen(viewModel: AppViewModel, token: String, partnerId: String?, partnerName: String, onOpen: (HubTarget) -> Unit) {
-    val facts = rememberHubFacts(viewModel, token, partnerId, partnerName)
+internal fun TogetherScreen(viewModel: AppViewModel, token: String, partner: PartnerResponse?, partnerName: String, onOpen: (HubTarget) -> Unit) {
+    val facts = rememberHubFacts(viewModel, token, partner, partnerName)
     TogetherPage(togetherGroups(facts), onOpen)
 }
 
 @Composable
-internal fun MemoriesHubScreen(viewModel: AppViewModel, token: String, partnerId: String?, partnerName: String, onOpen: (HubTarget) -> Unit) {
-    val facts = rememberHubFacts(viewModel, token, partnerId, partnerName)
+internal fun MemoriesHubScreen(viewModel: AppViewModel, token: String, partner: PartnerResponse?, partnerName: String, onOpen: (HubTarget) -> Unit) {
+    val facts = rememberHubFacts(viewModel, token, partner, partnerName)
     MemoriesHubPage(memoryLooks(facts), onOpen)
 }

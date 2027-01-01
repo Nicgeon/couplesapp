@@ -227,7 +227,7 @@ fun LivingRoomScreen(
         frameImage = frameImage,
         dailyOpen = dailyOpen,
         dailyRepeat = dailyStatus.repeat,
-        reviewNew = de.nicgeon.couplesapp.review.ReviewTiming.isNew(java.time.LocalDateTime.now(), viewModel.ui.reviewSeenWeek),
+        reviewNew = de.nicgeon.couplesapp.review.rememberReviewNew(viewModel, partner),
         countdown = calendar,
         deco = deco,
         points = points?.balance,

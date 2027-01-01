@@ -29,7 +29,7 @@ class TodayLogicTest {
             thanksUnread = 2, goodNewsWaiting = 1, quarrelWaiting = 1, offlineMinutesLeft = 30
         )
         assertEquals(
-            listOf(TodayKind.OFFLINE, TodayKind.QUARREL, TodayKind.GOOD_NEWS, TodayKind.GAME, TodayKind.DAILY, TodayKind.THANKS, TodayKind.PET, TodayKind.STREAK, TodayKind.REVIEW, TodayKind.WEEK_TALK, TodayKind.ADVENTURE, TodayKind.YEAR_TALK, TodayKind.VOUCHER, TodayKind.COUNTDOWN),
+            listOf(TodayKind.OFFLINE, TodayKind.QUARREL, TodayKind.GOOD_NEWS, TodayKind.REVIEW, TodayKind.GAME, TodayKind.DAILY, TodayKind.THANKS, TodayKind.PET, TodayKind.STREAK, TodayKind.WEEK_TALK, TodayKind.ADVENTURE, TodayKind.YEAR_TALK, TodayKind.VOUCHER, TodayKind.COUNTDOWN),
             kinds(all)
         )
         assertEquals(TodayKind.entries, kinds(all))

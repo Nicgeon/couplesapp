@@ -138,7 +138,7 @@ fun RecapScreen(viewModel: AppViewModel, token: String, week: String?, onClose: 
     LaunchedEffect(week, token) {
         api.reviewWeek(token, week).onSuccess {
             data = it
-            if (viewModel.ui.reviewSeenWeek != it.weekStart) viewModel.updateUi { ui -> ui.copy(reviewSeenWeek = it.weekStart) }
+            viewModel.markReviewOpened(it.weekStart)
         }.onFailure { onDetails() } // ohne Daten gibt es nichts zu erzählen: die Seite zeigt den Fehler
     }
     BackHandler(onBack = onClose)

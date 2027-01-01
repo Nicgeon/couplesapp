@@ -6,7 +6,7 @@ import de.nicgeon.couplesapp.core.i18n.tPlural
 import de.nicgeon.couplesapp.games.GameKind
 
 /** Was die „Heute“-Karte nennen kann. Die Reihenfolge ist die Rangfolge: das Erste, was offen ist, steht auf der Karte, der Rest hinter „+n“. */
-enum class TodayKind { OFFLINE, QUARREL, GOOD_NEWS, GAME, DAILY, THANKS, PET, STREAK, REVIEW, WEEK_TALK, ADVENTURE, YEAR_TALK, VOUCHER, COUNTDOWN }
+enum class TodayKind { OFFLINE, QUARREL, GOOD_NEWS, REVIEW, GAME, DAILY, THANKS, PET, STREAK, WEEK_TALK, ADVENTURE, YEAR_TALK, VOUCHER, COUNTDOWN }
 
 /** Was gerade offen ist, nur als Zustände und Zahlen (nie Inhalte von Antworten, Gutscheinen oder Spielen). */
 data class TodayInput(
@@ -55,6 +55,8 @@ fun todayEntries(input: TodayInput): List<TodayEntry> = buildList {
     input.offlineMinutesLeft?.let { add(TodayEntry(TodayKind.OFFLINE, t(R.string.offline_running_title), tPlural(R.plurals.today_offline_sub, it), 0)) }
     if (input.quarrelWaiting > 0) add(TodayEntry(TodayKind.QUARREL, t(R.string.quarrel_hand_from, name), t(R.string.today_quarrel_sub), -1))
     if (input.goodNewsWaiting > 0) add(TodayEntry(TodayKind.GOOD_NEWS, t(R.string.today_goodnews_title, name), t(R.string.today_goodnews_sub), -1))
+    // Einmal in der Woche und weg, sobald man ihn geöffnet hat: weiter unten ginge er hinter „+n“ unter
+    if (input.reviewNew) add(TodayEntry(TodayKind.REVIEW, t(R.string.today_review_title), t(R.string.today_review_sub), 0))
     val games = input.gameInvites + input.gameTurns
     if (games > 0) {
         val title = if (input.gameInvites > 0) t(R.string.today_game_invite, name) else t(R.string.today_game_turn, name)
@@ -73,7 +75,6 @@ fun todayEntries(input: TodayInput): List<TodayEntry> = buildList {
         "AWAY" -> add(TodayEntry(TodayKind.PET, t(R.string.pet_notice_away_title, pet), t(R.string.today_pet_away_sub), 0))
     }
     if (input.plantWilt in 1..2) add(TodayEntry(TodayKind.STREAK, t(R.string.today_streak_title), t(R.string.today_streak_sub), 0))
-    if (input.reviewNew) add(TodayEntry(TodayKind.REVIEW, t(R.string.today_review_title), t(R.string.today_review_sub), 0))
     if (input.weekTalkWaiting) add(TodayEntry(TodayKind.WEEK_TALK, t(R.string.today_talk_title, name), t(R.string.today_talk_sub), 0))
     if (input.adventureWaiting > 0) add(TodayEntry(TodayKind.ADVENTURE, t(R.string.today_adventure_title, name), t(R.string.today_adventure_sub), 0))
     if (input.yearTalkYears > 0) add(TodayEntry(TodayKind.YEAR_TALK, t(R.string.dreams_talk_invite), tPlural(R.plurals.dreams_talk_invite_sub, input.yearTalkYears), 1))

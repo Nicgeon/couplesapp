@@ -54,11 +54,13 @@ class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = HTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
 push_ok = req("POST", "/push/subscriptions", ben, {"type": "unifiedpush", "target": f"http://127.0.0.1:{srv.server_port}/up", "deviceId": "e2e-drm"})[0] in (200, 201)
-def pushes(n=1):
+def pushes(n=1, action=None):
+    """Wartet auf n Meldungen; mit [action] nur auf diese: Eine verspätete stille Meldung davor (changed) darf das Warten nicht beenden."""
+    hit = lambda: [x for x in map(json.loads, list(got)) if action is None or x.get("action") == action]
     for _ in range(40):
-        if len(got) >= n: break
+        if len(hit()) >= n: break
         time.sleep(0.25)
-    out = [json.loads(x) for x in got]; got.clear(); return out
+    out = hit(); got.clear(); return out
 
 # --- Zugriff ---
 chk("ohne Token 401", req("GET", "/dreams")[0] == 401 and req("GET", "/goals")[0] == 401)
@@ -111,7 +113,7 @@ s, o = req("POST", f"/dreams/{did}/lived", anna, {"date": str(today), "photoId":
 d = [x for x in o["dreams"] if x["id"] == did][0] if s == 200 else {}
 chk("erlebt mit Tag und Foto", s == 200 and d.get("status") == "lived" and d.get("livedOn") == str(today) and d.get("photoId") == photo, o)
 if push_ok:
-    p = [x for x in pushes() if x.get("action") == "lived"]
+    p = pushes(action="lived")
     chk("Ben bekommt „erlebt“ ohne den Traum", len(p) == 1 and "Nordlichter" not in json.dumps(p), p)
 chk("erlebt: nicht mehr planbar 409", req("POST", f"/dreams/{did}/plan", anna, {"date": plan})[0] == 409)
 mo = req("GET", "/moments", ben)[1]
@@ -159,10 +161,10 @@ got.clear()
 s2, _ = req("POST", "/push/subscriptions", anna, {"type": "unifiedpush", "target": f"http://127.0.0.1:{srv.server_port}/up", "deviceId": "e2e-drm-a"})
 if push_ok and s2 in (200, 201):
     req("POST", f"/goals/{gid}/cheer", ben, {"kind": "proud"})
-    p = [x for x in pushes() if x.get("action") == "cheer"]
+    p = pushes(action="cheer")
     chk("Anfeuern: Meldung mit der festen Art, ohne das Ziel", len(p) == 1 and p[0].get("cheer") == "proud" and "Halbmarathon" not in json.dumps(p), p)
     req("POST", f"/goals/{gid}/done", anna)
-    p = [x for x in pushes() if x.get("action") == "goal_done"]
+    p = pushes(action="goal_done")
     chk("Ziel geschafft: Meldung ohne Text", len(p) == 1 and "Halbmarathon" not in json.dumps(p), p)
 
 # --- Jahresgespräch: außerhalb des Fensters 409 ---

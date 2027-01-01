@@ -5,6 +5,7 @@ import android.app.Application
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.Looper
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -73,13 +74,13 @@ class NotifTapTest {
         lateinit var vm: AppViewModel
         scenario.onActivity { vm = ViewModelProvider(it)[AppViewModel::class.java] }
         // Erst wenn die gespeicherte (leere) Sitzung geladen ist, sonst überschreibt sie die Anmeldung des Tests
-        rule.waitUntil(10_000) { !vm.isRestoringSession }
+        await { !vm.isRestoringSession }
         scenario.onActivity {
             set(vm, "serverUrl", "http://127.0.0.1:${server.address.port}"); set(vm, "petOnboardingShown", true); set(vm, "navHintSeen", true); set(vm, "token", "t")
         }
         waitFor("Ihr zwei")
         // Der erste Abruf ist durch, ohne Einladung: Was danach kommt, weiß die Startseite nur über einen neuen
-        rule.waitUntil(10_000) { asked > 0 }
+        await { asked > 0 }
     }
 
     @After fun close() { scenario.close(); server.stop(0) }
@@ -88,9 +89,12 @@ class NotifTapTest {
     private fun set(vm: AppViewModel, name: String, value: Any) =
         (AppViewModel::class.java.getDeclaredField("$name\$delegate").apply { isAccessible = true }.get(vm) as MutableState<Any?>).let { it.value = value }
 
+    /** Arbeitet beim Warten auch ab, was Hintergrundarbeiten dem Hauptthread geschickt haben (die Startseite läuft noch nicht oder steht gerade still). */
+    private fun await(condition: () -> Boolean) = rule.waitUntil(20_000) { shadowOf(Looper.getMainLooper()).idle(); condition() }
+
     private fun waitFor(text: String) {
         fun shown() = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
-        runCatching { rule.waitUntil(8_000) { shown() } }
+        runCatching { await { shown() } }
         assertTrue("„$text“ fehlt, zu sehen ist: " + rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes()
             .map { n -> n.config[SemanticsProperties.Text].joinToString() }, shown())
     }

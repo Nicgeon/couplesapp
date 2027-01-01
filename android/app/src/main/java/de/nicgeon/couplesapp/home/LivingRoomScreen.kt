@@ -684,11 +684,11 @@ private fun rememberFramePhoto(viewModel: AppViewModel, token: String): androidx
 /** Stand der heutigen Frage des Tages: wartet sie auf meine Antwort, und ist sie eine Frage von damals? */
 internal data class DailyStatus(val open: Boolean = false, val repeat: Boolean = false)
 
-/** Holt den Stand der heutigen Frage bei jedem Betreten der Startseite neu. */
+/** Holt den Stand der heutigen Frage bei jedem Betreten der Startseite und bei jeder Rückkehr in die App neu. */
 @androidx.compose.runtime.Composable
 internal fun rememberDailyStatus(viewModel: AppViewModel, token: String): DailyStatus {
     var status by remember { mutableStateOf(DailyStatus()) }
-    LaunchedEffect(token) {
+    LaunchedEffect(token, de.nicgeon.couplesapp.core.ui.rememberResumes()) {
         viewModel.apiClient.dailyQuestion(token).onSuccess { status = DailyStatus(it.myAnswer == null, it.repeat != null) }
     }
     return status

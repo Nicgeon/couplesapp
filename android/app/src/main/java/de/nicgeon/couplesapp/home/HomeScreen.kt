@@ -1,5 +1,6 @@
 package de.nicgeon.couplesapp.home
 
+import de.nicgeon.couplesapp.pairing.pairedOn
 import de.nicgeon.couplesapp.pairing.shownName
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -127,8 +128,8 @@ fun HomeScreen(viewModel: AppViewModel) {
             de.nicgeon.couplesapp.widget.WidgetTarget.OFFLINE -> TAB_OFFLINE
             else -> TAB_START
         })
-        // Wie der Vogel auf dem Bilderrahmen: die Story der Woche, die gerade bereitliegt
-        if (target == de.nicgeon.couplesapp.widget.WidgetTarget.REVIEW) recapWeek = de.nicgeon.couplesapp.review.ReviewTiming.badgeWeek(java.time.LocalDateTime.now())?.toString()
+        // Die Meldung gilt dem zuletzt fertigen Rückblick, auch wenn man sie erst Tage später antippt
+        if (target == de.nicgeon.couplesapp.widget.WidgetTarget.REVIEW) recapWeek = de.nicgeon.couplesapp.review.ReviewTiming.readyWeek(java.time.LocalDateTime.now()).toString()
         when (target) {
             de.nicgeon.couplesapp.widget.WidgetTarget.MOOD -> viewModel.requestMoodPickerOpen()
             de.nicgeon.couplesapp.widget.WidgetTarget.STREAK -> viewModel.requestStreakSheet()
@@ -250,11 +251,11 @@ fun HomeScreen(viewModel: AppViewModel) {
                     onOpenPoints = { go(TAB_POINTS) },
                     onOpenMoodHistory = { go(TAB_MOOD_HISTORY) },
                     onOpenGames = { go(TAB_GAMES) },
-                    onOpenReview = { recapWeek = de.nicgeon.couplesapp.review.ReviewTiming.badgeWeek(java.time.LocalDateTime.now())?.toString(); go(TAB_RECAP) }
+                    onOpenReview = { recapWeek = de.nicgeon.couplesapp.review.ReviewTiming.openWeek(java.time.LocalDateTime.now(), viewModel.ui.reviewSeenWeek, touchPartnerInfo?.pairedOn())?.toString(); go(TAB_RECAP) }
                 )
                 TAB_REVIEW -> viewModel.token?.let { token ->
-                    // Liegt ein Rückblick bereit (Sonntagabend/Montag), öffnet er genau diese Woche, sonst die laufende
-                    val week = de.nicgeon.couplesapp.review.ReviewTiming.badgeWeek(java.time.LocalDateTime.now())?.toString()
+                    // Liegt ein neuer Rückblick bereit, öffnet er genau diese Woche, sonst die laufende
+                    val week = de.nicgeon.couplesapp.review.ReviewTiming.openWeek(java.time.LocalDateTime.now(), viewModel.ui.reviewSeenWeek, touchPartnerInfo?.pairedOn())?.toString()
                     de.nicgeon.couplesapp.review.ReviewScreen(
                         viewModel = viewModel, token = token, initialWeek = recapWeek ?: week, onBack = back,
                         onStory = { w -> recapWeek = w; child(TAB_RECAP) },
@@ -316,10 +317,10 @@ fun HomeScreen(viewModel: AppViewModel) {
                 TAB_VOUCHERS -> VoucherScreen(viewModel = viewModel)
                 TAB_ACCOUNT -> AccountScreen(viewModel = viewModel)
                 TAB_TOGETHER -> viewModel.token?.let { token ->
-                    TogetherScreen(viewModel, token, touchPartnerInfo?.partnerId, touchPartnerName, onOpen = { openFromHub(TAB_TOGETHER, it) })
+                    TogetherScreen(viewModel, token, touchPartnerInfo, touchPartnerName, onOpen = { openFromHub(TAB_TOGETHER, it) })
                 }
                 TAB_MEMORY_HUB -> viewModel.token?.let { token ->
-                    MemoriesHubScreen(viewModel, token, touchPartnerInfo?.partnerId, touchPartnerName, onOpen = { openFromHub(TAB_MEMORY_HUB, it) })
+                    MemoriesHubScreen(viewModel, token, touchPartnerInfo, touchPartnerName, onOpen = { openFromHub(TAB_MEMORY_HUB, it) })
                 }
             }
         }

@@ -22,3 +22,7 @@ fun cleanNickname(raw: String): String {
     if (cleaned.codePointCount(0, cleaned.length) <= NICKNAME_MAX) return cleaned
     return cleaned.substring(0, cleaned.offsetByCodePoints(0, NICKNAME_MAX)).trimEnd()
 }
+
+/** Der Tag, seit dem ihr verbunden seid, nach der Uhr dieses Geräts; null, wenn der Zeitpunkt unlesbar ist. */
+fun PartnerResponse.pairedOn(): java.time.LocalDate? =
+    runCatching { java.time.Instant.parse(pairedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }.getOrNull()

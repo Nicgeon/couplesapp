@@ -51,6 +51,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -83,6 +84,7 @@ import de.nicgeon.couplesapp.core.network.PhotoItem
 import de.nicgeon.couplesapp.core.network.PhotoSourceInfo
 import de.nicgeon.couplesapp.core.network.userMessage
 import de.nicgeon.couplesapp.core.session.AppViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
@@ -114,8 +116,9 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val items = remember { mutableStateListOf<PhotoItem>() }
-    var hasMore by remember { mutableStateOf(false) }
+    val pages = remember(token) { PhotoPages { before -> api.photos(token, before) } }
+    val items = pages.items
+    val hasMore = pages.hasMore
     // Neben den Fotos: beantwortete Fragen, Meilensteine und Haustier-Ereignisse
     val moments = remember { mutableStateListOf<MomentItem>() }
     var momentsMore by remember { mutableStateOf(false) }
@@ -147,9 +150,7 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
         loading = true
         problem = ""
         api.photoSource(token).onSuccess { source = it }
-        api.photos(token).onSuccess {
-            items.clear(); items.addAll(it.items); hasMore = it.hasMore
-        }.onFailure { problem = it.userMessage() }
+        pages.reload().onFailure { problem = it.userMessage() }
         // Die Momente sind eine Beigabe: scheitern sie, bleibt die Zeitleiste mit den Fotos
         api.moments(token).onSuccess { moments.clear(); moments.addAll(it.items); momentsMore = it.hasMore }
         loading = false
@@ -241,7 +242,7 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
                     modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    if (filter == TimelineFilter.ALL || filter == TimelineFilter.PHOTOS) item(key = "info") { InfoRow(items.size, hasMore, source) }
+                    if (filter == TimelineFilter.ALL || filter == TimelineFilter.PHOTOS) item(key = "info") { InfoRow(items.size, pages.count, source) }
                     if (entries.isEmpty() && !loading && filter != TimelineFilter.ALL) item(key = "empty") {
                         Text(
                             t(when (filter) { TimelineFilter.QUESTIONS -> R.string.memories_questions_empty; TimelineFilter.MILESTONES -> R.string.memories_milestones_empty; TimelineFilter.GAMES -> R.string.memories_games_empty; else -> R.string.memories_photos_label }),
@@ -273,7 +274,7 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
                         TextButton(
                             onClick = {
                                 scope.launch {
-                                    if (hasMore) api.photos(token, before = items.lastOrNull()?.takenAt).onSuccess { items.addAll(it.items); hasMore = it.hasMore }
+                                    if (hasMore) pages.loadMore().onFailure { problem = it.userMessage() }
                                     if (momentsMore) api.moments(token, before = moments.lastOrNull()?.day).onSuccess { moments.addAll(it.items); momentsMore = it.hasMore }
                                 }
                             },
@@ -314,7 +315,7 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
         val index = items.indexOfFirst { it.id == id }
         if (index >= 0) {
             PhotoViewer(
-                viewModel = viewModel, token = token, items = items, startIndex = index, source = source, partnerName = partnerName,
+                viewModel = viewModel, token = token, pages = pages, startIndex = index, source = source, partnerName = partnerName,
                 onClose = { viewerId = null },
                 onChanged = { reload++ }
             )
@@ -331,11 +332,11 @@ fun MemoriesScreen(viewModel: AppViewModel, token: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun InfoRow(count: Int, hasMore: Boolean, source: PhotoSourceInfo?) {
+private fun InfoRow(loaded: Int, count: Int?, source: PhotoSourceInfo?) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 6.dp)) {
         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
             Text(
-                (if (hasMore) "$count+ " else "$count ") + t(R.string.memories_photos_label),
+                (if (count == null) "$loaded+ " else "$count ") + t(R.string.memories_photos_label),
                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
             )
@@ -381,12 +382,18 @@ private fun EmptyState(canAdd: Boolean, source: PhotoSourceInfo?, onAdd: () -> U
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PhotoViewer(
-    viewModel: AppViewModel, token: String, items: List<PhotoItem>, startIndex: Int, source: PhotoSourceInfo?, partnerName: String,
+    viewModel: AppViewModel, token: String, pages: PhotoPages, startIndex: Int, source: PhotoSourceInfo?, partnerName: String,
     onClose: () -> Unit, onChanged: () -> Unit
 ) {
     val api = viewModel.apiClient
     val scope = rememberCoroutineScope()
+    val items = pages.items
     val pager = rememberPagerState(initialPage = startIndex) { items.size }
+    // Beim Wischen in die Vergangenheit rechtzeitig die nächste Seite holen; ohne Netz nach einer Pause noch einmal, solange man am Ende steht
+    val nearEnd by remember(pages) { derivedStateOf { pages.hasMore && pager.currentPage >= items.size - PhotoPages.AHEAD } }
+    LaunchedEffect(pages, nearEnd, items.size) {
+        while (nearEnd && pages.loadMore().isFailure) delay(3_000)
+    }
     var confirmDelete by remember { mutableStateOf(false) }
     var editCaption by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
@@ -401,7 +408,7 @@ private fun PhotoViewer(
             val current = items.getOrNull(pager.currentPage)
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 36.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t(R.string.common_zurueck), tint = Color(0xFFF1ECFF)) }
-                Text(t(R.string.memories_position, pager.currentPage + 1, items.size), color = Color(0xFFB9AEDB), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                Text(pages.count.let { all -> if (all == null) "${pager.currentPage + 1}" else t(R.string.memories_position, pager.currentPage + 1, all) }, color = Color(0xFFB9AEDB), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
                 Spacer(Modifier.width(48.dp))
             }
             if (current != null) Column(

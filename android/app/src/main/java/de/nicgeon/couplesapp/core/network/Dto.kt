@@ -281,7 +281,11 @@ data class MoodHistoryResponse(
 data class MomentsResponse(val items: List<MomentItem> = emptyList(), val hasMore: Boolean = false)
 
 @Serializable
-data class PhotoListResponse(val items: List<PhotoItem> = emptyList(), val hasMore: Boolean = false)
+data class PhotoListResponse(
+    val items: List<PhotoItem> = emptyList(), val hasMore: Boolean = false,
+    /** Alle Fotos der Quelle; ältere Server nennen die Zahl nicht */
+    val total: Int? = null
+)
 
 @Serializable
 data class PhotoSourceInfo(

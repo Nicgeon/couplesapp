@@ -2,7 +2,7 @@
 # Läuft
 #  - als erster Schritt jedes Releases (release.yml ruft diese Datei mit release: true auf),
 #  - von Hand: auf GitHub unter Actions > CI > „Run workflow“ (Zweig wählbar, z. B. der eines Dependabot-Vorschlags),
-#  - bei Push auf main und bei Pull-Requests, aber nur in einem öffentlichen Repository (dort sind die Actions-Minuten frei);
+#  - bei Push auf main und stable/* (Hotfixes) und bei Pull-Requests, aber nur in einem öffentlichen Repository (dort sind die Actions-Minuten frei);
 #    in einem privaten werden die Jobs übersprungen. Reine Doku-Änderungen lösen nichts aus.
 # Vor einem Push also lokal prüfen (siehe CLAUDE.md, Abschnitt Befehle).
 # Gehärtet: Aktionen sind auf Commit-SHAs festgenagelt (die Versionsangabe dahinter nennt den Stand; Dependabot hebt beides gemeinsam an),
@@ -19,7 +19,7 @@ on:
         type: boolean
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, "stable/**"]
     paths-ignore: ["**.md", "docs/**", "branding/**", "licenses/**", "website/**", ".github/workflows/pages.yml"]
   pull_request:
     paths-ignore: ["**.md", "docs/**", "branding/**", "licenses/**", "website/**", ".github/workflows/pages.yml"]
@@ -56,6 +56,15 @@ jobs:
             android/app/build/reports/tests/testDebugUnitTest
           if-no-files-found: ignore
           retention-days: 7
+
+  scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Regeln der Release-Kanäle
+        run: python3 scripts/test_release_plan.py
 
   backend:
     if: ${{ inputs.release || github.event_name == 'workflow_dispatch' || !github.event.repository.private }}

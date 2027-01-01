@@ -54,11 +54,24 @@ Die Art ergibt sich allein aus dem Anhang `-beta.N`. Der Normalfall während der
 ## Eine Version veröffentlichen
 
 1. Auf GitHub: **Actions > Release > Run workflow**, Version eintragen (z. B. `1.1.0-beta.1` für eine Vorversion oder `1.1.0` für eine stabile), starten. Ein gepushter Tag `v1.1.0-beta.1` oder `v1.1.0` geht genauso.
-2. Danach baut der Job `docker` das Backend-Image für amd64 und arm64 und legt es unter **Packages** ab: `ghcr.io/nicgeon/couplesapp-backend:<version>`, dazu die Kanäle: ein Pre-Release bewegt `:beta`, ein volles Release `:latest` **und** `:beta` (so bleibt der Beta-Kanal nie hinter dem stabilen zurück; Server-Seite: [Betrieb](../hosting/betrieb.md)). Das Image ist öffentlich.
+2. Danach baut der Job `docker` das Backend-Image für amd64 und arm64 und legt es unter **Packages** ab: `ghcr.io/nicgeon/couplesapp-backend:<version>`, dazu die Kanäle: `:latest` zeigt immer auf die höchste stabile Version, `:beta` auf die höchste Version überhaupt (`scripts/release_plan.py`; so bleibt der Beta-Kanal nie hinter dem stabilen zurück, und ein Hotfix der stabilen Version wirft ihn nicht zurück; Server-Seite: [Betrieb](../hosting/betrieb.md)). Das Image ist öffentlich.
 3. Nach etwa zehn Minuten steht unter **Releases**: `CouplesApp-1.0.0.apk` und die Prüfsumme `….apk.sha256`. Die `mapping.txt` von R8 (übersetzt Absturzberichte zurück) wird bewusst **nicht** veröffentlicht; wer Absturzberichte lesen will, baut dieselbe Version lokal (`./gradlew :app:assembleRelease -PversionName=1.0.0`) und nimmt `app/build/outputs/mapping/release/mapping.txt`.
 4. Die APK auf dem Gerät installieren und kurz prüfen (Anmelden, Stimmung, Meldung, Widget).
 
-Die Versionsnummer muss bei jeder Veröffentlichung **steigen** (1.0.0, 1.0.1, 1.1.0 …), sonst lässt sich die App nicht über die alte installieren. War eine Version fehlerhaft: das Release und den Tag `v1.0.0` auf GitHub löschen, den Fehler beheben und mit einer **neuen** Nummer wiederholen. (Alternativ löst auch ein gepushter Tag `v1.0.0` den Ablauf aus.)
+## Hotfix der stabilen Version
+
+Fehler, die auch die stabile Version betreffen, kommen sofort auf beide Kanäle; Neues und größere Änderungen gehen nur in die Vorversion. Ein Hotfix heißt wie jede Fehlerbehebung nach Semantic Versioning: nach `1.0.0` kommt `1.0.1`, ohne eigenen Anhang (installierte Apps erkennen nur `X.Y.Z` und `X.Y.Z-beta.N` und böten eine Version mit anderem Anhang nicht an). Auf GitHub trägt das Release den Zusatz „(Hotfix)“.
+
+Die stabile Version hat dafür einen eigenen Zweig `stable/X.Y` (zum Beispiel `stable/1.0`), der beim Tag `vX.Y.0` beginnt und nur Fehlerbehebungen bekommt.
+
+1. Den Fehler auf `main` beheben, prüfen, pushen und als nächste Vorversion veröffentlichen (Run workflow auf `main`, z. B. `1.1.0-beta.9`).
+2. Den Commit auf den Zweig übernehmen: `git switch stable/1.0`, `git cherry-pick -x <Commit>`. Nur Korrekturen, die ohne das Neue auf `main` auskommen.
+3. Dort alles prüfen, pushen und warten, bis die CI des Zweigs grün ist.
+4. **Actions > Release > Run workflow**, bei „Use workflow from“ den Zweig `stable/1.0` wählen, Version `1.0.1`. Das Release wird „Latest“, `:latest` rückt nach, `:beta` bleibt auf der neueren Vorversion.
+
+Der Workflow läuft in der Fassung des gewählten Zweigs: Änderungen an `release.yml` oder `scripts/release_plan.py` gehören deshalb auch auf den stabilen Zweig. Erscheint die nächste stabile Version (`1.1.0`), beginnt mit dem ersten Hotfix ein neuer Zweig `stable/1.1`.
+
+Die Versionsnummer muss bei jeder Veröffentlichung innerhalb ihres Kanals **steigen** (1.0.0, 1.0.1, 1.1.0 …), sonst lässt sich die App nicht über die alte installieren. War eine Version fehlerhaft: das Release und den Tag `v1.0.0` auf GitHub löschen, den Fehler beheben und mit einer **neuen** Nummer wiederholen. (Alternativ löst auch ein gepushter Tag `v1.0.0` den Ablauf aus.)
 
 ## Vor einer stabilen Version
 

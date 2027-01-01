@@ -6,7 +6,8 @@
 # Gehärtet: Aktionen sind auf Commit-SHAs festgenagelt, Schreibrechte hat nur der Job „app“, kein gespeichertes Git-Token im Arbeitsverzeichnis.
 # Die Secrets (Schlüssel, Firebase-Konfiguration) werden nur in den Schritten gelesen, die sie brauchen.
 # Nach dem Release baut der Job „docker“ das Backend-Image (amd64 und arm64) und legt es in die GitHub Container Registry:
-# ghcr.io/nicgeon/couplesapp-backend:<version> und dazu :latest (Release) oder :beta (Pre-Release). Die APK des Releases liegt mit im Image (/app/app-dist):
+# ghcr.io/nicgeon/couplesapp-backend:<version> und dazu die Kanäle :latest und :beta, die nie zurückgehen (scripts/release_plan.py): Ein Hotfix 1.0.1 vom
+# Zweig stable/1.0 (Run workflow mit diesem Zweig) bewegt nur :latest, solange es schon 1.1.0-beta.N gibt. Die APK des Releases liegt mit im Image (/app/app-dist):
 # Der Server bietet sie der App zur Aktualisierung an, die App bekommt so nie eine Version, die neuer ist als ihr Server.
 name: Release
 
@@ -14,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version: 1.2.0 (stabil) oder 1.2.0-beta.1 (Vorversion, wird Pre-Release); Tag v<Version>"
+        description: "Version: 1.2.0 (stabil), 1.2.1 (Hotfix, vom Zweig stable/1.2) oder 1.3.0-beta.1 (Vorversion, wird Pre-Release); Tag v<Version>"
         required: true
         type: string
   push:
@@ -55,6 +56,12 @@ jobs:
           case "$VERSION" in *-beta.*) PRERELEASE=true ;; *) PRERELEASE=false ;; esac
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "PRERELEASE=$PRERELEASE" >> "$GITHUB_ENV"
+          # Eine stabile Version mit letzter Stelle über 0 ist ein Hotfix und heißt auf GitHub auch so
+          case "$VERSION" in *-beta.*|*.0) HOTFIX=false; TITLE="v$VERSION" ;; *) HOTFIX=true; TITLE="v$VERSION (Hotfix)" ;; esac
+          echo "HOTFIX=$HOTFIX" >> "$GITHUB_ENV"
+          echo "TITLE=$TITLE" >> "$GITHUB_ENV"
+          # CHANNELS und LATEST: welche Kanäle diese Version bewegt (nie zurück)
+          git tag --list 'v*' | python3 scripts/release_plan.py channels "$VERSION" | tee -a "$GITHUB_ENV"
       - name: Schlüssel und Firebase-Konfiguration bereitstellen
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -86,18 +93,14 @@ jobs:
           REPO: ${{ github.repository }}
           OWNER: ${{ github.repository_owner }}
         run: |
-          if [ "$PRERELEASE" = "true" ]; then
-            # Vorversionen sortieren vor der stabilen derselben Nummer (v1.1.0-beta.2 < v1.1.0)
-            PREV=$(git -c versionsort.suffix=-beta tag --list 'v*' --sort=-v:refname | grep -vx "v$VERSION" | head -1)
-            CHANNEL=beta
-          else
-            PREV=$(gh api "repos/$REPO/releases?per_page=100" --jq '[.[] | select(.prerelease == false and .draft == false)][0].tag_name // empty')
-            CHANNEL=latest
-          fi
+          # Nur Tags, die in diesem Zweig liegen: main und stable/* haben je ihre eigene Reihe
+          PREV=$(git tag --merged HEAD --list 'v*' | python3 scripts/release_plan.py prev "$VERSION")
           IMAGE="ghcr.io/$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')/couplesapp-backend"
           {
             if [ "$PRERELEASE" = "true" ]; then
               echo "**Vorversion** zum Testen und für die Entwicklung. Sie kann Fehler haben; für den Alltag die neueste stabile Version nehmen."
+            elif [ "$HOTFIX" = "true" ]; then
+              echo "**Hotfix:** stabile Version für alle, nur mit Fehlerbehebungen."
             else
               echo "**Stabile Version** für alle."
             fi
@@ -114,17 +117,20 @@ jobs:
             echo "### Installieren"
             echo
             echo "- **App:** \`CouplesApp-$VERSION.apk\` laden und über die alte installieren (gleicher Schlüssel, du bleibst angemeldet). Die Prüfsumme steht in \`CouplesApp-$VERSION.apk.sha256\`."
-            echo "- **Server:** Image \`$IMAGE:$VERSION\` (Kanal \`$CHANNEL\`), dann \`docker compose pull && docker compose up -d\`. Erst den Server aktualisieren, dann die App."
+            echo "- **Server:** Image \`$IMAGE:$VERSION\`${CHANNELS:+ (Kanal ${CHANNELS// / und })}, dann \`docker compose pull && docker compose up -d\`. Erst den Server aktualisieren, dann die App."
+            if [ -n "$PREV" ]; then echo; echo "**Alle Änderungen:** https://github.com/$REPO/compare/$PREV...v$VERSION"; fi
           } > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md"
       - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: v${{ env.VERSION }}
+          name: ${{ env.TITLE }}
           target_commitish: ${{ github.sha }}
           files: dist/*
           body_path: ${{ runner.temp }}/notes.md
-          generate_release_notes: true
           prerelease: ${{ env.PRERELEASE == 'true' }}
+          # „Latest“ auf GitHub ist immer die höchste stabile Version, nicht die zuletzt gebaute
+          make_latest: ${{ env.LATEST }}
           fail_on_unmatched_files: true
 
   # Das Backend als Docker-Image in der GitHub Container Registry (nur nach erfolgreichem Release, Schreibrecht nur für Pakete)
@@ -137,7 +143,7 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: { persist-credentials: false, fetch-depth: 0 }
       - name: Version und Tags bestimmen
         env:
           INPUT_VERSION: ${{ inputs.version }}
@@ -146,15 +152,14 @@ jobs:
           VERSION="${INPUT_VERSION:-${GITHUB_REF_NAME#v}}"
           VERSION="${VERSION#v}"
           if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}(-beta\.[1-9][0-9]?)?$'; then echo "::error::Ungültige Version '$VERSION'"; exit 1; fi
-          case "$VERSION" in *-beta.*) PRERELEASE=true ;; *) PRERELEASE=false ;; esac
           IMAGE="ghcr.io/$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')/couplesapp-backend"
-          # Eine Vorversion bewegt nur :beta. Ein volles Release bewegt :latest UND :beta, damit der Beta-Kanal nie hinter dem stabilen zurückfällt
-          # (Beta ist immer der neueste Stand zum Testen, also mindestens so neu wie das volle Release).
-          if [ "$PRERELEASE" = "true" ]; then CHANNELS="beta"; else CHANNELS="latest beta"; fi
+          # `latest` folgt der höchsten stabilen Version, `beta` der höchsten überhaupt; kein Kanal geht zurück (Regeln und Tests: scripts/release_plan.py)
+          PLAN=$(git tag --list 'v*' | python3 scripts/release_plan.py channels "$VERSION")
+          CHANNELS=$(echo "$PLAN" | sed -n 's/^CHANNELS=//p')
           TAGS="$IMAGE:$VERSION"; for c in $CHANNELS; do TAGS="$TAGS,$IMAGE:$c"; done
           echo "TAGS=$TAGS" >> "$GITHUB_ENV"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "Image: $IMAGE, Tags: $VERSION und $CHANNELS"
+          echo "Image: $IMAGE, Tags: $VERSION, Kanäle: ${CHANNELS:-keine}"
       - name: APK des Releases für die Aktualisierung in der App holen
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

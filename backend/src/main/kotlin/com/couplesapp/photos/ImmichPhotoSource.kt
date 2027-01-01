@@ -197,6 +197,8 @@ class ImmichPhotoSource(private val coupleId: UUID, private val client: ImmichCl
     override fun list(before: Instant?, limit: Int): List<PhotoItem> =
         items().filter { before == null || Instant.parse(it.takenAt).isBefore(before) }.take(limit)
 
+    override fun count(): Int = items().size
+
     override fun content(id: String, thumb: Boolean): PhotoContent? =
         if (!ImmichClient.isValidId(id)) null else client.thumbnail(id, preview = !thumb)
 

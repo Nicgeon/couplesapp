@@ -14,7 +14,7 @@ import com.couplesapp.photos.OwnPhotoSource
 import com.couplesapp.photos.PatchPhotoRequest
 import com.couplesapp.photos.PhotoCrypto
 import com.couplesapp.photos.PhotoFiles
-import com.couplesapp.photos.PhotoListResponse
+import com.couplesapp.photos.page
 import com.couplesapp.photos.PhotoSource
 import com.couplesapp.photos.PhotoSourceProposalDto
 import com.couplesapp.photos.PhotoSourceResponse
@@ -281,8 +281,7 @@ fun Route.photoRoutes() {
             val limit = (call.request.queryParameters["limit"]?.toIntOrNull() ?: 60).coerceIn(1, 100)
             val before = call.request.queryParameters["before"]?.let { runCatching { Instant.parse(it) }.getOrNull() }
             try {
-                val items = resolved.source.list(before, limit + 1)
-                call.respond(PhotoListResponse(items.take(limit), items.size > limit))
+                call.respond(resolved.source.page(before, limit))
             } catch (e: SourceUnavailableException) {
                 call.respondSourceProblem(e)
             }

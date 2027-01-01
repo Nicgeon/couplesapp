@@ -16,8 +16,9 @@ data class PhotoItem(
     val duplicate: Boolean = false
 )
 
+/** [total] = alle Fotos der Quelle, nicht nur die dieser Seite. */
 @Serializable
-data class PhotoListResponse(val items: List<PhotoItem>, val hasMore: Boolean)
+data class PhotoListResponse(val items: List<PhotoItem>, val hasMore: Boolean, val total: Int? = null)
 
 @Serializable
 data class PhotoSourceResponse(
@@ -84,10 +85,25 @@ interface PhotoSource {
     val type: String
     val canUpload: Boolean
     fun list(before: java.time.Instant?, limit: Int): List<PhotoItem>
+    /** Wie viele Fotos es insgesamt gibt. */
+    fun count(): Int
     fun content(id: String, thumb: Boolean): PhotoContent?
     fun add(bytes: ByteArray, caption: String?, takenAt: java.time.Instant?): PhotoItem
     fun remove(id: String): Boolean
     fun setCaption(id: String, caption: String?): Boolean
     /** Ein zufälliges Foto, z. B. für den Bilderrahmen im Wohnzimmer. */
     fun random(): PhotoItem? = list(null, 200).randomOrNull()
+}
+
+private const val SAME_TIME_MAX = 50
+
+/**
+ * Eine Seite der Zeitleiste. Weiterblättern geht über den Zeitpunkt des letzten Fotos (`before`): Haben mehrere Fotos genau dieselbe Zeit (Serienaufnahmen),
+ * kommen sie alle auf dieselbe Seite, sonst fehlten die übrigen für immer. Eine Seite kann deshalb etwas länger sein als [limit].
+ */
+fun PhotoSource.page(before: java.time.Instant?, limit: Int): PhotoListResponse {
+    val items = list(before, limit + SAME_TIME_MAX + 1)
+    var end = minOf(limit, items.size)
+    while (end in 1 until items.size && items[end].takenAt == items[end - 1].takenAt) end++
+    return PhotoListResponse(items.take(end), items.size > end, count())
 }

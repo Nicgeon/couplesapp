@@ -110,6 +110,8 @@ class OwnPhotoSource(private val coupleId: UUID, private val viewerId: UUID) : P
         query.orderBy(sortKey to SortOrder.DESC).limit(limit).map { it.toItem() }
     }
 
+    override fun count(): Int = transaction { Photos.select { Photos.coupleId eq coupleId }.count().toInt() }
+
     override fun random(): PhotoItem? = transaction {
         Photos.select { Photos.coupleId eq coupleId }.orderBy(org.jetbrains.exposed.sql.Random()).limit(1).firstOrNull()?.toItem()
     }

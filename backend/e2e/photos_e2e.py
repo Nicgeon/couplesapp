@@ -2,7 +2,7 @@
 """Fotoquelle gegen ein laufendes Backend: BASE_URL=http://localhost:8080 python3 e2e/photos_e2e.py (legt Wegwerf-Konten an).
 Prüft den Ablauf „einer füllt aus, der andere nimmt an“ mit einem kleinen Fake-Immich im Prozess. Das Backend braucht IMMICH_ALLOW_HTTP=1 und
 IMMICH_ALLOW_PRIVATE=1 (nur für Tests, siehe CI), für die Meldungen außerdem PUSH_ALLOW_HTTP=1 und PUSH_ALLOW_PRIVATE=1."""
-import json, os, threading, time, urllib.error, urllib.request, uuid
+import json, os, struct, threading, time, urllib.error, urllib.request, uuid, zlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 BASE = os.environ.get("BASE_URL", "http://localhost:8080").rstrip("/")
@@ -154,6 +154,30 @@ req("PUT", "/photos/source", a, {"type": "immich", "url": URL, "apiKey": SECRET,
 _, sc = req("GET", "/photos/source", c)
 chk("Anderes Paar sieht keinen Vorschlag", sc.get("proposal") is None and sc["type"] == "own", sc)
 chk("Anderes Paar kann nichts annehmen", req("POST", "/photos/source/accept", d)[0] == 404)
+
+# --- Blättern: Gesamtzahl auf jeder Seite, und Fotos mit genau derselben Zeit gehen zwischen zwei Seiten nicht verloren ---
+def png(seed):
+    raw = b"".join(b"\x00" + bytes([(x * seed) % 256 for x in range(3 * 16)]) for _ in range(12))
+    ch = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+    return b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack(">IIBBBBB", 16, 12, 8, 2, 0, 0, 0)) + ch(b"IDAT", zlib.compress(raw)) + ch(b"IEND", b"")
+def upload(t, seed, taken):
+    bd = "----ph" + uuid.uuid4().hex
+    body = (f'--{bd}\r\nContent-Disposition: form-data; name="takenAt"\r\n\r\n{taken}\r\n'
+            f'--{bd}\r\nContent-Disposition: form-data; name="file"; filename="a.png"\r\nContent-Type: image/png\r\n\r\n').encode() + png(seed) + f"\r\n--{bd}--\r\n".encode()
+    r = urllib.request.Request(BASE + "/photos", data=body, method="POST", headers={"Authorization": "Bearer " + t, "Content-Type": f"multipart/form-data; boundary={bd}"})
+    with urllib.request.urlopen(r, timeout=30) as x: return json.loads(x.read())["id"]
+TIMES = ["2026-05-05T10:00:00Z", "2026-05-04T10:00:00Z", "2026-05-04T10:00:00Z", "2026-05-04T10:00:00Z", "2026-05-03T10:00:00Z", "2026-05-02T10:00:00Z"]
+ids = [upload(c, 7 + 4 * i, t) for i, t in enumerate(TIMES)]
+chk("sechs verschiedene Fotos", len(set(ids)) == 6, ids)
+seen, before, totals, n = [], None, set(), 0
+while n < 10:
+    n += 1
+    _, page = req("GET", "/photos?limit=2" + (f"&before={before}" if before else ""), d)
+    seen += [i["id"] for i in page["items"]]; totals.add(page["total"])
+    if not page["hasMore"]: break
+    before = page["items"][-1]["takenAt"]
+chk("Blättern findet jedes Foto genau einmal", sorted(seen) == sorted(ids), (seen, ids))
+chk("Gesamtzahl auf jeder Seite", totals == {6}, totals)
 
 srv.shutdown(); psrv.shutdown()
 print("\n%d fehlgeschlagen" % len(F) if F else "\nalles bestanden")

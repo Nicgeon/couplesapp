@@ -425,9 +425,81 @@ Was eine Beziehung auf Dauer lebendig hält und wie CouplesApp dabei abschneidet
 
 **Stand (10.12.2026):** Die Pinnwand trägt je offenem Traum einen Zettel in der Farbe seiner Art (bis sechs), einer mit Termin hat einen Kalenderzettel, Erlebtes hängt als Polaroid, ein offenes Ziel als Zielscheibe (mit Stern, wenn heute angefeuert), die Rosette zeigt das Jahresgespräch; leer ein freier Platz mit Plus. Der Rucksack ist schlaff ohne Plan, eine Karte steckt heraus, wenn ein Vorschlag wartet, prall gepackt mit Schlafsack und Anhänger (Tage bis zum Termin, am Tag selbst ein Herz) für ein angenommenes Abenteuer, Aufnäher je erlebter Art. Das Dankbarkeitsglas füllt sich mit den Zetteln (erst einzeln, voll bei 40), das Ideenglas zeigt die offenen Ideen der Listen (leer ein Herz). Das Teelicht brennt während „Zusammen offline“ herunter. Auf dem Küchentisch je offenem Gutschein an mich ein Päckchen (bis drei, ein offener Deckel, wenn einer auf meine Bestätigung wartet, sonst ein Umschlag), auf dem Spielbrett ein Umschlag bei einer Einladung, ein schwebender Stein, wenn ich dran bin, eine Sanduhr, wenn die andere Person dran ist. Bewegung bei Veränderungen (Zettel fällt ins Glas, Traum pendelt am Pin, Stern, Rucksack hüpft) und ab und zu im Leerlauf (Korken wackelt, Rucksack wippt, Zettel wippt, Flamme wiegt sich), ruhig und gedämpft, nichts blinkt; „Bewegung reduzieren“ hält alles still. Bildschirmleser und Listenansicht nennen den Stand in Worten („3 Träume angepinnt, einer mit Termin“, „das Glas ist halb voll“), nie Inhalte und nie Zahlen je Person. Backend `GET /home/scene` (speichert nichts), Spiele, Gutscheine und Kerze aus den Abrufen der App.
 
+## Wünsche vom 1. Januar 2027: Plan und Machbarkeit
+
+Gesammelt aus der Rückmeldung des Nutzers, am Code auf Machbarkeit geprüft. **Alles ist machbar**, am aufwendigsten ist Punkt 38. Gemeldete Fehler sind sofort behoben worden (siehe „Bekannte Probleme“); hier steht das Neue, es erscheint zuerst als Vorversion. „Entwurf“ heißt: erst ein Entwurf mit Claude Design, Umsetzung nach Freigabe.
+
+| Punkt | Aufwand | Entwurf | Server betroffen |
+|---|---|---|---|
+| 31. Kürzere Wartezeiten beim Haustier | S | nein | ja |
+| 32. Sichtbare Mitteilung, solange ihr offline seid | S | nein | nein |
+| 33. Echte Sprünge auf Sessel, Fensterbank, Kühlschrank und Theke | S bis M | nein | nein |
+| 34. Haustiere benehmen sich wie ihr Alter | M | ja | nein |
+| 35. Bilderrahmen: Bilder aussuchen oder Zufall | M | ja | ja |
+| 36. Mehrere Fotos der Woche im Rückblick | M | ja | ja |
+| 37. Dekoration an besonderen Tagen | L (je Fest S bis M) | ja | nur für Geburtstage |
+| 38. Handy sperren, solange ihr offline seid | L bis XL | ja | ja |
+
+**Reihenfolge:** 31 bis 33 zusammen, sie brauchen keine Freigabe. Danach die Entwürfe; bei 37 zuerst der Valentinstag, weil er einen Termin hat (14. Februar). 38 baut auf 32 auf und kommt zuletzt.
+
+### 31. Kürzere Wartezeiten beim Haustier (S)
+- **Ziel:** etwa ein Fünftel weniger: Füttern und Spielen 24 statt 30 Minuten, Streicheln 8 statt 10.
+- **Weg:** `PetAction.cooldown` (Backend, `PetRules.kt`) und `PetAct.cooldown` (App, `PetDetailLogic.kt`) gemeinsam ändern, dazu Tests und e2e.
+- **Risiko:** gering. Der Server entscheidet; eine ältere App zeigt nur den Ring etwas falsch. Die Werte steigen je Handlung wie bisher, der Verfall bleibt.
+
+### 32. Sichtbare Mitteilung, solange ihr offline seid (S)
+- **Ziel:** In der Statusleiste steht die ganze Zeit ein Kerzen-Symbol, in der Mitteilung läuft die Restzeit rückwärts; Tippen öffnet die Offline-Seite.
+- **Weg:** stille, laufende Mitteilung (`setOngoing`, `setUsesChronometer` mit `setChronometerCountDown`, `setTimeoutAfter` bis zum Ende), gezeigt und weggeräumt von `OfflineQuiet.start`/`stop`. Android zählt selbst, es braucht keinen Dienst und keinen Akku. Sie muss durch die eigene Ruhe (`duringOffline = true`).
+- **Grenzen:** Ab Android 14 darf man auch laufende Mitteilungen wegwischen. Auf dem Handy, das gefragt hat, erscheint sie erst mit der Meldung `start` oder beim Öffnen der App.
+
+### 33. Echte Sprünge (S bis M)
+- **Heute:** Beim Springen (`WayKind.JUMP`) fliegt das Tier im Bogen, aber in der Laufpose.
+- **Weg:** aus dem Fortschritt des Sprungs eine reine, getestete Haltung ableiten: ducken, strecken mit angelegten Beinen, landen und nachfedern; hinauf und hinunter verschieden. `drawWalkingPet` bekommt diese Haltung, die Dauer wächst leicht. Gilt für alle Sprungwege; hohe Plätze bleiben den Katzen vorbehalten.
+- **Prüfung:** Filmstreifen im Render-Prüfstand, alle vier Wachstumsphasen, mit Outfit und Partyhut. „Bewegung reduzieren“ springt weiterhin gar nicht.
+
+### 34. Haustiere benehmen sich wie ihr Alter (M, Design)
+- **Ziel:** Ein Baby ist tapsig und verspielt, ein altes Tier gemütlich: schläft mehr, geht langsamer, springt selten.
+- **Weg:** `PetSpots.step` bekommt die Wachstumsphase je Tier und gewichtet damit Gehen, Springen, Verabreden und Schlafen; Gehtempo und Schritt hängen auch daran. Alles rein auf dem Gerät, der Server liefert die Phase schon.
+- **Leitlinie:** keine Strafe und kein Abschied. Alt heißt gemütlich, nicht krank; das Verhalten hat keinen Einfluss auf Werte und Punkte.
+- **Zu klären im Entwurf:** wie deutlich der Unterschied sein soll, und ob ein altes Tier einen festen Lieblingsplatz bekommt (Vorschlag: ja).
+
+### 35. Bilderrahmen: Bilder aussuchen oder Zufall (M, Design)
+- **Heute:** Der Rahmen zeigt bei jedem Betreten ein zufälliges der 60 neuesten Fotos.
+- **Ziel:** „Zufall“ (wie heute, aber aus allen Fotos) oder eine eigene Auswahl; gilt für beide.
+- **Weg:** kleine Tabelle je Paar (Modus und bis zu zwölf Foto-Kennungen), `GET/PUT /photos/frame`, stille Meldung, damit das andere Handy nachlädt. Funktioniert mit eigenem Speicher und Immich, weil nur Kennungen gespeichert werden; gelöschte Fotos fallen heraus, ein Wechsel der Fotoquelle leert die Auswahl. Dazu Export, Löschung, Grenzen, Tests.
+- **Zu klären im Entwurf:** Einstieg (Vorschlag: im Vollbild „In den Rahmen“ und lange auf den Rahmen drücken; für Bildschirmleser eine Zeile in der Liste), und ob mehrere ausgewählte Bilder bei jedem Betreten wechseln (Vorschlag: ja).
+
+### 36. Mehrere Fotos der Woche im Rückblick (M, Design)
+- **Heute:** höchstens ein Foto (`ReviewPhotos.featured`).
+- **Weg:** zusätzliches Feld mit bis zu sechs Fotos der Woche, über die Tage verteilt, Bilder mit Unterschrift zuerst; `featured` bleibt für ältere Apps. In der Story eine ruhige Collage oder mehrere Folien, im Brief der Woche eine kleine Reihe; im geteilten PDF nur mit „Antworten und Foto“.
+- **Risiko:** Ladezeit bei Immich und der Bildspeicher der Story; deshalb verkleinerte Fassungen und vorausladen.
+- **Zu klären im Entwurf:** Collage oder ein Bild je Folie (Vorschlag: Collage).
+
+### 37. Dekoration an besonderen Tagen (L, Design)
+- **Ziel:** Wohnzimmer und Küche schmücken sich zu Valentinstag, Ostern, Halloween, Advent und Weihnachten, Silvester und an euren Geburtstagen; abschaltbar unter Konto > Darstellung.
+- **Weg:** nach dem Muster der Jahrestag-Dekoration (`AnniversaryDeco`): eine reine, getestete Funktion macht aus dem Datum den Anlass (Ostern und Advent werden berechnet), die Szenen zeichnen ihn über die Einrichtung. Gekauftes aus dem Shop bleibt unverändert, der Jahrestag geht vor. Ein Fest nach dem anderen, jedes als eigener Schritt.
+- **Geburtstage** brauchen eine neue Angabe je Person (Tag und Monat reichen, freiwillig), sichtbar nur für die andere Person, mit Export und Löschung.
+- **Barrierefreiheit:** nichts blinkt; Silvester bekommt ein stilles Bild statt Blitzen, Halloween nichts Erschreckendes.
+
+### 38. Handy sperren, solange ihr offline seid (L bis XL, Design)
+- **Vorbild:** [UseLess](https://use-less.app/): Apps sind gesperrt, andere entscheiden über eine Ausnahme. Bei uns entscheidet die andere Person, ohne Bloßstellen und ohne Strafe.
+- **Ziel:** Wer es auf dem eigenen Handy einschaltet, sieht beim Öffnen anderer Apps einen ruhigen Bildschirm mit Kerze und Restzeit. „Ich brauche das Handy kurz“ schickt der anderen Person eine Anfrage mit kurzem Grund; sagt sie ja, ist das Handy für ein paar Minuten frei. Antwortet sie nicht, kann man nach kurzer Zeit selbst beenden.
+- **Immer frei:** Telefon und Notruf, Startbildschirm, Systemeinstellungen, Wecker und CouplesApp selbst; weitere Apps wählt jede Person für sich.
+- **Weg:** ein Vordergrunddienst (Art `specialUse`) schaut über den Nutzungszugriff, welche App vorn ist, und legt den Bildschirm darüber. Welche App das ist, bleibt auf dem Gerät: nie an den Server, nie ins Log. Die Anfrage läuft über `/offline` und muss durch die Ruhe der Meldungen (`PushQuiet`, `OfflineQuiet`).
+- **Hürden:**
+  - Zwei Freigaben, die nur in den Systemeinstellungen gehen: „Nutzungszugriff“ und „Über anderen Apps einblenden“. Weil die App nicht aus dem Play Store kommt, verlangt neueres Android davor wahrscheinlich noch „Eingeschränkte Einstellungen zulassen“. Dafür braucht es eine geführte Einrichtung.
+  - Aus dem Hintergrund darf Android den Dienst nur in Ausnahmen starten, etwa bei einer dringenden Google-Meldung (FCM). Mit UnifiedPush beginnt die Sperre auf dem fragenden Handy sonst erst beim Öffnen der App.
+  - Manche Hersteller beenden Dienste zum Stromsparen. Die Sperre ist eine Hilfe, kein sicheres Schloss: Wer will, schaltet sie in den Einstellungen ab.
+- **Vorher:** ein kleiner Versuch auf echten Geräten (ob Erkennung, Bildschirm und Start zuverlässig gehen), weil sich das im Prüfstand nicht zeigen lässt. Erst danach wird der Rest gebaut.
+- **Zu klären im Entwurf:** Dauer einer Ausnahme (Vorschlag: fünf Minuten) und wie lange ohne Antwort bis zum Selbst-Beenden (Vorschlag: zwei Minuten).
+
+**Bewusst nicht:** ein eigener Gefühlsbereich „Körper“ (Entscheidung des Nutzers vom 01.01.2027).
+
 ## Bekannte Probleme
 
 _Zurzeit keine offenen Probleme._
+
+**Behoben:** Rückmeldung vom 01.01.2027 (1.1.0-beta.9 und als Hotfix 1.0.1). (1) Die Galerie zeigte ab 100 Fotos nur „100+“: jetzt die echte Anzahl (`total` vom Server). (2) Beim Wischen in die Vergangenheit endeten die Bilder nach 100: jetzt laden sie von selbst nach; Fotos mit genau derselben Zeit gehen dabei nicht mehr verloren. (3) Der Wochenrückblick stand nur Sonntagabend und Montag bereit, weit hinten in der Heute-Karte, und wer unter der Woche hineinschaute, bekam ihn am Sonntag gar nicht mehr: jetzt steht er weit vorn, bis man ihn öffnet. (4) Ein Tipp auf gebündelte Mitteilungen führte immer auf die Startseite, und die Einladung zum Offline-Sein fehlte dort nach dem Zurückkehren: Das Bündel führt jetzt zum Ziel der neuesten Meldung, die Startseite lädt beim Zurückkehren neu.
 
 **Behoben:** Rückmeldung und Durchsicht vom 15.12.2026. (1) Im Wochengespräch verschwanden die unteren Zeilen hinter der Tastatur. Ursache: Die App zeichnet bis an den Rand (ab Android 15 Pflicht), dann verkleinert Android den Inhalt nicht mehr; keine Seite im Zuhause rechnete die Tastatur ein. Jetzt tut es der `HomeScreen` für alle Seiten (außer der Szene), die Anmeldung rechnet Statusleiste und Tastatur selbst ein und scrollt (dort auch E-Mail-Tastatur, Passwort-Vorschläge und 48 dp hohe Text-Links), und die Blätter „Neue Liste“, „Notiz“ und das Passwort des Exports scrollen. (2) Das Wochengespräch sicherte die letzten Eingaben nur beim Verlassen über „Zurück“, nicht über die Leiste: jetzt bei jedem Verlassen. (3) Navigation: Das Wochengespräch hat eine eigene Zeile unter Erinnerungen (vorher nur am Ende des Briefs der Woche); „Zurück“ aus Story und Wochengespräch führt zum Brief, aus dem man sie geöffnet hat, und aus Konto > Paar zurück zum Countdown, wenn man von dort kam; „Ihr zwei“ hat die neue Gruppe „Füreinander“ (Gute Nachrichten, Zusammen offline, Wenn’s knirscht), „Täglich“ ist wieder täglich. (4) Die Frage von damals nennen jetzt auch Verteiler und Listenansicht, nicht nur die Heute-Karte. (5) 34 nicht mehr genutzte Texte entfernt, `docs/NAVIGATION.md` nachgezogen.
 

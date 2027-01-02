@@ -431,9 +431,9 @@ Gesammelt aus der Rückmeldung des Nutzers, am Code auf Machbarkeit geprüft. **
 
 | Punkt | Aufwand | Entwurf | Server betroffen |
 |---|---|---|---|
-| 31. Kürzere Wartezeiten beim Haustier | S | nein | ja |
-| 32. Sichtbare Mitteilung, solange ihr offline seid | S | nein | nein |
-| 33. Echte Sprünge auf Sessel, Fensterbank, Kühlschrank und Theke | S bis M | nein | nein |
+| 31. Kürzere Wartezeiten beim Haustier ✅ | S | nein | ja |
+| 32. Sichtbare Mitteilung, solange ihr offline seid ✅ | S | nein | nein |
+| 33. Echte Sprünge auf Sessel, Fensterbank, Kühlschrank und Theke ✅ | S bis M | nein | nein |
 | 34. Haustiere benehmen sich wie ihr Alter | M | ja | nein |
 | 35. Bilderrahmen: Bilder aussuchen oder Zufall | M | ja | ja |
 | 36. Mehrere Fotos der Woche im Rückblick | M | ja | ja |
@@ -442,18 +442,18 @@ Gesammelt aus der Rückmeldung des Nutzers, am Code auf Machbarkeit geprüft. **
 
 **Reihenfolge:** 31 bis 33 zusammen, sie brauchen keine Freigabe. Danach die Entwürfe; bei 37 zuerst der Valentinstag, weil er einen Termin hat (14. Februar). 38 baut auf 32 auf und kommt zuletzt.
 
-### 31. Kürzere Wartezeiten beim Haustier (S)
+### 31. Kürzere Wartezeiten beim Haustier (S) – ✅ umgesetzt (02.01.2027, 1.1.0-beta.10)
 - **Ziel:** etwa ein Fünftel weniger: Füttern und Spielen 24 statt 30 Minuten, Streicheln 8 statt 10.
 - **Weg:** `PetAction.cooldown` (Backend, `PetRules.kt`) und `PetAct.cooldown` (App, `PetDetailLogic.kt`) gemeinsam ändern, dazu Tests und e2e.
 - **Risiko:** gering. Der Server entscheidet; eine ältere App zeigt nur den Ring etwas falsch. Die Werte steigen je Handlung wie bisher, der Verfall bleibt.
 
-### 32. Sichtbare Mitteilung, solange ihr offline seid (S)
+### 32. Sichtbare Mitteilung, solange ihr offline seid (S) – ✅ umgesetzt (02.01.2027, 1.1.0-beta.10)
 - **Ziel:** In der Statusleiste steht die ganze Zeit ein Kerzen-Symbol, in der Mitteilung läuft die Restzeit rückwärts; Tippen öffnet die Offline-Seite.
 - **Weg:** stille, laufende Mitteilung (`setOngoing`, `setUsesChronometer` mit `setChronometerCountDown`, `setTimeoutAfter` bis zum Ende), gezeigt und weggeräumt von `OfflineQuiet.start`/`stop`. Android zählt selbst, es braucht keinen Dienst und keinen Akku. Sie muss durch die eigene Ruhe (`duringOffline = true`).
 - **Grenzen:** Ab Android 14 darf man auch laufende Mitteilungen wegwischen. Auf dem Handy, das gefragt hat, erscheint sie erst mit der Meldung `start` oder beim Öffnen der App.
 
-### 33. Echte Sprünge (S bis M)
-- **Heute:** Beim Springen (`WayKind.JUMP`) fliegt das Tier im Bogen, aber in der Laufpose.
+### 33. Echte Sprünge (S bis M) – ✅ umgesetzt (02.01.2027, 1.1.0-beta.10)
+- **Vorher:** Beim Springen (`WayKind.JUMP`) fliegt das Tier im Bogen, aber in der Laufpose.
 - **Weg:** aus dem Fortschritt des Sprungs eine reine, getestete Haltung ableiten: ducken, strecken mit angelegten Beinen, landen und nachfedern; hinauf und hinunter verschieden. `drawWalkingPet` bekommt diese Haltung, die Dauer wächst leicht. Gilt für alle Sprungwege; hohe Plätze bleiben den Katzen vorbehalten.
 - **Prüfung:** Filmstreifen im Render-Prüfstand, alle vier Wachstumsphasen, mit Outfit und Partyhut. „Bewegung reduzieren“ springt weiterhin gar nicht.
 

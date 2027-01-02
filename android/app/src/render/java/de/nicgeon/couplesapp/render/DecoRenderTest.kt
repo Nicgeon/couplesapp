@@ -8,7 +8,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.countdown.AnniversaryDeco
 import de.nicgeon.couplesapp.countdown.CountdownCalendar
-import de.nicgeon.couplesapp.countdown.LocalAnniversaryDeco
+import de.nicgeon.couplesapp.home.HeadDeco
+import de.nicgeon.couplesapp.home.LocalHeadDeco
+import de.nicgeon.couplesapp.home.SeasonDeco
 import de.nicgeon.couplesapp.home.KitchenScene
 import de.nicgeon.couplesapp.home.LivingRoomScene
 import de.nicgeon.couplesapp.home.TimeOfDay
@@ -90,7 +92,7 @@ class DecoRenderTest : RenderTestBase() {
 
     // Detail-Seite des Haustiers (Zimmerecke): am Jahrestag mit Partyhut, sonst ohne
     private fun corner(name: String, dark: Boolean, deco: AnniversaryDeco, species: String, pose: PetPose) = render(name, dark, 390, 300) {
-        androidx.compose.runtime.CompositionLocalProvider(LocalAnniversaryDeco provides deco) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalHeadDeco provides HeadDeco.of(deco, SeasonDeco())) {
             PetCorner(species = species, description = "Mimi", pose = pose, modifier = Modifier.padding(16.dp))
         }
     }

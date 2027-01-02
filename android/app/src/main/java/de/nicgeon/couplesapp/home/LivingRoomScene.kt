@@ -131,6 +131,8 @@ data class RoomState(
     val countdown: de.nicgeon.couplesapp.countdown.CountdownCalendar = de.nicgeon.couplesapp.countdown.CountdownCalendar.Hidden,
     // Dekoration zum Jahrestag (Wimpelkette, Ballons, am Tag selbst alles); keine, wenn der Nutzer sie abgeschaltet hat
     val deco: AnniversaryDeco = AnniversaryDeco(),
+    // Saisonale Dekoration (Valentinstag), eigener Schalter; nie zusammen mit der zum Jahrestag (SeasonDeco.of)
+    val season: SeasonDeco = SeasonDeco(),
     // Punktestand für das Sparschwein auf dem Teppich (null = noch nicht geladen) und gekauftes Zubehör, das im Zimmer erscheint
     val points: Int? = null,
     val items: Set<String> = emptySet(),
@@ -160,7 +162,10 @@ data class RoomState(
     val offlineMinutesLeft: Int? = null,
     /** Alle Haustiere in der Wohnung (leer = nur das eine aus [petSpecies], etwa im Widget); wo sie sind, weiß der [PetHomeHolder] */
     val pets: List<ScenePet> = emptyList()
-)
+) {
+    /** Was Haustiere und Vogel zu einem Anlass auf dem Kopf tragen */
+    internal val headDeco: HeadDeco get() = HeadDeco.of(deco, season)
+}
 
 /** Entwurfsmaße aus dem Designkonzept (390 x 768 dp ohne Navigationsleiste); alles wird gleichmäßig auf die Bildschirmbreite skaliert. */
 internal const val DESIGN_W = 390f
@@ -270,7 +275,7 @@ fun LivingRoomScene(
             modifier = Modifier
                 .fillMaxSize()
                 .drawBehind {
-                    drawRoom(extras, s, originX, originY, myLamp.glow, partnerLamp.glow, state.timeOfDay, state.streakDays, kitchenLabel, signFont, state.deco, state.look, lightsTop = if ("lights" in state.items) freeWallTop else null, topY = -originY / s)
+                    drawRoom(extras, s, originX, originY, myLamp.glow, partnerLamp.glow, state.timeOfDay, state.streakDays, kitchenLabel, signFont, state.deco, state.season, state.look, lightsTop = if ("lights" in state.items) freeWallTop else null, topY = -originY / s)
                 }
         )
 
@@ -456,7 +461,7 @@ fun LivingRoomScene(
             },
             rotation = { tilt.value + (if (jump.value > 0f) (if (facingRight) 14f else -14f) * kotlin.math.sin(Math.PI * jump.value).toFloat() else 0f) },
             airborne = { jump.value > 0f },
-            facingRight = facingRight, awake = awake, hasLetter = state.reviewNew, partyHat = state.deco.stage >= 3,
+            facingRight = facingRight, awake = awake, hasLetter = state.reviewNew, head = state.headDeco,
             s = s, originX = originX, originY = originY,
             description = if (state.reviewNew) t(R.string.review_note_new) else t(R.string.review_title),
             onClick = use("bird", onReview)
@@ -560,7 +565,7 @@ internal fun DrawScope.drawLivingRoomStill(
     // Wand und Boden weit über den Entwurf hinaus: das Standbild richtet sich nach dem Maßstab, nicht nach der Fenstergröße
     rr(e.wall, -600f, -600f, 1590f, 600f + FLOOR_Y)
     rr(e.floor, -600f, FLOOR_Y, 1590f, 900f)
-    drawRoom(e, 1f, 0f, 0f, du.glow, ben.glow, state.timeOfDay, state.streakDays, kitchenLabel, signFont, state.deco, state.look, topY = -300f)
+    drawRoom(e, 1f, 0f, 0f, du.glow, ben.glow, state.timeOfDay, state.streakDays, kitchenLabel, signFont, state.deco, state.season, state.look, topY = -300f)
     withTransform({ translate(6f, 104f) }) { drawLamp(e, du.shade, du.on, state.look.lamp) }
     withTransform({ translate(272f, 104f) }) { drawLamp(e, ben.shade, ben.on, state.look.lamp) }
     withTransform({ translate(14f, 380f) }) { drawShelf(e) }
@@ -581,13 +586,14 @@ internal fun DrawScope.drawLivingRoomStill(
     val dx = feetX - nailX; val dy = edgeY - nailY
     val birdX = 276f + nailX + (dx * kotlin.math.cos(rad) - dy * kotlin.math.sin(rad)).toFloat()
     val birdY = 224f + nailY + (dx * kotlin.math.sin(rad) + dy * kotlin.math.cos(rad)).toFloat()
-    withTransform({ translate(birdX - 30f, birdY - 50f) }) { drawBird(e, tilt, facingRight = false, awake = false, hasLetter = false, airborne = false, sparkle = 0.5f, partyHat = state.deco.stage >= 3) }
+    withTransform({ translate(birdX - 30f, birdY - 50f) }) { drawBird(e, tilt, facingRight = false, awake = false, hasLetter = false, airborne = false, sparkle = 0.5f, head = state.headDeco) }
     val countdown = state.countdown
     if (countdown !is CountdownCalendar.Hidden) withTransform({ translate(CAL_X, CAL_Y) }) { drawCountdownCalendar(e, countdown, kit) }
+    val petHead = state.headDeco.withOutfit(state.look.outfit)
+    if (petHead != HeadDeco.NONE) state.petSpecies?.let { drawPetHat(e.isDark, it, state.petPose, chairPetDy(state.look.chair), state.petPhase, petHead) }
     if (state.deco.stage >= 3) {
         if (plaque.isNotEmpty()) drawPlaque(e.isDark, plaque, kit)
         drawFestiveConfetti(e.isDark, CONFETTI_LIVING)
-        state.petSpecies?.let { drawPetHat(e.isDark, it, state.petPose, chairPetDy(state.look.chair), state.petPhase) }
     } else if (countdown is CountdownCalendar.Next && countdown.days == 0) {
         drawRoomConfetti(e.isDark)
     }
@@ -668,7 +674,7 @@ private fun DrawScope.glow(color: Color, alpha: Float, cx: Float, cy: Float, rx:
 private fun DrawScope.drawRoom(
     e: CouplesExtras, s: Float, ox: Float, oy: Float,
     du: Pair<Color, Float>, ben: Pair<Color, Float>, tod: TimeOfDay, streakDays: Int,
-    kitchenLabel: String, signFont: android.graphics.Typeface?, deco: AnniversaryDeco, look: ShopLook = ShopLook.Default,
+    kitchenLabel: String, signFont: android.graphics.Typeface?, deco: AnniversaryDeco, season: SeasonDeco, look: ShopLook = ShopLook.Default,
     /** Die Lichterkette hängt, wenn sie gekauft ist, ab dieser Entwurfshöhe (unter der Karte) quer über die Rückwand; null = keine */
     lightsTop: Float? = null,
     /** Oberste sichtbare Entwurfshöhe: auf hohen Telefonen reicht die Wand über den Entwurf hinaus nach oben, das Muster der Tapete auch */
@@ -685,7 +691,10 @@ private fun DrawScope.drawRoom(
         rr(e.baseboard, -200f, 466f, 790f, 5f, alpha = 0.5f)
         glow(du.first, du.second, 62f, 262f, 140f, 170f)
         glow(ben.first, ben.second, 328f, 262f, 140f, 170f)
-        withWindow { drawWindow(e, tod, streakDays, look.window) }
+        withWindow {
+            drawWindow(e, tod, streakDays, look.window)
+            if (season.has(Season.VALENTINE)) drawWindowHearts(e.isDark, WINDOW_HEARTS_LIVING)
+        }
         rr(e.baseboard, -200f, 560f, 790f, 10f)
         // Boden: Dielen, Eiche, Fischgrät, Schachbrett, Terrakotta oder Schiefer
         drawFloorPattern(look.floor, floorPalette(look.floor, e.isDark))
@@ -697,6 +706,9 @@ private fun DrawScope.drawRoom(
         // Dekoration zum Jahrestag: Wimpelkette und Ballons hängen an der Wand, hinter Lampen und Möbeln; am Tag selbst hängt das Schild in der Mitte
         if (deco.stage >= 1) drawBunting(e.isDark, skipCenter = deco.stage >= 3 && deco.years >= 1)
         if (deco.stage >= 2) drawBalloons(e.isDark)
+        // Valentinstag: Herzgirlande an der Wand, am Tag selbst Rosenblätter auf Boden und Teppich
+        if (season.has(Season.VALENTINE)) drawHeartGarland(e.isDark)
+        if (season.isDay(Season.VALENTINE)) drawPetals(e.isDark, kitchen = false)
         // Lichterkette (Zubehör aus dem Shop): hinter den Lampen, direkt unter dem Streifen, den die Karte oben überdeckt
         if (lightsTop != null) withTransform({ translate(0f, lightsTop) }) { drawRoomLights(e.isDark) }
     }
@@ -972,7 +984,7 @@ private const val IDLE_BEFORE_PLAY_MS = 20_000L
 @Composable
 private fun BirdObject(
     anchorX: () -> Float, anchorY: () -> Float, rotation: () -> Float, airborne: () -> Boolean,
-    facingRight: Boolean, awake: Boolean, hasLetter: Boolean, partyHat: Boolean,
+    facingRight: Boolean, awake: Boolean, hasLetter: Boolean, head: HeadDeco,
     s: Float, originX: Float, originY: Float, description: String, onClick: () -> Unit
 ) {
     val density = LocalDensity.current
@@ -990,13 +1002,13 @@ private fun BirdObject(
             .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, role = Role.Button, onClick = onClick)
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            scale(s, s, pivot = Offset.Zero) { drawBird(extras, rotation(), facingRight, awake, hasLetter, airborne(), pulse, partyHat) }
+            scale(s, s, pivot = Offset.Zero) { drawBird(extras, rotation(), facingRight, awake, hasLetter, airborne(), pulse, head) }
         }
     }
 }
 
 /** Singvogel, Füße bei (30, 47) im Entwurf; schaut nach links, [facingRight] spiegelt ihn. Mit Brief im Schnabel, wenn [hasLetter]. */
-private fun DrawScope.drawBird(e: CouplesExtras, rotationDeg: Float, facingRight: Boolean, awake: Boolean, hasLetter: Boolean, airborne: Boolean, sparkle: Float, partyHat: Boolean = false) {
+private fun DrawScope.drawBird(e: CouplesExtras, rotationDeg: Float, facingRight: Boolean, awake: Boolean, hasLetter: Boolean, airborne: Boolean, sparkle: Float, head: HeadDeco = HeadDeco.NONE) {
     val dark = e.isDark
     val bird = if (dark) Color(0xFFB79CFF) else Color(0xFF7A52D6)
     val birdDark = if (dark) Color(0xFF8F78E0) else Color(0xFF5E3DB0)
@@ -1036,7 +1048,11 @@ private fun DrawScope.drawBird(e: CouplesExtras, rotationDeg: Float, facingRight
         drawOval(cheek.copy(alpha = 0.75f), Offset(18.8f, 24.9f), Size(6.4f, 4.2f))
         drawPath(Path().apply { moveTo(16f, 24f); lineTo(9f, 27f); lineTo(16f, 29.5f); close() }, beak)
         // Jahrestag: ein kleiner Partyhut auf dem Kopf (dreht und hüpft mit dem Vogel)
-        if (partyHat) drawPartyHat(31f, 13.5f, festiveColors(dark)[0], k = 0.69f, rot = 8f)
+        when (head) {
+            HeadDeco.PARTY_HAT -> drawPartyHat(31f, 13.5f, festiveColors(dark)[0], k = 0.69f, rot = 8f)
+            HeadDeco.HEART_BAND -> drawHeartBand(31f, 13.5f, dark, k = 0.42f, rot = 8f)
+            HeadDeco.NONE -> {}
+        }
         if (hasLetter) {
             withTransform({ rotate(-14f, Offset(9f, 36f)) }) {
                 drawRoundRect(paper, Offset(-5f, 29f), Size(22f, 15f), CornerRadius(2f))

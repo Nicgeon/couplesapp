@@ -32,6 +32,7 @@ import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.points.ShopLook
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.network.PetResponse
+import de.nicgeon.couplesapp.home.HeadDeco
 import de.nicgeon.couplesapp.pet.poseLabel
 
 /** Das gemeinsame Haustier in seiner Zimmerecke (Entwurf „Widgets“). Antippen öffnet die Haustier-Seite. */
@@ -61,8 +62,8 @@ internal fun PetContent(input: WidgetInput, settings: WidgetSettings) {
         val pose = petPoseNow(pet)
         val mood = petMoodText(pet, pose)
         val attention = petNeedsAttention(pet)
-        val hat = anniversaryDecoFor(input).stage >= 3 && pet.status != "AWAY"
         val look = ShopLook(input.snap.look)
+        val hat = if (pet.status == "AWAY") HeadDeco.NONE else HeadDeco.of(anniversaryDecoFor(input), seasonDecoFor(input)).withOutfit(look.outfit)
         val description = t(R.string.home_haustier, pet.name, mood)
         val wide = size.isWide()
         val wDp = size.width.value

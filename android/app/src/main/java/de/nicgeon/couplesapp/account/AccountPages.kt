@@ -772,6 +772,9 @@ internal fun AppearanceBody(ui: UiPrefs, update: ((UiPrefs) -> UiPrefs) -> Unit)
         SwitchRow(t(R.string.account_deco_title), t(R.string.account_deco_hint), ui.anniversaryDeco) { on ->
             update { it.copy(anniversaryDeco = on) }
         }
+        SwitchRow(t(R.string.account_season_title), t(R.string.account_season_hint), ui.seasonDeco) { on ->
+            update { it.copy(seasonDeco = on) }
+        }
         SwitchRow(t(R.string.account_tags_title), t(R.string.account_tags_hint), ui.roomLabels) { on ->
             update { it.copy(roomLabels = on) }
         }

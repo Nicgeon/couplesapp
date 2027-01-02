@@ -1151,8 +1151,10 @@
     <string name="countdown_deco_text">Ab 7 Tagen vorher mit Wimpelkette, später mit Ballons, am Tag selbst mit allem. Abschaltbar unter Konto &gt; Darstellung.</string>
     <string name="countdown_deco_off_title">Die Dekoration ist aus.</string>
     <string name="countdown_deco_off_text">Unter Konto &gt; Darstellung einschalten, dann schmückt sich das Zuhause rund um den Jahrestag.</string>
-    <string name="account_deco_title">Zuhause schmücken</string>
+    <string name="account_deco_title">Deko an euren eigenen Feiertagen</string>
     <string name="account_deco_hint">Rund um den Jahrestag: Wimpelkette, Ballons, Partyhüte</string>
+    <string name="account_season_title">Saisonale Deko</string>
+    <string name="account_season_hint">Zum Valentinstag: Herzgirlande, Rosen und Haarreife</string>
     <string name="account_game_haptics_title">Vibration in Spielen</string>
     <string name="account_game_haptics_hint">Kurzes Vibrieren, wenn du dran bist, bei Treffern und am Ende einer Partie</string>
     <plurals name="countdown_deco_years">

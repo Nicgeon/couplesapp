@@ -28,7 +28,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import de.nicgeon.couplesapp.core.theme.CouplesTheme
-import de.nicgeon.couplesapp.home.drawPartyHat
+import de.nicgeon.couplesapp.home.drawHeadDeco
 import de.nicgeon.couplesapp.home.hatSpotFor
 import de.nicgeon.couplesapp.points.ShopLook
 import java.util.concurrent.ConcurrentHashMap
@@ -262,7 +262,7 @@ internal fun DrawScope.inPetHead(species: String, pose: PetPose, phase: Int, t: 
  * der Partyhut. Outfits am Hals folgen dem Körper, alles andere dem Kopf.
  */
 internal fun DrawScope.drawPet(
-    shape: PetShape, species: String, pose: PetPose, phase: Int, t: Float?, outfit: String, dark: Boolean, partyHat: Boolean = false,
+    shape: PetShape, species: String, pose: PetPose, phase: Int, t: Float?, outfit: String, dark: Boolean, head: de.nicgeon.couplesapp.home.HeadDeco = de.nicgeon.couplesapp.home.HeadDeco.NONE,
     /** Ohne den eigenen Ball der Pose „Spielt“: Beim gemeinsamen Spielen fliegt ein Ball zwischen beiden */
     hideBall: Boolean = false
 ) {
@@ -288,22 +288,18 @@ internal fun DrawScope.drawPet(
         if (rig != null && neckOutfit(outfit)) drawPetOutfit(outfit, species, pose, dark)
     }
     if (rig == null) return
-    inPetHead(species, pose, phase, t) { drawHeadWear(species, pose, phase, outfit, dark, partyHat, neck = false) }
+    inPetHead(species, pose, phase, t) { drawHeadWear(species, pose, phase, outfit, dark, head, neck = false) }
 }
 
-/** Was im Rahmen des Kopfes liegt: die silbernen Brauen des alten Tiers, das Outfit (am Hals nur mit [neck], im Gehen) und der Partyhut. */
-internal fun DrawScope.drawHeadWear(species: String, pose: PetPose, phase: Int, outfit: String, dark: Boolean, partyHat: Boolean, neck: Boolean) {
+/** Was im Rahmen des Kopfes liegt: die silbernen Brauen des alten Tiers, das Outfit (am Hals nur mit [neck], im Gehen) und der Schmuck zu einem Anlass. */
+internal fun DrawScope.drawHeadWear(species: String, pose: PetPose, phase: Int, outfit: String, dark: Boolean, head: de.nicgeon.couplesapp.home.HeadDeco, neck: Boolean) {
     if (PetPhase.of(phase) == PetPhase.OLD) drawOldBrows(species, pose, dark)
     if (neck || !neckOutfit(outfit)) drawPetOutfit(outfit, species, pose, dark)
-    if (partyHat) {
-        val spot = hatSpotFor(species, pose) ?: return
-        val k = 200f / de.nicgeon.couplesapp.home.PET_SIZE
-        withTransform({ scale(k, k, Offset.Zero) }) {
-            drawPartyHat(
-                spot.x / k, spot.y / k, de.nicgeon.couplesapp.home.festiveColors(dark)[1], spot.k, spot.rot
-            )
-        }
-    }
+    val deco = head.withOutfit(outfit)
+    if (deco == de.nicgeon.couplesapp.home.HeadDeco.NONE) return
+    val spot = hatSpotFor(species, pose) ?: return
+    val k = 200f / de.nicgeon.couplesapp.home.PET_SIZE
+    withTransform({ scale(k, k, Offset.Zero) }) { drawHeadDeco(deco, spot.x / k, spot.y / k, spot.k, spot.rot, dark) }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -429,12 +425,12 @@ val LocalPetPhase: ProvidableCompositionLocal<Int> = staticCompositionLocalOf { 
 /**
  * Das Haustier in seiner Pose, mit Fellfarbe und Outfit des Paars (aus [LocalShopLook], solange nichts anderes übergeben wird) und in seiner Wachstumsphase
  * [phase]. Quadratisch, ein 200er Raster wie die Grafiken. Mit [animate] bewegt es sich ruhig je Pose (atmen, blinzeln, wedeln …); „Bewegung reduzieren“ hält es still.
- * [partyHat] setzt den Partyhut des Jahrestags auf den Kopf (er wippt mit). Ist das Tier weg (Pose „Weg“), zeigt es die leere Grafik ohne Fell und Outfit.
+ * [head] setzt Partyhut (Jahrestag) oder Haarreif (Valentinstag) auf den Kopf (er wippt mit). Ist das Tier weg (Pose „Weg“), zeigt es die leere Grafik ohne Fell und Outfit.
  */
 @Composable
 fun PetImage(
     species: String, pose: PetPose, modifier: Modifier = Modifier, look: ShopLook = LocalShopLook.current, contentDescription: String? = null,
-    phase: Int = LocalPetPhase.current, animate: Boolean = true, partyHat: Boolean = false
+    phase: Int = LocalPetPhase.current, animate: Boolean = true, head: de.nicgeon.couplesapp.home.HeadDeco = de.nicgeon.couplesapp.home.HeadDeco.NONE
 ) {
     val context = LocalContext.current
     val dark = CouplesTheme.extras.isDark
@@ -449,7 +445,7 @@ fun PetImage(
     if (contentDescription != null) m = m.semantics { this.contentDescription = contentDescription }
     Canvas(m) {
         scale(size.width / 200f, size.width / 200f, pivot = Offset.Zero) {
-            drawPet(shape, species, pose, phase, if (moving) time.floatValue else null, if (pose == PetPose.AWAY) "none" else look.outfit, dark, partyHat && pose != PetPose.AWAY)
+            drawPet(shape, species, pose, phase, if (moving) time.floatValue else null, if (pose == PetPose.AWAY) "none" else look.outfit, dark, if (pose == PetPose.AWAY) de.nicgeon.couplesapp.home.HeadDeco.NONE else head)
         }
     }
 }

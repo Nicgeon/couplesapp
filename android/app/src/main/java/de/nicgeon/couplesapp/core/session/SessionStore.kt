@@ -49,6 +49,7 @@ private object Keys {
     // Zuletzt gewählte Gefühle (Zeile „Zuletzt“ in der Auswahl); gehört zur Sitzung und wird beim Abmelden gelöscht
     val RECENT_MOODS = stringPreferencesKey("recent_moods")
     val ANNIVERSARY_DECO = booleanPreferencesKey("anniversary_deco")
+    val SEASON_DECO = booleanPreferencesKey("season_deco")
     val GAME_HAPTICS = booleanPreferencesKey("game_haptics")
     val ROOM_LABELS = booleanPreferencesKey("room_labels")
     val TODAY_CARD = booleanPreferencesKey("today_card")
@@ -106,6 +107,8 @@ data class UiPrefs(
     val reduceMotion: Boolean = false,
     /** Das Zuhause schmückt sich rund um den Jahrestag (Wimpelkette, Ballons, Partyhüte), siehe Countdown. */
     val anniversaryDeco: Boolean = true,
+    /** Das Zuhause schmückt sich auch zu Festen im Kalender (Valentinstag), getrennt von den eigenen Feiertagen. */
+    val seasonDeco: Boolean = true,
     /** Kurzes Vibrieren in den Minispielen (wenn man dran ist, bei Treffern, am Ende einer Partie). */
     val gameHaptics: Boolean = true,
     /** Namensschilder an den Möbeln der Räume; jedes verschwindet, sobald man das Möbel einmal benutzt hat. */
@@ -198,6 +201,8 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
                 windowTime = prefs[Keys.WINDOW_TIME] ?: true,
                 reduceMotion = prefs[Keys.REDUCE_MOTION] ?: false,
                 anniversaryDeco = prefs[Keys.ANNIVERSARY_DECO] ?: true,
+                // Wer die Dekoration schon vor diesem Schalter abgestellt hat, bekommt auch keine saisonale
+                seasonDeco = prefs[Keys.SEASON_DECO] ?: prefs[Keys.ANNIVERSARY_DECO] ?: true,
                 gameHaptics = prefs[Keys.GAME_HAPTICS] ?: true,
                 roomLabels = prefs[Keys.ROOM_LABELS] ?: true,
                 todayCard = prefs[Keys.TODAY_CARD] ?: true,
@@ -221,6 +226,7 @@ class SessionStore(private val context: Context, private val box: SecretBox = Ke
             prefs[Keys.WINDOW_TIME] = ui.windowTime
             prefs[Keys.REDUCE_MOTION] = ui.reduceMotion
             prefs[Keys.ANNIVERSARY_DECO] = ui.anniversaryDeco
+            prefs[Keys.SEASON_DECO] = ui.seasonDeco
             prefs[Keys.GAME_HAPTICS] = ui.gameHaptics
             prefs[Keys.ROOM_LABELS] = ui.roomLabels
             prefs[Keys.TODAY_CARD] = ui.todayCard

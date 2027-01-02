@@ -181,8 +181,9 @@ fun HomeScreen(viewModel: AppViewModel) {
         return
     }
 
-    // Die Dekoration zum Jahrestag kennen auch die Seiten unter der Startseite (das Haustier trägt am Jahrestag seinen Hut)
+    // Die Dekoration zum Jahrestag kennen auch die Seiten unter der Startseite (das Haustier trägt am Jahrestag seinen Hut, am Valentinstag den Haarreif)
     val anniversaryDeco = de.nicgeon.couplesapp.countdown.rememberAnniversaryDeco(viewModel)
+    val headDeco = HeadDeco.of(anniversaryDeco, rememberSeasonDeco(viewModel, anniversaryDeco))
     // Der Look des Paars aus dem Shop (Fellfarbe und Outfit des Haustiers, Wand, Boden ...): beim Start und nach jeder Punkte-Meldung frisch, auch nach der stillen
     // Meldung, wenn die andere Person etwas im Zimmer ändert; die Seiten unter der Startseite lesen ihn aus LocalShopLook
     val looksToken = viewModel.token
@@ -198,7 +199,7 @@ fun HomeScreen(viewModel: AppViewModel) {
     val petPhase by petPhaseFlow.collectAsState(initial = de.nicgeon.couplesapp.pet.PetPhase.ADULT)
     androidx.compose.runtime.CompositionLocalProvider(
         de.nicgeon.couplesapp.touch.LocalTouchController provides (if (touchPartnerInfo != null) touch else null),
-        de.nicgeon.couplesapp.countdown.LocalAnniversaryDeco provides anniversaryDeco,
+        LocalHeadDeco provides headDeco,
         de.nicgeon.couplesapp.pet.LocalShopLook provides shopLook,
         de.nicgeon.couplesapp.pet.LocalPetPhase provides petPhase
     ) {

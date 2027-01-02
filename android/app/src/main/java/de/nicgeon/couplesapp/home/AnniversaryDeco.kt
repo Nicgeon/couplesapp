@@ -133,6 +133,13 @@ internal fun DrawScope.drawPartyHat(x: Float, y: Float, col: Color, k: Float = 1
     }
 }
 
+/** Partyhut (honigfarben) oder Haarreif mit Herzen am Fußpunkt ([x]|[y]), für Haustiere. */
+internal fun DrawScope.drawHeadDeco(head: HeadDeco, x: Float, y: Float, k: Float, rot: Float, dark: Boolean) = when (head) {
+    HeadDeco.NONE -> Unit
+    HeadDeco.PARTY_HAT -> drawPartyHat(x, y, festiveColors(dark)[1], k, rot)
+    HeadDeco.HEART_BAND -> drawHeartBand(x, y, dark, k, rot)
+}
+
 /** Wo der Hut auf der Pose sitzt, im 200er Raster der Haustier-Grafik: Fußpunkt (x, y), Neigung und Größe. */
 internal class HatSpot(val x: Float, val y: Float, val rot: Float, val k: Float)
 
@@ -155,23 +162,23 @@ private fun hatSpot(species: String, pose: PetPose): HatSpot? = when {
 }
 
 /**
- * Der Partyhut (honigfarben) auf der Pose, gezeichnet im Koordinatensystem des Haustier-Bildes: Ursprung links oben, [PET_SIZE] Einheiten breit
+ * Der Schmuck zu einem Anlass ([head], sonst der Partyhut) auf der Pose, gezeichnet im Koordinatensystem des Haustier-Bildes: Ursprung links oben, [PET_SIZE] Einheiten breit
  * (die Grafik hat ein 200er Raster). Wer das Bild größer zeigt (Detail-Seite), skaliert vorher um Breite / [PET_SIZE]. Bei leerem Sessel (Tier ist weg) kein Hut.
  */
-internal fun DrawScope.drawPetHatInImage(dark: Boolean, species: String, pose: PetPose, phase: Int = de.nicgeon.couplesapp.pet.PetPhase.ADULT) {
+internal fun DrawScope.drawPetHatInImage(dark: Boolean, species: String, pose: PetPose, phase: Int = de.nicgeon.couplesapp.pet.PetPhase.ADULT, head: HeadDeco = HeadDeco.PARTY_HAT) {
     val spot = hatSpot(species, pose) ?: return
     // Der Hut sitzt auf dem Kopf: in der Wachstumsphase wächst und wandert er mit ihm (Kopf im 200er Raster der Grafik)
     val k = PET_SIZE / 200f
     withTransform({ scale(k, k, Offset.Zero) }) {
         inPetHead(species, pose, phase, null) {
-            withTransform({ scale(1f / k, 1f / k, Offset.Zero) }) { drawPartyHat(spot.x * k, spot.y * k, festiveColors(dark)[1], spot.k, spot.rot) }
+            withTransform({ scale(1f / k, 1f / k, Offset.Zero) }) { drawHeadDeco(head, spot.x * k, spot.y * k, spot.k, spot.rot, dark) }
         }
     }
 }
 
-/** Der Partyhut des Haustiers im Sessel der Wohnzimmer-Szene. */
-internal fun DrawScope.drawPetHat(dark: Boolean, species: String, pose: PetPose, seatDy: Float = 0f, phase: Int = de.nicgeon.couplesapp.pet.PetPhase.ADULT) {
-    withTransform({ translate(PET_X, PET_Y + seatDy) }) { drawPetHatInImage(dark, species, pose, phase) }
+/** Der Schmuck des Haustiers im Sessel der Wohnzimmer-Szene (Standbild). */
+internal fun DrawScope.drawPetHat(dark: Boolean, species: String, pose: PetPose, seatDy: Float = 0f, phase: Int = de.nicgeon.couplesapp.pet.PetPhase.ADULT, head: HeadDeco = HeadDeco.PARTY_HAT) {
+    withTransform({ translate(PET_X, PET_Y + seatDy) }) { drawPetHatInImage(dark, species, pose, phase, head) }
 }
 
 // ---------------------------------------------------------------------------------------------

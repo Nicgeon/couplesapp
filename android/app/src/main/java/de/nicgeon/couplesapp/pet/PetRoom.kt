@@ -81,10 +81,10 @@ internal fun PetCorner(
         val glow = extras?.light ?: extras?.dot ?: e.honey
         Canvas(Modifier.matchParentSize()) { drawPetRoom(e, size.height / ROOM_DESIGN_H, glow) }
         // Fellfarbe und Outfit des Paars (Shop) kommen über LocalShopLook; ohne Wahl bleiben die Farben der Grafik
-        // Am Jahrestag trägt das Tier auch hier seinen Partyhut (wie im Sessel der Wohnzimmer-Szene, nur größer); er wippt mit dem Kopf
+        // Am Jahrestag trägt das Tier auch hier seinen Partyhut, am Valentinstag den Haarreif (wie im Sessel der Wohnzimmer-Szene, nur größer); er wippt mit dem Kopf
         PetImage(
             species, pose, Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).size(petSize), contentDescription = description, phase = phase,
-            partyHat = de.nicgeon.couplesapp.countdown.LocalAnniversaryDeco.current.stage >= 3
+            head = de.nicgeon.couplesapp.home.LocalHeadDeco.current
         )
         if (extras != null) {
             if (extras.showBowl) PetBowl(extras.bowlFull, Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 20.dp))

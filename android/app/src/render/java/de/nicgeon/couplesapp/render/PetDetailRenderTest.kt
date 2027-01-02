@@ -7,8 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.nicgeon.couplesapp.core.network.PetHistoryItem
 import de.nicgeon.couplesapp.core.network.PetResponse
-import de.nicgeon.couplesapp.countdown.AnniversaryDeco
-import de.nicgeon.couplesapp.countdown.LocalAnniversaryDeco
+import de.nicgeon.couplesapp.home.HeadDeco
+import de.nicgeon.couplesapp.home.LocalHeadDeco
 import de.nicgeon.couplesapp.pet.PetCorner
 import de.nicgeon.couplesapp.pet.PetDetailContent
 import de.nicgeon.couplesapp.pet.PetPose
@@ -74,7 +74,7 @@ class PetDetailRenderTest : RenderTestBase() {
     /** Am Jahrestag trägt das Tier auch hier seinen Hut (Detailseite und Quiz-Warteseite teilen sich die Ecke). */
     @Test fun anniversaryHat() = render("pet_anniversary_light", false, 390, 420) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            CompositionLocalProvider(LocalAnniversaryDeco provides AnniversaryDeco(3, 2)) {
+            CompositionLocalProvider(LocalHeadDeco provides HeadDeco.PARTY_HAT) {
                 PetCorner(species = "cat", description = "Mimi", pose = PetPose.HAPPY)
             }
         }

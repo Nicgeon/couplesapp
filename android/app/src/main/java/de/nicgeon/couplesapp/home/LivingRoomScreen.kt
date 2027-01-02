@@ -160,6 +160,8 @@ fun LivingRoomScreen(
     // Rund um den Jahrestag schmückt sich das Zuhause (Konto > Darstellung schaltet es ab)
     val decoOn = viewModel.ui.anniversaryDeco
     val deco = remember(countdownViews, decoOn) { if (decoOn) countdownViews?.anniversaryDeco() ?: AnniversaryDeco() else AnniversaryDeco() }
+    // Saisonale Dekoration (eigener Schalter); der Jahrestag geht vor
+    val season = rememberSeasonDeco(viewModel, deco)
     // „Heute ist es so weit!“: ein ruhiger Hinweis, der sich für heute wegtippen lässt
     val bannerKey = (calendar as? CountdownCalendar.Next)?.takeIf { it.days == 0 }?.let { "$today/${it.name}" }
     val showBanner = bannerKey != null && viewModel.countdownBannerDismissed != bannerKey
@@ -232,7 +234,7 @@ fun LivingRoomScreen(
         dailyRepeat = dailyStatus.repeat,
         reviewNew = de.nicgeon.couplesapp.review.rememberReviewNew(viewModel, partner),
         countdown = calendar,
-        deco = deco,
+        deco = deco, season = season,
         points = points?.balance,
         items = points?.items?.toSet().orEmpty(),
         look = points?.shopLook ?: ShopLook.Default,

@@ -32,7 +32,7 @@ private fun lerp(a: Float, b: Float, f: Float) = a + (b - a) * f
  * neu sind nur Rumpf, Beine und Schwanz. [t] 0..1 ist ein Schrittpaar (0 = steht). Phase, Fell und Outfit bleiben wie im Sitzen. Mit [jump] springt es statt
  * zu gehen: geduckt, gestreckt oder beim Landen.
  */
-internal fun DrawScope.drawWalkingPet(shape: PetShape, species: String, phase: Int, t: Float, outfit: String, dark: Boolean, partyHat: Boolean = false, shadow: Boolean = true, jump: PetJump? = null) {
+internal fun DrawScope.drawWalkingPet(shape: PetShape, species: String, phase: Int, t: Float, outfit: String, dark: Boolean, head: de.nicgeon.couplesapp.home.HeadDeco = de.nicgeon.couplesapp.home.HeadDeco.NONE, shadow: Boolean = true, jump: PetJump? = null) {
     val rig = petRig(species, PetPose.IDLE) ?: return
     val swing = sin(2 * PI * t).toFloat()
     val crouch = jump?.crouch ?: 0f
@@ -88,7 +88,7 @@ internal fun DrawScope.drawWalkingPet(shape: PetShape, species: String, phase: I
                     p.fill?.let { drawPath(p.path, it, alpha = p.fillAlpha) }
                     if (p.stroke != null && p.strokeStyle != null) drawPath(p.path, p.stroke, alpha = p.strokeAlpha, style = p.strokeStyle)
                 }
-                drawHeadWear(species, PetPose.IDLE, phase, outfit, dark, partyHat, neck = true)
+                drawHeadWear(species, PetPose.IDLE, phase, outfit, dark, head, neck = true)
             }
         }
     }

@@ -140,7 +140,7 @@ class PetsJumpPoseRenderTest : RenderTestBase() {
                 val shape = de.nicgeon.couplesapp.pet.petShape(context, row.species, PetPose.IDLE, "honey", dark, row.phase)
                 listOf(0f, 0.19f, 0.27f, 0.36f, 0.48f, 0.6f, 0.7f, 0.82f).forEachIndexed { i, f ->
                     drawContext.canvas.save(); drawContext.transform.translate(i * 150f + 5f, r * 200f); drawContext.transform.scale(0.72f, 0.72f, androidx.compose.ui.geometry.Offset.Zero)
-                    drawWalkingPet(shape, row.species, row.phase, 0f, row.outfit, dark, row.hat, jump = PetSpots.jumpPose(row.from, row.to, f))
+                    drawWalkingPet(shape, row.species, row.phase, 0f, row.outfit, dark, if (row.hat) de.nicgeon.couplesapp.home.HeadDeco.PARTY_HAT else de.nicgeon.couplesapp.home.HeadDeco.NONE, jump = PetSpots.jumpPose(row.from, row.to, f))
                     drawContext.canvas.restore()
                 }
             }

@@ -48,16 +48,16 @@ import kotlin.math.roundToInt
 class WidgetRenderTest {
     private val now = LocalDateTime.of(2026, 10, 14, 10, 30)
 
-    private fun input(dark: Boolean, snap: WidgetSnapshot = sampleSnapshot(now, "Ben")) =
-        WidgetInput(snap = snap, myName = "Anna", now = now, systemNight = dark, windowTime = true, decoOn = true)
+    private fun input(dark: Boolean, snap: WidgetSnapshot = sampleSnapshot(now, "Ben"), at: LocalDateTime = now) =
+        WidgetInput(snap = snap, myName = "Anna", now = at, systemNight = dark, windowTime = true, decoOn = true)
 
-    private fun draw(name: String, kind: WidgetKind, dark: Boolean, w: Int, h: Int, snap: () -> WidgetSnapshot, lang: String = "de", settings: WidgetSettings? = null, feedback: Pair<String, Boolean>? = null) {
+    private fun draw(name: String, kind: WidgetKind, dark: Boolean, w: Int, h: Int, snap: () -> WidgetSnapshot, lang: String = "de", settings: WidgetSettings? = null, feedback: Pair<String, Boolean>? = null, at: LocalDateTime = now) {
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()
         AppLocale.init(app)
         AppLocale.setLanguage(app, lang)
         val data = snap()
         val s = settings ?: WidgetSettings(theme = if (dark) WIDGET_THEME_DARK else WIDGET_THEME_LIGHT)
-        val views = runBlocking { GlanceRemoteViews().compose(app, DpSize(w.dp, h.dp)) { kind.Content(input(dark, data), s, feedback) }.remoteViews }
+        val views = runBlocking { GlanceRemoteViews().compose(app, DpSize(w.dp, h.dp)) { kind.Content(input(dark, data, at), s, feedback) }.remoteViews }
         val density = app.resources.displayMetrics.density
         val wPx = (w * density).roundToInt()
         val hPx = (h * density).roundToInt()
@@ -96,6 +96,11 @@ class WidgetRenderTest {
     @Test fun petWide() = both("pet_wide", WidgetKind.PET, 358, 173)
     @Test fun petHungry() = both("pet_hungry", WidgetKind.PET, 173, 173, snap = snap { copy(pet = pet!!.copy(status = "HUNGRY")) })
     @Test fun petAway() = both("pet_away", WidgetKind.PET, 173, 173, snap = snap { copy(pet = pet!!.copy(status = "AWAY")) })
+    /** Valentinstag: das Wohnzimmer geschmückt, das Tier mit Haarreif */
+    private val valentine = LocalDateTime.of(2027, 2, 14, 10, 30)
+    private fun valentineSnap() = sampleSnapshot(valentine, "Ben").copy(countdowns = emptyList())
+    @Test fun roomValentine() = draw("w_room_valentine", WidgetKind.ROOM, false, 358, 358, ::valentineSnap, at = valentine)
+    @Test fun petValentine() = draw("w_pet_valentine", WidgetKind.PET, true, 358, 173, ::valentineSnap, at = valentine)
     @Test fun countdownSquare() = both("countdown_square", WidgetKind.COUNTDOWN, 173, 173)
     @Test fun countdownWide() = both("countdown_wide", WidgetKind.COUNTDOWN, 358, 173)
     @Test fun countdownToday() = both(

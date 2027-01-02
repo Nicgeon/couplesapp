@@ -192,6 +192,20 @@ class WidgetModelTest {
         assertEquals(0, off.deco.stage)
     }
 
+    @Test fun `Wohnzimmer - Valentinstag mit eigenem Schalter, der Jahrestag geht vor`() {
+        val valentine = LocalDateTime.of(2027, 2, 14, 10, 0)
+        fun state(season: Boolean, deco: Boolean, anniversary: Boolean) = roomStateFor(
+            WidgetInput(
+                sampleSnapshot(valentine, "Ben").copy(countdowns = if (anniversary) listOf(cd("anniv", LocalDate.of(2024, 2, 16), "", kind = "anniversary", yearly = true, icon = "ring")) else emptyList()),
+                "Anna", valentine, systemNight = false, decoOn = deco, seasonOn = season
+            ), dark = false
+        ).season.active
+        assertEquals(true, state(season = true, deco = true, anniversary = false))
+        assertEquals("nur die eigenen Feiertage aus", true, state(season = true, deco = false, anniversary = true))
+        assertEquals("Jahrestag geht vor", false, state(season = true, deco = true, anniversary = true))
+        assertEquals("nur die Saison aus", false, state(season = false, deco = true, anniversary = false))
+    }
+
     @Test fun `Wohnzimmer - ohne Tageszeit im Fenster ist es hell Tag und dunkel Nacht`() {
         fun tod(dark: Boolean, windowTime: Boolean) =
             roomStateFor(WidgetInput(sampleSnapshot(now, "Ben"), "Anna", LocalDateTime.of(2026, 10, 14, 2, 0), dark, windowTime), dark).timeOfDay

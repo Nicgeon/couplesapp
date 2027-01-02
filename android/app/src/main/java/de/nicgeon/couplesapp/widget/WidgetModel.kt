@@ -17,6 +17,7 @@ import de.nicgeon.couplesapp.countdown.CountdownView
 import de.nicgeon.couplesapp.countdown.anniversaryDeco
 import de.nicgeon.couplesapp.countdown.toViews
 import de.nicgeon.couplesapp.home.RoomState
+import de.nicgeon.couplesapp.home.SeasonDeco
 import de.nicgeon.couplesapp.home.TimeOfDay
 import de.nicgeon.couplesapp.mood.moodLabelFor
 import de.nicgeon.couplesapp.pet.PetPose
@@ -101,7 +102,8 @@ class WidgetInput(
     val now: LocalDateTime,
     val systemNight: Boolean,
     val windowTime: Boolean = true,
-    val decoOn: Boolean = true
+    val decoOn: Boolean = true,
+    val seasonOn: Boolean = true
 ) {
     val today: LocalDate get() = now.toLocalDate()
 }
@@ -114,7 +116,7 @@ suspend fun loadWidgetInput(context: Context, now: LocalDateTime = LocalDateTime
     return WidgetInput(
         snap = snap, myName = session.displayName?.takeIf { it.isNotBlank() } ?: session.email?.substringBefore('@'), now = now,
         systemNight = (app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES,
-        windowTime = session.ui.windowTime, decoOn = session.ui.anniversaryDeco
+        windowTime = session.ui.windowTime, decoOn = session.ui.anniversaryDeco, seasonOn = session.ui.seasonDeco
     )
 }
 
@@ -182,6 +184,9 @@ fun anniversaryDecoFor(input: WidgetInput): AnniversaryDeco {
     return items.toViews(input.today).anniversaryDeco()
 }
 
+/** Die saisonale Dekoration (eigener Schalter); der Jahrestag geht vor. */
+fun seasonDecoFor(input: WidgetInput): SeasonDeco = SeasonDeco.of(input.today, input.seasonOn, anniversaryDecoFor(input))
+
 /** Der Zustand der Wohnzimmer-Szene aus dem gespeicherten Stand (ohne Foto und ohne Wochenrückblick). */
 fun roomStateFor(input: WidgetInput, dark: Boolean): RoomState {
     val snap = input.snap
@@ -197,7 +202,7 @@ fun roomStateFor(input: WidgetInput, dark: Boolean): RoomState {
         petPhase = de.nicgeon.couplesapp.pet.PetPhase.of(pet?.phase),
         timeOfDay = if (input.windowTime) TimeOfDay.forHour(input.now.hour) else if (dark) TimeOfDay.NIGHT else TimeOfDay.DAY,
         streakDays = snap.streak?.current ?: 0, plantWilt = snap.streak?.wilt ?: 0,
-        countdown = if (snap.countdowns == null) CountdownCalendar.Hidden else pick.face, deco = deco,
+        countdown = if (snap.countdowns == null) CountdownCalendar.Hidden else pick.face, deco = deco, season = seasonDecoFor(input),
         look = ShopLook(snap.look)
     )
 }

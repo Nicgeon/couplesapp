@@ -85,7 +85,7 @@ fun KitchenScene(
         val use: (String, () -> Unit) -> (() -> Unit) = { id, action -> { onTagUsed(id); action() } }
 
         Box(
-            Modifier.fillMaxSize().drawBehind { drawKitchen(extras, s, originX, originY, state.timeOfDay, livingLabel, signFont, state.deco, state.look, -originY / s) }
+            Modifier.fillMaxSize().drawBehind { drawKitchen(extras, s, originX, originY, state.timeOfDay, livingLabel, signFont, state.deco, state.season, state.look, -originY / s) }
         )
 
         // Tür in der Mitte der Rückwand: zurück ins Wohnzimmer
@@ -103,7 +103,10 @@ fun KitchenScene(
         RoomObject(
             12f, 268f, 108f, 312f, s, originX, originY,
             description = if (state.dailyOpen) t(R.string.daily_note_open) else t(R.string.kitchen_fridge_desc), onClick = use("fridge", onFridge)
-        ) { withTransform({ translate(-12f, -268f) }) { drawFridge(extras, state.dailyOpen, notePulse) } }
+        ) { withTransform({ translate(-12f, -268f) }) {
+            drawFridge(extras, state.dailyOpen, notePulse)
+            if (state.season.has(Season.VALENTINE)) drawFridgeHearts(extras.isDark)
+        } }
 
         // Lebendige Möbel: was sich seit dem letzten Stand verändert hat, bewegt sich einmal (neuer Zettel, Stern, neue Idee); dazu ab und zu eine kleine
         // Bewegung im Leerlauf. Die Werte werden nur beim Zeichnen gelesen, dann zeichnet sich nur das eine Möbel neu.
@@ -170,6 +173,8 @@ fun KitchenScene(
         ) {
             withTransform({ translate(-40f, -576f) }) {
                 drawKitchenTable(extras.isDark, cake = cake)
+                // Am Valentinstag steht rechts auf dem Tisch eine Vase mit Rosen
+                if (state.season.isDay(Season.VALENTINE)) withTransform({ translate(276f, 636f); scale(0.9f, 0.9f, Offset.Zero) }) { drawRoses(extras.isDark) }
                 // Am Jahrestag rücken die Päckchen nach links, damit der Kuchen daneben Platz hat
                 translate(95f + (if (cake) 76f else 100f), 622f + 22f) { drawLivelyGifts(extras.isDark, state.giftsOpen, state.giftConfirm, giftBeat.value) }
             }
@@ -242,7 +247,7 @@ private class KitchenColors(dark: Boolean) {
 }
 
 private fun DrawScope.drawKitchen(
-    e: CouplesExtras, s: Float, ox: Float, oy: Float, tod: TimeOfDay, livingLabel: String, signFont: android.graphics.Typeface?, deco: AnniversaryDeco,
+    e: CouplesExtras, s: Float, ox: Float, oy: Float, tod: TimeOfDay, livingLabel: String, signFont: android.graphics.Typeface?, deco: AnniversaryDeco, season: SeasonDeco,
     look: ShopLook = ShopLook.Default, topY: Float = 0f
 ) {
     val dark = e.isDark
@@ -275,6 +280,9 @@ private fun DrawScope.drawKitchen(
         // Dekoration zum Jahrestag wie im Wohnzimmer: Wimpelkette und Ballons an der Wand (am Tag selbst mit freier Mitte für das Schild)
         if (deco.stage >= 1) drawBunting(dark, skipCenter = deco.stage >= 3 && deco.years >= 1)
         if (deco.stage >= 2) drawBalloons(dark)
+        // Valentinstag: Girlande bis vor das Wandregal, Papierherzen am Fenster, am Tag selbst Rosenblätter
+        if (season.has(Season.VALENTINE)) { drawHeartGarland(dark, kitchen = true); drawWindowHearts(dark, WINDOW_HEARTS_KITCHEN) }
+        if (season.isDay(Season.VALENTINE)) drawPetals(dark, kitchen = true)
     }
 }
 

@@ -190,7 +190,7 @@ private fun RoomPet(
         val start = withFrameNanos { it }
         while (true) withFrameNanos { time.floatValue = (it - start) / 1_000_000_000f }
     }
-    val hat = state.deco.stage >= 3
+    val hat = state.headDeco
 
     // Eigene Ebene, damit sich beim Bewegen nur dieses Stück neu zeichnet und nicht das ganze Zimmer
     Spacer(Modifier.fillMaxSize().graphicsLayer { }.drawBehind {

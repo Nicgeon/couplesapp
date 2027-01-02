@@ -76,7 +76,7 @@ internal fun WidgetKind.Content(input: WidgetInput, settings: WidgetSettings, fe
 fun previewInput(real: WidgetInput): WidgetInput =
     if (real.snap.loggedIn && real.snap.hasPartner && real.snap.updatedAt > 0L) real else WidgetInput(
         snap = sampleSnapshot(real.now, real.snap.partnerName), myName = real.myName ?: "A", now = real.now, systemNight = real.systemNight,
-        windowTime = real.windowTime, decoOn = real.decoOn
+        windowTime = real.windowTime, decoOn = real.decoOn, seasonOn = real.seasonOn
     )
 
 fun sampleSnapshot(now: LocalDateTime, partnerName: String? = null): WidgetSnapshot {

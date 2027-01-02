@@ -52,7 +52,7 @@ class PetGrowthRenderTest : RenderTestBase() {
         val context = LocalContext.current
         val dark = CouplesTheme.extras.isDark
         val shape = petShape(context, species, pose, coat, dark, phase)
-        Canvas(Modifier.size(sizeDp.dp)) { scale(size.width / 200f, size.width / 200f, pivot = Offset.Zero) { drawPet(shape, species, pose, phase, t, outfit, dark, hat) } }
+        Canvas(Modifier.size(sizeDp.dp)) { scale(size.width / 200f, size.width / 200f, pivot = Offset.Zero) { drawPet(shape, species, pose, phase, t, outfit, dark, if (hat) de.nicgeon.couplesapp.home.HeadDeco.PARTY_HAT else de.nicgeon.couplesapp.home.HeadDeco.NONE) } }
     }
 
     private fun sheet(name: String, dark: Boolean, lang: String = "de", content: @Composable () -> Unit) = render(name, dark, 390, 1400, lang = lang) {

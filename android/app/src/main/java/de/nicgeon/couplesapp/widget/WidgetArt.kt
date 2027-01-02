@@ -52,6 +52,7 @@ import de.nicgeon.couplesapp.home.createCalendarKit
 import de.nicgeon.couplesapp.home.drawCountdownCalendar
 import de.nicgeon.couplesapp.home.drawLamp
 import de.nicgeon.couplesapp.home.drawLivingRoomStill
+import de.nicgeon.couplesapp.home.HeadDeco
 import de.nicgeon.couplesapp.home.drawPetHatInImage
 import de.nicgeon.couplesapp.home.lampLook
 import de.nicgeon.couplesapp.pet.PetPose
@@ -155,11 +156,11 @@ internal object WidgetArt {
 
     // ---------------------------------------------------------------- Haustier in der Zimmerecke
     /**
-     * Wand, Boden und Teppich wie auf der Haustier-Seite, das Tier sitzt im Lampenlicht davor. [hat] setzt ihm den Partyhut des Jahrestags auf.
+     * Wand, Boden und Teppich wie auf der Haustier-Seite, das Tier sitzt im Lampenlicht davor. [hat] setzt ihm Partyhut (Jahrestag) oder Haarreif (Valentinstag) auf.
      * Das Bild ist [wDp] breit; die Zimmerecke belegt davon die linken [artWidthDp], der Rest wird mit [rightFill] gefüllt (breites Widget mit Text daneben).
      */
     fun petCorner(
-        context: Context, species: String, pose: PetPose, dark: Boolean, wDp: Float, hDp: Float, petDp: Float, hat: Boolean,
+        context: Context, species: String, pose: PetPose, dark: Boolean, wDp: Float, hDp: Float, petDp: Float, hat: HeadDeco,
         corners: Corners = Corners.ALL, artWidthDp: Float = wDp, rightFill: Color? = null, look: ShopLook = ShopLook.Default,
         phase: Int = de.nicgeon.couplesapp.pet.PetPhase.ADULT
     ): Bitmap {
@@ -185,7 +186,7 @@ internal object WidgetArt {
                 val left = ((artWidthDp - petDp) / 2f * k).roundToInt()
                 val top = ((hDp - 14f - petDp) * k).roundToInt()
                 drawImage(pet, dstOffset = IntOffset(left, top), dstSize = IntSize(petPx, petPx))
-                if (hat) withTransform({ translate(left.toFloat(), top.toFloat()); scale(petPx / PET_SIZE, petPx / PET_SIZE, pivot = Offset.Zero) }) { drawPetHatInImage(dark, species, pose, phase) }
+                if (hat != HeadDeco.NONE) withTransform({ translate(left.toFloat(), top.toFloat()); scale(petPx / PET_SIZE, petPx / PET_SIZE, pivot = Offset.Zero) }) { drawPetHatInImage(dark, species, pose, phase, hat) }
             }
         }
     }

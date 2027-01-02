@@ -478,6 +478,7 @@ Gesammelt aus der Rückmeldung des Nutzers, am Code auf Machbarkeit geprüft. **
 ### 37. Dekoration an besonderen Tagen (L, Design)
 - **Ziel:** Wohnzimmer und Küche schmücken sich zu Valentinstag, Ostern, Halloween, Advent und Weihnachten, Silvester und an euren Geburtstagen; abschaltbar unter Konto > Darstellung.
 - **Weg:** nach dem Muster der Jahrestag-Dekoration (`AnniversaryDeco`): eine reine, getestete Funktion macht aus dem Datum den Anlass (Ostern und Advent werden berechnet), die Szenen zeichnen ihn über die Einrichtung. Gekauftes aus dem Shop bleibt unverändert, der Jahrestag geht vor. Ein Fest nach dem anderen, jedes als eigener Schritt.
+- **Stand:** Der Entwurf für den Valentinstag liegt seit dem 02.01.2027 zur Freigabe vor (Girlande und Fensterherzen ab dem 12., Rosen, Blätter und Haarreife am 14. Februar; der vorhandene Schalter „Zuhause schmücken“ gilt dann auch für besondere Tage).
 - **Geburtstage** brauchen eine neue Angabe je Person (Tag und Monat reichen, freiwillig), sichtbar nur für die andere Person, mit Export und Löschung.
 - **Barrierefreiheit:** nichts blinkt; Silvester bekommt ein stilles Bild statt Blitzen, Halloween nichts Erschreckendes.
 

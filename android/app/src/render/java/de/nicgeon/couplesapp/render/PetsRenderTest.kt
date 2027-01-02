@@ -27,6 +27,7 @@ import de.nicgeon.couplesapp.pet.PetPlay
 import de.nicgeon.couplesapp.pet.PetPose
 import de.nicgeon.couplesapp.pet.PetSpot
 import de.nicgeon.couplesapp.pet.PetSpots
+import de.nicgeon.couplesapp.pet.drawWalkingPet
 import de.nicgeon.couplesapp.points.CAT_PETS
 import de.nicgeon.couplesapp.points.PointRules
 import de.nicgeon.couplesapp.points.ShopActions
@@ -104,7 +105,13 @@ class PetsSequenceRenderTest : RenderTestBase() {
     @Test fun walkOldDark() = walk("pets_seq_walk_old", true, oskar, PetSpot.TABLE_LEFT, PetSpot.TABLE_RIGHT, 2_600, dark = true)
     @Test fun walkDark() = walk("pets_seq_walk_dark", false, mimi, PetSpot.HALL, PetSpot.RUG_RIGHT, 2_000, dark = true)
     @Test fun walkOldCat() = walk("pets_seq_walk_old_cat", true, luna.copy(phase = 3), PetSpot.TABLE_LEFT, PetSpot.TABLE_RIGHT, 2_600)
-    @Test fun jumpFridge() = walk("pets_seq_jump", true, luna, PetSpot.FRIDGE, PetSpot.FRIDGE_TOP, 1_000)
+    private fun jump(name: String, kitchen: Boolean, pet: ScenePet, from: PetSpot, to: PetSpot, dark: Boolean = false) = strip(
+        name, kitchen, listOf(pet), dark, listOf(180L, 300, 400, 520, 680, 820).map { PetHome(listOf(PetAt(pet.id, from, to, 0, 1_000))) to it }
+    )
+    @Test fun jumpFridge() = jump("pets_seq_jump", true, luna, PetSpot.FRIDGE, PetSpot.FRIDGE_TOP)
+    @Test fun jumpSill() = jump("pets_seq_jump_sill", false, mimi, PetSpot.HALL, PetSpot.SILL)
+    @Test fun jumpSillDown() = jump("pets_seq_jump_down", false, mimi, PetSpot.SILL, PetSpot.HALL, dark = true)
+    @Test fun jumpChairDog() = jump("pets_seq_jump_dog", false, bello, PetSpot.RUG_RIGHT, PetSpot.CHAIR)
     @Test fun doorOut() = walk("pets_seq_door_out", false, mimi, PetSpot.HALL, PetSpot.KITCHEN_DOOR, 3_200, range = 0L..1_590L)
     @Test fun doorIn() = walk("pets_seq_door_in", true, mimi, PetSpot.HALL, PetSpot.KITCHEN_DOOR, 3_200, range = 1_610L..3_200L)
 
@@ -116,6 +123,34 @@ class PetsSequenceRenderTest : RenderTestBase() {
 
     @Test fun playBall() = play("pets_seq_play_ball", false, mimi, bello, listOf(800, 1_200, 1_600, 2_000, 2_400, 3_000))
     @Test fun playChase() = play("pets_seq_play_chase", true, bello, luna, listOf(10_400, 11_600, 12_600, 13_600, 14_800, 16_800), dark = true)
+}
+
+/** Die Haltungen im Sprung groß: hinauf und hinunter, Katze und Hund, alle vier Wachstumsphasen, mit Outfit und Partyhut. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w1200dp-h1000dp-mdpi")
+class PetsJumpPoseRenderTest : RenderTestBase() {
+    private class Row(val species: String, val phase: Int, val outfit: String, val hat: Boolean, val from: PetSpot, val to: PetSpot)
+
+    private fun sheet(name: String, dark: Boolean, rows: List<Row>) = render(name, dark, 1200, 1000) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        androidx.compose.foundation.Canvas(Modifier.size(1200.dp, 1000.dp)) {
+            drawRect(if (dark) androidx.compose.ui.graphics.Color(0xFF2A2440) else androidx.compose.ui.graphics.Color(0xFFF3E7DA))
+            rows.forEachIndexed { r, row ->
+                val shape = de.nicgeon.couplesapp.pet.petShape(context, row.species, PetPose.IDLE, "honey", dark, row.phase)
+                listOf(0f, 0.19f, 0.27f, 0.36f, 0.48f, 0.6f, 0.7f, 0.82f).forEachIndexed { i, f ->
+                    drawContext.canvas.save(); drawContext.transform.translate(i * 150f + 5f, r * 200f); drawContext.transform.scale(0.72f, 0.72f, androidx.compose.ui.geometry.Offset.Zero)
+                    drawWalkingPet(shape, row.species, row.phase, 0f, row.outfit, dark, row.hat, jump = PetSpots.jumpPose(row.from, row.to, f))
+                    drawContext.canvas.restore()
+                }
+            }
+        }
+    }
+
+    private val up = PetSpot.HALL to PetSpot.SILL
+    private val down = PetSpot.SILL to PetSpot.HALL
+    @Test fun cat() = sheet("pets_jump_cat", false, (0..3).map { Row("cat", it, if (it == 1) "crown" else if (it == 2) "scarf" else "none", it == 3, up.first, up.second) } + Row("cat", 2, "none", false, down.first, down.second))
+    @Test fun dog() = sheet("pets_jump_dog", true, (0..3).map { Row("dog", it, if (it == 1) "crown" else if (it == 2) "scarf" else "none", it == 3, PetSpot.RUG_RIGHT, PetSpot.CHAIR) } + Row("dog", 2, "none", false, PetSpot.CHAIR, PetSpot.RUG_RIGHT))
 }
 
 /** Die Seite mit der Auswahl und die Shop-Rubrik „Tiere“. */

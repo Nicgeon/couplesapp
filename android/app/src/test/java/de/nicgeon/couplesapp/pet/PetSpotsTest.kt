@@ -175,6 +175,36 @@ class PetSpotsTest {
         }
     }
 
+    private val jumps = PetSpots.WAYS.filter { it.kind == WayKind.JUMP }.flatMap { listOf(it.a to it.b, it.b to it.a) }
+
+    @Test fun `vor dem Absprung duckt es sich am Platz, nach dem Landen federt es am Ziel nach`() {
+        for ((from, to) in jumps) {
+            val p = PetAt("x", from, to, 0, 1_000)
+            val before = PetSpots.frame(p, 180); val after = PetSpots.frame(p, 800)
+            assertTrue("$from nach $to", before.jump!!.crouch > 0.9f && before.jump!!.air == 0f && after.jump!!.crouch > 0.5f && after.jump!!.air == 0f)
+            assertEquals(from.y, before.y - before.lift, 0.1f); assertEquals(to.y, after.y - after.lift, 0.1f)
+            for (f in listOf(0f, 1f)) assertEquals("Anfang und Ende sind ein ruhiger Stand", PetJump(), PetSpots.jumpPose(from, to, f).let { it.copy(tilt = it.tilt + 0f) })
+        }
+    }
+
+    @Test fun `in der Luft streckt es sich, hinauf mit der Nase nach oben, hinunter nach unten`() {
+        for ((from, to) in jumps) {
+            val poses = (0..100).map { PetSpots.jumpPose(from, to, it / 100f) }
+            val up = to.y < from.y
+            assertTrue("$from nach $to", poses.maxOf { it.front } > 0.8f && poses.maxOf { it.hind } > 0.8f)
+            assertTrue("$from nach $to", if (up) poses.minOf { it.tilt } < -25f && poses.all { it.tilt <= 0f } else poses.maxOf { it.tilt } > 18f && poses.all { it.tilt >= 0f })
+            for ((a, b) in (0..1_300 step 16).map { PetSpots.jumpPose(from, to, it / 1_300f) }.zipWithNext())
+                assertTrue("kein Ruck: $a $b", abs(a.crouch - b.crouch) < 0.35f && abs(a.air - b.air) < 0.35f && abs(a.front - b.front) < 0.35f && abs(a.hind - b.hind) < 0.35f && abs(a.tilt - b.tilt) < 12f)
+        }
+    }
+
+    @Test fun `im Sessel sitzt es erst nach dem Sprung ganz`() {
+        val up = PetAt("x", RUG_RIGHT, CHAIR, 0, 1_000); val down = PetAt("x", CHAIR, RUG_RIGHT, 0, 1_000)
+        assertEquals(listOf(0f, 1f, 1f, 0f, 1f, 0f), listOf(PetSpots.seated(up, 0), PetSpots.seated(up, 1_000), PetSpots.seated(down, 0), PetSpots.seated(down, 1_000),
+            PetSpots.seated(PetAt("x", CHAIR), 5), PetSpots.seated(PetAt("x", RUG_MID), 5)))
+        assertTrue(PetSpots.seated(up, 500) in 0.3f..0.7f)
+    }
+
     @Test fun `beim Spielen beginnen und enden beide auf ihrem Platz und springen nicht`() {
         for ((l, r) in PetSpots.PLAY_PAIRS) for (isLeft in listOf(true, false)) {
             val me = if (isLeft) l else r

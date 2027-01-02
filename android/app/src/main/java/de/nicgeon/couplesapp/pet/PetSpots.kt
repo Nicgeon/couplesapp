@@ -57,9 +57,19 @@ data class PetHome(
     val busy: Boolean get() = play != null || at.any { it.walking }
 }
 
-/** Ein Augenblick: Pfoten und Größe in Entwurfskoordinaten, Blick, Höhe über dem Boden, Schrittphase (null = steht) und ob es gerade durch die Türöffnung verschwindet. */
+/**
+ * Die Haltung in einem Augenblick des Sprungs, von 0 bis 1: [crouch] geduckt (vor dem Absprung und beim Landen), [air] in der Luft, [front] Vorderbeine nach vorn und
+ * [hind] Hinterbeine nach hinten gestreckt; [tilt] ist die Neigung des Rumpfs in Grad (negativ = Nase nach oben).
+ */
+data class PetJump(val crouch: Float = 0f, val air: Float = 0f, val front: Float = 0f, val hind: Float = 0f, val tilt: Float = 0f)
+
+/**
+ * Ein Augenblick: Pfoten und Größe in Entwurfskoordinaten, Blick, Höhe über dem Boden, Schrittphase (null = steht), ob es gerade durch die Türöffnung verschwindet und
+ * beim Springen die Haltung.
+ */
 data class PetFrame(
-    val room: Int, val x: Float, val y: Float, val size: Float, val left: Boolean = false, val lift: Float = 0f, val step: Float? = null, val inDoor: Boolean = false
+    val room: Int, val x: Float, val y: Float, val size: Float, val left: Boolean = false, val lift: Float = 0f, val step: Float? = null, val inDoor: Boolean = false,
+    val jump: PetJump? = null
 )
 
 /** Der Ball beim gemeinsamen Spielen (Entwurfskoordinaten) mit seiner Drehung in Grad. */
@@ -282,7 +292,8 @@ object PetSpots {
 
     private fun start(p: PetAt, to: PetSpot, now: Long): PetAt {
         val ms = when (way(p.spot, to)?.kind) {
-            WayKind.JUMP -> 1_000L
+            // Ducken, fliegen, nachfedern: je höher, desto etwas länger
+            WayKind.JUMP -> JUMP_MS + abs(to.y - p.spot.y).toLong()
             WayKind.DOOR -> 3_200L
             else -> (length(points(p.spot, to)) / WALK_SPEED * 1000f).toLong()
         }
@@ -290,6 +301,10 @@ object PetSpots {
     }
 
     private const val WALK_SPEED = 62f
+    private const val JUMP_MS = 1_150L
+    /** Teile des Sprungs: bis hierhin duckt es sich, ab dort ist es gelandet und federt nach. */
+    private const val JUMP_OFF = 0.26f
+    private const val JUMP_DOWN = 0.74f
     /** So weit kommt ein Tier mit einem Schrittpaar. */
     private const val STRIDE = 46f
 
@@ -301,6 +316,37 @@ object PetSpots {
     private const val DOOR_ASIDE = 74f
     private const val DOOR_SIZE = 62f
 
+    /** Der Teil des Flugs, der beim Fortschritt [f] des Sprungs vorbei ist: 0 beim Ducken, 1 nach dem Landen. */
+    private fun flight(f: Float) = ((f - JUMP_OFF) / (JUMP_DOWN - JUMP_OFF)).coerceIn(0f, 1f)
+
+    private fun smooth(from: Float, to: Float, v: Float) = ((v - from) / (to - from)).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+
+    /** Die Haltung beim Fortschritt [f] (0 bis 1) des Sprungs: ducken, strecken, die Beine anziehen, landen und nachfedern; hinauf und hinunter verschieden. */
+    fun jumpPose(from: PetSpot, to: PetSpot, f: Float): PetJump {
+        val g = flight(f)
+        val up = to.y < from.y
+        val crouch = if (f < JUMP_OFF) smooth(0f, JUMP_OFF * 0.7f, f) * (1f - smooth(JUMP_OFF * 0.75f, JUMP_OFF, f))
+            // Hinunter federt es tiefer ein als hinauf
+            else smooth(JUMP_DOWN - 0.02f, JUMP_DOWN + 0.07f, f) * (1f - smooth(JUMP_DOWN + 0.09f, 1f, f)) * if (up) 0.65f else 1f
+        val air = smooth(0f, 0.14f, g) * (1f - smooth(0.84f, 1f, g))
+        // Steil nach oben richtet es sich mehr auf als bei einem flachen Satz
+        val steep = abs(to.y - from.y) / (abs(to.y - from.y) + abs(to.x - from.x)).coerceAtLeast(1f)
+        val tilt = if (up) -lerp(18f, 52f, steep) * smooth(0f, 0.24f, g) * (1f - smooth(0.35f, 0.95f, g))
+            else lerp(14f, 38f, steep) * smooth(0.1f, 0.55f, g) * (1f - smooth(0.8f, 1f, g))
+        // Abspringen: alles gestreckt; in der Mitte angezogen; zum Landen greifen die Vorderbeine vor
+        val front = air * (1f - 0.75f * smooth(0.15f, 0.5f, g) + 0.35f * smooth(0.6f, 0.85f, g))
+        val hind = air * (1f - 0.85f * smooth(0.25f, 0.8f, g))
+        return PetJump(crouch, air, front, hind, tilt)
+    }
+
+    /** Wie weit das Tier im Sessel sitzt (0 bis 1): Im Sitzsack sinkt es ein, und beim Hinein- und Herausspringen soll es dabei keinen Satz machen. */
+    fun seated(p: PetAt, now: Long): Float {
+        val to = p.to ?: return if (p.spot == PetSpot.CHAIR) 1f else 0f
+        if (p.spot != PetSpot.CHAIR && to != PetSpot.CHAIR) return 0f
+        val g = flight(if (p.duration <= 0) 1f else ((now - p.start).toFloat() / p.duration).coerceIn(0f, 1f))
+        return if (to == PetSpot.CHAIR) g else 1f - g
+    }
+
     /** Wo das Tier zur Zeit [now] ist. Beim Gehen durch die Tür wechselt es in der Hälfte des Wegs den Raum. */
     fun frame(p: PetAt, now: Long): PetFrame {
         val to = p.to ?: return PetFrame(p.spot.room, p.spot.x, p.spot.y, p.spot.size, left = false)
@@ -308,10 +354,13 @@ object PetSpots {
         val from = p.spot
         return when (way(from, to)?.kind) {
             WayKind.JUMP -> {
-                // Kurz ducken, dann im Bogen: nach oben mit Schwung, nach unten weich
-                val g = ((f - 0.12f) / 0.88f).coerceIn(0f, 1f)
-                val arc = 4f * g * (1f - g) * 34f
-                PetFrame(from.room, lerp(from.x, to.x, g), lerp(from.y, to.y, g), lerp(from.size, to.size, g), left = to.x < from.x, lift = arc, step = if (g == 0f || g == 1f) 0f else 0.25f)
+                val g = flight(f)
+                // Hinauf mit Schwung, der oben ausläuft, hinunter wie im Fallen immer schneller; der Bogen hebt es über die Kante
+                val h = if (to.y < from.y) 1f - (1f - g) * (1f - g) else g * g
+                val arc = 4f * g * (1f - g) * 30f
+                PetFrame(
+                    from.room, lerp(from.x, to.x, g), lerp(from.y, to.y, h), lerp(from.size, to.size, g), left = to.x < from.x, lift = arc, step = 0f, jump = jumpPose(from, to, f)
+                )
             }
             WayKind.DOOR -> {
                 val entering = f < 0.5f

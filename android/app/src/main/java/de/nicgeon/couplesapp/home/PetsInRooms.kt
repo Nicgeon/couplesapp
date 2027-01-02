@@ -157,7 +157,7 @@ internal fun PetsLayer(room: Int, front: Boolean, state: RoomState, holder: PetH
             PetSpots.playFrame(play, id == play.left, l, r, holder.now)
         } else PetSpots.frame(at, holder.now)
         // Im Sitzsack sinkt es tiefer ein, im Schaukelstuhl liegt eine Decke
-        return if (at.spot == PetSpot.CHAIR && !at.walking) f.copy(y = f.y + chairDy) else f
+        return f.copy(y = f.y + chairDy * PetSpots.seated(at, holder.now))
     }
     val shown by remember(pets.map { it.id }, settled, room, front, chairDy) {
         derivedStateOf {
@@ -208,7 +208,7 @@ private fun RoomPet(
                     val h = home.value
                     val play = h.play?.takeIf { h.inPlay(pet.id) }
                     when {
-                        f.step != null -> drawWalkingPet(idle, pet.species, pet.phase, f.step, pet.outfit, dark, hat, shadow = f.lift < 12f)
+                        f.step != null -> drawWalkingPet(idle, pet.species, pet.phase, f.step, pet.outfit, dark, hat, shadow = f.jump != null || f.lift < 12f, jump = f.jump)
                         play != null -> {
                             val ms = holder.now - play.start
                             if (PetSpots.playPart(ms) == 0) {

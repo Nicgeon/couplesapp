@@ -2965,6 +2965,7 @@
     <string name="offline_accept">I’m in</string>
     <string name="offline_decline">Not now</string>
     <string name="offline_running_title">You’re offline</string>
+    <string name="offline_running_until">Phones away until %1$s. The app stays quiet until then.</string>
     <string name="offline_candle_lit">A lit candle</string>
     <string name="offline_running_text">Put your phone down, screen facing down. The app only gets in touch once the time is up.</string>
     <string name="offline_ideas">Maybe</string>
@@ -2991,7 +2992,7 @@
     <string name="push_offline_invite">%1$s would like to go offline with you for %2$d minutes</string>
     <string name="push_offline_invite_plain">%1$s would like to go offline with you</string>
     <string name="push_offline_start">%1$s is in. Phones away, the candle is lit.</string>
-    <string name="notif_offline_hint">A question whether to go offline, and the end of the time; everything stays quiet in between</string>
+    <string name="notif_offline_hint">A question whether to go offline, and the end of the time; in between, the remaining time sits silently in the status bar</string>
     <string name="hub_chip_running">Running</string>
     <string name="tag_offline">Offline</string>
     <string name="moment_offline_note">Phones away, time for the two of you.</string>

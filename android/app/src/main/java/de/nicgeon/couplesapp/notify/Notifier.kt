@@ -141,6 +141,39 @@ object Notifier {
         refreshSummary(context, channel)
     }
 
+    /**
+     * Die laufende Mitteilung von „Zusammen offline“ (Roadmap Punkt 32): die Kerze in der Statusleiste und die Restzeit, die Android selbst
+     * herunterzählt. Still, ein Tipp öffnet die Seite und lässt sie stehen; am Ende räumt Android sie weg. Eigene Gruppe, damit sie nie mit anderen
+     * Meldungen gebündelt wird.
+     */
+    @android.annotation.SuppressLint("MissingPermission")
+    fun postOfflineRunning(context: Context, id: Int, until: java.time.Instant, now: java.time.Instant = java.time.Instant.now()) {
+        val left = java.time.Duration.between(now, until).toMillis()
+        if (left <= 0 || !canPost(context)) return
+        ensureChannels(context)
+        val area = NotifArea.OFFLINE
+        val clock = java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).withLocale(de.nicgeon.couplesapp.core.i18n.AppLocale.locale())
+            .format(until.atZone(java.time.ZoneId.systemDefault()))
+        val tap = PendingIntent.getActivity(
+            context, id, openIntent(context, NotifOpen.target(de.nicgeon.couplesapp.widget.WidgetTarget.OFFLINE)), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        fun builder(title: String, text: String?) = NotificationCompat.Builder(context, area.channel.id)
+            .setSmallIcon(area.icon).setColor(area.colorInt).setContentTitle(title).setContentText(text)
+            .setWhen(until.toEpochMilli()).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
+        val notification = builder(t(R.string.offline_running_title), t(R.string.offline_running_until, clock))
+            .setSubText(t(area.label))
+            .setContentIntent(tap)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setGroup("couples.offline.running")
+            .setSilent(true)
+            .setTimeoutAfter(left)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(builder(t(R.string.app_name), t(area.publicText)).build())
+            .build()
+        runCatching { NotificationManagerCompat.from(context).notify(id, notification) }
+    }
+
     /** Eine Meldung wegnehmen (nach einer Aktion) und das Bündel ihres Kanals nachziehen. */
     fun cancel(context: Context, id: Int, channel: NotifChannel?) {
         runCatching { NotificationManagerCompat.from(context).cancel(id) }

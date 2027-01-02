@@ -2965,6 +2965,7 @@
     <string name="offline_accept">Bin dabei</string>
     <string name="offline_decline">Nicht jetzt</string>
     <string name="offline_running_title">Ihr seid offline</string>
+    <string name="offline_running_until">Handys weg bis %1$s. Solange bleibt die App still.</string>
     <string name="offline_candle_lit">Eine brennende Kerze</string>
     <string name="offline_running_text">Leg das Handy weg, Bildschirm nach unten. Die App meldet sich erst, wenn die Zeit um ist.</string>
     <string name="offline_ideas">Vielleicht</string>
@@ -2991,7 +2992,7 @@
     <string name="push_offline_invite">%1$s möchte %2$d Minuten offline sein, mit dir</string>
     <string name="push_offline_invite_plain">%1$s möchte offline sein, mit dir</string>
     <string name="push_offline_start">%1$s ist dabei. Handys weg, die Kerze brennt.</string>
-    <string name="notif_offline_hint">Eine Frage, ob ihr offline seid, und das Ende der Zeit; dazwischen bleibt alles still</string>
+    <string name="notif_offline_hint">Eine Frage, ob ihr offline seid, und das Ende der Zeit; dazwischen steht still die Restzeit in der Leiste</string>
     <string name="hub_chip_running">Läuft</string>
     <string name="tag_offline">Offline</string>
     <string name="moment_offline_note">Handys weg, Zeit für euch.</string>

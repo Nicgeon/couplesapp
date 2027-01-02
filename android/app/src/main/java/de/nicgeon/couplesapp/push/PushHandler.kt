@@ -133,7 +133,10 @@ object PushHandler {
         }
         // Zusammen offline: „ist dabei“ schaltet die Ruhe auf diesem Handy an und stellt die Mitteilung am Ende; früher beendet schaltet sie ab
         if (event.type == PushEventType.OFFLINE) when (event.action) {
-            "start" -> if (event.ends > 0) de.nicgeon.couplesapp.offline.OfflineQuiet.start(context, java.time.Instant.ofEpochSecond(event.ends), event.minutes)
+            "start" -> if (event.ends > 0) {
+                de.nicgeon.couplesapp.offline.OfflineQuiet.start(context, java.time.Instant.ofEpochSecond(event.ends), event.minutes)
+                de.nicgeon.couplesapp.offline.OfflineQuiet.showRunning(context)
+            }
             "ended" -> de.nicgeon.couplesapp.offline.OfflineQuiet.stop(context)
         }
         // Während der Zeit ruhen alle anderen Mitteilungen (der Server schickt ohnehin nichts; das hier fängt ab, was schon unterwegs war)

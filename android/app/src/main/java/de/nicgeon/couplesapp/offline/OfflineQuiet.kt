@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Die Ruhe während „Zusammen offline“ auf diesem Handy (Roadmap Punkt 29): Bis [until] zeigt die App keine Mitteilungen (außer denen der
  * Offline-Zeit), lokale Erinnerungen warten, bis die Zeit um ist. Liegt in einer kleinen SharedPreferences-Datei, weil `Notifier.post` und die
- * Arbeiter sie ohne Warten lesen müssen. Am Ende zeigt jedes Handy selbst eine stille Mitteilung („60 Minuten zusammen offline. Schön war’s.“).
+ * Arbeiter sie ohne Warten lesen müssen. Währenddessen steht eine stille Mitteilung mit Kerze und Restzeit in der Leiste ([showRunning]). Am Ende zeigt jedes Handy selbst eine stille Mitteilung („60 Minuten zusammen offline. Schön war’s.“).
  */
 object OfflineQuiet {
     private const val FILE = "offline_quiet"
@@ -31,6 +31,8 @@ object OfflineQuiet {
     private const val KEY_SEEN = "seen_done"
     internal const val WORK_END = "offline-end"
     internal const val NOTIFICATION_ID = 3951
+    /** Eigene Kennung: Android räumt die laufende Mitteilung am Ende selbst weg und nähme sonst die vom Ende gleich mit. */
+    internal const val RUNNING_ID = 3952
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -54,12 +56,35 @@ object OfflineQuiet {
         runCatching { WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(WORK_END, ExistingWorkPolicy.REPLACE, request) }
     }
 
+    /**
+     * Die laufende Mitteilung zeigen (oder wegräumen), passend zum gemerkten Stand und zum Schalter „Zusammen offline“. Darf jederzeit erneut
+     * laufen: Sie kommt so auch nach dem Wegwischen oder einem Neustart des Handys wieder, sobald die App den Stand lädt.
+     */
+    suspend fun showRunning(context: Context, now: Instant = Instant.now()) {
+        val app = context.applicationContext
+        val end = until(app, now)?.takeIf { NotifStore(app).loadPrefs().offline } ?: return hideRunning(app)
+        Notifier.postOfflineRunning(app, RUNNING_ID, end, now)
+        // Endete die Zeit genau währenddessen, bleibt nichts stehen
+        if (until(app, now) != end) hideRunning(app)
+    }
+
+    private fun hideRunning(context: Context) {
+        runCatching { androidx.core.app.NotificationManagerCompat.from(context).cancel(RUNNING_ID) }
+    }
+
     /** Die Zeit endete früher (oder wurde gelöscht): Ruhe aus, keine Mitteilung am Ende. */
     fun stop(context: Context) {
         prefs(context).edit().remove(KEY_UNTIL).apply()
+        hideRunning(context)
         runCatching { WorkManager.getInstance(context.applicationContext).cancelUniqueWork(WORK_END) }
         // Erinnerungen, die gewartet haben, holen jetzt nach
         de.nicgeon.couplesapp.notify.ReminderWorker.runOnce(context)
+    }
+
+    /** Die Zeit ist planmäßig um: Ruhe aus, laufende Mitteilung weg (die vom Ende zeigt der Arbeiter). */
+    internal fun finish(context: Context) {
+        prefs(context).edit().remove(KEY_UNTIL).apply()
+        hideRunning(context)
     }
 
     /** Nach dem Stand des Servers (Seite geöffnet, Meldung verpasst): läuft eine Zeit, Ruhe und Mitteilung stellen; sonst beides zurücknehmen. */
@@ -79,6 +104,7 @@ object OfflineQuiet {
         prefs(context).edit().clear().apply()
         runCatching { WorkManager.getInstance(context.applicationContext).cancelUniqueWork(WORK_END) }
         runCatching { androidx.core.app.NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID) }
+        hideRunning(context)
     }
 
     /** Die stille Mitteilung am Ende (planmäßig) oder nach dem früheren Ende der anderen Person. */
@@ -97,7 +123,7 @@ class OfflineEndWorker(context: Context, params: WorkerParameters) : CoroutineWo
     override suspend fun doWork(): Result {
         val ctx = applicationContext
         val minutes = inputData.getInt("minutes", 0)
-        ctx.getSharedPreferences("offline_quiet", Context.MODE_PRIVATE).edit().remove("until").apply()
+        OfflineQuiet.finish(ctx)
         de.nicgeon.couplesapp.notify.ReminderWorker.runOnce(ctx)
         if (minutes > 0 && NotifStore(ctx).loadPrefs().offline) OfflineQuiet.postEnd(ctx, minutes, early = false)
         return Result.success()

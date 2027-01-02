@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
 import de.nicgeon.couplesapp.R
 import de.nicgeon.couplesapp.core.i18n.t
 import de.nicgeon.couplesapp.core.network.userMessage
@@ -41,6 +42,7 @@ import java.time.Instant
 internal fun AppViewModel.acceptOffline(context: android.content.Context, o: OfflineOverview) {
     offline = o
     OfflineQuiet.sync(context, o)
+    viewModelScope.launch { OfflineQuiet.showRunning(context) }
 }
 
 /** Dasselbe für Stellen außerhalb des Pakets (Startseite, Verteiler). */

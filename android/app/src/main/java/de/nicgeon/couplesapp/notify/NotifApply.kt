@@ -10,6 +10,8 @@ import de.nicgeon.couplesapp.core.session.AppViewModel
 suspend fun applyNotifPrefs(context: Context, viewModel: AppViewModel, token: String, store: NotifStore, next: NotifPrefs) {
     store.savePrefs(next)
     if (next.enabled) ReminderWorker.schedule(context.applicationContext) else ReminderWorker.cancel(context.applicationContext)
+    // Läuft gerade eine Offline-Zeit, folgt ihre Mitteilung in der Leiste dem Schalter gleich
+    de.nicgeon.couplesapp.offline.OfflineQuiet.showRunning(context)
     viewModel.updateProfile(null, next.enabled)
     viewModel.apiClient.updateProfile(token, notificationsEnabled = next.enabled)
 }

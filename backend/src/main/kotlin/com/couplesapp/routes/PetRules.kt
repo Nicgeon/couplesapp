@@ -5,9 +5,9 @@ import java.time.Instant
 
 /** Aktionen am Haustier. Dauer = wie lange das Tier beschäftigt ist, Cooldown = Wartezeit bis dieselbe Aktion wieder geht. */
 enum class PetAction(val wire: String, val duration: Duration, val cooldown: Duration, val amountHunger: Int, val amountHappiness: Int, val eventKind: String) {
-    FEED("FEED", Duration.ofSeconds(30), Duration.ofMinutes(30), 30, 0, "pet_feed"),
-    PLAY("PLAY", Duration.ofSeconds(30), Duration.ofMinutes(30), 0, 30, "pet_play"),
-    PAT("PAT", Duration.ofSeconds(5), Duration.ofMinutes(10), 0, 10, "pet_pat");
+    FEED("FEED", Duration.ofSeconds(30), Duration.ofMinutes(24), 30, 0, "pet_feed"),
+    PLAY("PLAY", Duration.ofSeconds(30), Duration.ofMinutes(24), 0, 30, "pet_play"),
+    PAT("PAT", Duration.ofSeconds(5), Duration.ofMinutes(8), 0, 10, "pet_pat");
 
     companion object {
         fun of(wire: String?): PetAction? = entries.firstOrNull { it.wire == wire }

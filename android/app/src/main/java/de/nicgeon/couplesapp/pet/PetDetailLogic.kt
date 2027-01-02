@@ -5,9 +5,9 @@ import java.time.Instant
 
 /** Die drei Handlungen am Haustier mit der Wartezeit, die das Backend (`PetAction.cooldown`) bis zur nächsten gleichen Handlung verlangt. */
 internal enum class PetAct(val cooldown: Duration) {
-    FEED(Duration.ofMinutes(30)),
-    PLAY(Duration.ofMinutes(30)),
-    PAT(Duration.ofMinutes(10))
+    FEED(Duration.ofMinutes(24)),
+    PLAY(Duration.ofMinutes(24)),
+    PAT(Duration.ofMinutes(8))
 }
 
 /** Zustand einer Aktionskachel: bereit, in Wartezeit (Ring), Tier beschäftigt (alle drei gedämpft) oder bereit und gerade dran (Füttern bei Hunger). */

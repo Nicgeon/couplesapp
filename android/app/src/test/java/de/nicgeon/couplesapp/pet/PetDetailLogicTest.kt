@@ -20,13 +20,13 @@ class PetDetailLogicTest {
     }
 
     @Test fun `in der Wartezeit füllt sich der Ring mit dem abgelaufenen Teil`() {
-        // Streicheln wartet 10 Minuten: noch 4 Minuten = 6 von 10 sind um
-        val v = actionView(PetAct.PAT, now.plus(Duration.ofMinutes(4)).toString(), null, false, now)
+        // Streicheln wartet 8 Minuten: noch 2 Minuten = 6 von 8 sind um
+        val v = actionView(PetAct.PAT, now.plus(Duration.ofMinutes(2)).toString(), null, false, now)
         assertEquals(ActionMode.COOLING, v.mode)
-        assertEquals(Duration.ofMinutes(4), v.remaining)
-        assertEquals(0.6f, v.elapsed, 0.001f)
-        // Füttern wartet 30 Minuten: noch 4 Minuten = 26 von 30
-        assertEquals(26f / 30f, actionView(PetAct.FEED, now.plus(Duration.ofMinutes(4)).toString(), null, false, now).elapsed, 0.001f)
+        assertEquals(Duration.ofMinutes(2), v.remaining)
+        assertEquals(0.75f, v.elapsed, 0.001f)
+        // Füttern wartet 24 Minuten: noch 4 Minuten = 20 von 24
+        assertEquals(20f / 24f, actionView(PetAct.FEED, now.plus(Duration.ofMinutes(4)).toString(), null, false, now).elapsed, 0.001f)
     }
 
     @Test fun `der Ring bleibt zwischen 0 und 1, auch bei einer längeren Sperre als erwartet`() {
@@ -50,9 +50,9 @@ class PetDetailLogicTest {
     }
 
     @Test fun `die Wartezeiten spiegeln das Backend`() {
-        assertEquals(Duration.ofMinutes(30), PetAct.FEED.cooldown)
-        assertEquals(Duration.ofMinutes(30), PetAct.PLAY.cooldown)
-        assertEquals(Duration.ofMinutes(10), PetAct.PAT.cooldown)
+        assertEquals(Duration.ofMinutes(24), PetAct.FEED.cooldown)
+        assertEquals(Duration.ofMinutes(24), PetAct.PLAY.cooldown)
+        assertEquals(Duration.ofMinutes(8), PetAct.PAT.cooldown)
     }
 
     @Test fun `die Restzeit wird auf Minuten aufgerundet, zuletzt in Sekunden`() {

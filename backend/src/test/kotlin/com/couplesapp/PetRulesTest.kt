@@ -46,7 +46,13 @@ class PetRulesTest {
         val fed = now.minus(Duration.ofMinutes(10))
         assertEquals(PetDenial.Cooldown(fed.plus(PetAction.FEED.cooldown)), denialFor(PetAction.FEED, PetStatus.OK, null, fed, now))
         assertNull(denialFor(PetAction.PLAY, PetStatus.OK, null, null, now))
-        assertNull(denialFor(PetAction.FEED, PetStatus.HUNGRY, null, now.minus(Duration.ofMinutes(31)), now))
+        assertNull(denialFor(PetAction.FEED, PetStatus.HUNGRY, null, now.minus(Duration.ofMinutes(25)), now))
+    }
+
+    @Test
+    fun `die Wartezeiten sind 24 Minuten und beim Streicheln 8`() {
+        // Die App spiegelt sie in PetAct.cooldown (Ring auf der Kachel)
+        assertEquals(listOf(24L, 24L, 8L), listOf(PetAction.FEED, PetAction.PLAY, PetAction.PAT).map { it.cooldown.toMinutes() })
     }
 }
 
